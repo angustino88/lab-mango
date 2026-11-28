@@ -42,7 +42,7 @@ Revised 28 November 2026 · Examples use illustrative data.
 | **Availability** | Is the bench in service when scheduled? | Available hours ÷ scheduled hours, where available = scheduled − verified downtime | ≥ 95 % | Raise maintenance; investigate repeat outages |
 | **Utilization** | Is the bench actually used? | Union of remote session intervals inside available hours ÷ available hours | ≥ 60 % | Below 30 %: consider pooling or reassigning. Above 85 %: plan capacity |
 | **Booking Occupancy** | Is there demand for the bench? | Hours held by bookings (each hold ends when the calendar reopens) ÷ available hours | ≥ 50 % | Compare with Utilization to separate low demand from wasted bookings |
-| **Reserved Unused Hours** | How much capacity is blocked but not used? | Held booking hours − used hours within them. Includes no-show bookings and unreleased tails. | Trending down | Follow up with the members behind the largest totals |
+| **Reserved Unused Hours** | How much capacity is blocked but not used? | Held booking hours − used hours within them. Includes no-show bookings and unreleased tails. Scored as a share of held hours (lower is better). | ≤ 10 % of held hours | Follow up with the members behind the largest totals |
 | **Session Hours** | How much work runs on the bench? | Sum of valid remote session time on the bench; concurrent sessions by different members count separately. Attainment = min(1, hours ÷ target). | Lab target per period (default: lab median bench) | Low: promote or reassign the bench. High with high Utilization: plan capacity |
 
 ### Bench context (not scored)
@@ -73,9 +73,75 @@ A member books Bench A from 09:00 to 14:00. They connect at 09:00, finish at 13:
 Releasing at 13:00 raises Release Rate to 100 % and lowers Occupancy to 50 %. Booking Utilization stays at
 80 % because it measures against the original booking.
 
+## Worked example: a monthly board
+
+One lab, November 2026. Member targets are those in the scorecard. The member Session Hours target is the
+lab median. Benches have a lab-set Session Hours target of 120 h per month.
+
+### Members
+
+| Member | Booking Attendance | Booking Utilization | Release Rate | Session Hours |
+|---|---|---|---|---|
+| A | 10 / 10 = 100 % | 32 h / 40 h = 80 % | 6 h / 8 h = 75 % | 48 h |
+| B | 9 / 10 = 90 % | 18 h / 36 h = 50 % | 2 h / 10 h = 20 % | 30 h |
+| C | 6 / 8 = 75 % | 20 h / 24 h = 83 % | 3 h / 3 h = 100 % | 20 h |
+| D | 12 / 12 = 100 % | 45 h / 50 h = 90 % | 4 h / 4 h = 100 % | 60 h |
+
+The Session Hours target is the median of 20, 30, 48 and 60 h, which is (30 + 48) ÷ 2 = **39 h**.
+
+| Rank | Member | Attendance | Utilization | Release | Session Hours | Score | Without Session Hours |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | D | 1.00 | 1.00 | 1.00 | 1.00 | **100** | 100 |
+| 2 | A | 1.00 | 1.00 | 0.94 Near | 1.00 | **98** | 98 |
+| 3 | C | 0.83 Near | 1.00 | 1.00 | 0.51 Below | **84** | 94 |
+| 4 | B | 1.00 | 0.67 Below | 0.25 Below | 0.77 Below | **67** | 64 |
+
+Working for member C: Attendance 75 % ÷ 90 % = 0.83, Utilization 83 % passes 75 % (1.00), Release 100 %
+passes 80 % (1.00), Session Hours 20 ÷ 39 = 0.51. The score is (0.83 + 1 + 1 + 0.51) ÷ 4 = 0.84, so **84**.
+
+What the board tells the manager:
+
+- **D** uses the lab most and books well. D is on target for all four KPIs and is recognised.
+- **A** books well and works a lot. A releases slightly late (75 % against 80 %), so a release reminder is
+  enough.
+- **C** books carefully but uses the lab little. Without Session Hours, C would score 94 and look like a top
+  user. Scoring hours shows the difference. Check whether C still needs regular access.
+- **B** has a typical workload but books twice what B uses and rarely releases the bench. B blocks about
+  18 h of booked time a month. Suggest shorter bookings and releasing at logout.
+
+### Benches
+
+| Bench | Scheduled | Downtime | Available | Used (union) | Held | Unused within holds | Session Hours |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 160 h | 0 h | 160 h | 112 h | 120 h | 16 h | 150 h |
+| 2 | 160 h | 16 h | 144 h | 36 h | 72 h | 42 h | 40 h |
+| 3 | 160 h | 4 h | 156 h | 94 h | 80 h | 10 h | 110 h |
+
+| Bench | Availability | Utilization | Occupancy | Reserved Unused | Session Hours | Score |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 100 % → 1.00 | 70 % → 1.00 | 75 % → 1.00 | 13 % → 0.96 Near | 150 h → 1.00 | **99** |
+| 3 | 98 % → 1.00 | 60 % → 1.00 | 51 % → 1.00 | 13 % → 0.97 Near | 110 h → 0.92 Near | **98** |
+| 2 | 90 % → 0.95 Near | 25 % → 0.42 Below | 50 % → 1.00 | 58 % → 0.46 Below | 40 h → 0.33 Below | **63** |
+
+Working for bench 2: Availability 90 % ÷ 95 % = 0.95. Utilization 25 % ÷ 60 % = 0.42. Occupancy 50 % meets
+50 % (1.00). Reserved Unused is 42 ÷ 72 = 58 %, so 1 − (0.58 − 0.10) ÷ 0.90 = 0.46. Session Hours
+40 ÷ 120 = 0.33. The score is (0.95 + 0.42 + 1 + 0.46 + 0.33) ÷ 5 = 0.63, so **63**.
+
+What the board tells the manager:
+
+- **Bench 1** is the busiest. Session Hours (150 h) is higher than the used union (112 h) because members
+  share it at the same time. With 70 % Utilization, plan extra capacity before it becomes a bottleneck.
+- **Bench 3** is healthy. It is just below the hours target.
+- **Bench 2** looks booked (50 % Occupancy), but most of that time is unused: 42 of 72 held hours are idle,
+  and 16 h of downtime cut its availability. Fix the downtime, follow up with the members holding the
+  unused bookings, and consider pooling the bench if Session Hours stays low.
+
 ## Assessment and recognition
 
-- **Status** per KPI: On target, Near target (within 15 points of the target), Below target, or N/A.
+- **Status** per KPI: On target, Near target (within 15 points of the target; for hours, at least 85 % of
+  the target), Below target, or N/A.
+- **Attainment** per KPI (0–1): higher is better, `min(1, value ÷ target)`. Lower is better, `1` up to the
+  target, then `1 − (value − target) ÷ (1 − target)`.
 - **Score** is the unweighted average attainment of the applicable headline KPIs. With four or five
   KPIs, weights add complexity without changing decisions.
 - **Minimum sample:** no score below 5 resolved bookings (member) or 20 available hours (bench) in the
