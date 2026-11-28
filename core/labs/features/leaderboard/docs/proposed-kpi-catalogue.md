@@ -5,10 +5,11 @@ Revised 28 November 2026 · Examples use illustrative data.
 
 ## Design principles
 
-- **Few headline KPIs.** Three for members and four for benches. Each answers one management question
+- **Few headline KPIs.** Four for members and five for benches. Each answers one management question
   and points to one action. Everything else is context and is never scored.
-- **Measure behaviour, not volume.** Members are assessed on how they use what they book, not on how many
-  hours they log. Hours and session counts are context only.
+- **Balance volume and behaviour.** Session Hours shows how much the lab is used, so the board separates
+  heavy and light users. The booking KPIs show how well that time is used. Session Hours is capped at its
+  target, so logging more hours cannot hide poor booking behaviour.
 - **Hours before percentages.** Show the hours behind every rate, so a 50 % on a 1-hour booking does not
   read like a 50 % on a 40-hour week.
 - **No assumed capacity.** Bench capacity comes from the bench schedule less verified downtime, not from
@@ -23,12 +24,12 @@ Revised 28 November 2026 · Examples use illustrative data.
 | **Booking Attendance** | Do members use what they book? | Bookings with verified in-slot use ÷ finished bookings with a resolved outcome | ≥ 90 % | Remind before the slot; review repeated no-shows |
 | **Booking Utilization** | Do members book the right length? | Verified in-slot hours (union of linked sessions) ÷ original reserved hours | ≥ 75 % | Suggest shorter slots based on past use |
 | **Release Rate** | Do members free the bench when finished? | Hours reopened before the slot end ÷ unused tail hours (tails of 15 min or more). Show the hours released alongside. | ≥ 80 % | Prompt to release at logout |
+| **Session Hours** | How much does the member use the lab? | Elapsed time of valid remote sessions in the period; concurrent sessions are merged so they count once. Attainment = min(1, hours ÷ target). | Lab target per period (default: lab median) | Check access or workload; confirm the member still needs a seat |
 
 ### Member context (not scored)
 
 | Indicator | Definition | Use |
 |---|---|---|
-| **Session Hours** | Elapsed time of valid remote sessions | Workload and licence planning |
 | **Slot Adherence** | Linked minutes inside the slot ÷ all linked minutes | Spot overruns into other members' slots |
 | **Unbooked Sessions** | Sessions without a verified booking ÷ all sessions | Booking discipline; drill-down only |
 | **Access Location** | Share of sessions from office, home or unknown, from recorded origin evidence | Network and support planning |
@@ -42,6 +43,7 @@ Revised 28 November 2026 · Examples use illustrative data.
 | **Utilization** | Is the bench actually used? | Union of remote session intervals inside available hours ÷ available hours | ≥ 60 % | Below 30 %: consider pooling or reassigning. Above 85 %: plan capacity |
 | **Booking Occupancy** | Is there demand for the bench? | Hours held by bookings (each hold ends when the calendar reopens) ÷ available hours | ≥ 50 % | Compare with Utilization to separate low demand from wasted bookings |
 | **Reserved Unused Hours** | How much capacity is blocked but not used? | Held booking hours − used hours within them. Includes no-show bookings and unreleased tails. | Trending down | Follow up with the members behind the largest totals |
+| **Session Hours** | How much work runs on the bench? | Sum of valid remote session time on the bench; concurrent sessions by different members count separately. Attainment = min(1, hours ÷ target). | Lab target per period (default: lab median bench) | Low: promote or reassign the bench. High with high Utilization: plan capacity |
 
 ### Bench context (not scored)
 
@@ -61,10 +63,12 @@ A member books Bench A from 09:00 to 14:00. They connect at 09:00, finish at 13:
 | Member | Booking Attendance | 1 of 1 | Verified use inside the slot |
 | Member | Booking Utilization | 80 % | 4 h used ÷ 5 h booked |
 | Member | Release Rate | 75 % (0.75 h) | 0.75 h released ÷ 1 h unused tail |
+| Member | Session Hours | 4 h | 09:00–13:00 connected |
 | Bench | Availability | 100 % | 8 h available ÷ 8 h scheduled |
 | Bench | Utilization | 50 % | 4 h used ÷ 8 h available |
 | Bench | Booking Occupancy | 53 % | 4.25 h held ÷ 8 h available |
 | Bench | Reserved Unused Hours | 0.25 h | 4.25 h held − 4 h used |
+| Bench | Session Hours | 4 h | One 4-hour session |
 
 Releasing at 13:00 raises Release Rate to 100 % and lowers Occupancy to 50 %. Booking Utilization stays at
 80 % because it measures against the original booking.
@@ -72,11 +76,11 @@ Releasing at 13:00 raises Release Rate to 100 % and lowers Occupancy to 50 %. Bo
 ## Assessment and recognition
 
 - **Status** per KPI: On target, Near target (within 15 points of the target), Below target, or N/A.
-- **Score** is the unweighted average attainment of the applicable headline KPIs. With three or four
+- **Score** is the unweighted average attainment of the applicable headline KPIs. With four or five
   KPIs, weights add complexity without changing decisions.
 - **Minimum sample:** no score below 5 resolved bookings (member) or 20 available hours (bench) in the
   period; show Insufficient data instead.
-- **Recognition** replaces points-based ranking. Publish the members on target for all three KPIs and a
+- **Recognition** replaces points-based ranking. Publish the members on target for all four KPIs and a
   **Most Improved** award for the largest gain in Booking Attendance between comparable periods (15/20 to
   18/20 is +15 points). Ties share the award. Hold recognition while unresolved bookings could change the
   result.
@@ -92,11 +96,11 @@ Releasing at 13:00 raises Release Rate to 100 % and lowers Occupancy to 50 %. Bo
 | Active Time Ratio, Workday Utilization and Ad-hoc Session Rate are scored | Removed from the score. Unbooked Sessions kept as context. Active time is reported only where Activity Coverage is high |
 | RFO/RFH is estimated from login frequency | Access Location uses recorded origin evidence. Historical sessions stay Unknown |
 | Extended-hours use earns bonus points | After-Hours Share is context only |
-| Points rank by session count and active hours | Recognition based on headline KPIs and improvement |
+| Points rank by session count and active hours | Session Hours is a scored KPI capped at its target; recognition is based on the headline KPIs and improvement |
 | Bench capacity is 480 min per weekday; Bench Utilization sums active time and is capped at 100 % | Capacity from the bench schedule less downtime; Utilization uses the interval union |
 | Downtime is always 0 | Availability uses measured downtime, or Unknown |
 | Idle Reserved Minutes covers only unreleased tails | Reserved Unused Hours also includes no-show bookings |
-| 8 user and 5 bench KPIs, with weights | 3 member and 4 bench KPIs, unweighted |
+| 8 user and 5 bench KPIs, with weights | 4 member and 5 bench KPIs, unweighted |
 
 ## Release conditions
 
