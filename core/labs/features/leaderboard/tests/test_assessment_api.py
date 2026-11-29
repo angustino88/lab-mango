@@ -80,37 +80,52 @@ def test_a_lab_member_reads_their_own_assessment_only():
 @pytest.mark.django_db
 def test_user_assessment_reports_strengths_development_areas_and_trend():
     user, bench = UserFactory(username="assess-alice"), BenchFactory()
-    for day in (6, 7, 8, 9):  # four booked, fully used, focused days
+    for day in (6, 7, 8, 9):  # four booked, fully used days
         booked_day(user, bench, day)
     booked_day(user, bench, 10, attend=False)  # one no-show
-    for day in (1, 2):  # previous week: two no-shows, one idle day
+    # Previous period (1-5 April): two no-shows, one booking used for 1 h and never released.
+    for day in (1, 2):
         booked_day(user, bench, day, attend=False)
-    booked_day(user, bench, 3, active_hours=1)
+    for day in (3, 4):
+        booked_day(user, bench, day)
+    short = booked_day(user, bench, 5, attend=False)
+    LabSessionLogFactory(
+        user=user,
+        remote_user=user.username,
+        bench=bench,
+        booking=short,
+        booking_code=short.booking_code,
+        access_type=SessionAccessType.BOOKED,
+        login_time=at(5, 8),
+        logout_time=at(5, 9),
+    )
 
     data = client_for("coord").get(f"/api/labs/leaderboard/users/{user.pk}/assessment", RANGE).json()["data"]
 
     kpis = {kpi["kpi"]["value"]: kpi for kpi in data["kpis"]}
-    assert kpis["show_up_rate"]["value"] == 0.8
-    assert kpis["show_up_rate"]["target"] == 0.9
-    assert kpis["show_up_rate"]["status"]["value"] == "near"
+    assert list(kpis) == ["booking_attendance", "booking_utilization_rate", "release_rate", "session_hours"]
+    assert kpis["booking_attendance"]["value"] == 0.8
+    assert kpis["booking_attendance"]["target"] == 0.9
+    assert kpis["booking_attendance"]["status"]["value"] == "near"
     assert kpis["booking_utilization_rate"]["status"]["value"] == "met"
-    assert kpis["active_time_ratio"]["value"] == 1.0
-    assert "extended_hours_activity" not in kpis  # extended-hours work earns bonus points, not an assessment KPI
+    assert kpis["release_rate"]["status"]["value"] == "not_applicable"  # no unused booked time left
+    hours = kpis["session_hours"]
+    assert (hours["unit"]["value"], hours["value"], hours["target"], hours["attainment"]) == ("hours", 16.0, 16.0, 1.0)
 
-    strengths = [s["kpi"]["value"] for s in data["strengths"]]
-    assert strengths[:2] == ["booking_utilization_rate", "active_time_ratio"]
-    assert data["strengths"][0]["text"] == "Efficient use of reserved time: sessions covered 80% of booked time."
+    assert [s["kpi"]["value"] for s in data["strengths"]] == ["booking_utilization_rate", "session_hours"]
+    assert data["strengths"][0]["text"] == "Books the right length: sessions covered 80% of booked time."
 
     area = data["development_areas"][0]
-    assert area["kpi"]["value"] == "show_up_rate"
-    assert area["text"] == "Show-up Rate is 80%: 1 of 5 bookings had no session (no-shows)."
-    assert area["recommendation"].startswith("Cancel or shorten bookings")
+    assert area["kpi"]["value"] == "booking_attendance"
+    assert area["text"] == "Booking Attendance is 80%: 4 of 5 finished bookings were used."
+    assert area["recommendation"].startswith("Cancel bookings")
 
-    assert data["rating"]["value"] in {"exceeds", "meets"}
-    assert data["previous_score"] is not None and data["score"] > data["previous_score"]
+    # (0.8 / 0.9 + 1 + 1) / 3; previous (0.6 / 0.9 + 0.45 / 0.75 + 0 + 1) / 4.
+    assert (data["score"], data["previous_score"]) == (96, 57)
+    assert data["rating"]["value"] == "exceeds"
     assert data["summary"] == (
-        f"Up {data['score'] - data['previous_score']} points on the previous period ({data['previous_score']}/100). "
-        "Key strength: booking utilization rate. Main focus: show-up rate."
+        "Up 39 points on the previous period (57/100). Key strength: booking utilization. "
+        "Main focus: booking attendance."
     )
     assert data["period"]["starts_at"].startswith("2026-04-06")
 
@@ -136,11 +151,21 @@ def test_bench_assessment_flags_low_utilisation_with_a_recommendation():
 
     data = client_for("coord").get(f"/api/labs/benches/{bench.pk}/assessment", RANGE).json()["data"]
 
+    kpis = [kpi["kpi"]["value"] for kpi in data["kpis"]]
+    assert kpis == [
+        "availability",
+        "bench_utilization_rate",
+        "booking_occupancy_rate",
+        "reserved_unused_rate",
+        "session_hours",
+    ]
     areas = {area["kpi"]["value"]: area for area in data["development_areas"]}
     assert areas["bench_utilization_rate"]["severity"]["value"] == "below"
-    assert areas["bench_utilization_rate"]["text"] == "Low utilisation: active 3% of working hours."
-    assert "show_up_rate" in areas
-    assert data["rating"]["value"] == "below"
+    assert areas["bench_utilization_rate"]["text"] == "Low utilisation: sessions ran 10% of available hours."
+    assert areas["reserved_unused_rate"]["text"] == (
+        "8 h booked but unused (67% of held time), from no-shows and unreleased bookings."
+    )
+    assert data["score"] < 70
 
 
 @pytest.mark.django_db
@@ -178,22 +203,9 @@ def test_early_release_rate_credits_completing_the_booking_when_done():
     # Booking utilisation is 25 % either way: over-booking is still visible.
     assert kpi(released, "booking_utilization_rate")["value"] == 0.25
     assert kpi(held, "booking_utilization_rate")["value"] == 0.25
-    assert kpi(released, "early_release_rate")["value"] == 1.0
-    assert kpi(held, "early_release_rate")["value"] == 0.0
-    area = next(a for a in held["development_areas"] if a["kpi"]["value"] == "early_release_rate")
+    assert kpi(released, "release_rate")["value"] == 1.0
+    assert kpi(held, "release_rate")["value"] == 0.0
+    area = next(a for a in held["development_areas"] if a["kpi"]["value"] == "release_rate")
     assert (
         area["text"] == "Only 0% of unused booked time was released: 3 h stayed reserved after the last session ended."
     )
-
-
-@pytest.mark.parametrize(("extended_hours_rate", "recognised"), [(0.0, False), (0.19, False), (0.20, True), (0.6, True)])
-def test_extended_hours_activity_is_recognised_never_a_gap(extended_hours_rate, recognised):
-    from core.labs.features.leaderboard.queries.assessment import EXTENDED_HOURS_RECOGNITION, PERSONA_KPIS, _assess
-
-    row = {"total_sessions": 10, "total_bookings": 10, "extended_hours_rate": extended_hours_rate}
-    result = _assess(PERSONA_KPIS, row, None, at(6, 0), at(10, 0), at(1, 0), EXTENDED_HOURS_RECOGNITION)
-
-    keys = [s["kpi"] for s in result["strengths"]]
-    assert ("extended_hours_activity" in keys) is recognised
-    assert "extended_hours_activity" not in [a["kpi"] for a in result["development_areas"]]
-    assert "extended_hours_activity" not in [k["kpi"] for k in result["kpis"]]

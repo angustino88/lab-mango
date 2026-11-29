@@ -12337,7 +12337,7 @@ components:
         score:
           type: integer
           nullable: true
-          description: Weighted KPI score 0-100; null with too little data.
+          description: KPI score 0-100; null with too little data.
         previous_score:
           type: integer
           nullable: true
@@ -12403,11 +12403,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         value:
           type: number
           format: double
           nullable: true
-          description: 0-1; null when the KPI does not apply.
+          description: In the unit; null when the KPI does not apply.
         previous_value:
           type: number
           format: double
@@ -12416,22 +12420,30 @@ components:
         target:
           type: number
           format: double
-          description: 0-1 target; a ceiling when is_higher_better is false.
+          nullable: true
+          description: Target in the unit; a ceiling when is_higher_better is false.
+        attainment:
+          type: number
+          format: double
+          nullable: true
+          description: Progress to the target, 0-1, as scored.
         is_higher_better:
           type: boolean
         weight:
           type: integer
-          description: Weight in the overall score.
+          description: Weight in the overall score (all headline KPIs weigh 1).
         status:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
       required:
+      - attainment
       - is_higher_better
       - kpi
       - previous_value
       - status
       - target
+      - unit
       - value
       - weight
     LeaderboardAssessmentPeriod:
@@ -12476,8 +12488,60 @@ components:
           type: integer
         name:
           type: string
+        score:
+          type: integer
+          nullable: true
+          description: Scorecard score 0-100 (unweighted average attainment of the
+            headline KPIs); the ranking order. Null with too little evidence in the
+            period.
+        session_hours:
+          type: number
+          format: double
+          description: Session time on the bench; concurrent sessions by different
+            members each count.
+        session_hours_target:
+          type: number
+          format: double
+          nullable: true
+          description: Session Hours target of the period (configured, else the lab
+            median).
+        availability:
+          type: number
+          format: double
+          nullable: true
+          description: Share of the period without recorded bench downtime, 0-1.
+        reserved_unused_rate:
+          type: number
+          format: double
+          nullable: true
+          description: Booked hours held but not used (no-shows and unreleased time)
+            against held hours, 0-1; null without bookings.
+        reserved_unused_minutes:
+          type: number
+          format: double
+          description: Held booking minutes without a session.
+        held_minutes:
+          type: number
+          format: double
+          description: Minutes the bookings held the bench, up to completion.
+        nominal_minutes:
+          type: number
+          format: double
+          description: 8 hours per weekday of the period.
+        available_minutes:
+          type: number
+          format: double
+          description: Nominal minutes less the downtime share.
+        resolved_bookings:
+          type: integer
+          default: 0
+        booking_attendance:
+          type: number
+          format: double
+          nullable: true
         points:
           type: integer
+          description: 'Deprecated: equals score (0 without a score).'
         total_sessions:
           type: integer
         active_users:
@@ -12495,13 +12559,15 @@ components:
         utilization_rate:
           type: number
           format: double
-          default: 0.0
-          description: Active time against 8 hours per weekday, 0-1.
+          nullable: true
+          description: Time with at least one session (concurrent sessions once) against
+            available minutes, 0-1.
         booking_fill:
           type: number
           format: double
-          default: 0.0
-          description: Booked time against 8 hours per weekday, 0-1.
+          nullable: true
+          description: 'Booking Occupancy: held booking minutes against available
+            minutes, 0-1.'
         total_bookings:
           type: integer
           default: 0
@@ -12537,16 +12603,28 @@ components:
         downtime_minutes:
           type: number
           format: double
-          default: 0.0
+          description: Recorded bench downtime in the period.
         top_projects:
           type: array
           items:
             type: string
       required:
+      - availability
+      - available_minutes
+      - booking_fill
+      - downtime_minutes
+      - held_minutes
       - id
       - name
+      - nominal_minutes
       - points
+      - reserved_unused_minutes
+      - reserved_unused_rate
+      - score
+      - session_hours
+      - session_hours_target
       - total_sessions
+      - utilization_rate
     LeaderboardLabSerializersLeaderboardLabListResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -12571,16 +12649,72 @@ components:
         avatar:
           type: string
           nullable: true
+        score:
+          type: integer
+          nullable: true
+          description: Scorecard score 0-100 (unweighted average attainment of the
+            headline KPIs); the ranking order. Null with too little evidence in the
+            period.
+        session_hours:
+          type: number
+          format: double
+          description: Elapsed time of the member's valid remote sessions, concurrent
+            sessions counted once.
+        session_hours_target:
+          type: number
+          format: double
+          nullable: true
+          description: Session Hours target of the period (configured, else the lab
+            median).
+        booking_attendance:
+          type: number
+          format: double
+          nullable: true
+          description: Finished bookings with session time inside the slot against
+            finished bookings, 0-1; null without finished bookings.
+        resolved_bookings:
+          type: integer
+          description: Finished bookings (slot over or completed).
+        attended_bookings:
+          type: integer
+          description: Finished bookings used inside the slot.
+        released_hours:
+          type: number
+          format: double
+          description: Booked hours released early by completing the booking.
+        access_location:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        office_session_rate:
+          type: number
+          format: double
+          nullable: true
+          description: Sessions from an office network against all sessions, 0-1.
+        home_session_rate:
+          type: number
+          format: double
+          nullable: true
+          description: Sessions from home (VPN or public address) against all sessions,
+            0-1.
+        unknown_location_rate:
+          type: number
+          format: double
+          nullable: true
+          description: Sessions of unknown origin against all sessions, 0-1.
         points:
           type: integer
+          description: 'Deprecated: equals score (0 without a score).'
         wfo_rate:
           type: number
           format: double
           default: 0.0
+          description: 'Deprecated: office_session_rate, 0 without sessions.'
         wfh_rate:
           type: number
           format: double
           default: 0.0
+          description: 'Deprecated: home_session_rate, 0 without sessions.'
         extended_hours_rate:
           type: number
           format: double
@@ -12589,7 +12723,8 @@ components:
           type: number
           format: double
           default: 0.0
-          description: Active lab time against 8 hours per weekday, 0-1.
+          description: 'Deprecated, not scored: active lab time against 8 hours per
+            weekday.'
         active_rate:
           type: number
           format: double
@@ -12605,8 +12740,8 @@ components:
           type: number
           format: double
           nullable: true
-          description: Attended bookings (at least one session) against approved bookings
-            that have started, 0-1; null without bookings.
+          description: 'Deprecated (see booking_attendance): bookings with any session
+            against approved bookings that have started, 0-1; null without bookings.'
         booking_utilization:
           type: number
           format: double
@@ -12670,9 +12805,20 @@ components:
           items:
             type: string
       required:
+      - access_location
+      - attended_bookings
+      - booking_attendance
+      - home_session_rate
       - id
+      - office_session_rate
       - points
+      - released_hours
+      - resolved_bookings
+      - score
+      - session_hours
+      - session_hours_target
       - total_sessions
+      - unknown_location_rate
       - username
     LeaderboardPersonaSerializersLeaderboardPersonaListResponse:
       type: object

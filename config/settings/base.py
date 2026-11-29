@@ -207,6 +207,16 @@ STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
 ]
 
+# LEADERBOARD
+# ------------------------------------------------------------------------------
+# Access Location of a remote session, from its client IP: office networks (CIDR) and VPN networks (counted
+# as home). Without office networks every session is "Unknown" (docs/proposed-kpi-catalogue.md).
+LEADERBOARD_OFFICE_NETWORKS = env.list("LEADERBOARD_OFFICE_NETWORKS", default=[])
+LEADERBOARD_VPN_NETWORKS = env.list("LEADERBOARD_VPN_NETWORKS", default=[])
+# Session Hours targets in hours per 30 days, scaled to the period; unset (0) uses the lab median.
+LEADERBOARD_MEMBER_SESSION_HOURS_TARGET = env.float("LEADERBOARD_MEMBER_SESSION_HOURS_TARGET", default=0)
+LEADERBOARD_BENCH_SESSION_HOURS_TARGET = env.float("LEADERBOARD_BENCH_SESSION_HOURS_TARGET", default=0)
+
 # REFERENCE DATA
 # ------------------------------------------------------------------------------
 # Provision registered baseline rows (equipment categories, the support desk workflow, ...) at the

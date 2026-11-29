@@ -1,14 +1,23 @@
-"""KPI definitions of the persona and lab leaderboards (docs/architecture.md section 5)."""
+"""KPI definitions of the member and bench leaderboards (docs/proposed-kpi-catalogue.md)."""
 
 from datetime import datetime
 from datetime import timezone as dt_timezone
 
 import pytest
+from django.contrib.contenttypes.models import ContentType
 from django.db import connection
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 
 from core.labs.features.leaderboard.public import compute_leaderboard_lab, compute_leaderboard_persona
-from core.labs.models import BookingApprovalStatus, BookingStatus, SessionAccessType
+from core.labs.models import (
+    Bench,
+    BookingApprovalStatus,
+    BookingStatus,
+    ResourceCondition,
+    ResourceDowntime,
+    SessionAccessType,
+)
 from tests.factories import (
     BenchBookingFactory,
     BenchFactory,
@@ -102,27 +111,88 @@ def test_sessions_count_for_the_resolved_user_whatever_the_login_spelling():
 
 
 @pytest.mark.django_db
-def test_rfo_rfh_detection_is_unchanged():
-    user = UserFactory(username="kpi-rfo")
-    for day in (6, 7, 8):  # 3 sessions over 5 weekdays: 3 / (5 * 2)
-        LabSessionLogFactory(user=user, remote_user=user.username, login_time=at(day, 9), logout_time=at(day, 10))
+@override_settings(LEADERBOARD_OFFICE_NETWORKS=["10.10.0.0/16"], LEADERBOARD_VPN_NETWORKS=["10.99.0.0/16"])
+def test_access_location_classifies_sessions_by_client_ip():
+    user = UserFactory(username="kpi-location")
+    for ip in ("10.10.1.5", "10.10.2.7", "10.99.0.4", "81.2.69.160", "192.168.1.20", None):
+        LabSessionLogFactory(
+            user=user, remote_user=user.username, remote_ip=ip, login_time=at(7, 9), logout_time=at(7, 10)
+        )
 
     row = row_for(compute_leaderboard_persona(START, END), user.pk)
 
-    assert (row["wfo_rate"], row["wfh_rate"]) == (0.3, 0.7)
+    # Office: 2. Home: the VPN address and the public address. Unknown: a private address in neither list, no IP.
+    assert row["office_session_rate"] == round(2 / 6, 2)
+    assert row["home_session_rate"] == round(2 / 6, 2)
+    assert row["unknown_location_rate"] == round(2 / 6, 2)
+    assert row["access_location"] == "office"  # ties go to the office
+    assert (row["wfo_rate"], row["wfh_rate"]) == (row["office_session_rate"], row["home_session_rate"])
 
 
 @pytest.mark.django_db
-def test_points_reflect_login_count_as_well_as_lab_time():
-    one, three = UserFactory(username="kpi-one-login"), UserFactory(username="kpi-three-logins")
-    LabSessionLogFactory(user=one, remote_user=one.username, login_time=at(7, 9), logout_time=at(7, 10))
-    for day in (7, 8, 9):
-        LabSessionLogFactory(user=three, remote_user=three.username, login_time=at(day, 9), logout_time=at(day, 10))
+def test_access_location_is_unknown_without_office_networks():
+    user = UserFactory(username="kpi-no-networks")
+    LabSessionLogFactory(
+        user=user, remote_user=user.username, remote_ip="81.2.69.160", login_time=at(7, 9), logout_time=at(7, 10)
+    )
+
+    row = row_for(compute_leaderboard_persona(START, END), user.pk)
+
+    assert (row["unknown_location_rate"], row["access_location"]) == (1.0, "unknown")
+
+
+@pytest.mark.django_db
+def test_booking_attendance_needs_use_inside_the_slot():
+    user = UserFactory(username="kpi-attendance")
+    bench = BenchFactory()
+    used = booking(user, bench, 7, 8, 12)
+    outside = booking(user, bench, 8, 8, 12)
+    booked_session(user, used, at(7, 8), at(7, 9))
+    booked_session(user, outside, at(8, 13), at(8, 14))  # linked, but wholly after the slot
+
+    row = row_for(compute_leaderboard_persona(START, END), user.pk)
+
+    assert row["booking_compliance"] == 1.0  # deprecated: any linked session counts
+    assert (row["attended_bookings"], row["resolved_bookings"], row["booking_attendance"]) == (1, 2, 0.5)
+
+
+@pytest.mark.django_db
+def test_session_hours_count_concurrent_sessions_once_and_drive_the_score():
+    """Five fully used bookings each; the member with fewer session hours scores lower."""
+    heavy, light = UserFactory(username="kpi-heavy"), UserFactory(username="kpi-light")
+    bench = BenchFactory()
+    for day in range(6, 11):
+        slot = booking(heavy, bench, day, 8, 12)
+        booked_session(heavy, slot, at(day, 8), at(day, 12))
+        booked_session(heavy, slot, at(day, 8), at(day, 12))  # concurrent: counted once
+        short = booking(light, bench, day, 13, 14)
+        booked_session(light, short, at(day, 13), at(day, 14))
 
     rows = compute_leaderboard_persona(START, END)
+    heavy_row, light_row = row_for(rows, heavy.pk), row_for(rows, light.pk)
 
-    # Same per-session pattern; each extra login adds its 10 points plus its active hour.
-    assert row_for(rows, three.pk)["points"] - row_for(rows, one.pk)["points"] >= 2 * 10
+    assert heavy_row["session_hours"] == 20.0
+    assert light_row["session_hours"] == 5.0
+    assert heavy_row["session_hours_target"] == 12.5  # median of 20 h and 5 h
+    # Attendance and utilization are on target for both; Release Rate does not apply (no unused time);
+    # Session Hours attains 1.0 against 5 / 12.5 = 0.4.
+    assert heavy_row["early_release_rate"] is None
+    assert heavy_row["score"] == 100
+    assert light_row["score"] == round(100 * (1 + 1 + 0.4) / 3)
+    assert [row["id"] for row in rows][:2] == [heavy.pk, light.pk]
+    assert heavy_row["points"] == heavy_row["score"]  # deprecated alias
+
+
+@pytest.mark.django_db
+def test_too_few_finished_bookings_has_no_score_and_ranks_last():
+    user = UserFactory(username="kpi-few")
+    slot = booking(user, BenchFactory(), 7, 8, 12)
+    booked_session(user, slot, at(7, 8), at(7, 12))
+
+    row = row_for(compute_leaderboard_persona(START, END), user.pk)
+
+    assert row["resolved_bookings"] == 1
+    assert (row["score"], row["points"]) == (None, 0)
 
 
 @pytest.mark.django_db
@@ -138,28 +208,57 @@ def test_scoped_computation_matches_the_full_ranking():
 
 
 @pytest.mark.django_db
-def test_lab_kpis_use_the_bench_at_login_and_stay_at_four_queries():
+def test_lab_kpis_use_the_bench_at_login_and_stay_at_five_queries():
     owner = UserFactory()
     bench = BenchFactory()
     slot = booking(owner, bench, 7, 8, 12)
-    booking(owner, bench, 8, 8, 12, status=BookingStatus.EXPIRED)
+    booking(owner, bench, 8, 8, 12, status=BookingStatus.EXPIRED)  # a no-show: held 4 h, unused
     booked_session(owner, slot, at(7, 8), at(7, 12), active_duration_seconds=2 * 3600)
-    LabSessionLogFactory(bench=bench, remote_user="guest", login_time=at(9, 9), logout_time=at(9, 10))
+    LabSessionLogFactory(bench=bench, remote_user="guest", login_time=at(7, 11), logout_time=at(7, 13))
     for _ in range(5):
         BenchFactory()
 
+    ContentType.objects.get_for_model(Bench)  # cached per process in production
     with CaptureQueriesContext(connection) as queries:
         rows = compute_leaderboard_lab(START, END)
     row = row_for(rows, bench.pk)
 
-    assert len(queries.captured_queries) == 4  # benches, sessions, bookings, booked sessions
+    assert len(queries.captured_queries) == 5  # benches, sessions, bookings, booked sessions, downtime
     assert row["total_sessions"] == 2
     assert row["active_users"] == 2
-    assert row["total_usage_minutes"] == 180.0  # 2 h reported active + 1 h with no active figure
-    assert row["utilization_rate"] == round(180 / (5 * 480), 2)
-    assert row["booking_fill"] == round(480 / (5 * 480), 2)
-    assert (row["total_bookings"], row["no_show_bookings"], row["booking_compliance"]) == (2, 1, 0.5)
+    assert row["availability"] == 1.0
+    assert row["session_hours"] == 6.0  # 4 h + 2 h, the overlap counted for each member
+    assert row["utilization_rate"] == round(5 * 60 / (5 * 480), 2)  # 08:00-13:00 occupied once
+    assert row["booking_fill"] == round(8 * 60 / (5 * 480), 2)  # both bookings held their 4 h
+    assert (row["reserved_unused_minutes"], row["reserved_unused_rate"]) == (240.0, 0.5)
+    assert (row["total_bookings"], row["no_show_bookings"], row["booking_attendance"]) == (2, 1, 0.5)
     assert row["booking_utilization"] == 0.5  # 4 h used of 8 h booked
+
+
+@pytest.mark.django_db
+def test_recorded_bench_downtime_reduces_availability():
+    bench = BenchFactory()
+    ResourceDowntime.for_new_resource(
+        bench, condition=ResourceCondition.IN_MAINTENANCE, starts_at=at(7, 0), ends_at=at(8, 0)
+    ).save()
+    window = END - START
+
+    row = compute_leaderboard_lab(START, END, bench_id=bench.pk)[0]
+
+    assert row["downtime_minutes"] == 24 * 60
+    assert row["availability"] == round(1 - 86400 / window.total_seconds(), 2)
+    assert row["available_minutes"] == round(5 * 480 * row["availability"], 2)
+
+
+@pytest.mark.django_db
+def test_release_figures_report_hours_released():
+    user = UserFactory(username="kpi-release")
+    slot = booking(user, BenchFactory(), 7, 8, 12, completed_at=at(7, 9))
+    booked_session(user, slot, at(7, 8), at(7, 9))
+
+    row = row_for(compute_leaderboard_persona(START, END), user.pk)
+
+    assert (row["early_release_rate"], row["released_hours"]) == (1.0, 3.0)
 
 
 @pytest.mark.django_db

@@ -183,6 +183,19 @@ Publish a KPI only when its inputs are validated:
 Every rate shows its period, lab time zone and denominator. Facility totals sum hours and counts before
 calculating percentages.
 
+## Implementation status
+
+Implemented on 29 November 2026 (reference: [kpis.md](kpis.md)). All headline KPIs, the score, the ranking,
+the assessment and Access Location are live. Differences from this proposal, until the data exists:
+
+- **Availability** uses nominal hours (8 h per weekday) and recorded bench downtime. There is no bench
+  schedule yet.
+- **Release Rate, Booking Occupancy and Reserved Unused Hours** take the booking's completion time as the
+  calendar reopening.
+- **Access Location** classifies the session's client IP against the configured office and VPN networks.
+  Until `LEADERBOARD_OFFICE_NETWORKS` is set, every session shows as Unknown.
+- **Unresolved booking references** are not yet routed for review.
+
 ## Basis of the proposal
 
 The comparison draws on the current leaderboard selectors and assessment (`kpis.md`), the session model, and
