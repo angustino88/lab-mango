@@ -77,7 +77,7 @@ Example: four bookings used fully and one no-show → Attendance 4 ÷ 5 = 80 % (
 | **Availability** | `availability` | `availability` | `1 − downtime ÷ window length` (window up to now) | ≥ 95 % |
 | **Utilization** | `utilization_rate` | `bench_utilization_rate` | union of the bench's session intervals ÷ available hours | ≥ 60 % |
 | **Booking Occupancy** | `booking_fill` | `booking_occupancy_rate` | Σ hold ÷ available hours | ≥ 50 % |
-| **Reserved Unused Hours** | `reserved_unused_rate` (`reserved_unused_minutes`) | `reserved_unused_rate` | Σ (hold − timeline ∩ hold) ÷ Σ hold: no-shows and unreleased time | ≤ 10 % |
+| **Unused Booking Rate** | `reserved_unused_rate` (`reserved_unused_minutes`) | `reserved_unused_rate` | Σ (hold − timeline ∩ hold) ÷ Σ hold: no-shows and unreleased time | ≤ 10 % |
 | **Session Hours** | `session_hours` | `session_hours` | Σ session time on the bench, in hours; concurrent sessions by different members each count | lab target |
 
 Also returned: `nominal_minutes`, `available_minutes`, `downtime_minutes`, `held_minutes`. Context (not

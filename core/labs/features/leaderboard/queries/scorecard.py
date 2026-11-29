@@ -39,7 +39,7 @@ class AssessmentKpi(models.TextChoices):
     AVAILABILITY = "availability", "Availability"
     BENCH_UTILIZATION_RATE = "bench_utilization_rate", "Utilization"
     BOOKING_OCCUPANCY_RATE = "booking_occupancy_rate", "Booking Occupancy"
-    RESERVED_UNUSED_RATE = "reserved_unused_rate", "Reserved Unused Hours"
+    RESERVED_UNUSED_RATE = "reserved_unused_rate", "Unused Booking Rate"
 
 
 class AccessLocation(models.TextChoices):
