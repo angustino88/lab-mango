@@ -96,7 +96,7 @@ class TestEndBooking:
             CheckInAgentBookingInput(agent_uid=agent.agent_uid, booking_code="BK-END"), actor=None, now=now
         )
 
-        assert again is None
+        assert again.reason == "completed"  # a refusal that names why
         assert status_of(running) == BookingStatus.COMPLETED
 
     def test_ending_frees_the_bench_for_a_new_booking(self, agent, running, make_booking, now):

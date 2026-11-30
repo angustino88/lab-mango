@@ -9,7 +9,7 @@
     "/agent/bookings/actions/check-in": {
       "post": {
         "operationId": "agent_check_in_booking",
-        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Call when the user enters a booking code at login. Eligible only for an approved booking on this computer's bench, from its start until 10 minutes later (reserved) or until it ends (in progress). Repeating a check-in is safe. Every failure returns checked_in: false with no other fields.",
+        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Call when the user enters a booking code at login. Eligible only for an approved booking on this computer's bench, from its start until 10 minutes later (reserved) or until it ends (in progress). Repeating a check-in is safe. A failure returns is_checked_in: false and a refusal with its reason code and message, as in validation.",
         "summary": "Check a user in with a booking code; the booking becomes in progress",
         "tags": [
           "Agents"
@@ -280,7 +280,7 @@
     "/agent/bookings/actions/validate": {
       "post": {
         "operationId": "agent_validate_booking",
-        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Does not check in or change the booking. Unknown, unapproved, cancelled, finished, other-bench and out-of-window codes all return eligible: false with no other fields.",
+        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Does not check in or change the booking. A code that cannot be used returns is_eligible: false and a refusal with its reason code and a readable message; booking times are included only for a booking on this computer's bench.",
         "summary": "Check whether a booking code may be used to log in on this computer now",
         "tags": [
           "Agents"
@@ -1224,6 +1224,93 @@
           }
         },
         "summary": "Create Agent Telemetry Samples Bulk"
+      }
+    },
+    "/agent/users/actions/check-access": {
+      "post": {
+        "operationId": "agent_check_user_access",
+        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Matches the username case-insensitively. An unknown username returns is_known: false; a deactivated account returns is_active: false; both return is_lab_operator: false.",
+        "summary": "Whether a person signing in on this computer is a lab operator",
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentUserAccessRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentUserAccessRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentUserAccessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "agentSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentUserAccessResponse"
+                }
+              }
+            },
+            "description": "Access summary"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Body is not a JSON object"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing, invalid, stale or replayed signature, or agent not active"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unknown field or invalid username"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rate exceeded"
+          }
+        }
       }
     },
     "/api/aad-login": {
@@ -46736,6 +46823,14 @@
             "type": "boolean",
             "description": "True when the booking is now in progress for this login."
           },
+          "refusal": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentBookingRefusal"
+              }
+            ],
+            "description": "Present only when not checked in."
+          },
           "booking_code": {
             "type": "string",
             "description": "Present only when checked in."
@@ -46948,11 +47043,50 @@
           "data"
         ]
       },
+      "AgentBookingRefusal": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CodeEnum"
+              }
+            ],
+            "description": "Why the code cannot be used now. not_found, computer_not_placed and wrong_computer say nothing about the booking; the others describe a booking on this computer's bench.\n\n* `not_found` - not_found\n* `computer_not_placed` - computer_not_placed\n* `wrong_computer` - wrong_computer\n* `pending_approval` - pending_approval\n* `rejected` - rejected\n* `cancelled` - cancelled\n* `completed` - completed\n* `expired` - expired\n* `not_started` - not_started\n* `check_in_window_closed` - check_in_window_closed\n* `ended` - ended"
+          },
+          "message": {
+            "type": "string",
+            "description": "Readable English text the agent may show the user."
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Booking start; present only for a booking on this computer's bench."
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Booking end; present only for a booking on this computer's bench."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
       "AgentBookingValidationData": {
         "type": "object",
         "properties": {
           "is_eligible": {
             "type": "boolean"
+          },
+          "refusal": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentBookingRefusal"
+              }
+            ],
+            "description": "Present only when not eligible."
           },
           "booking_code": {
             "type": "string",
@@ -47397,6 +47531,57 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/TelemetryIngestResult"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentUserAccessData": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "The account's username as stored, or the requested one if unknown."
+          },
+          "is_known": {
+            "type": "boolean",
+            "description": "False when no account has this username."
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "False for an unknown or deactivated account."
+          },
+          "is_lab_operator": {
+            "type": "boolean",
+            "description": "True when the person holds lab operations authority (lab coordinator or administrator)."
+          }
+        },
+        "required": [
+          "is_active",
+          "is_known",
+          "is_lab_operator",
+          "username"
+        ]
+      },
+      "AgentUserAccessRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "Username of the person signing in on this computer.",
+            "maxLength": 150
+          }
+        },
+        "required": [
+          "username"
+        ]
+      },
+      "AgentUserAccessResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentUserAccessData"
           }
         },
         "required": [
@@ -51952,6 +52137,23 @@
         "required": [
           "pagination"
         ]
+      },
+      "CodeEnum": {
+        "enum": [
+          "not_found",
+          "computer_not_placed",
+          "wrong_computer",
+          "pending_approval",
+          "rejected",
+          "cancelled",
+          "completed",
+          "expired",
+          "not_started",
+          "check_in_window_closed",
+          "ended"
+        ],
+        "type": "string",
+        "description": "* `not_found` - not_found\n* `computer_not_placed` - computer_not_placed\n* `wrong_computer` - wrong_computer\n* `pending_approval` - pending_approval\n* `rejected` - rejected\n* `cancelled` - cancelled\n* `completed` - completed\n* `expired` - expired\n* `not_started` - not_started\n* `check_in_window_closed` - check_in_window_closed\n* `ended` - ended"
       },
       "CommentCreateRequest": {
         "type": "object",
