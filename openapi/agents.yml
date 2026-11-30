@@ -416,14 +416,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Request rate exceeded
-  /agent/equipment/state:
+  /agent/equipment/computing-profile:
     patch:
-      operationId: agent_report_equipment_state
+      operationId: agent_report_computing_profile
       description: Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature
         headers (see the observationSignatureAuth security scheme). Updates only agent-owned
-        snapshot fields (ip_address, os_name, disk_usage, system_info). Operational
+        computing profile fields (ip_address, os_name, disk_usage, system_info). Operational
         hostname and RDP files remain manually managed and are refused here.
-      summary: Report hardware, OS, IP address and disk usage snapshot of the agent's
+      summary: Report hardware, OS, IP address and disk usage profile of the agent's
         computer
       tags:
       - Agents
@@ -431,13 +431,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedAgentComputingStateReport'
+              $ref: '#/components/schemas/PatchedAgentComputingProfileReport'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedAgentComputingStateReport'
+              $ref: '#/components/schemas/PatchedAgentComputingProfileReport'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedAgentComputingStateReport'
+              $ref: '#/components/schemas/PatchedAgentComputingProfileReport'
       security:
       - observationSignatureAuth: []
       responses:
@@ -445,8 +445,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AgentComputingStateResponse'
-          description: Computing state recorded
+                $ref: '#/components/schemas/AgentComputingProfileResponse'
+          description: Computing profile recorded
         '400':
           content:
             application/json:
@@ -1749,7 +1749,7 @@ components:
           $ref: '#/components/schemas/AgentBookingValidationData'
       required:
       - data
-    AgentComputingStateData:
+    AgentComputingProfileData:
       type: object
       properties:
         ip_address:
@@ -1768,11 +1768,11 @@ components:
       - os_name
       - system_info
       - updated_at
-    AgentComputingStateResponse:
+    AgentComputingProfileResponse:
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/AgentComputingStateData'
+          $ref: '#/components/schemas/AgentComputingProfileData'
       required:
       - data
     AgentDetailResponse:
@@ -2948,9 +2948,10 @@ components:
         booking_code:
           type: string
           maxLength: 255
-    PatchedAgentComputingStateReport:
+    PatchedAgentComputingProfileReport:
       type: object
-      description: 'Bounded computing snapshot reported by the agent (``PATCH /agent/equipment/state``).
+      description: 'Bounded computing profile snapshot reported by the agent (``PATCH
+        /agent/equipment/computing-profile``).
 
 
         Operational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually

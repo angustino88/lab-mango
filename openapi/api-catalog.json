@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 564,
-  "generated_at": "2026-11-30",
+  "generated_at": "2026-12-01",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -2434,11 +2434,11 @@
       }
     },
     {
-      "endpoint": "/agent/equipment/state",
+      "endpoint": "/agent/equipment/computing-profile",
       "method": "PATCH",
-      "operation_id": "agent_report_equipment_state",
-      "summary": "Report hardware, OS, IP address and disk usage snapshot of the agent's computer",
-      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Updates only agent-owned snapshot fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP files remain manually managed and are refused here.",
+      "operation_id": "agent_report_computing_profile",
+      "summary": "Report hardware, OS, IP address and disk usage profile of the agent's computer",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Updates only agent-owned computing profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP files remain manually managed and are refused here.",
       "tags": [
         "Agents"
       ],
@@ -2454,7 +2454,7 @@
         "description": "",
         "schema": {
           "type": "object",
-          "description": "Bounded computing snapshot reported by the agent (``PATCH /agent/equipment/state``).\n\nOperational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.",
+          "description": "Bounded computing profile snapshot reported by the agent (``PATCH /agent/equipment/computing-profile``).\n\nOperational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.",
           "properties": {
             "ip_address": {
               "type": "string",
@@ -2739,7 +2739,7 @@
       },
       "responses": {
         "200": {
-          "description": "Computing state recorded",
+          "description": "Computing profile recorded",
           "content_type": "application/json",
           "schema": {
             "type": "object",

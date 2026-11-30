@@ -508,8 +508,8 @@ class AgentSystemInfoSerializer(_StrictAgentObjectSerializer):
     last_updated = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
 
 
-class AgentComputingStateReportSerializer(serializers.Serializer):
-    """Bounded computing snapshot reported by the agent (``PATCH /agent/equipment/state``).
+class AgentComputingProfileReportSerializer(serializers.Serializer):
+    """Bounded computing profile snapshot reported by the agent (``PATCH /agent/equipment/computing-profile``).
 
     Operational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.
     """
@@ -520,7 +520,7 @@ class AgentComputingStateReportSerializer(serializers.Serializer):
     system_info = AgentSystemInfoSerializer(required=False)
 
 
-class AgentComputingStateDataSerializer(serializers.Serializer):
+class AgentComputingProfileDataSerializer(serializers.Serializer):
     ip_address = serializers.IPAddressField(allow_null=True)
     os_name = serializers.CharField(allow_blank=True)
     disk_usage = serializers.JSONField()
@@ -528,10 +528,10 @@ class AgentComputingStateDataSerializer(serializers.Serializer):
     updated_at = serializers.DateTimeField(source="modified")
 
 
-class AgentComputingStateResponseSerializer(serializers.Serializer):
+class AgentComputingProfileResponseSerializer(serializers.Serializer):
     def get_fields(self):
         fields = super().get_fields()
-        fields["data"] = AgentComputingStateDataSerializer()
+        fields["data"] = AgentComputingProfileDataSerializer()
         return fields
 
 

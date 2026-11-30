@@ -18,8 +18,8 @@ paths:
     $ref: ./agents.yml#/paths/~1agent~1enrollments
   /agent/equipment/activity:
     $ref: ./agents.yml#/paths/~1agent~1equipment~1activity
-  /agent/equipment/state:
-    $ref: ./agents.yml#/paths/~1agent~1equipment~1state
+  /agent/equipment/computing-profile:
+    $ref: ./agents.yml#/paths/~1agent~1equipment~1computing-profile
   /agent/heartbeat:
     $ref: ./agents.yml#/paths/~1agent~1heartbeat
   /agent/info:

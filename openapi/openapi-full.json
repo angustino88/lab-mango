@@ -639,11 +639,11 @@
         }
       }
     },
-    "/agent/equipment/state": {
+    "/agent/equipment/computing-profile": {
       "patch": {
-        "operationId": "agent_report_equipment_state",
-        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Updates only agent-owned snapshot fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP files remain manually managed and are refused here.",
-        "summary": "Report hardware, OS, IP address and disk usage snapshot of the agent's computer",
+        "operationId": "agent_report_computing_profile",
+        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Updates only agent-owned computing profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP files remain manually managed and are refused here.",
+        "summary": "Report hardware, OS, IP address and disk usage profile of the agent's computer",
         "tags": [
           "Agents"
         ],
@@ -651,17 +651,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PatchedAgentComputingStateReport"
+                "$ref": "#/components/schemas/PatchedAgentComputingProfileReport"
               }
             },
             "application/x-www-form-urlencoded": {
               "schema": {
-                "$ref": "#/components/schemas/PatchedAgentComputingStateReport"
+                "$ref": "#/components/schemas/PatchedAgentComputingProfileReport"
               }
             },
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/PatchedAgentComputingStateReport"
+                "$ref": "#/components/schemas/PatchedAgentComputingProfileReport"
               }
             }
           }
@@ -676,11 +676,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgentComputingStateResponse"
+                  "$ref": "#/components/schemas/AgentComputingProfileResponse"
                 }
               }
             },
-            "description": "Computing state recorded"
+            "description": "Computing profile recorded"
           },
           "400": {
             "content": {
@@ -47372,7 +47372,7 @@
           "data"
         ]
       },
-      "AgentComputingStateData": {
+      "AgentComputingProfileData": {
         "type": "object",
         "properties": {
           "ip_address": {
@@ -47397,11 +47397,11 @@
           "updated_at"
         ]
       },
-      "AgentComputingStateResponse": {
+      "AgentComputingProfileResponse": {
         "type": "object",
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/AgentComputingStateData"
+            "$ref": "#/components/schemas/AgentComputingProfileData"
           }
         },
         "required": [
@@ -69124,9 +69124,9 @@
           }
         }
       },
-      "PatchedAgentComputingStateReport": {
+      "PatchedAgentComputingProfileReport": {
         "type": "object",
-        "description": "Bounded computing snapshot reported by the agent (``PATCH /agent/equipment/state``).\n\nOperational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.",
+        "description": "Bounded computing profile snapshot reported by the agent (``PATCH /agent/equipment/computing-profile``).\n\nOperational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.",
         "properties": {
           "ip_address": {
             "type": "string",

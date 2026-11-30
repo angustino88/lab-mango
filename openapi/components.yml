@@ -784,7 +784,7 @@ components:
           $ref: '#/components/schemas/AgentBookingValidationData'
       required:
       - data
-    AgentComputingStateData:
+    AgentComputingProfileData:
       type: object
       properties:
         ip_address:
@@ -803,11 +803,11 @@ components:
       - os_name
       - system_info
       - updated_at
-    AgentComputingStateResponse:
+    AgentComputingProfileResponse:
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/AgentComputingStateData'
+          $ref: '#/components/schemas/AgentComputingProfileData'
       required:
       - data
     AgentDetailResponse:
@@ -16582,9 +16582,10 @@ components:
         booking_code:
           type: string
           maxLength: 255
-    PatchedAgentComputingStateReport:
+    PatchedAgentComputingProfileReport:
       type: object
-      description: 'Bounded computing snapshot reported by the agent (``PATCH /agent/equipment/state``).
+      description: 'Bounded computing profile snapshot reported by the agent (``PATCH
+        /agent/equipment/computing-profile``).
 
 
         Operational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually

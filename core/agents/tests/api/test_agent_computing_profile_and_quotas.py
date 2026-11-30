@@ -1,4 +1,4 @@
-"""Tests for PATCH /agent/equipment/state, POST /agent/storage-quotas, and heartbeat version updates."""
+"""Tests for PATCH /agent/equipment/computing-profile, POST /agent/storage-quotas, and heartbeat version updates."""
 
 import json
 from decimal import Decimal
@@ -15,15 +15,15 @@ from core.agents.tests.signing import signed_headers
 from core.labs.models import ComputingActivity, ComputingProfile, Equipment, StorageQuotaMeasurement
 from tests.factories import create_computing_equipment
 
-STATE_PATH = "/agent/equipment/state"
+COMPUTING_PROFILE_PATH = "/agent/equipment/computing-profile"
 STORAGE_QUOTA_PATH = "/agent/storage-quotas"
 HEARTBEAT_PATH = "/agent/heartbeat"
 
 
-def _patch_state(identity, key, payload, *, path=STATE_PATH):
+def _patch_computing_profile(identity, key, payload, *, path=COMPUTING_PROFILE_PATH):
     body = json.dumps(payload).encode()
     headers = signed_headers(key, identity.agent_uid, body, method="PATCH", path=path)
-    return APIClient().patch(STATE_PATH, data=body, content_type="application/json", **headers)
+    return APIClient().patch(COMPUTING_PROFILE_PATH, data=body, content_type="application/json", **headers)
 
 
 def _post_quotas(identity, key, payload, *, path=STORAGE_QUOTA_PATH):
@@ -38,7 +38,7 @@ def _post_heartbeat(identity, key, payload):
     return APIClient().post(HEARTBEAT_PATH, data=body, content_type="application/json", **headers)
 
 
-def test_equipment_state_updates_agent_owned_fields_without_touching_hostname_or_activity(enrolled):  # noqa: F811
+def test_computing_profile_updates_agent_owned_fields_without_touching_hostname_or_activity(enrolled):  # noqa: F811
     identity, key, _ = enrolled
     profile = ComputingProfile.objects.get(equipment_id=identity.equipment_id)
     ComputingProfile.objects.filter(pk=profile.pk).update(hostname="lab-pc-01.corp.local")
@@ -72,7 +72,7 @@ def test_equipment_state_updates_agent_owned_fields_without_touching_hostname_or
         },
     }
 
-    response = _patch_state(identity, key, payload)
+    response = _patch_computing_profile(identity, key, payload)
     assert response.status_code == 200, response.json()
     data = response.json()["data"]
     assert data["ip_address"] == "10.20.30.40"
@@ -90,16 +90,19 @@ def test_equipment_state_updates_agent_owned_fields_without_touching_hostname_or
 
     # Idempotent repeat leaves modified timestamp unchanged
     modified_before = profile.modified
-    repeat = _patch_state(identity, key, payload)
+    repeat = _patch_computing_profile(identity, key, payload)
     assert repeat.status_code == 200
     profile.refresh_from_db()
     assert profile.modified == modified_before
 
 
-def test_equipment_state_partial_patch_preserves_unspecified_fields(enrolled):  # noqa: F811
+def test_computing_profile_partial_patch_preserves_unspecified_fields(enrolled):  # noqa: F811
     identity, key, _ = enrolled
-    assert _patch_state(identity, key, {"os_name": "Ubuntu 24.04", "ip_address": "192.168.10.5"}).status_code == 200
-    assert _patch_state(identity, key, {"ip_address": "192.168.10.6"}).status_code == 200
+    assert (
+        _patch_computing_profile(identity, key, {"os_name": "Ubuntu 24.04", "ip_address": "192.168.10.5"}).status_code
+        == 200
+    )
+    assert _patch_computing_profile(identity, key, {"ip_address": "192.168.10.6"}).status_code == 200
 
     profile = ComputingProfile.objects.get(equipment_id=identity.equipment_id)
     assert profile.os_name == "Ubuntu 24.04"
@@ -119,35 +122,41 @@ def test_equipment_state_partial_patch_preserves_unspecified_fields(enrolled):  
         {"system_info": {"arbitrary_untrusted_blob": "nope"}},
     ],
 )
-def test_equipment_state_rejects_disallowed_or_invalid_fields(enrolled, payload):  # noqa: F811
+def test_computing_profile_rejects_disallowed_or_invalid_fields(enrolled, payload):  # noqa: F811
     identity, key, _ = enrolled
-    response = _patch_state(identity, key, payload)
+    response = _patch_computing_profile(identity, key, payload)
     assert response.status_code == 422, response.json()
     assert response.json()["error"]["code"] == "validation_failed"
 
 
-def test_equipment_state_rejects_oversized_unsigned_revoked_and_deleted(enrolled):  # noqa: F811
+def test_computing_profile_rejects_oversized_unsigned_revoked_and_deleted(enrolled):  # noqa: F811
     identity, key, actor = enrolled
     other = create_computing_equipment(sku="STATE-OTHER", name="Other", kind=identity.equipment.kind)
-    assert _patch_state(identity, key, {"equipment_id": other.pk}).status_code == 422
+    assert _patch_computing_profile(identity, key, {"equipment_id": other.pk}).status_code == 422
 
     # Unsigned
-    assert APIClient().patch(STATE_PATH, data=b'{"os_name":"x"}', content_type="application/json").status_code == 401
+    assert (
+        APIClient().patch(COMPUTING_PROFILE_PATH, data=b'{"os_name":"x"}', content_type="application/json").status_code
+        == 401
+    )
     # Oversized (> 256 KiB)
     big_body = json.dumps({"os_name": "x" * 270000}).encode()
-    headers = signed_headers(key, identity.agent_uid, big_body, method="PATCH", path=STATE_PATH)
-    assert APIClient().patch(STATE_PATH, data=big_body, content_type="application/json", **headers).status_code == 413
+    headers = signed_headers(key, identity.agent_uid, big_body, method="PATCH", path=COMPUTING_PROFILE_PATH)
+    assert (
+        APIClient().patch(COMPUTING_PROFILE_PATH, data=big_body, content_type="application/json", **headers).status_code
+        == 413
+    )
 
     # Deleted computer -> 409
     Equipment.objects.filter(pk=identity.equipment_id).update(deleted_at=timezone.now())
-    deleted_resp = _patch_state(identity, key, {"os_name": "Linux"})
+    deleted_resp = _patch_computing_profile(identity, key, {"os_name": "Linux"})
     assert deleted_resp.status_code == 409
     assert deleted_resp.json()["error"]["code"] == "equipment_unavailable"
 
     # Revoked agent -> 401
     Equipment.objects.filter(pk=identity.equipment_id).update(deleted_at=None)
     transition_agent_state(identity.agent_uid, AgentIdentity.State.REVOKED, actor=actor)
-    assert _patch_state(identity, key, {"os_name": "Linux"}).status_code == 401
+    assert _patch_computing_profile(identity, key, {"os_name": "Linux"}).status_code == 401
 
 
 def test_storage_quotas_records_over_quota_rows_and_is_idempotent(enrolled):  # noqa: F811

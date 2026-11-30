@@ -60,9 +60,9 @@ from core.labs.features.bench_bookings.public import (
 )
 from core.labs.features.equipment.public import (
     SyncComputingActivityInput,
-    SyncComputingStateInput,
+    SyncComputingProfileInput,
     sync_computing_activity,
-    sync_computing_state,
+    sync_computing_profile,
 )
 from core.labs.features.lab_sessions.public import (
     RecordSessionLogInput,
@@ -90,9 +90,9 @@ from .serializers import (
     AgentBookingValidationDataSerializer,
     AgentBookingValidationRequestSerializer,
     AgentBookingValidationResponseSerializer,
-    AgentComputingStateDataSerializer,
-    AgentComputingStateReportSerializer,
-    AgentComputingStateResponseSerializer,
+    AgentComputingProfileDataSerializer,
+    AgentComputingProfileReportSerializer,
+    AgentComputingProfileResponseSerializer,
     AgentDetailResponseSerializer,
     AgentHeartbeatRequestSerializer,
     AgentHeartbeatResponseSerializer,
@@ -673,12 +673,12 @@ def _signing_identity(request: Request) -> AgentIdentity:
     return principal.identity
 
 
-class AgentComputingStateAPIView(APIView):
-    """Report the hardware/OS/IP/disk snapshot of the agent's computer (PATCH /agent/equipment/state).
+class AgentComputingProfileAPIView(APIView):
+    """Report the hardware/OS/IP/disk profile of the agent's computer (PATCH /agent/equipment/computing-profile).
 
     The computer is derived from the signing agent identity; the body never names equipment and
     cannot modify operational ``hostname``, ``rdp_file``, or ``technical_user``. Race guard and
-    idempotency come from ``equipment.sync_computing_state`` (row locks; repeating unchanged values
+    idempotency come from ``equipment.sync_computing_profile`` (row locks; repeating unchanged values
     is a no-op).
     """
 
@@ -686,17 +686,19 @@ class AgentComputingStateAPIView(APIView):
     permission_classes = [IsAuthenticatedAgent]
 
     @extend_schema(
-        operation_id="agent_report_equipment_state",
-        summary="Report hardware, OS, IP address and disk usage snapshot of the agent's computer",
+        operation_id="agent_report_computing_profile",
+        summary="Report hardware, OS, IP address and disk usage profile of the agent's computer",
         description=(
             "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
-            "(see the observationSignatureAuth security scheme). Updates only agent-owned snapshot "
-            "fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP "
+            "(see the observationSignatureAuth security scheme). Updates only agent-owned computing "
+            "profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP "
             "files remain manually managed and are refused here."
         ),
-        request=AgentComputingStateReportSerializer,
+        request=AgentComputingProfileReportSerializer,
         responses={
-            200: OpenApiResponse(response=AgentComputingStateResponseSerializer, description="Computing state recorded"),
+            200: OpenApiResponse(
+                response=AgentComputingProfileResponseSerializer, description="Computing profile recorded"
+            ),
             400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Body is not a JSON object"),
             401: OpenApiResponse(
                 response=ErrorEnvelopeSerializer,
@@ -715,20 +717,20 @@ class AgentComputingStateAPIView(APIView):
     def patch(self, request: Request) -> Response:
         if not isinstance(request.data, dict):
             return _error_response(status.HTTP_400_BAD_REQUEST, "invalid_request", "Send a JSON object.", request)
-        serializer = AgentComputingStateReportSerializer(data=request.data)
+        serializer = AgentComputingProfileReportSerializer(data=request.data)
         unknown = sorted(set(request.data) - set(serializer.fields))
         if unknown or not serializer.is_valid():
             return _error_response(
                 status.HTTP_422_UNPROCESSABLE_ENTITY,
                 "validation_failed",
-                "Invalid equipment state report.",
+                "Invalid computing profile report.",
                 request,
                 _validation_details(serializer, unknown),
             )
         identity = _signing_identity(request)
         try:
-            profile = sync_computing_state(
-                SyncComputingStateInput(
+            profile = sync_computing_profile(
+                SyncComputingProfileInput(
                     computing_id=identity.equipment_id,
                     fields=tuple(serializer.validated_data.items()),
                 ),
@@ -746,11 +748,11 @@ class AgentComputingStateAPIView(APIView):
             return _error_response(
                 status.HTTP_422_UNPROCESSABLE_ENTITY,
                 "validation_failed",
-                "Invalid equipment state report.",
+                "Invalid computing profile report.",
                 request,
                 details,
             )
-        return Response({"data": AgentComputingStateDataSerializer(profile).data}, status=status.HTTP_200_OK)
+        return Response({"data": AgentComputingProfileDataSerializer(profile).data}, status=status.HTTP_200_OK)
 
 
 class AgentStorageQuotaAPIView(APIView):
@@ -1341,7 +1343,7 @@ class AgentInfoAPIView(APIView):
                         "enrollment",
                         "heartbeat",
                         "reporting",
-                        "equipment_state",
+                        "computing_profile",
                         "activity",
                         "storage_quotas",
                         "device_observations",
@@ -1358,7 +1360,7 @@ class AgentInfoAPIView(APIView):
                     "endpoints": {
                         "enrollments": reverse("agent-enrollment"),
                         "heartbeat": reverse("agent-heartbeat"),
-                        "equipment_state": reverse("agent-equipment-state"),
+                        "computing_profile": reverse("agent-equipment-computing-profile"),
                         "activity": reverse("agent-equipment-activity"),
                         "storage_quotas": reverse("agent-storage-quotas"),
                         "monitoring_policy": reverse("agent-monitoring-policy"),
