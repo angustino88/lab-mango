@@ -21,6 +21,7 @@ Object-level rules (such as booking ownership) are enforced in the application l
 still be scoped by the caller.
 """
 
+from dataclasses import dataclass
 from typing import Any, cast
 
 from django.conf import settings
@@ -105,6 +106,41 @@ def is_lab_operator(user: Any) -> bool:
     return has_permission(user, LabsPermission.LAB_OPERATIONS_MANAGE)
 
 
+@dataclass(frozen=True, slots=True)
+class LabAccessSummary:
+    """What a lab computer's agent may know about a person who signs in on it.
+
+    ``is_known`` is False when no account has this username; an inactive account is known and holds
+    nothing. ``is_lab_operator`` is ``LabsPermission.LAB_OPERATIONS_MANAGE``, the same authority as
+    ``is_lab_operator``.
+    """
+
+    username: str
+    is_known: bool
+    is_active: bool
+    is_lab_operator: bool
+
+
+def lab_access_for_username(username: str) -> LabAccessSummary:
+    """Summarise the Labs access of the account named ``username`` (matched case-insensitively).
+
+    For trusted callers that identify a person by username only, such as an enrolled lab agent. One
+    query for the user and at most one for their roles (shared with the roles cache).
+    """
+    name = username.strip()
+    user = User.objects.filter(username__iexact=name).first() if name else None
+    if user is None:
+        return LabAccessSummary(username=name, is_known=False, is_active=False, is_lab_operator=False)
+    if not user.is_active:
+        return LabAccessSummary(username=user.username, is_known=True, is_active=False, is_lab_operator=False)
+    return LabAccessSummary(
+        username=user.username,
+        is_known=True,
+        is_active=True,
+        is_lab_operator=has_permission(user, LabsPermission.LAB_OPERATIONS_MANAGE),
+    )
+
+
 def users_with_permission(permission: LabsPermission) -> QuerySet[User]:
     """Active users who hold ``permission`` through a role, or as superusers. One query; usable as a subquery."""
     granting = roles_granting(permission)
@@ -149,6 +185,7 @@ class LabsAccessPolicy(CapabilityPermission):
 
 
 __all__ = [
+    "LabAccessSummary",
     "LabsAccessPolicy",
     "LabsPermission",
     "clear_labs_roles_cache",
@@ -156,6 +193,7 @@ __all__ = [
     "effective_permissions",
     "has_permission",
     "is_lab_operator",
+    "lab_access_for_username",
     "require_permission",
     "users_with_permission",
 ]

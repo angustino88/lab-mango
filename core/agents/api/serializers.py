@@ -10,6 +10,7 @@ from core.agents.queries import AgentHealth, GrantStatus, agent_health, grant_st
 from core.common.api.summary_serializers import ChoiceSerializer, UserReferenceSerializer, choice_field, to_choice
 from core.common.api.wire_names import relation_object
 from core.labs.features.base.serializers import NamedReferenceSerializer
+from core.labs.features.bench_bookings.public import AGENT_LOGIN_REFUSAL_REASONS
 from core.labs.models import ComputingActivityStatus, SessionAccessType
 from core.labs.models.activity.computing_activity import REPORTABLE_ACTIVITY_STATUSES
 
@@ -261,8 +262,26 @@ class AgentBookingValidationRequestSerializer(serializers.Serializer):
     booking_code = serializers.CharField(max_length=64)
 
 
+class AgentBookingRefusalSerializer(serializers.Serializer):
+    code = serializers.ChoiceField(
+        choices=AGENT_LOGIN_REFUSAL_REASONS,
+        help_text=(
+            "Why the code cannot be used now. not_found, computer_not_placed and wrong_computer say "
+            "nothing about the booking; the others describe a booking on this computer's bench."
+        ),
+    )
+    message = serializers.CharField(help_text="Readable English text the agent may show the user.")
+    starts_at = serializers.DateTimeField(
+        required=False, help_text="Booking start; present only for a booking on this computer's bench."
+    )
+    ends_at = serializers.DateTimeField(
+        required=False, help_text="Booking end; present only for a booking on this computer's bench."
+    )
+
+
 class AgentBookingValidationDataSerializer(serializers.Serializer):
     is_eligible = serializers.BooleanField()
+    refusal = AgentBookingRefusalSerializer(required=False, help_text="Present only when not eligible.")
     booking_code = serializers.CharField(required=False, help_text="Present only when eligible.")
     starts_at = serializers.DateTimeField(required=False, help_text="Present only when eligible.")
     ends_at = serializers.DateTimeField(required=False, help_text="Present only when eligible.")
@@ -279,6 +298,7 @@ class AgentBookingValidationResponseSerializer(serializers.Serializer):
 
 class AgentBookingCheckInDataSerializer(serializers.Serializer):
     is_checked_in = serializers.BooleanField(help_text="True when the booking is now in progress for this login.")
+    refusal = AgentBookingRefusalSerializer(required=False, help_text="Present only when not checked in.")
     booking_code = serializers.CharField(required=False, help_text="Present only when checked in.")
     starts_at = serializers.DateTimeField(required=False, help_text="Present only when checked in.")
     ends_at = serializers.DateTimeField(required=False, help_text="Present only when checked in.")
@@ -369,3 +389,20 @@ class AgentBookingExtendErrorBodySerializer(serializers.Serializer):
 
 class AgentBookingExtendErrorSerializer(serializers.Serializer):
     error = AgentBookingExtendErrorBodySerializer()
+
+
+class AgentUserAccessRequestSerializer(serializers.Serializer):
+    username = serializers.CharField(max_length=150, help_text="Username of the person signing in on this computer.")
+
+
+class AgentUserAccessDataSerializer(serializers.Serializer):
+    username = serializers.CharField(help_text="The account's username as stored, or the requested one if unknown.")
+    is_known = serializers.BooleanField(help_text="False when no account has this username.")
+    is_active = serializers.BooleanField(help_text="False for an unknown or deactivated account.")
+    is_lab_operator = serializers.BooleanField(
+        help_text="True when the person holds lab operations authority (lab coordinator or administrator)."
+    )
+
+
+class AgentUserAccessResponseSerializer(serializers.Serializer):
+    data = AgentUserAccessDataSerializer()

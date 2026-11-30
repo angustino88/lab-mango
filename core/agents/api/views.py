@@ -40,6 +40,7 @@ from core.agents.queries import agent_grants, agent_list
 from core.common.api.correlation import get_request_id
 from core.common.api.pagination import ResultsSetPagination
 from core.labs.features.bench_bookings.public import (
+    AgentBookingRefusal,
     AgentExtensionBenchNotFree,
     AgentExtensionNotAllowed,
     CheckAgentBookingLoginInput,
@@ -61,7 +62,7 @@ from core.labs.features.lab_sessions.public import (
 )
 from core.labs.models import Equipment
 from core.routing.api.serializers import ErrorEnvelopeSerializer
-from core.users.public import LabsAccessPolicy, LabsPermission
+from core.users.public import LabsAccessPolicy, LabsPermission, lab_access_for_username
 
 from .serializers import (
     AgentActivityDataSerializer,
@@ -88,6 +89,9 @@ from .serializers import (
     AgentSessionLogDataSerializer,
     AgentSessionLogReportSerializer,
     AgentSessionLogResponseSerializer,
+    AgentUserAccessDataSerializer,
+    AgentUserAccessRequestSerializer,
+    AgentUserAccessResponseSerializer,
     CreateAgentGrantRequestSerializer,
     CreateGrantForAgentRequestSerializer,
     EnrollAgentRequestSerializer,
@@ -714,11 +718,22 @@ class AgentSessionLogAPIView(APIView):
         )
 
 
+def _refusal_body(refusal: AgentBookingRefusal) -> dict:
+    """The ``refusal`` object of a booking validate / check-in answer; booking times only when set."""
+    body: dict = {"code": refusal.reason, "message": refusal.message}
+    if refusal.starts_at is not None:
+        body["starts_at"] = serializers.DateTimeField().to_representation(refusal.starts_at)
+    if refusal.ends_at is not None:
+        body["ends_at"] = serializers.DateTimeField().to_representation(refusal.ends_at)
+    return body
+
+
 class AgentBookingValidationAPIView(APIView):
     """Check a booking code before login (POST /agent/bookings/actions/validate). Read-only.
 
     Eligible only for an approved booking on the bench of the agent's own computer, inside its usable
-    window. Every other case gets the same ``eligible: false`` answer.
+    window. Otherwise ``is_eligible: false`` with a ``refusal`` naming why, so the agent can tell the
+    user what to do. A code on another bench is only ``wrong_computer``, with no booking details.
     """
 
     authentication_classes = [AgentSignatureAuthentication]
@@ -730,8 +745,9 @@ class AgentBookingValidationAPIView(APIView):
         description=(
             "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
             "(see the agentSignatureAuth security scheme). Does not check in or change the booking. "
-            "Unknown, unapproved, cancelled, finished, other-bench and out-of-window codes all return "
-            "eligible: false with no other fields."
+            "A code that cannot be used returns is_eligible: false and a refusal with its reason code "
+            "and a readable message; booking times are included only for a booking on this computer's "
+            "bench."
         ),
         request=AgentBookingValidationRequestSerializer,
         responses={
@@ -766,9 +782,10 @@ class AgentBookingValidationAPIView(APIView):
                 booking_code=serializer.validated_data["booking_code"],
             )
         )
-        if login is None:
-            # A fixed body, not serialized: the same bytes for every failure, with no null fields.
-            return Response({"data": {"is_eligible": False}}, status=status.HTTP_200_OK)
+        if isinstance(login, AgentBookingRefusal):
+            return Response(
+                {"data": {"is_eligible": False, "refusal": _refusal_body(login)}}, status=status.HTTP_200_OK
+            )
         data = {
             "is_eligible": True,
             "booking_code": login.booking_code,
@@ -783,7 +800,8 @@ class AgentBookingCheckInAPIView(APIView):
     """Check a user in with a booking code (POST /agent/bookings/actions/check-in).
 
     Same eligibility as validation. A reserved booking becomes in progress; checking in again on an
-    in-progress booking succeeds without change. Every failure gets the same ``checked_in: false``.
+    in-progress booking succeeds without change. A failure is ``is_checked_in: false`` with a ``refusal``
+    naming why, as in validation.
     """
 
     authentication_classes = [AgentSignatureAuthentication]
@@ -797,7 +815,8 @@ class AgentBookingCheckInAPIView(APIView):
             "(see the agentSignatureAuth security scheme). Call when the user enters a booking code at "
             "login. Eligible only for an approved booking on this computer's bench, from its start until "
             "10 minutes later (reserved) or until it ends (in progress). Repeating a check-in is safe. "
-            "Every failure returns checked_in: false with no other fields."
+            "A failure returns is_checked_in: false and a refusal with its reason code and message, "
+            "as in validation."
         ),
         request=AgentBookingValidationRequestSerializer,
         responses={
@@ -833,9 +852,10 @@ class AgentBookingCheckInAPIView(APIView):
             ),
             actor=None,  # an agent action, not a user action
         )
-        if check_in is None:
-            # A fixed body, not serialized: the same bytes for every failure, with no null fields.
-            return Response({"data": {"is_checked_in": False}}, status=status.HTTP_200_OK)
+        if isinstance(check_in, AgentBookingRefusal):
+            return Response(
+                {"data": {"is_checked_in": False, "refusal": _refusal_body(check_in)}}, status=status.HTTP_200_OK
+            )
         data = {
             "is_checked_in": True,
             "booking_code": check_in.booking_code,
@@ -1025,6 +1045,62 @@ class AgentBookingExtendAPIView(APIView):
         return Response({"data": AgentBookingExtendDataSerializer(data).data}, status=status.HTTP_200_OK)
 
 
+class AgentUserAccessAPIView(APIView):
+    """Tell the agent whether the person signing in is a lab operator (POST /agent/users/actions/check-access).
+
+    Read-only. The agent enables its operator-only screens from this answer instead of a local list, so
+    role changes in Lab Mango reach every computer. It is a display gate on the computer only: every
+    backend action still checks the person's own permissions.
+    """
+
+    authentication_classes = [AgentSignatureAuthentication]
+    permission_classes = [IsAuthenticatedAgent]
+
+    @extend_schema(
+        operation_id="agent_check_user_access",
+        summary="Whether a person signing in on this computer is a lab operator",
+        description=(
+            "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
+            "(see the agentSignatureAuth security scheme). Matches the username case-insensitively. "
+            "An unknown username returns is_known: false; a deactivated account returns is_active: false; "
+            "both return is_lab_operator: false."
+        ),
+        request=AgentUserAccessRequestSerializer,
+        responses={
+            200: OpenApiResponse(response=AgentUserAccessResponseSerializer, description="Access summary"),
+            400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Body is not a JSON object"),
+            401: OpenApiResponse(
+                response=ErrorEnvelopeSerializer,
+                description="Missing, invalid, stale or replayed signature, or agent not active",
+            ),
+            422: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unknown field or invalid username"),
+            429: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Request rate exceeded"),
+        },
+        tags=["Agents"],
+    )
+    def post(self, request: Request) -> Response:
+        if not isinstance(request.data, dict):
+            return _error_response(status.HTTP_400_BAD_REQUEST, "invalid_request", "Send a JSON object.", request)
+        serializer = AgentUserAccessRequestSerializer(data=request.data)
+        unknown = sorted(set(request.data) - set(serializer.fields))
+        if unknown or not serializer.is_valid():
+            return _error_response(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "validation_failed",
+                "Invalid user access request.",
+                request,
+                _validation_details(serializer, unknown),
+            )
+        access = lab_access_for_username(serializer.validated_data["username"])
+        data = {
+            "username": access.username,
+            "is_known": access.is_known,
+            "is_active": access.is_active,
+            "is_lab_operator": access.is_lab_operator,
+        }
+        return Response({"data": AgentUserAccessDataSerializer(data).data}, status=status.HTTP_200_OK)
+
+
 class AgentInfoAPIView(APIView):
     """Discover agent capabilities and backend metadata (GET /agent/info)."""
 
@@ -1064,6 +1140,8 @@ class AgentInfoAPIView(APIView):
                         "booking_complete",
                         "booking_extend",
                         "license_checks",
+                        "booking_refusal_reasons",
+                        "user_access",
                     ],
                     "endpoints": {
                         "monitoring_policy": reverse("agent-monitoring-policy"),
@@ -1074,6 +1152,7 @@ class AgentInfoAPIView(APIView):
                         "booking_complete": reverse("agent-booking-complete"),
                         "booking_extend": reverse("agent-booking-extend"),
                         "license_checks": reverse("agent-license-checks"),
+                        "user_access": reverse("agent-user-access"),
                     },
                 }
             },

@@ -5,7 +5,7 @@ from datetime import datetime
 
 from django.utils import timezone
 
-from core.labs.features.bench_bookings.contracts import AgentBookingLogin
+from core.labs.features.bench_bookings.contracts import AgentBookingLogin, AgentBookingRefusal
 from core.labs.features.bench_bookings.queries import find_bench_booking_for_agent_login
 from core.labs.features.equipment.public import active_equipment_bench_assignment
 
@@ -22,22 +22,23 @@ class CheckAgentBookingLoginInput:
 
 def check_agent_booking_login(
     command: CheckAgentBookingLoginInput, *, now: datetime | None = None
-) -> AgentBookingLogin | None:
-    """Return the booking when the agent may log a user in with it now, otherwise None.
+) -> AgentBookingLogin | AgentBookingRefusal:
+    """Return the booking when the agent may log a user in with it now, otherwise why not.
 
-    Read-only: no transaction, lock, check-in or status change. Every failure returns the same
-    None so the caller cannot learn whether a code exists or which bench it belongs to.
+    Read-only: no transaction, lock, check-in or status change. A refusal names its reason
+    (``policies.AGENT_LOGIN_REFUSAL_MESSAGES``). A code on another bench is only ``wrong_computer``,
+    with no booking details, so the caller learns nothing about another bench's booking.
     Two queries: the booking (with its users) and the computer's active bench.
     """
     now = now or timezone.now()
     booking_code = command.booking_code.strip()
     if not booking_code:
-        return None
+        return policies.agent_login_refusal_for(reason="not_found")
     booking = find_bench_booking_for_agent_login(booking_code=booking_code)
     if booking is None:
-        return None
+        return policies.agent_login_refusal_for(reason="not_found")
     placement = active_equipment_bench_assignment(equipment_id=command.equipment_id)
-    eligible = policies.is_agent_login_eligible(
+    reason = policies.agent_login_refusal(
         status=booking.status,
         approval_status=booking.approval_status,
         starts_at=booking.starts_at,
@@ -46,8 +47,8 @@ def check_agent_booking_login(
         computer_bench_id=placement.bench_id if placement is not None else None,
         now=now,
     )
-    if not eligible:
-        return None
+    if reason is not None:
+        return policies.agent_login_refusal_for(reason=reason, starts_at=booking.starts_at, ends_at=booking.ends_at)
     booked_for = booking.requester or booking.creator
     return AgentBookingLogin(
         booking_code=booking.booking_code,

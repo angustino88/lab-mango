@@ -11,12 +11,14 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from core.users.access import (
+    LabAccessSummary,
     LabsAccessPolicy,
     LabsPermission,
     clear_labs_roles_cache,
     effective_permissions,
     has_permission,
     is_lab_operator,
+    lab_access_for_username,
     require_permission,
     users_with_permission,
 )
@@ -168,6 +170,7 @@ __all__ = [
     "ReplaceEntraIdentityInput",
     "SetUserActiveInput",
     "UnlinkEntraIdentityInput",
+    "LabAccessSummary",
     "LabsAccessPolicy",
     "LabsPermission",
     "NotificationRecipientProfile",
@@ -186,6 +189,7 @@ __all__ = [
     "effective_permissions",
     "has_permission",
     "is_lab_operator",
+    "lab_access_for_username",
     "require_permission",
     "resolve_notification_recipient",
     "resolve_user_id_for_login_name",

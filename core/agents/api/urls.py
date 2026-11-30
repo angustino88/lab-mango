@@ -21,6 +21,7 @@ from .views import (
     AgentListCreateAPIView,
     AgentRevokeActionAPIView,
     AgentSessionLogAPIView,
+    AgentUserAccessAPIView,
 )
 
 urlpatterns = [
@@ -70,6 +71,11 @@ urlpatterns = [
         "agent/bookings/actions/complete",
         AgentBookingCompleteAPIView.as_view(),
         name="agent-booking-complete",
+    ),
+    path(
+        "agent/users/actions/check-access",
+        AgentUserAccessAPIView.as_view(),
+        name="agent-user-access",
     ),
     path(
         "agent/bookings/actions/extend",

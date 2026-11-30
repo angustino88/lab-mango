@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 561,
+  "total_endpoints": 562,
   "generated_at": "2026-11-30",
   "endpoints": [
     {
@@ -9,7 +9,7 @@
       "method": "POST",
       "operation_id": "agent_check_in_booking",
       "summary": "Check a user in with a booking code; the booking becomes in progress",
-      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Call when the user enters a booking code at login. Eligible only for an approved booking on this computer's bench, from its start until 10 minutes later (reserved) or until it ends (in progress). Repeating a check-in is safe. Every failure returns checked_in: false with no other fields.",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Call when the user enters a booking code at login. Eligible only for an approved booking on this computer's bench, from its start until 10 minutes later (reserved) or until it ends (in progress). Repeating a check-in is safe. A failure returns is_checked_in: false and a refusal with its reason code and message, as in validation.",
       "tags": [
         "Agents"
       ],
@@ -53,6 +53,15 @@
                     "type": "boolean",
                     "description": "True when the booking is now in progress for this login."
                   },
+                  "refusal": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "description": "Present only when not checked in."
+                  },
                   "booking_code": {
                     "type": "string",
                     "description": "Present only when checked in."
@@ -85,6 +94,7 @@
           "example_payload": {
             "data": {
               "is_checked_in": true,
+              "refusal": {},
               "booking_code": "string",
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
@@ -927,7 +937,7 @@
       "method": "POST",
       "operation_id": "agent_validate_booking",
       "summary": "Check whether a booking code may be used to log in on this computer now",
-      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Does not check in or change the booking. Unknown, unapproved, cancelled, finished, other-bench and out-of-window codes all return eligible: false with no other fields.",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Does not check in or change the booking. A code that cannot be used returns is_eligible: false and a refusal with its reason code and a readable message; booking times are included only for a booking on this computer's bench.",
       "tags": [
         "Agents"
       ],
@@ -970,6 +980,15 @@
                   "is_eligible": {
                     "type": "boolean"
                   },
+                  "refusal": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "description": "Present only when not eligible."
+                  },
                   "booking_code": {
                     "type": "string",
                     "description": "Present only when eligible."
@@ -1002,6 +1021,7 @@
           "example_payload": {
             "data": {
               "is_eligible": true,
+              "refusal": {},
               "booking_code": "string",
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
@@ -4777,6 +4797,288 @@
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/agent/users/actions/check-access",
+      "method": "POST",
+      "operation_id": "agent_check_user_access",
+      "summary": "Whether a person signing in on this computer is a lab operator",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Matches the username case-insensitively. An unknown username returns is_known: false; a deactivated account returns is_active: false; both return is_lab_operator: false.",
+      "tags": [
+        "Agents"
+      ],
+      "parameters": [],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "username": {
+              "type": "string",
+              "description": "Username of the person signing in on this computer.",
+              "maxLength": 150
+            }
+          },
+          "required": [
+            "username"
+          ]
+        },
+        "example_payload": {
+          "username": "string"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Access summary",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "description": "The account's username as stored, or the requested one if unknown."
+                  },
+                  "is_known": {
+                    "type": "boolean",
+                    "description": "False when no account has this username."
+                  },
+                  "is_active": {
+                    "type": "boolean",
+                    "description": "False for an unknown or deactivated account."
+                  },
+                  "is_lab_operator": {
+                    "type": "boolean",
+                    "description": "True when the person holds lab operations authority (lab coordinator or administrator)."
+                  }
+                },
+                "required": [
+                  "is_active",
+                  "is_known",
+                  "is_lab_operator",
+                  "username"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "username": "string",
+              "is_known": true,
+              "is_active": true,
+              "is_lab_operator": true
+            }
+          }
+        },
+        "400": {
+          "description": "Body is not a JSON object",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Missing, invalid, stale or replayed signature, or agent not active",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "Unknown field or invalid username",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "Request rate exceeded",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
                     }
                   },
                   "request_id": {
