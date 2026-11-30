@@ -92,10 +92,8 @@ def sync_computing_activity(command: SyncComputingActivityInput, *, actor=None) 
     if "status" in values and values["status"] not in ComputingActivityStatus.values:
         raise ValidationError({"status": "Select a valid status."})
     if values.get("status") == ComputingActivityStatus.MAINTAINING:
-        # Maintenance is a Downtime window, not something a computer reports. Agents built before that
-        # rule send ``maintaining`` while an administrator without a booking is signed in; store what
-        # the computer observes (someone is working on it).
-        values["status"] = ComputingActivityStatus.ACTIVE
+        # Maintenance is a Downtime window, not something a computer reports or a coordinator sets here.
+        raise ValidationError({"status": "Maintaining is derived from Downtime and cannot be set."})
 
     computing = Equipment.objects.get(
         pk=command.computing_id, deleted_at__isnull=True, computing_profile__isnull=False

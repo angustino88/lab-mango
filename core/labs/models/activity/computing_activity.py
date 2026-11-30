@@ -5,11 +5,18 @@ from model_utils.models import TimeStampedModel
 
 
 class ComputingActivityStatus(models.TextChoices):
+    """Live activity. ``maintaining`` is derived from Downtime when read and is never stored or reported."""
+
     OFFLINE = "offline", _("Offline")
     FREE = "free", _("Free")
     ACTIVE = "active", _("Active")
     INACTIVE = "inactive", _("Inactive")
     MAINTAINING = "maintaining", _("Maintaining")
+
+
+REPORTABLE_ACTIVITY_STATUSES = tuple(
+    choice for choice in ComputingActivityStatus.choices if choice[0] != ComputingActivityStatus.MAINTAINING
+)
 
 
 class ComputingActivity(TimeStampedModel):
@@ -40,6 +47,10 @@ class ComputingActivity(TimeStampedModel):
         app_label = "labs"
         verbose_name_plural = "computing activities"
         constraints = [
+            models.CheckConstraint(
+                condition=~Q(status=ComputingActivityStatus.MAINTAINING),
+                name="labs_comp_activity_not_maintaining",
+            ),
             models.CheckConstraint(
                 condition=(~Q(status=ComputingActivityStatus.OFFLINE) | Q(offline_at__isnull=False)),
                 name="labs_comp_activity_offline_at_required",

@@ -384,8 +384,9 @@ Where each value comes from:
   agent last reported (a computer being serviced is often offline). `out_of_service` windows do not change it.
   The dashboard list, bench detail, summary `activity_distribution` and the `activity_status` filter all use
   this one rule.
-- An agent built before this rule may still send `maintaining`. The backend stores it as `active`
-  (someone is working on the computer) and the field is deprecated for agents.
+- An agent that sends `maintaining` gets a `422 validation_failed`, and the database refuses to store it
+  (`labs_comp_activity_not_maintaining`). Rows stored before this rule were converted to `active` by migration
+  `0008` (someone was working on the computer).
 - The Downtime window stays the source of truth for maintenance (`condition`, availability, booking access).
   Do not write maintenance through the activity API.
 

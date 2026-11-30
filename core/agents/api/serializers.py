@@ -11,6 +11,7 @@ from core.common.api.summary_serializers import ChoiceSerializer, UserReferenceS
 from core.common.api.wire_names import relation_object
 from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.models import ComputingActivityStatus, SessionAccessType
+from core.labs.models.activity.computing_activity import REPORTABLE_ACTIVITY_STATUSES
 
 
 class AgentIdentitySerializer(serializers.ModelSerializer):
@@ -170,12 +171,11 @@ class AgentActivityReportSerializer(serializers.Serializer):
     """Live activity the agent observes on its own computer. Timestamps and counters are server-managed."""
 
     status = serializers.ChoiceField(
-        choices=ComputingActivityStatus.choices,
+        choices=REPORTABLE_ACTIVITY_STATUSES,
         required=False,
         help_text=(
             "What the computer observes: offline, free, active or inactive. Maintenance is a Downtime window, "
-            "not an agent report: a reported maintaining is stored as active (deprecated), and maintaining "
-            "is shown from the Downtime of the computer or its bench."
+            "not an agent report; maintaining is refused and is shown from the Downtime of the computer or its bench."
         ),
     )
     remote_user = serializers.CharField(max_length=255, required=False, allow_blank=True)

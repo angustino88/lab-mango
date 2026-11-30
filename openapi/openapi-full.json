@@ -46708,6 +46708,16 @@
           "status"
         ]
       },
+      "AgentActivityReportStatusEnum": {
+        "enum": [
+          "offline",
+          "free",
+          "active",
+          "inactive"
+        ],
+        "type": "string",
+        "description": "* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive"
+      },
       "AgentActivityResponse": {
         "type": "object",
         "properties": {
@@ -52041,17 +52051,6 @@
         "required": [
           "data"
         ]
-      },
-      "ComputingActivityStatusEnum": {
-        "enum": [
-          "offline",
-          "free",
-          "active",
-          "inactive",
-          "maintaining"
-        ],
-        "type": "string",
-        "description": "* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive\n* `maintaining` - Maintaining"
       },
       "ComputingActivitySummary": {
         "type": "object",
@@ -68237,10 +68236,10 @@
           "status": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/ComputingActivityStatusEnum"
+                "$ref": "#/components/schemas/AgentActivityReportStatusEnum"
               }
             ],
-            "description": "What the computer observes: offline, free, active or inactive. Maintenance is a Downtime window, not an agent report: a reported maintaining is stored as active (deprecated), and maintaining is shown from the Downtime of the computer or its bench.\n\n* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive\n* `maintaining` - Maintaining"
+            "description": "What the computer observes: offline, free, active or inactive. Maintenance is a Downtime window, not an agent report; maintaining is refused and is shown from the Downtime of the computer or its bench.\n\n* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive"
           },
           "remote_user": {
             "type": "string",

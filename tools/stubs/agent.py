@@ -441,7 +441,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_signing_faults(heartbeat)
 
     activity = commands.add_parser("activity", help="PATCH /agent/equipment/activity")
-    activity.add_argument("--status", choices=["offline", "free", "active", "inactive", "maintaining"])
+    activity.add_argument("--status", choices=["offline", "free", "active", "inactive"])
     for name in ("remote-user", "remote-user-display-name", "remote-computer", "remote-ip", "booking-code"):
         activity.add_argument(f"--{name}")
     _add_signing_faults(activity)

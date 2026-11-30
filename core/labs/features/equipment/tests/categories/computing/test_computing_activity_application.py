@@ -15,6 +15,7 @@ from core.labs.features.equipment.categories.computing.application import (
     sync_computing_activity,
 )
 from core.labs.models import ComputingActivity, ComputingActivityStatus, Equipment
+from core.labs.models.activity.computing_activity import REPORTABLE_ACTIVITY_STATUSES
 from core.labs.models.resource.equipment.reference_data import EquipmentCategory, EquipmentKind
 from tests.factories import create_computing_equipment
 
@@ -197,7 +198,7 @@ def test_stale_agent_activity_becomes_offline_only_after_strict_timeout(computin
     assert stale.offline_at == now
 
 
-@pytest.mark.parametrize("status", ComputingActivityStatus.values)
+@pytest.mark.parametrize("status", [value for value, _ in REPORTABLE_ACTIVITY_STATUSES])
 def test_stale_sweep_offlines_every_stale_status_except_offline(computing, status):
     now = timezone.now()
     target = computing
@@ -351,9 +352,14 @@ def test_repeating_offline_status_does_not_emit_another_status_notification(
     assert [event[1]["status"] for event in published] == ["active", "offline"]
 
 
-def test_a_legacy_maintaining_report_is_stored_as_active(computing):
-    """Maintenance is a Downtime window; an old agent's ``maintaining`` means someone is working on it."""
-    activity = _sync(computing, status=ComputingActivityStatus.MAINTAINING, remote_user="admin")
+def test_maintaining_is_refused_because_it_is_derived_from_downtime(computing):
+    with pytest.raises(ValidationError) as refused:
+        _sync(computing, status=ComputingActivityStatus.MAINTAINING)
 
-    assert activity.status == ComputingActivityStatus.ACTIVE
-    assert ComputingActivity.objects.get(computing=computing).status == ComputingActivityStatus.ACTIVE
+    assert "status" in refused.value.message_dict
+    assert not ComputingActivity.objects.filter(computing=computing, status=ComputingActivityStatus.MAINTAINING).exists()
+
+
+def test_the_database_refuses_a_stored_maintaining_status(computing):
+    with pytest.raises(IntegrityError), transaction.atomic():
+        ComputingActivity.objects.create(computing=computing, status=ComputingActivityStatus.MAINTAINING)
