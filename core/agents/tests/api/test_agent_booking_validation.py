@@ -134,6 +134,8 @@ def test_info_publishes_session_and_validation_paths(db):
     data = APIClient().get("/agent/info").json()["data"]
 
     assert {
+        "computing_profile",
+        "storage_quotas",
         "session_logs",
         "booking_validation",
         "booking_check_in",
@@ -141,6 +143,11 @@ def test_info_publishes_session_and_validation_paths(db):
         "user_access",
     } <= set(data["capabilities"])
     assert data["endpoints"] == {
+        "enrollments": "/agent/enrollments",
+        "heartbeat": "/agent/heartbeat",
+        "computing_profile": "/agent/equipment/computing-profile",
+        "activity": "/agent/equipment/activity",
+        "storage_quotas": "/agent/storage-quotas",
         "monitoring_policy": "/agent/monitoring-policy",
         "device_observations": "/agent/device-observations/actions/report",
         "session_logs": "/agent/session-logs",

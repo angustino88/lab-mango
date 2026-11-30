@@ -1,8 +1,12 @@
 """Application layer for laboratory analytics feature domain."""
 from .commands import (
     RecordFacilityVisitInput,
+    RecordStorageQuotaBatchInput,
     RecordStorageQuotaInput,
+    StorageQuotaBatchResult,
+    StorageQuotaMeasurementItem,
     record_facility_visit,
+    record_storage_quota_batch,
     record_storage_quota_measurement,
 )
 from .notifications import (
@@ -20,9 +24,13 @@ from .tasks import (
 
 __all__ = [
     "RecordFacilityVisitInput",
+    "RecordStorageQuotaBatchInput",
     "RecordStorageQuotaInput",
+    "StorageQuotaBatchResult",
+    "StorageQuotaMeasurementItem",
     "generate_storage_quota_ical",
     "record_facility_visit",
+    "record_storage_quota_batch",
     "record_storage_quota_measurement",
     "send_storage_quota_alerts",
     "send_storage_quota_management_email",

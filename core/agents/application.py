@@ -135,16 +135,21 @@ def authenticate_agent_request(evidence: SignedAgentRequest) -> AgentIdentity:
     return identity
 
 
-def record_agent_heartbeat(identity: AgentIdentity) -> datetime:
+def record_agent_heartbeat(identity: AgentIdentity, *, agent_version: str | None = None) -> datetime:
     """Record liveness for an authenticated identity; never revives a non-active identity.
 
     Single conditional UPDATE: if the identity was revoked after authentication, nothing is written.
+    When ``agent_version`` is provided (e.g. after an agent auto-update), it is updated atomically.
     """
     now = timezone.now()
-    updated = AgentIdentity.objects.filter(pk=identity.pk, state=AgentIdentity.State.ACTIVE).update(
-        last_seen_at=now,
-        modified=now,
-    )
+    updates: dict[str, Any] = {
+        "last_seen_at": now,
+        "modified": now,
+    }
+    cleaned_version = (agent_version or "").strip()
+    if cleaned_version:
+        updates["agent_version"] = cleaned_version[:64]
+    updated = AgentIdentity.objects.filter(pk=identity.pk, state=AgentIdentity.State.ACTIVE).update(**updates)
     if not updated:
         raise AgentRequestUnauthenticated("Agent request authentication failed.")
     return now

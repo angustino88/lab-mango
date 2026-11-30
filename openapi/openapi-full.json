@@ -262,7 +262,7 @@
                 }
               }
             },
-            "description": "validation_failed: unknown field or invalid value (generic error envelope); extension_not_allowed: details[0].code says why (already_ended, not_later, too_short, needs_approval, bench_not_in_service) and details[0].limit_at gives the bound"
+            "description": "validation_failed: unknown field or invalid value (generic error envelope); extension_not_allowed: details[0].code says why (already_ended, not_later, too_short, needs_approval, bench_not_in_service, bench_unavailable) and details[0].limit_at gives the bound"
           },
           "429": {
             "content": {
@@ -615,6 +615,112 @@
               }
             },
             "description": "The agent's computer was deleted or is no longer computing equipment"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unknown field or invalid value"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rate exceeded"
+          }
+        }
+      }
+    },
+    "/agent/equipment/computing-profile": {
+      "patch": {
+        "operationId": "agent_report_computing_profile",
+        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Updates only agent-owned computing profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP files remain manually managed and are refused here.",
+        "summary": "Report hardware, OS, IP address and disk usage profile of the agent's computer",
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAgentComputingProfileReport"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAgentComputingProfileReport"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAgentComputingProfileReport"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "observationSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentComputingProfileResponse"
+                }
+              }
+            },
+            "description": "Computing profile recorded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Body is not a JSON object"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing, invalid, stale or replayed signature, or agent not active"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The agent's computer was deleted or is no longer computing equipment"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Snapshot exceeds 256 KiB"
           },
           "422": {
             "content": {
@@ -1105,6 +1211,113 @@
               }
             },
             "description": "Unknown field, invalid value or limit exceeded"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request rate exceeded"
+          }
+        }
+      }
+    },
+    "/agent/storage-quotas": {
+      "post": {
+        "operationId": "agent_report_storage_quotas",
+        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Safe to retry with the same measured_at timestamp; existing rows for the same computer, account and timestamp are counted as duplicates.",
+        "summary": "Report per-user shared-drive storage quota measurements from the agent's computer",
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentStorageQuotaReport"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentStorageQuotaReport"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentStorageQuotaReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "observationSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentStorageQuotaResponse"
+                }
+              }
+            },
+            "description": "Storage quotas processed"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Body is not a JSON object"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing, invalid, stale or replayed signature, or agent not active"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The agent's computer was deleted or is no longer computing equipment"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Report exceeds 256 KiB"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unknown field or invalid value"
           },
           "429": {
             "content": {
@@ -46816,6 +47029,29 @@
           "data"
         ]
       },
+      "AgentBatteryInfo": {
+        "type": "object",
+        "description": "Reject unknown keys on nested agent state/quota objects.",
+        "properties": {
+          "percent": {
+            "type": "number",
+            "format": "double",
+            "maximum": 100,
+            "minimum": 0
+          },
+          "plugged_in": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "secs_left": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "percent"
+        ]
+      },
       "AgentBookingCheckInData": {
         "type": "object",
         "properties": {
@@ -46973,7 +47209,8 @@
                         "too_short",
                         "needs_approval",
                         "bench_not_in_service",
-                        "bench_not_free"
+                        "bench_not_free",
+                        "bench_unavailable"
                       ]
                     },
                     "message": {
@@ -47135,6 +47372,42 @@
           "data"
         ]
       },
+      "AgentComputingProfileData": {
+        "type": "object",
+        "properties": {
+          "ip_address": {
+            "type": "string",
+            "nullable": true
+          },
+          "os_name": {
+            "type": "string"
+          },
+          "disk_usage": {},
+          "system_info": {},
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "disk_usage",
+          "ip_address",
+          "os_name",
+          "system_info",
+          "updated_at"
+        ]
+      },
+      "AgentComputingProfileResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentComputingProfileData"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "AgentDetailResponse": {
         "type": "object",
         "properties": {
@@ -47158,12 +47431,86 @@
           "data"
         ]
       },
+      "AgentDiskUsageItem": {
+        "type": "object",
+        "description": "Reject unknown keys on nested agent state/quota objects.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "mountpoint": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "capacity_gb": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "used_gb": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "free_gb": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "percent": {
+            "type": "number",
+            "format": "double",
+            "maximum": 100,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "capacity_gb",
+          "free_gb",
+          "name",
+          "percent",
+          "used_gb"
+        ]
+      },
+      "AgentGpuInfo": {
+        "type": "object",
+        "description": "Reject unknown keys on nested agent state/quota objects.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "driver_version": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "video_processor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "memory_mb": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          }
+        }
+      },
       "AgentHeartbeatRequest": {
         "type": "object",
         "properties": {
           "agent_uid": {
             "type": "string",
             "format": "uuid"
+          },
+          "agent_version": {
+            "type": "string",
+            "description": "Current running agent version; updates AgentIdentity.agent_version when non-empty.",
+            "maxLength": 64
           }
         }
       },
@@ -47407,6 +47754,39 @@
           "meta"
         ]
       },
+      "AgentMemoryInfo": {
+        "type": "object",
+        "description": "Reject unknown keys on nested agent state/quota objects.",
+        "properties": {
+          "capacity_gb": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "available_gb": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "used_gb": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "percent": {
+            "type": "number",
+            "format": "double",
+            "maximum": 100,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "available_gb",
+          "capacity_gb",
+          "percent",
+          "used_gb"
+        ]
+      },
       "AgentMonitoringPolicyObservationSerializersMonitoringPolicyDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -47418,6 +47798,26 @@
         "required": [
           "data"
         ]
+      },
+      "AgentNetworkInfo": {
+        "type": "object",
+        "description": "Reject unknown keys on nested agent state/quota objects.",
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "ip_address": {
+            "type": "string",
+            "nullable": true
+          },
+          "mac_address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          }
+        }
       },
       "AgentSessionLogData": {
         "type": "object",
@@ -47524,6 +47924,265 @@
         "required": [
           "data"
         ]
+      },
+      "AgentStorageQuotaData": {
+        "type": "object",
+        "properties": {
+          "recorded": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duplicates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "measured_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "duplicates",
+          "measured_at",
+          "recorded"
+        ]
+      },
+      "AgentStorageQuotaItem": {
+        "type": "object",
+        "description": "Reject unknown keys on nested agent state/quota objects.",
+        "properties": {
+          "account_identifier": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "account_display_name": {
+            "type": "string",
+            "default": "",
+            "maxLength": 255
+          },
+          "used_gibibytes": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,11}(?:\\.\\d{0,3})?$"
+          },
+          "quota_gibibytes": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,11}(?:\\.\\d{0,3})?$"
+          },
+          "source_account_identifier": {
+            "type": "string",
+            "default": "",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "account_identifier",
+          "quota_gibibytes",
+          "used_gibibytes"
+        ]
+      },
+      "AgentStorageQuotaReport": {
+        "type": "object",
+        "description": "Batch of per-user shared-drive storage measurements captured at ``measured_at``.",
+        "properties": {
+          "measured_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentStorageQuotaItem"
+            },
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "measured_at",
+          "measurements"
+        ]
+      },
+      "AgentStorageQuotaResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentStorageQuotaData"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentSystemInfo": {
+        "type": "object",
+        "description": "Typed allowlist of hardware and OS facts reported by the agent into ``ComputingProfile.system_info``.",
+        "properties": {
+          "os_name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "os_version": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "os_build": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "os_manufacturer": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "architecture": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "hostname": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "ip_address": {
+            "type": "string",
+            "nullable": true
+          },
+          "mac_address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "boot_time": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "system_name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "system_manufacturer": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "system_model": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "system_type": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "system_sku": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "processor_name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "processor_speed_mhz": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "processor_cores": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "processor_logical": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "bios_version": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "bios_release_date": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "baseboard_manufacturer": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "baseboard_product": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "baseboard_version": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "platform_role": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "secure_boot_state": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "memory": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentMemoryInfo"
+              }
+            ],
+            "nullable": true
+          },
+          "gpus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentGpuInfo"
+            },
+            "maxItems": 16
+          },
+          "network": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentNetworkInfo"
+              }
+            ],
+            "nullable": true
+          },
+          "battery": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentBatteryInfo"
+              }
+            ],
+            "nullable": true
+          },
+          "agent_version": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "last_updated": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          }
+        }
       },
       "AgentTelemetryIngestTelemetryTelemetryIngestResultDetailResponse": {
         "type": "object",
@@ -68462,6 +69121,30 @@
           "booking_code": {
             "type": "string",
             "maxLength": 255
+          }
+        }
+      },
+      "PatchedAgentComputingProfileReport": {
+        "type": "object",
+        "description": "Bounded computing profile snapshot reported by the agent (``PATCH /agent/equipment/computing-profile``).\n\nOperational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.",
+        "properties": {
+          "ip_address": {
+            "type": "string",
+            "nullable": true
+          },
+          "os_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "disk_usage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentDiskUsageItem"
+            },
+            "maxItems": 64
+          },
+          "system_info": {
+            "$ref": "#/components/schemas/AgentSystemInfo"
           }
         }
       },
