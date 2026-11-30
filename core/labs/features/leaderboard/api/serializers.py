@@ -61,10 +61,10 @@ class LeaderboardPersonaSerializer(serializers.Serializer):
     # Main known origin of the sessions (office or home), else unknown.
     access_location = choice_field(AccessLocation.choices)
     office_session_rate = serializers.FloatField(
-        allow_null=True, help_text="Sessions from an office network against all sessions, 0-1."
+        allow_null=True, help_text="Remote from Office: sessions from a named office computer against all sessions, 0-1."
     )
     home_session_rate = serializers.FloatField(
-        allow_null=True, help_text="Sessions from home (VPN or public address) against all sessions, 0-1."
+        allow_null=True, help_text="Remote from Home: sessions whose client name is an unresolved VPN address (10.x) against all sessions, 0-1."
     )
     unknown_location_rate = serializers.FloatField(
         allow_null=True, help_text="Sessions of unknown origin against all sessions, 0-1."

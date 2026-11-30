@@ -192,7 +192,7 @@ def _access_mix(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Share of sessions from the office, from home and of unknown origin; the main known origin."""
     counts = {location: 0 for location in AccessLocation.values}
     for row in rows:
-        counts[access_location(row.get("remote_ip"))] += 1
+        counts[access_location(row.get("remote_host"), row.get("remote_ip"))] += 1
     total = len(rows)
     office, home = counts[AccessLocation.OFFICE], counts[AccessLocation.HOME]
     main = AccessLocation.UNKNOWN
@@ -232,6 +232,7 @@ def compute_leaderboard_persona(
         ).values(
             "user_id",
             "remote_user",
+            "remote_host",
             "remote_ip",
             "login_time",
             "logout_time",

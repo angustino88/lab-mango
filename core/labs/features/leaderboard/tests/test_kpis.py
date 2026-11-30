@@ -118,12 +118,32 @@ def test_sessions_count_for_the_resolved_user_whatever_the_login_spelling():
 
 
 @pytest.mark.django_db
+def test_access_location_follows_the_client_computer_name():
+    """An unresolved name (the VPN address, 10.x) is home; a resolved computer name is office."""
+    user = UserFactory(username="kpi-host")
+    for host in ("10.99.4.21", "10.20.1.7", "PC-HCM-0231", "pc-hcm-0412.corp.example", "PC-HCM-0500"):
+        LabSessionLogFactory(
+            user=user, remote_user=user.username, remote_host=host, login_time=at(7, 9), logout_time=at(7, 10)
+        )
+
+    row = row_for(compute_leaderboard_persona(START, END), user.pk)
+
+    assert (row["office_session_rate"], row["home_session_rate"], row["unknown_location_rate"]) == (0.6, 0.4, 0.0)
+    assert row["access_location"] == "office"
+
+
+@pytest.mark.django_db
 @override_settings(LEADERBOARD_OFFICE_NETWORKS=["10.10.0.0/16"], LEADERBOARD_VPN_NETWORKS=["10.99.0.0/16"])
-def test_access_location_classifies_sessions_by_client_ip():
+def test_without_a_computer_name_the_client_ip_decides():
     user = UserFactory(username="kpi-location")
     for ip in ("10.10.1.5", "10.10.2.7", "10.99.0.4", "81.2.69.160", "192.168.1.20", None):
         LabSessionLogFactory(
-            user=user, remote_user=user.username, remote_ip=ip, login_time=at(7, 9), logout_time=at(7, 10)
+            user=user,
+            remote_user=user.username,
+            remote_host=None,
+            remote_ip=ip,
+            login_time=at(7, 9),
+            logout_time=at(7, 10),
         )
 
     row = row_for(compute_leaderboard_persona(START, END), user.pk)
@@ -140,7 +160,12 @@ def test_access_location_classifies_sessions_by_client_ip():
 def test_access_location_is_unknown_without_office_networks():
     user = UserFactory(username="kpi-no-networks")
     LabSessionLogFactory(
-        user=user, remote_user=user.username, remote_ip="81.2.69.160", login_time=at(7, 9), logout_time=at(7, 10)
+        user=user,
+        remote_user=user.username,
+        remote_host=None,
+        remote_ip="81.2.69.160",
+        login_time=at(7, 9),
+        logout_time=at(7, 10),
     )
 
     row = row_for(compute_leaderboard_persona(START, END), user.pk)

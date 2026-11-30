@@ -192,8 +192,9 @@ the assessment and Access Location are live. Differences from this proposal, unt
   schedule yet.
 - **Release Rate, Booking Occupancy and Reserved Unused Hours** take the booking's completion time as the
   calendar reopening.
-- **Access Location** classifies the session's client IP against the configured office and VPN networks.
-  Until `LEADERBOARD_OFFICE_NETWORKS` is set, every session shows as Unknown.
+- **Access Location** keeps the lab's existing rule: a client computer name that is an unresolved `10.`
+  address is Remote from Home, any other name Remote from Office. Office and VPN networks are an optional
+  fallback for sessions without a name.
 - **Unresolved booking references** are not yet routed for review.
 
 ## Basis of the proposal

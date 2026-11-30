@@ -161,13 +161,20 @@ def _networks(names: tuple[str, ...]) -> tuple[ipaddress.IPv4Network | ipaddress
     return tuple(ipaddress.ip_network(name.strip(), strict=False) for name in names if name.strip())
 
 
-def access_location(ip: str | None) -> str:
-    """Where a remote session came from, by its client IP and the configured lab networks.
+def access_location(host: str | None, ip: str | None = None) -> str:
+    """Where a remote session came from (Remote from Office or Remote from Home).
 
-    Office: an address in ``LEADERBOARD_OFFICE_NETWORKS``. Home: an address in ``LEADERBOARD_VPN_NETWORKS``,
-    or a public address outside the office networks. Unknown: no address, no office networks configured,
-    or a private address that is in neither list (the origin cannot be told apart).
+    First by the client computer name the agent reported (``remote_host``), as the lab has always done: a
+    name that did not resolve arrives as its VPN address, so a host starting with one of
+    ``LEADERBOARD_HOME_HOST_PREFIXES`` (default ``10.``) is home and any other name is office. Without a
+    host name, the client IP decides when networks are configured: an address in
+    ``LEADERBOARD_OFFICE_NETWORKS`` is office; one in ``LEADERBOARD_VPN_NETWORKS``, or a public address
+    outside the office networks, is home. Anything else is unknown.
     """
+    name = (host or "").strip()
+    if name:
+        prefixes = tuple(p for p in (getattr(settings, "LEADERBOARD_HOME_HOST_PREFIXES", ()) or ()) if p)
+        return AccessLocation.HOME if prefixes and name.startswith(prefixes) else AccessLocation.OFFICE
     office = _networks(tuple(getattr(settings, "LEADERBOARD_OFFICE_NETWORKS", ()) or ()))
     if not ip or not office:
         return AccessLocation.UNKNOWN

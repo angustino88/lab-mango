@@ -63,7 +63,7 @@ Example: four bookings used fully and one no-show → Attendance 4 ÷ 5 = 80 % (
 
 | Indicator | API field | Definition |
 |---|---|---|
-| **Access Location** | `access_location`, `office_session_rate`, `home_session_rate`, `unknown_location_rate` | Share of sessions by client IP (`LabSessionLog.remote_ip`): **office** when the address is in `LEADERBOARD_OFFICE_NETWORKS`; **home** when it is in `LEADERBOARD_VPN_NETWORKS` or is a public address outside the office networks; otherwise **unknown** (no address, a private address in neither list, or no office networks configured). `access_location` is the larger known share (office on a tie), else unknown. |
+| **Access Location** (Remote from Office / Remote from Home) | `access_location`, `office_session_rate`, `home_session_rate`, `unknown_location_rate` | Share of sessions by the client computer name the agent reported (`LabSessionLog.remote_host`), as before: a name starting with `LEADERBOARD_HOME_HOST_PREFIXES` (default `10.`, the unresolved VPN address) is **home**; any other name is **office**. Sessions without a name use the client IP when networks are configured (`LEADERBOARD_OFFICE_NETWORKS` office; `LEADERBOARD_VPN_NETWORKS` or a public address home); otherwise **unknown**. `access_location` is the larger known share (office on a tie). |
 | Slot Adherence | `slot_adherence` | Σ (timeline ∩ slot) ÷ Σ timeline. |
 | Unbooked Sessions | `ad_hoc_rate` | sessions without a linked booking ÷ sessions. |
 | After-Hours Share | `extended_hours_rate` | session time 20:00–06:00 (server time zone) ÷ session time. No bonus or penalty. |
@@ -103,8 +103,9 @@ themselves) and `GET /benches/<id>/assessment` (holders of `assessment.read_any`
 
 | Setting (environment variable) | Default | Use |
 |---|---|---|
-| `LEADERBOARD_OFFICE_NETWORKS` | empty | Office client networks (CIDR list). Empty: every session is Unknown. |
-| `LEADERBOARD_VPN_NETWORKS` | empty | VPN client networks, counted as home. |
+| `LEADERBOARD_HOME_HOST_PREFIXES` | `10.` | Client computer names that mean a home (VPN) session. |
+| `LEADERBOARD_OFFICE_NETWORKS` | empty | Office client networks (CIDR), for sessions without a computer name. |
+| `LEADERBOARD_VPN_NETWORKS` | empty | VPN client networks (CIDR), counted as home, for sessions without a computer name. |
 | `LEADERBOARD_MEMBER_SESSION_HOURS_TARGET` | 0 (median) | Member Session Hours target per 30 days. |
 | `LEADERBOARD_BENCH_SESSION_HOURS_TARGET` | 0 (median) | Bench Session Hours target per 30 days. |
 
@@ -114,5 +115,4 @@ themselves) and `GET /benches/<id>/assessment` (holders of `assessment.read_any`
 - The calendar reopening is taken as the booking's `completed_at`.
 - Unresolved booking references (`unverified_booking` sessions) are not yet routed for review; they count as
   unbooked sessions.
-- `LabSessionLog.remote_ip` is taken as the client address of the remote session (not verified against the
-  agent's reporting for every connection type).
+- A session without a client computer name and without configured networks is counted as unknown origin.
