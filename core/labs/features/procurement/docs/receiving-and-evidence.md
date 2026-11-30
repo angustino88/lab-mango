@@ -58,7 +58,43 @@ Mistakes are corrected by voiding (`…/documents/{id}/actions/void`, `…/recei
 A GRN cannot be voided while its units are registered as resources; the sole proof of delivery of an active GRN
 cannot be voided.
 
-## 5. Enforcement map
+## 5. Goods that differ from the order
+
+The ordered line is **never edited after ordering**: it is the commitment agreed with the supplier and part of the
+evidence (ISO 9001 §8.6/§8.7 — nonconforming outputs are identified and dispositioned, not overwritten). What
+actually arrived is recorded on the goods-receipt line:
+
+| `discrepancy` | Meaning | Accepted units allowed? |
+| --- | --- | --- |
+| `none` | As ordered | Yes |
+| `substitute` | Different brand/model accepted as equivalent (concession) | Yes, `received_description` or notes required |
+| `spec_mismatch` | Same item, different specification | Yes (accept with deviation) or reject |
+| `damaged` | Damaged on arrival | Usually rejected; minor damage may be accepted with notes |
+| `wrong_item` | Not what was ordered | **No** — rejected and returned (DB check) |
+| `over_delivery` | More than ordered | **No** — surplus is rejected (DB check) |
+| `other` | Any other deviation | Yes, described |
+
+Every deviation must state what arrived (`received_description`) or how it differs (`condition_notes`); a database
+check enforces it. Rejected units do not count, so the line stays outstanding until a correct delivery arrives
+(or the order is cancelled). Registered equipment is the physical unit that arrived, so the asset record carries
+the real model while the purchase line keeps what was ordered. A formal change of the order itself (PO amendment
+with supplier agreement) is a separate, not yet implemented command.
+
+## 6. Printable goods-receipt record (biên bản giao nhận)
+
+`GET …/receipts/{id}/record` renders an A4 PDF (Vietnamese / English) with order and delivery details, each line
+(ordered vs accepted/rejected, serial numbers, deviation), the supporting documents with SHA-256, and signature
+blocks for the delivering party, the receiving party and the inspector. Every page shows the **record fingerprint**
+(`record_fingerprint` in the API): SHA-256 of the printed content, which excludes later events (void, signed scan)
+so it stays stable after printing. A voided receipt prints with a "VOIDED" watermark.
+
+Procedure: print → parties sign → upload the scan as a *Signed goods receipt* document with `receipt_id`
+(`POST …/documents`). `signed_record_count` on the receipt shows how many signed copies are on file. The PDF is
+generated on demand and not stored; the signed scan is the retained original. Fonts: DejaVu Sans (bundled, Bitstream
+Vera licence in `api/fonts/`). Dependency: `reportlab` (pure Python; WeasyPrint was rejected because it needs
+Cairo/Pango system libraries in the image).
+
+## 7. Enforcement map
 
 | Rule | Database | Application |
 | --- | --- | --- |
@@ -71,7 +107,7 @@ cannot be voided.
 | Accepted ≤ ordered; allocations ≤ accepted | — (aggregate) | Purchase row lock serializes all writers |
 | File type | — | Extension allowlist + magic-byte check, executables rejected, ≤ 25 MB |
 
-## 6. Known gaps and follow-ups (not done)
+## 8. Known gaps and follow-ups (not done)
 
 * No endpoint to remove a resource allocation, so a GRN with registered resources cannot be voided until such a
   correction command exists (it must itself be audited).
@@ -80,4 +116,7 @@ cannot be voided.
 * A PostgreSQL superuser can bypass triggers; the hash chain then still detects the change. For stronger
   guarantees, periodically anchor `head_hash` outside the database (e.g. signed export, RFC 3161 timestamp).
 * Approval workflow (requester ≠ approver ≠ receiver, segregation of duties) and budget checks are out of scope.
+* No electronic signature: confirmation is a signed paper/scan matched by fingerprint. A qualified e-signature
+  (e.g. PAdES via a Vietnamese CA, under Law on E-Transactions 2023) would remove the scan step.
+* PO amendment (change order) after ordering is not implemented; deviations are recorded on receipts instead.
 * Existing allocations on drafts (created before this change) are kept; new allocations require received units.

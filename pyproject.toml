@@ -48,6 +48,9 @@ dependencies = [
     "django-storages[s3]>=1.14.0",
     "boto3>=1.28.0",
     "python-calamine>=0.9.1,<0.10",
+    # PDF (procurement goods-receipt record for signature). Pure Python, no system libraries, unlike
+    # WeasyPrint (Cairo/Pango); fonts are bundled for Vietnamese text. Owner: Labs / Procurement.
+    "reportlab>=4.2,<5",
 ]
 
 [tool.uv.sources]

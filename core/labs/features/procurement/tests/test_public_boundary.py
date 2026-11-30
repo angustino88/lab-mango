@@ -37,7 +37,8 @@ RECEIVING_COMMANDS = {
 RECEIVING_QUERIES = {
     "AuditChainVerification", "ReceivingSummary", "get_purchase_receipt", "get_receiving_summary",
     "list_purchase_audit_events", "list_purchase_documents", "list_purchase_receipts",
-    "open_verified_purchase_document", "verify_purchase_audit_chain",
+    "open_verified_purchase_document", "receipt_fingerprint", "receipt_record_payload", "signed_record_count",
+    "verify_purchase_audit_chain",
 }
 
 

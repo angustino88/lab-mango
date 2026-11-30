@@ -456,6 +456,13 @@ class PurchaseDocumentUploadSerializer(serializers.Serializer):
     reference_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     document_date = serializers.DateField(required=False, allow_null=True, default=None)
     description = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    receipt_id = serializers.IntegerField(
+        min_value=1,
+        required=False,
+        allow_null=True,
+        default=None,
+        help_text="Attach to an active goods receipt, e.g. the signed receipt record scanned after printing.",
+    )
 
 
 class PurchaseDocumentSerializer(serializers.ModelSerializer):
@@ -501,6 +508,19 @@ class PurchaseReceiptLineInputSerializer(serializers.Serializer):
         child=serializers.CharField(max_length=100), required=False, default=list, max_length=1_000
     )
     condition_notes = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
+    discrepancy = serializers.ChoiceField(
+        choices=PurchaseReceiptLine._meta.get_field("discrepancy").choices,
+        required=False,
+        default="none",
+        help_text="How the delivered goods differ from the ordered line; the ordered line itself is not changed.",
+    )
+    received_description = serializers.CharField(
+        max_length=255,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="What actually arrived (brand, model, specification). Required with a deviation unless notes say it.",
+    )
 
 
 class PurchaseReceiptInputSerializer(serializers.Serializer):
@@ -521,10 +541,14 @@ class PurchaseReceiptInputSerializer(serializers.Serializer):
 @embedded_resource
 class PurchaseReceiptLineSerializer(serializers.ModelSerializer):
     item = serializers.SerializerMethodField()
+    discrepancy = choice_field(PurchaseReceiptLine._meta.get_field("discrepancy").choices)
 
     class Meta:
         model = PurchaseReceiptLine
-        fields = ("id", "item", "quantity_accepted", "quantity_rejected", "serial_numbers", "condition_notes")
+        fields = (
+            "id", "item", "quantity_accepted", "quantity_rejected", "serial_numbers", "condition_notes",
+            "discrepancy", "received_description",
+        )
         read_only_fields = fields
 
     @extend_schema_field(_REF_SCHEMA)
@@ -539,13 +563,16 @@ class PurchaseReceiptSerializer(serializers.ModelSerializer):
     is_voided = serializers.BooleanField(read_only=True)
     lines = PurchaseReceiptLineSerializer(many=True, read_only=True)
     document_ids = serializers.SerializerMethodField()
+    record_fingerprint = serializers.SerializerMethodField()
+    signed_record_count = serializers.SerializerMethodField()
+    record_url = serializers.SerializerMethodField()
 
     class Meta:
         model = PurchaseReceipt
         fields = (
             "id", "receipt_number", "sequence", "received_at", "received_by_name", "carrier",
             "delivery_note_number", "notes", "recorded_by", "recorded_at", "is_voided", "voided_at", "voided_by",
-            "void_reason", "lines", "document_ids",
+            "void_reason", "lines", "document_ids", "record_fingerprint", "signed_record_count", "record_url",
         )
         read_only_fields = fields
 
@@ -559,6 +586,16 @@ class PurchaseReceiptSerializer(serializers.ModelSerializer):
 
     def get_document_ids(self, obj) -> list[int]:
         return [document.pk for document in obj.documents.all()]
+
+    def get_record_fingerprint(self, obj) -> str:
+        """SHA-256 of the printed receipt record; printed on every page of the PDF."""
+        return public.receipt_fingerprint(obj)
+
+    def get_signed_record_count(self, obj) -> int:
+        return public.signed_record_count(obj)
+
+    def get_record_url(self, obj) -> str:
+        return f"/api/labs/purchases/{obj.purchase_id}/receipts/{obj.pk}/record"
 
 
 class PurchaseLinePriceInputSerializer(serializers.Serializer):

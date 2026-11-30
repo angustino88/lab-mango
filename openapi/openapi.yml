@@ -664,6 +664,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}
   /api/labs/purchases/{purchase_id}/receipts/{receipt_id}/actions/void:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}~1actions~1void
+  /api/labs/purchases/{purchase_id}/receipts/{receipt_id}/record:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}~1record
   /api/labs/purchases/{purchase_id}/transactions:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1transactions
   /api/labs/resources/lookup:

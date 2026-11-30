@@ -56,6 +56,7 @@ from .monitoring import (
 )
 from .procurement import (
     RECEIPT_EVIDENCE_TYPES,
+    REJECT_ONLY_DISCREPANCIES,
     Purchase,
     PurchaseAuditAction,
     PurchaseAuditEvent,
@@ -69,6 +70,7 @@ from .procurement import (
     PurchaseReceiptLine,
     PurchaseStatus,
     PurchaseTransaction,
+    ReceiptDiscrepancy,
 )
 from .resource.base.downtime import DowntimeBookingAccess, DowntimeKind, DowntimeReason, ResourceDowntime
 from .resource.base.resource import Department, Group
@@ -251,6 +253,8 @@ __all__ = [
     "PurchaseReceiptLine",
     "PurchaseStatus",
     "RECEIPT_EVIDENCE_TYPES",
+    "REJECT_ONLY_DISCREPANCIES",
+    "ReceiptDiscrepancy",
     "PurchaseTransaction",
     "ResourceAudit",
     "ResourceAccessPolicy",

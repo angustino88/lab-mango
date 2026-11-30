@@ -1,4 +1,4 @@
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from drf_api_contracts import OperationContract, ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
@@ -13,6 +13,7 @@ from core.common.api.pagination import PageNumberQuerySerializer
 from core.labs.features.base import CommandAPIView, FeatureAPIView
 from core.labs.features.base.access import FINANCE_ACCESS
 from core.labs.features.procurement import public
+from core.labs.features.procurement.api.receipt_pdf import render_goods_receipt_pdf
 from core.labs.features.procurement.api.serializers import (
     DraftLineInputSerializer,
     DraftLinePatchInputSerializer,
@@ -493,7 +494,9 @@ class PurchaseDocumentListCreateAPIView(_PurchaseEvidenceAPIView):
 
     def handle_post(self, request, purchase_id: int, *args, **kwargs):
         self._require_user_write()
-        serializer, error = self.validate_request(serializer_class=PurchaseDocumentUploadSerializer)
+        serializer, error = self.validate_request(
+            serializer_class=PurchaseDocumentUploadSerializer, data=_typed_upload_fields(request.data)
+        )
         if error is not None:
             return error
         values = serializer.validated_data
@@ -507,11 +510,21 @@ class PurchaseDocumentListCreateAPIView(_PurchaseEvidenceAPIView):
             reference_number=values.get("reference_number", ""),
             document_date=values.get("document_date"),
             description=values.get("description", ""),
+            receipt_id=values.get("receipt_id"),
             request_id=get_request_id(request),
         )
         return self._execute(
             lambda: public.upload_purchase_document(command, actor=self.acting_user),
         )
+
+
+def _typed_upload_fields(data):
+    """Multipart sends every field as text; give ``receipt_id`` its JSON type so strict typing (TYP) applies."""
+    payload = {key: data.get(key) for key in data}
+    raw = payload.get("receipt_id")
+    if isinstance(raw, str):
+        payload["receipt_id"] = int(raw) if raw.strip().isdigit() else (None if not raw.strip() else raw)
+    return payload
 
 
 @extend_schema_view(
@@ -614,6 +627,8 @@ class PurchaseReceiptListCreateAPIView(_PurchaseEvidenceAPIView):
                     quantity_rejected=line.get("quantity_rejected", 0),
                     serial_numbers=tuple(line.get("serial_numbers", ())),
                     condition_notes=line.get("condition_notes", ""),
+                    discrepancy=line.get("discrepancy", "none"),
+                    received_description=line.get("received_description", ""),
                 )
                 for line in values["lines"]
             ),
@@ -647,6 +662,38 @@ class PurchaseReceiptDetailAPIView(ProcurementAPIView):
         return self._execute(
             lambda: public.get_purchase_receipt(purchase_id=purchase_id, receipt_id=receipt_id),
         )
+
+
+@extend_schema_view(
+    get=extend_schema(
+        tags=["Procurement"],
+        responses={
+            (200, "application/pdf"): OpenApiResponse(
+                response=OpenApiTypes.BINARY,
+                description="Bilingual goods-receipt record for signature; every page shows the record fingerprint",
+            ),
+            401: ResponseContract.unauthorized().schema,
+            403: ResponseContract.problem(403).schema,
+            404: ResponseContract.problem(404).schema,
+        },
+    ),
+)
+class PurchaseReceiptRecordAPIView(ProcurementAPIView):
+    """Printable goods-receipt record (PDF) for the delivering and receiving parties to sign."""
+
+    def handle_get(self, request, purchase_id: int, receipt_id: int, *args, **kwargs):
+        receipt = public.get_purchase_receipt(purchase_id=purchase_id, receipt_id=receipt_id)
+        content = render_goods_receipt_pdf(
+            receipt=receipt,
+            fingerprint=public.receipt_fingerprint(receipt),
+            signed_count=public.signed_record_count(receipt),
+            generated_by=self.acting_user,
+        )
+        response = HttpResponse(content, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="{receipt.receipt_number}.pdf"'
+        response["X-Record-Fingerprint"] = public.receipt_fingerprint(receipt)
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class PurchaseReceiptVoidAPIView(_PurchaseEvidenceAPIView):

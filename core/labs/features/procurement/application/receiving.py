@@ -48,6 +48,7 @@ from core.labs.features.procurement.exceptions import (
 )
 from core.labs.models import (
     RECEIPT_EVIDENCE_TYPES,
+    REJECT_ONLY_DISCREPANCIES,
     Purchase,
     PurchaseAuditAction,
     PurchaseDocument,
@@ -57,6 +58,7 @@ from core.labs.models import (
     PurchaseReceipt,
     PurchaseReceiptLine,
     PurchaseStatus,
+    ReceiptDiscrepancy,
 )
 
 MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
@@ -119,6 +121,7 @@ class UploadPurchaseDocumentInput:
     reference_number: str = ""
     document_date: Any = None
     description: str = ""
+    receipt_id: int | None = None  # e.g. the signed goods-receipt record scanned after printing
     request_id: str = ""
 
 
@@ -137,6 +140,8 @@ class ReceiptLineInput:
     quantity_rejected: int = 0
     serial_numbers: tuple[str, ...] = ()
     condition_notes: str = ""
+    discrepancy: str = ReceiptDiscrepancy.NONE
+    received_description: str = ""  # what actually arrived when it differs from the ordered line
 
 
 @dataclass(frozen=True)
@@ -353,6 +358,13 @@ def upload_purchase_document(command: UploadPurchaseDocumentInput, *, actor) -> 
                     details={"file": f"Duplicate of document {duplicate.pk}."},
                 )
             document.purchase = purchase
+            if command.receipt_id is not None:
+                receipt = purchase.receipts.filter(pk=command.receipt_id).first()
+                if receipt is None:
+                    raise PurchaseNotFound("Goods receipt not found.")
+                if receipt.voided_at is not None:
+                    raise PurchaseDocumentConflict("Documents cannot be added to a voided goods receipt.")
+                document.receipt = receipt
             try:
                 with transaction.atomic():
                     document.save()
@@ -435,6 +447,27 @@ def _clean_serials(raw: tuple[str, ...], *, index: int) -> list[str]:
     return serials
 
 
+def _check_discrepancy(line: ReceiptLineInput, *, index: int) -> None:
+    """The ordered line is a commitment and is never rewritten; what differs is recorded on the receipt line."""
+    if line.discrepancy not in ReceiptDiscrepancy.values:
+        raise PurchaseDraftValidationFailed(
+            "Select a valid discrepancy.", details={f"lines[{index}].discrepancy": "Invalid choice."}
+        )
+    if line.discrepancy == ReceiptDiscrepancy.NONE:
+        return
+    if not line.received_description.strip() and not line.condition_notes.strip():
+        raise PurchaseEvidenceRequired(
+            "Describe what actually arrived and how it differs from the order.",
+            details={f"lines[{index}].received_description": "Required for a deviation."},
+        )
+    if line.discrepancy in REJECT_ONLY_DISCREPANCIES and line.quantity_accepted:
+        raise PurchaseReceiptConflict(
+            "Wrong or surplus items cannot be accepted against this order line; record them as rejected "
+            "(or, if the replacement is acceptable, record it as a substitute).",
+            details={f"lines[{index}].quantity_accepted": "Must be 0."},
+        )
+
+
 @transaction.atomic
 def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> PurchaseReceipt:
     purchase = _lock_purchase(command.purchase_id)
@@ -484,6 +517,7 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> Purchase
                 f"Line '{item.description}' has {outstanding} unit(s) outstanding; {line.quantity_accepted} cannot be accepted.",
                 details={f"lines[{index}].quantity_accepted": f"At most {outstanding}."},
             )
+        _check_discrepancy(line, index=index)
         serials = _clean_serials(line.serial_numbers, index=index)
         if len(serials) > line.quantity_accepted:
             raise PurchaseDraftValidationFailed(
@@ -539,6 +573,8 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> Purchase
                 quantity_rejected=line.quantity_rejected,
                 serial_numbers=serials,
                 condition_notes=line.condition_notes.strip(),
+                discrepancy=line.discrepancy,
+                received_description=line.received_description.strip()[:255],
             )
             for item, line, serials in prepared
         ]
@@ -571,6 +607,8 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> Purchase
                     "quantity_accepted": line.quantity_accepted,
                     "quantity_rejected": line.quantity_rejected,
                     "serial_numbers": serials,
+                    "discrepancy": line.discrepancy,
+                    "received_description": line.received_description.strip(),
                 }
                 for item, line, serials in prepared
             ],

@@ -30045,6 +30045,85 @@
         "summary": "Void Purchases Receipts by Purchase ID Receipt ID"
       }
     },
+    "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}/record": {
+      "get": {
+        "operationId": "labs_purchases_receipts_record_retrieve_by_purchase_id_receipt_id",
+        "description": "Printable goods-receipt record (PDF) for the delivering and receiving parties to sign.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "receipt_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": "Bilingual goods-receipt record for signature; every page shows the record fingerprint"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Purchases Receipts Record by Purchase ID Receipt ID"
+      }
+    },
     "/api/labs/purchases/{purchase_id}/transactions": {
       "get": {
         "operationId": "labs_purchases_transactions_retrieve_by_purchase_id",
@@ -55493,6 +55572,19 @@
         ],
         "x-protocol-spec": "docs/agent-platform/routing-sync.md"
       },
+      "DiscrepancyEnum": {
+        "enum": [
+          "none",
+          "substitute",
+          "spec_mismatch",
+          "damaged",
+          "wrong_item",
+          "over_delivery",
+          "other"
+        ],
+        "type": "string",
+        "description": "* `none` - As ordered\n* `substitute` - Substitute (different brand/model)\n* `spec_mismatch` - Specification differs\n* `damaged` - Damaged\n* `wrong_item` - Wrong item\n* `over_delivery` - Delivered more than ordered\n* `other` - Other deviation"
+      },
       "DisplayResolutionCatalogCreate": {
         "type": "object",
         "properties": {
@@ -71256,6 +71348,12 @@
             "type": "string",
             "default": "",
             "maxLength": 500
+          },
+          "receipt_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Attach to an active goods receipt, e.g. the signed receipt record scanned after printing."
           }
         },
         "required": [
@@ -72168,6 +72266,19 @@
               "type": "integer"
             },
             "readOnly": true
+          },
+          "record_fingerprint": {
+            "type": "string",
+            "description": "SHA-256 of the printed receipt record; printed on every page of the PDF.",
+            "readOnly": true
+          },
+          "signed_record_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "record_url": {
+            "type": "string",
+            "readOnly": true
           }
         },
         "required": [
@@ -72181,9 +72292,12 @@
           "receipt_number",
           "received_at",
           "received_by_name",
+          "record_fingerprint",
+          "record_url",
           "recorded_at",
           "recorded_by",
           "sequence",
+          "signed_record_count",
           "void_reason",
           "voided_at",
           "voided_by"
@@ -72277,14 +72391,29 @@
           "condition_notes": {
             "type": "string",
             "readOnly": true
+          },
+          "discrepancy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "received_description": {
+            "type": "string",
+            "readOnly": true,
+            "description": "What actually arrived (brand, model, specification) when it differs from the ordered line."
           }
         },
         "required": [
           "condition_notes",
+          "discrepancy",
           "id",
           "item",
           "quantity_accepted",
           "quantity_rejected",
+          "received_description",
           "serial_numbers"
         ],
         "x-embedded-resource": true
@@ -72319,6 +72448,21 @@
             "type": "string",
             "default": "",
             "maxLength": 2000
+          },
+          "discrepancy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscrepancyEnum"
+              }
+            ],
+            "default": "none",
+            "description": "How the delivered goods differ from the ordered line; the ordered line itself is not changed.\n\n* `none` - As ordered\n* `substitute` - Substitute (different brand/model)\n* `spec_mismatch` - Specification differs\n* `damaged` - Damaged\n* `wrong_item` - Wrong item\n* `over_delivery` - Delivered more than ordered\n* `other` - Other deviation"
+          },
+          "received_description": {
+            "type": "string",
+            "default": "",
+            "description": "What actually arrived (brand, model, specification). Required with a deviation unless notes say it.",
+            "maxLength": 255
           }
         },
         "required": [

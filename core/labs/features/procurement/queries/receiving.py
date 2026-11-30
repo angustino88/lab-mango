@@ -8,9 +8,11 @@ from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, QuerySe
 from django.db.models.functions import Coalesce
 
 from core.labs.features.procurement.exceptions import PurchaseDocumentIntegrityFailed, PurchaseNotFound
+from core.labs.features.procurement.queries.audit import canonical_json
 from core.labs.models import (
     Purchase,
     PurchaseDocument,
+    PurchaseDocumentType,
     PurchaseItem,
     PurchaseItemResource,
     PurchaseReceipt,
@@ -105,7 +107,7 @@ def list_purchase_receipts(*, purchase_id: int) -> QuerySet[PurchaseReceipt]:
     Purchase.objects.get(pk=purchase_id)
     return (
         PurchaseReceipt.objects.filter(purchase_id=purchase_id)
-        .select_related("recorded_by", "voided_by")
+        .select_related("recorded_by", "voided_by", "purchase")
         .prefetch_related(
             Prefetch("lines", queryset=PurchaseReceiptLine.objects.select_related("purchase_item").order_by("id")),
             Prefetch("documents", queryset=PurchaseDocument.objects.order_by("id")),
@@ -119,6 +121,54 @@ def get_purchase_receipt(*, purchase_id: int, receipt_id: int) -> PurchaseReceip
     if receipt is None:
         raise PurchaseNotFound("Goods receipt not found.")
     return receipt
+
+
+def receipt_record_payload(receipt: PurchaseReceipt) -> dict[str, Any]:
+    """Content of the printed goods-receipt record. Excludes later events (void, signed scan) so the fingerprint
+    printed on the paper still matches the system after the parties sign it."""
+    documents = sorted(
+        (doc for doc in receipt.documents.all() if doc.uploaded_at <= receipt.recorded_at),
+        key=lambda doc: doc.pk,
+    )
+    return {
+        "purchase_id": receipt.purchase_id,
+        "receipt_number": receipt.receipt_number,
+        "received_at": receipt.received_at.isoformat(),
+        "received_by_name": receipt.received_by_name,
+        "carrier": receipt.carrier,
+        "delivery_note_number": receipt.delivery_note_number,
+        "notes": receipt.notes,
+        "lines": [
+            {
+                "item_id": line.purchase_item_id,
+                "ordered_description": line.purchase_item.description,
+                "ordered_quantity": line.purchase_item.quantity,
+                "quantity_accepted": line.quantity_accepted,
+                "quantity_rejected": line.quantity_rejected,
+                "serial_numbers": list(line.serial_numbers or []),
+                "discrepancy": line.discrepancy,
+                "received_description": line.received_description,
+                "condition_notes": line.condition_notes,
+            }
+            for line in sorted(receipt.lines.all(), key=lambda line: line.pk)
+        ],
+        "documents": [{"id": doc.pk, "document_type": doc.document_type, "sha256": doc.sha256} for doc in documents],
+    }
+
+
+def receipt_fingerprint(receipt: PurchaseReceipt) -> str:
+    return hashlib.sha256(canonical_json(receipt_record_payload(receipt)).encode("utf-8")).hexdigest()
+
+
+def signed_record_count(receipt: PurchaseReceipt) -> int:
+    """Active signed goods-receipt scans linked to the receipt (uploaded after the receipt was recorded)."""
+    return sum(
+        1
+        for doc in receipt.documents.all()
+        if doc.voided_at is None
+        and doc.document_type == PurchaseDocumentType.GOODS_RECEIPT
+        and doc.uploaded_at > receipt.recorded_at
+    )
 
 
 def open_verified_purchase_document(*, purchase_id: int, document_id: int) -> tuple[PurchaseDocument, IO[bytes]]:
@@ -145,5 +195,8 @@ __all__ = [
     "list_purchase_documents",
     "list_purchase_receipts",
     "open_verified_purchase_document",
+    "receipt_fingerprint",
+    "receipt_record_payload",
+    "signed_record_count",
     "with_receiving_progress",
 ]

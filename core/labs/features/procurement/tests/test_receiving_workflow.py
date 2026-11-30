@@ -245,7 +245,9 @@ def test_void_document_requires_reason_and_protects_sole_receipt_evidence(client
         _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id]).status_code == 201
     )
 
-    no_reason = client.post(f"{BASE}/{purchase_id}/documents/{document_id}/actions/void", {"reason": ""}, format="json")
+    no_reason = client.post(
+        f"{BASE}/{purchase_id}/documents/{document_id}/actions/void", {"reason": ""}, format="json"
+    )
     assert no_reason.status_code in (400, 422)
     sole = client.post(
         f"{BASE}/{purchase_id}/documents/{document_id}/actions/void", {"reason": "Wrong scan uploaded"}, format="json"
@@ -489,3 +491,151 @@ def test_legacy_line_route_accepts_draft_metadata(client):
 
     assert response.status_code == 201, response.content
     assert response.json()["data"]["purpose"] == "Teaching lab"
+
+
+def _ordered_with_evidence(client, *, quantity=2):
+    purchase_id = _create_purchase(client, items=({"description": "Centrifuge Model A", "quantity": quantity},))
+    _order(client, purchase_id)
+    document_id = _upload(client, purchase_id).json()["data"]["id"]
+    return purchase_id, _items(client, purchase_id)[0]["id"], document_id
+
+
+def test_substitute_is_recorded_on_the_receipt_line_not_the_order(client):
+    purchase_id, item_id, document_id = _ordered_with_evidence(client)
+
+    response = _receive(
+        client,
+        purchase_id,
+        [
+            {
+                "item_id": item_id,
+                "quantity_accepted": 2,
+                "discrepancy": "substitute",
+                "received_description": "Centrifuge Model B (equivalent, approved by lab lead)",
+            }
+        ],
+        [document_id],
+    )
+
+    assert response.status_code == 201, response.content
+    line = response.json()["data"]["lines"][0]
+    assert line["discrepancy"]["value"] == "substitute"
+    assert line["received_description"].startswith("Centrifuge Model B")
+    assert _items(client, purchase_id)[0]["description"] == "Centrifuge Model A"  # the order stays as ordered
+    receive_event = PurchaseAuditEvent.objects.get(purchase_id=purchase_id, action="receive")
+    assert receive_event.after is not None
+    assert receive_event.after["lines"][0]["discrepancy"] == "substitute"
+
+
+def test_deviation_must_be_described_and_wrong_items_cannot_be_accepted(client):
+    purchase_id, item_id, document_id = _ordered_with_evidence(client)
+
+    undescribed = _receive(
+        client,
+        purchase_id,
+        [{"item_id": item_id, "quantity_accepted": 1, "discrepancy": "spec_mismatch"}],
+        [document_id],
+    )
+    assert undescribed.status_code == 422, undescribed.content
+
+    wrong = _receive(
+        client,
+        purchase_id,
+        [
+            {
+                "item_id": item_id,
+                "quantity_accepted": 1,
+                "discrepancy": "wrong_item",
+                "received_description": "A pipette",
+            }
+        ],
+        [document_id],
+    )
+    assert wrong.status_code == 409, wrong.content
+
+    returned = _receive(
+        client,
+        purchase_id,
+        [
+            {
+                "item_id": item_id,
+                "quantity_accepted": 0,
+                "quantity_rejected": 2,
+                "discrepancy": "wrong_item",
+                "received_description": "Two pipettes instead of centrifuges",
+            }
+        ],
+        [document_id],
+    )
+    assert returned.status_code == 201, returned.content
+    assert _etag(client, purchase_id)[1]["status"]["value"] == "ordered"
+
+
+def test_receipt_record_pdf_and_signed_copy_keep_the_fingerprint(client):
+    purchase_id, item_id, document_id = _ordered_with_evidence(client)
+    receipt = _receive(
+        client,
+        purchase_id,
+        [
+            {
+                "item_id": item_id,
+                "quantity_accepted": 1,
+                "quantity_rejected": 1,
+                "discrepancy": "damaged",
+                "condition_notes": "Một máy bị móp vỏ, trả lại nhà cung cấp",
+                "serial_numbers": ["CF-001"],
+            }
+        ],
+        [document_id],
+    ).json()["data"]
+    assert receipt["signed_record_count"] == 0
+
+    pdf = client.get(receipt["record_url"])
+    assert pdf.status_code == 200, pdf.content
+    assert pdf["Content-Type"] == "application/pdf"
+    assert pdf.content.startswith(b"%PDF-")
+    assert pdf["X-Record-Fingerprint"] == receipt["record_fingerprint"]
+
+    signed = client.post(
+        f"{BASE}/{purchase_id}/documents",
+        {
+            "file": SimpleUploadedFile("signed.pdf", b"%PDF-1.7 signed scan", content_type="application/pdf"),
+            "document_type": "goods_receipt",
+            "receipt_id": receipt["id"],
+        },
+        format="multipart",
+    )
+    assert signed.status_code == 201, signed.content
+    assert signed.json()["data"]["receipt"]["id"] == receipt["id"]
+
+    after = client.get(f"{BASE}/{purchase_id}/receipts/{receipt['id']}").json()["data"]
+    assert after["signed_record_count"] == 1
+    assert after["record_fingerprint"] == receipt["record_fingerprint"]
+
+
+def test_documents_cannot_be_attached_to_a_voided_receipt(client):
+    purchase_id, item_id, document_id = _ordered_with_evidence(client)
+    receipt = _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id]).json()[
+        "data"
+    ]
+    etag, _ = _etag(client, purchase_id)
+    assert (
+        client.post(
+            f"{BASE}/{purchase_id}/receipts/{receipt['id']}/actions/void",
+            {"reason": "Wrong delivery"},
+            format="json",
+            HTTP_IF_MATCH=etag,
+        ).status_code
+        == 200
+    )
+
+    response = client.post(
+        f"{BASE}/{purchase_id}/documents",
+        {
+            "file": SimpleUploadedFile("late.pdf", b"%PDF-1.7 late", content_type="application/pdf"),
+            "document_type": "goods_receipt",
+            "receipt_id": receipt["id"],
+        },
+        format="multipart",
+    )
+    assert response.status_code == 409, response.content

@@ -46,7 +46,8 @@ Models used but owned elsewhere: resource models referenced by `PurchaseItemReso
 | GET | `/api/labs/purchases/<purchase_id>/documents/<id>/download` | Re-verifies SHA-256; 409 if the binary changed |
 | POST | `/api/labs/purchases/<purchase_id>/documents/<id>/actions/void` | Reason required; documents are never deleted |
 | GET, POST | `/api/labs/purchases/<purchase_id>/receipts` | GRN; `If-Match`; needs proof-of-delivery document ids |
-| GET | `/api/labs/purchases/<purchase_id>/receipts/<id>` | GRN detail with lines and document ids |
+| GET | `/api/labs/purchases/<purchase_id>/receipts/<id>` | GRN detail with lines, deviations, record fingerprint |
+| GET | `/api/labs/purchases/<purchase_id>/receipts/<id>/record` | Printable bilingual PDF record for signature |
 | POST | `/api/labs/purchases/<purchase_id>/receipts/<id>/actions/void` | `If-Match`; reason; reverts `received` to `ordered` |
 | POST | `/api/labs/purchases/<purchase_id>/actions/revise-prices` | `If-Match`; reason; ordered/received purchases |
 | GET | `/api/labs/purchases/<purchase_id>/audit-events` | Hash-chained audit trail, oldest first (max 2,000) |

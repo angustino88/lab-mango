@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 573,
+  "total_endpoints": 574,
   "generated_at": "2026-11-30",
   "endpoints": [
     {
@@ -99492,6 +99492,12 @@
               "type": "string",
               "default": "",
               "maxLength": 500
+            },
+            "receipt_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "Attach to an active goods receipt, e.g. the signed receipt record scanned after printing."
             }
           },
           "required": [
@@ -99504,7 +99510,8 @@
           "document_type": "quotation",
           "reference_number": "",
           "document_date": "2026-10-20",
-          "description": ""
+          "description": "",
+          "receipt_id": 1
         }
       },
       "responses": {
@@ -103586,6 +103593,19 @@
                         "description": "(max nesting depth reached)"
                       },
                       "readOnly": true
+                    },
+                    "record_fingerprint": {
+                      "type": "string",
+                      "description": "SHA-256 of the printed receipt record; printed on every page of the PDF.",
+                      "readOnly": true
+                    },
+                    "signed_record_count": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "record_url": {
+                      "type": "string",
+                      "readOnly": true
                     }
                   },
                   "required": [
@@ -103599,9 +103619,12 @@
                     "receipt_number",
                     "received_at",
                     "received_by_name",
+                    "record_fingerprint",
+                    "record_url",
                     "recorded_at",
                     "recorded_by",
                     "sequence",
+                    "signed_record_count",
                     "void_reason",
                     "voided_at",
                     "voided_by"
@@ -103641,7 +103664,10 @@
                 ],
                 "document_ids": [
                   {}
-                ]
+                ],
+                "record_fingerprint": "string",
+                "signed_record_count": 1,
+                "record_url": "string"
               }
             ]
           }
@@ -103789,6 +103815,22 @@
                     "type": "string",
                     "default": "",
                     "maxLength": 2000
+                  },
+                  "discrepancy": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "default": "none",
+                    "description": "How the delivered goods differ from the ordered line; the ordered line itself is not changed.\n\n* `none` - As ordered\n* `substitute` - Substitute (different brand/model)\n* `spec_mismatch` - Specification differs\n* `damaged` - Damaged\n* `wrong_item` - Wrong item\n* `over_delivery` - Delivered more than ordered\n* `other` - Other deviation"
+                  },
+                  "received_description": {
+                    "type": "string",
+                    "default": "",
+                    "description": "What actually arrived (brand, model, specification). Required with a deviation unless notes say it.",
+                    "maxLength": 255
                   }
                 },
                 "required": [
@@ -103828,7 +103870,9 @@
               "serial_numbers": [
                 {}
               ],
-              "condition_notes": ""
+              "condition_notes": "",
+              "discrepancy": {},
+              "received_description": ""
             }
           ],
           "document_ids": [
@@ -103966,6 +104010,19 @@
                       "type": "integer"
                     },
                     "readOnly": true
+                  },
+                  "record_fingerprint": {
+                    "type": "string",
+                    "description": "SHA-256 of the printed receipt record; printed on every page of the PDF.",
+                    "readOnly": true
+                  },
+                  "signed_record_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "record_url": {
+                    "type": "string",
+                    "readOnly": true
                   }
                 },
                 "required": [
@@ -103979,9 +104036,12 @@
                   "receipt_number",
                   "received_at",
                   "received_by_name",
+                  "record_fingerprint",
+                  "record_url",
                   "recorded_at",
                   "recorded_by",
                   "sequence",
+                  "signed_record_count",
                   "void_reason",
                   "voided_at",
                   "voided_by"
@@ -104019,7 +104079,10 @@
               ],
               "document_ids": [
                 1
-              ]
+              ],
+              "record_fingerprint": "string",
+              "signed_record_count": 1,
+              "record_url": "string"
             }
           }
         },
@@ -104397,6 +104460,19 @@
                       "type": "integer"
                     },
                     "readOnly": true
+                  },
+                  "record_fingerprint": {
+                    "type": "string",
+                    "description": "SHA-256 of the printed receipt record; printed on every page of the PDF.",
+                    "readOnly": true
+                  },
+                  "signed_record_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "record_url": {
+                    "type": "string",
+                    "readOnly": true
                   }
                 },
                 "required": [
@@ -104410,9 +104486,12 @@
                   "receipt_number",
                   "received_at",
                   "received_by_name",
+                  "record_fingerprint",
+                  "record_url",
                   "recorded_at",
                   "recorded_by",
                   "sequence",
+                  "signed_record_count",
                   "void_reason",
                   "voided_at",
                   "voided_by"
@@ -104450,7 +104529,10 @@
               ],
               "document_ids": [
                 1
-              ]
+              ],
+              "record_fingerprint": "string",
+              "signed_record_count": 1,
+              "record_url": "string"
             }
           }
         },
@@ -104694,6 +104776,19 @@
                       "type": "integer"
                     },
                     "readOnly": true
+                  },
+                  "record_fingerprint": {
+                    "type": "string",
+                    "description": "SHA-256 of the printed receipt record; printed on every page of the PDF.",
+                    "readOnly": true
+                  },
+                  "signed_record_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "record_url": {
+                    "type": "string",
+                    "readOnly": true
                   }
                 },
                 "required": [
@@ -104707,9 +104802,12 @@
                   "receipt_number",
                   "received_at",
                   "received_by_name",
+                  "record_fingerprint",
+                  "record_url",
                   "recorded_at",
                   "recorded_by",
                   "sequence",
+                  "signed_record_count",
                   "void_reason",
                   "voided_at",
                   "voided_by"
@@ -104747,7 +104845,10 @@
               ],
               "document_ids": [
                 1
-              ]
+              ],
+              "record_fingerprint": "string",
+              "signed_record_count": 1,
+              "record_url": "string"
             }
           }
         },
@@ -104911,6 +105012,207 @@
           }
         },
         "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}/record",
+      "method": "GET",
+      "operation_id": "labs_purchases_receipts_record_retrieve_by_purchase_id_receipt_id",
+      "summary": "Get Purchases Receipts Record by Purchase ID Receipt ID",
+      "description": "Printable goods-receipt record (PDF) for the delivering and receiving parties to sign.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "purchase_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "receipt_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Bilingual goods-receipt record for signature; every page shows the record fingerprint",
+          "content_type": "application/pdf",
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          },
+          "example_payload": "string"
+        },
+        "401": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
           "description": "",
           "content_type": "application/json",
           "schema": {

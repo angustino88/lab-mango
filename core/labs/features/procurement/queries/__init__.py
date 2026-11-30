@@ -9,6 +9,9 @@ from .receiving import (
     list_purchase_documents,
     list_purchase_receipts,
     open_verified_purchase_document,
+    receipt_fingerprint,
+    receipt_record_payload,
+    signed_record_count,
 )
 from .selectors import (
     get_purchase,
@@ -29,6 +32,9 @@ __all__ = [
     "list_purchase_documents",
     "list_purchase_receipts",
     "open_verified_purchase_document",
+    "receipt_fingerprint",
+    "receipt_record_payload",
+    "signed_record_count",
     "verify_purchase_audit_chain",
     "ProcurementCashFlowAggregate",
     "aggregate_procurement_cash_flow",

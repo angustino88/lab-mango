@@ -11,14 +11,17 @@ from .purchase import (
 )
 from .receiving import (
     RECEIPT_EVIDENCE_TYPES,
+    REJECT_ONLY_DISCREPANCIES,
     PurchaseDocument,
     PurchaseDocumentType,
     PurchaseReceipt,
     PurchaseReceiptLine,
+    ReceiptDiscrepancy,
 )
 
 __all__ = [
     "RECEIPT_EVIDENCE_TYPES",
+    "REJECT_ONLY_DISCREPANCIES",
     "Purchase",
     "PurchaseAuditAction",
     "PurchaseAuditEvent",
@@ -31,5 +34,6 @@ __all__ = [
     "PurchaseReceipt",
     "PurchaseReceiptLine",
     "PurchaseStatus",
+    "ReceiptDiscrepancy",
     "PurchaseTransaction",
 ]

@@ -6141,6 +6141,29 @@ components:
       - epoch
       - version
       x-protocol-spec: docs/agent-platform/routing-sync.md
+    DiscrepancyEnum:
+      enum:
+      - none
+      - substitute
+      - spec_mismatch
+      - damaged
+      - wrong_item
+      - over_delivery
+      - other
+      type: string
+      description: '* `none` - As ordered
+
+        * `substitute` - Substitute (different brand/model)
+
+        * `spec_mismatch` - Specification differs
+
+        * `damaged` - Damaged
+
+        * `wrong_item` - Wrong item
+
+        * `over_delivery` - Delivered more than ordered
+
+        * `other` - Other deviation'
     DisplayResolutionCatalogCreate:
       type: object
       properties:
@@ -17678,6 +17701,12 @@ components:
           type: string
           default: ''
           maxLength: 500
+        receipt_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Attach to an active goods receipt, e.g. the signed receipt
+            record scanned after printing.
       required:
       - document_type
       - file
@@ -18344,6 +18373,17 @@ components:
           items:
             type: integer
           readOnly: true
+        record_fingerprint:
+          type: string
+          description: SHA-256 of the printed receipt record; printed on every page
+            of the PDF.
+          readOnly: true
+        signed_record_count:
+          type: integer
+          readOnly: true
+        record_url:
+          type: string
+          readOnly: true
       required:
       - carrier
       - delivery_note_number
@@ -18355,9 +18395,12 @@ components:
       - receipt_number
       - received_at
       - received_by_name
+      - record_fingerprint
+      - record_url
       - recorded_at
       - recorded_by
       - sequence
+      - signed_record_count
       - void_reason
       - voided_at
       - voided_by
@@ -18429,12 +18472,23 @@ components:
         condition_notes:
           type: string
           readOnly: true
+        discrepancy:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        received_description:
+          type: string
+          readOnly: true
+          description: What actually arrived (brand, model, specification) when it
+            differs from the ordered line.
       required:
       - condition_notes
+      - discrepancy
       - id
       - item
       - quantity_accepted
       - quantity_rejected
+      - received_description
       - serial_numbers
       x-embedded-resource: true
     PurchaseReceiptLineInput:
@@ -18462,6 +18516,33 @@ components:
           type: string
           default: ''
           maxLength: 2000
+        discrepancy:
+          allOf:
+          - $ref: '#/components/schemas/DiscrepancyEnum'
+          default: none
+          description: 'How the delivered goods differ from the ordered line; the
+            ordered line itself is not changed.
+
+
+            * `none` - As ordered
+
+            * `substitute` - Substitute (different brand/model)
+
+            * `spec_mismatch` - Specification differs
+
+            * `damaged` - Damaged
+
+            * `wrong_item` - Wrong item
+
+            * `over_delivery` - Delivered more than ordered
+
+            * `other` - Other deviation'
+        received_description:
+          type: string
+          default: ''
+          description: What actually arrived (brand, model, specification). Required
+            with a deviation unless notes say it.
+          maxLength: 255
       required:
       - item_id
       - quantity_accepted

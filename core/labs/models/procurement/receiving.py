@@ -35,6 +35,22 @@ class PurchaseDocumentType(models.TextChoices):
     OTHER = "other", _("Other")
 
 
+class ReceiptDiscrepancy(models.TextChoices):
+    """How the delivered goods differ from the ordered line (the purchase line itself is never rewritten)."""
+
+    NONE = "none", _("As ordered")
+    SUBSTITUTE = "substitute", _("Substitute (different brand/model)")
+    SPEC_MISMATCH = "spec_mismatch", _("Specification differs")
+    DAMAGED = "damaged", _("Damaged")
+    WRONG_ITEM = "wrong_item", _("Wrong item")
+    OVER_DELIVERY = "over_delivery", _("Delivered more than ordered")
+    OTHER = "other", _("Other deviation")
+
+
+# Deviations whose units can never be accepted against the ordered line (they are returned to the supplier).
+REJECT_ONLY_DISCREPANCIES = frozenset({ReceiptDiscrepancy.WRONG_ITEM, ReceiptDiscrepancy.OVER_DELIVERY})
+
+
 # Document types that prove the goods physically arrived; a goods receipt needs at least one.
 RECEIPT_EVIDENCE_TYPES = frozenset(
     {
@@ -114,11 +130,29 @@ class PurchaseReceiptLine(models.Model):
     quantity_rejected = models.PositiveIntegerField(default=0)
     serial_numbers = models.JSONField(default=list, blank=True)
     condition_notes = models.TextField(blank=True, default="")
+    discrepancy = models.CharField(max_length=20, choices=ReceiptDiscrepancy.choices, default=ReceiptDiscrepancy.NONE)
+    received_description = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("What actually arrived (brand, model, specification) when it differs from the ordered line."),
+    )
 
     class Meta:
         app_label = "labs"
         ordering = ("receipt", "id")
         constraints = [
+            models.CheckConstraint(
+                condition=Q(discrepancy=ReceiptDiscrepancy.NONE)
+                | ~Q(received_description="")
+                | ~Q(condition_notes=""),
+                name="purchase_receipt_line_deviation_described",
+            ),
+            models.CheckConstraint(
+                condition=~Q(discrepancy__in=[ReceiptDiscrepancy.WRONG_ITEM, ReceiptDiscrepancy.OVER_DELIVERY])
+                | Q(quantity_accepted=0),
+                name="purchase_receipt_line_reject_only_deviation",
+            ),
             models.UniqueConstraint(fields=("receipt", "purchase_item"), name="purchase_receipt_line_item_uniq"),
             models.CheckConstraint(
                 condition=Q(quantity_accepted__gte=1) | Q(quantity_rejected__gte=1),

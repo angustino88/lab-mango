@@ -17,6 +17,7 @@ from .views import (
     PurchasePriorityOptionsAPIView,
     PurchaseReceiptDetailAPIView,
     PurchaseReceiptListCreateAPIView,
+    PurchaseReceiptRecordAPIView,
     PurchaseReceiptVoidAPIView,
     PurchaseStatusTransitionAPIView,
     PurchaseTransactionListCreateAPIView,
@@ -76,6 +77,11 @@ urlpatterns = [
         "purchases/<int:purchase_id>/receipts/<int:receipt_id>",
         PurchaseReceiptDetailAPIView.as_view(),
         name="purchase-receipt-detail",
+    ),
+    path(
+        "purchases/<int:purchase_id>/receipts/<int:receipt_id>/record",
+        PurchaseReceiptRecordAPIView.as_view(),
+        name="purchase-receipt-record",
     ),
     path(
         "purchases/<int:purchase_id>/receipts/<int:receipt_id>/actions/void",
