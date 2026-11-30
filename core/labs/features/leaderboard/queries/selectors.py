@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.db.models.functions import Lower
@@ -453,80 +455,91 @@ def compute_leaderboard_lab(
 
 
 def get_lab_profile(pk: int, start_date: datetime, end_date: datetime) -> dict[str, Any]:
-    """Retrieve profile and usage statistics for a specific bench."""
-    bench = Bench.objects.filter(pk=pk, deleted_at__isnull=True).first()
+    """Profile of one bench for the window: the figures of its leaderboard row."""
+    bench = Bench.objects.filter(pk=pk, deleted_at__isnull=True).values("id", "name", "sku").first()
     if not bench:
         raise ResourceNotFoundError(f"Bench {pk} not found")
-
-    sessions = LabSessionLog.objects.filter(
-        computing_equipment__bench_assignments__bench=bench,
-        computing_equipment__bench_assignments__unassigned_at__isnull=True,
-        login_time__gte=start_date,
-        login_time__lte=end_date,
-    )
-    total_sessions = sessions.count()
-    active_users = sessions.values("remote_user").distinct().count()
-
+    row = next(iter(compute_leaderboard_lab(start_date, end_date, bench_id=pk)), {})
     return {
-        "id": bench.pk,
-        "name": bench.name,
-        "sku": bench.sku,
-        "total_sessions": total_sessions,
-        "active_users": active_users,
-        "top_projects": [],
+        **bench,
+        "total_sessions": row.get("total_sessions", 0),
+        "active_users": row.get("active_users", 0),
+        "top_projects": row.get("top_projects", []),
     }
 
 
-def get_lab_weekly_usage(pk: int) -> list[dict[str, Any]]:
-    """Generate weekly usage heatmap entries for a bench."""
-    bench = Bench.objects.filter(pk=pk, deleted_at__isnull=True).first()
-    if not bench:
-        raise ResourceNotFoundError(f"Bench {pk} not found")
+def _weekly_usage(intervals: list[Interval]) -> list[dict[str, Any]]:
+    """Session minutes per weekday and hour (lab time zone); ``day`` 0 is Sunday, as the heatmap expects."""
+    tz = ZoneInfo(settings.TIME_ZONE)
+    minutes: dict[tuple[int, int], float] = defaultdict(float)
+    for start, end in intervals:
+        cursor = start.astimezone(tz)
+        stop = end.astimezone(tz)
+        while cursor < stop:
+            next_hour = (cursor + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+            chunk_end = min(next_hour, stop)
+            minutes[((cursor.weekday() + 1) % 7, cursor.hour)] += (chunk_end - cursor).total_seconds() / 60
+            cursor = chunk_end
+    return [
+        {"day": day, "hour": hour, "usage": round(minutes.get((day, hour), 0.0), 2)}
+        for day in range(7)
+        for hour in range(24)
+    ]
 
-    # Generate standard 7 days x 24 hours heatmap slots
-    heatmap = []
-    for day in range(7):
-        for hour in range(24):
-            heatmap.append({"day": day, "hour": hour, "usage": 0.0})
-    return heatmap
+
+def _window_sessions(start_date: datetime, end_date: datetime):
+    return LabSessionLog.objects.filter(
+        login_time__gte=start_date,
+        login_time__lte=end_date,
+        login_time__isnull=False,
+        logout_time__isnull=False,
+    )
+
+
+def get_lab_weekly_usage(pk: int, start_date: datetime, end_date: datetime) -> list[dict[str, Any]]:
+    """Session minutes on one bench per weekday and hour over the window (168 slots)."""
+    if not Bench.objects.filter(pk=pk, deleted_at__isnull=True).exists():
+        raise ResourceNotFoundError(f"Bench {pk} not found")
+    rows = _window_sessions(start_date, end_date).filter(bench_id=pk).values_list("login_time", "logout_time")
+    return _weekly_usage(list(rows))
 
 
 def get_user_profile(pk: int, start_date: datetime, end_date: datetime) -> dict[str, Any]:
-    """Retrieve personal leaderboard profile for a specific user."""
+    """Profile of one active user for the window: the figures of their leaderboard row."""
     User = get_user_model()
     user = User.objects.filter(pk=pk, is_active=True).first()
     if not user:
         raise ResourceNotFoundError(f"User {pk} not found")
-
-    sessions = LabSessionLog.objects.filter(
-        remote_user=user.username,
-        login_time__gte=start_date,
-        login_time__lte=end_date,
-    )
-    total_sessions = sessions.count()
-
+    row = next(iter(compute_leaderboard_persona(start_date, end_date, user_id=pk)), {})
     return {
         "id": user.pk,
         "username": user.username,
         "display_name": getattr(user, "display_name", "") or user.username,
-        "total_sessions": total_sessions,
-        "points": total_sessions * 10,
-        "top_projects": [],
+        "total_sessions": row.get("total_sessions", 0),
+        "points": row.get("points", 0),
+        "top_projects": row.get("top_projects", []),
     }
 
 
-def get_user_weekly_usage(pk: int) -> list[dict[str, Any]]:
-    """Generate weekly usage heatmap entries for an individual user."""
+def get_user_weekly_usage(pk: int, start_date: datetime, end_date: datetime) -> list[dict[str, Any]]:
+    """Session minutes of one user per weekday and hour over the window (168 slots).
+
+    Sessions count for the user as on the leaderboard: the resolved user, else an exact login-name match.
+    """
     User = get_user_model()
     user = User.objects.filter(pk=pk, is_active=True).first()
     if not user:
         raise ResourceNotFoundError(f"User {pk} not found")
-
-    heatmap = []
-    for day in range(7):
-        for hour in range(24):
-            heatmap.append({"day": day, "hour": hour, "usage": 0.0})
-    return heatmap
+    key = user.username.lower()
+    rows = _window_sessions(start_date, end_date).filter(
+        Q(user_id=pk) | Q(user_id__isnull=True, remote_user__icontains=user.username)
+    )
+    intervals = [
+        (r["login_time"], r["logout_time"])
+        for r in rows.values("user_id", "remote_user", "login_time", "logout_time")
+        if r["user_id"] == pk or _login_key(r["remote_user"]) == key
+    ]
+    return _weekly_usage(intervals)
 
 
 def get_dashboard_summary() -> dict[str, Any]:

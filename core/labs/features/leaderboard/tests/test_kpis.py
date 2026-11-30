@@ -9,7 +9,14 @@ from django.db import connection
 from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 
-from core.labs.features.leaderboard.public import compute_leaderboard_lab, compute_leaderboard_persona
+from core.labs.features.leaderboard.public import (
+    compute_leaderboard_lab,
+    compute_leaderboard_persona,
+    get_lab_profile,
+    get_lab_weekly_usage,
+    get_user_profile,
+    get_user_weekly_usage,
+)
 from core.labs.models import (
     Bench,
     BookingApprovalStatus,
@@ -291,3 +298,34 @@ def test_finishing_close_to_the_end_is_not_idle_reserved_time():
 
     assert row["early_release_rate"] is None
     assert row["idle_reserved_minutes"] == 0.0
+
+
+@pytest.mark.django_db
+def test_weekly_usage_spreads_session_minutes_over_weekday_and_hour():
+    user, bench = UserFactory(username="kpi-weekly"), BenchFactory()
+    # Tuesday 7 April, 09:30-11:00 Asia/Ho_Chi_Minh (UTC+7) = 02:30-04:00 UTC.
+    LabSessionLogFactory(
+        user=user, remote_user=user.username, bench=bench, login_time=at(7, 2, 30), logout_time=at(7, 4)
+    )
+
+    for slots in (get_user_weekly_usage(user.pk, START, END), get_lab_weekly_usage(bench.pk, START, END)):
+        used = {(s["day"], s["hour"]): s["usage"] for s in slots if s["usage"]}
+        assert len(slots) == 168
+        assert used == {(2, 9): 30.0, (2, 10): 60.0}  # day 0 is Sunday
+
+
+@pytest.mark.django_db
+def test_profiles_report_the_leaderboard_figures_and_top_projects():
+    user, bench = UserFactory(username="kpi-profile"), BenchFactory()
+    slot = booking(user, bench, 7, 8, 12, project=LabProjectFactory(project_name="Apollo"))
+    booked_session(user, slot, at(7, 8), at(7, 12))
+
+    user_profile = get_user_profile(user.pk, START, END)
+    bench_profile = get_lab_profile(bench.pk, START, END)
+
+    assert (user_profile["total_sessions"], user_profile["top_projects"]) == (1, ["Apollo"])
+    assert (bench_profile["total_sessions"], bench_profile["active_users"], bench_profile["top_projects"]) == (
+        1,
+        1,
+        ["Apollo"],
+    )

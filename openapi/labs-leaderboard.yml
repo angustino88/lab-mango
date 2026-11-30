@@ -106,13 +106,24 @@ paths:
   /api/labs/benches/{id}/weekly-usage:
     get:
       operationId: labs_benches_weekly_usage_retrieve_by_id
-      description: Weekly utilization heatmap for a specific laboratory bench.
+      description: 'Session minutes on a bench per weekday and hour over the date
+        range (default: last 30 days).'
       parameters:
+      - in: query
+        name: end_date
+        schema:
+          type: string
+          minLength: 1
       - in: path
         name: id
         schema:
           type: integer
         required: true
+      - in: query
+        name: start_date
+        schema:
+          type: string
+          minLength: 1
       tags:
       - Leaderboard
       security:
@@ -383,13 +394,24 @@ paths:
   /api/labs/leaderboard/users/{id}/weekly-usage:
     get:
       operationId: labs_leaderboard_users_weekly_usage_retrieve_by_id
-      description: Weekly usage heatmap for an individual user.
+      description: 'Session minutes of a user per weekday and hour over the date range
+        (default: last 30 days).'
       parameters:
+      - in: query
+        name: end_date
+        schema:
+          type: string
+          minLength: 1
       - in: path
         name: id
         schema:
           type: integer
         required: true
+      - in: query
+        name: start_date
+        schema:
+          type: string
+          minLength: 1
       tags:
       - Leaderboard
       security:

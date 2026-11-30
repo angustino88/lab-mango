@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 561,
-  "generated_at": "2026-11-29",
+  "generated_at": "2026-11-30",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -32222,11 +32222,21 @@
       "method": "GET",
       "operation_id": "labs_benches_weekly_usage_retrieve_by_id",
       "summary": "Get Benches Weekly Usage by ID",
-      "description": "Weekly utilization heatmap for a specific laboratory bench.",
+      "description": "Session minutes on a bench per weekday and hour over the date range (default: last 30 days).",
       "tags": [
         "Leaderboard"
       ],
       "parameters": [
+        {
+          "name": "end_date",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         {
           "name": "id",
           "in": "path",
@@ -32234,6 +32244,16 @@
           "description": "",
           "schema": {
             "type": "integer"
+          }
+        },
+        {
+          "name": "start_date",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "minLength": 1
           }
         }
       ],
@@ -79787,11 +79807,21 @@
       "method": "GET",
       "operation_id": "labs_leaderboard_users_weekly_usage_retrieve_by_id",
       "summary": "Get Leaderboard Users Weekly Usage by ID",
-      "description": "Weekly usage heatmap for an individual user.",
+      "description": "Session minutes of a user per weekday and hour over the date range (default: last 30 days).",
       "tags": [
         "Leaderboard"
       ],
       "parameters": [
+        {
+          "name": "end_date",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         {
           "name": "id",
           "in": "path",
@@ -79799,6 +79829,16 @@
           "description": "",
           "schema": {
             "type": "integer"
+          }
+        },
+        {
+          "name": "start_date",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "minLength": 1
           }
         }
       ],
