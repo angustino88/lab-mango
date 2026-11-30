@@ -1,10 +1,12 @@
 """Purchase lifecycle after drafting: ordering, goods receipt (GRN), evidence documents, corrections.
 
+Lab Mango is the requesting and receiving side; the company's procurement system buys from the vendor.
+
 Lifecycle (enforced here; see docs/architecture.md section 6)::
 
-    draft --order--> ordered --goods receipts cover every line--> received
-      |                 |                                           |
-      +--cancel(reason)-+                 void receipt (reason) <---+  (back to ordered)
+    draft --submit--> submitted --company ordered--> ordered --receipts cover every line--> received
+      ^                  |  |                           |                                     |
+      +--returned(reason)+  +--cancel(reason)-----------+          void receipt (reason) <----+
 
 Rules shared by every command in this module:
 
@@ -70,7 +72,9 @@ RECEIVED_AT_CLOCK_SKEW = timedelta(minutes=5)
 
 # Allowed transitions requested by a user. ``received`` is reached only by recording goods receipts.
 ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
-    PurchaseStatus.DRAFT: frozenset({PurchaseStatus.ORDERED, PurchaseStatus.CANCELLED}),
+    PurchaseStatus.DRAFT: frozenset({PurchaseStatus.SUBMITTED, PurchaseStatus.CANCELLED}),
+    # The company may order it, return it to the lab for revision (back to draft) or reject it (cancel).
+    PurchaseStatus.SUBMITTED: frozenset({PurchaseStatus.ORDERED, PurchaseStatus.DRAFT, PurchaseStatus.CANCELLED}),
     PurchaseStatus.ORDERED: frozenset({PurchaseStatus.CANCELLED}),
     PurchaseStatus.RECEIVED: frozenset(),
     PurchaseStatus.CANCELLED: frozenset(),
@@ -107,6 +111,23 @@ class TransitionPurchaseStatusInput:
     purchase_id: int
     to_status: str
     if_match: str | None
+    reason: str = ""
+    # Company references recorded with the transition; None leaves the stored value unchanged.
+    company_request_number: str | None = None
+    purchase_order_number: str | None = None
+    supplier: str | None = None
+    request_id: str = ""
+
+
+@dataclass(frozen=True)
+class UpdatePurchaseReferencesInput:
+    """Company-side references that become known after the request was sent (never the requested content)."""
+
+    purchase_id: int
+    if_match: str | None
+    company_request_number: str | None = None
+    purchase_order_number: str | None = None
+    supplier: str | None = None
     reason: str = ""
     request_id: str = ""
 
@@ -238,6 +259,27 @@ def _document_snapshot(document: PurchaseDocument) -> dict[str, Any]:
 # --- Status transitions -------------------------------------------------------------------------------------
 
 
+_REFERENCE_LIMITS = {"company_request_number": 100, "purchase_order_number": 100, "supplier": 255}
+
+
+def _apply_references(purchase: Purchase, values: dict[str, str | None]) -> tuple[dict[str, str], dict[str, str]]:
+    before: dict[str, str] = {}
+    after: dict[str, str] = {}
+    for name, raw in values.items():
+        if raw is None:
+            continue
+        value = raw.strip()
+        if len(value) > _REFERENCE_LIMITS[name]:
+            raise PurchaseDraftValidationFailed(
+                f"{name} is too long.", details={name: f"At most {_REFERENCE_LIMITS[name]} characters."}
+            )
+        if value != getattr(purchase, name):
+            before[name] = getattr(purchase, name)
+            after[name] = value
+            setattr(purchase, name, value)
+    return before, after
+
+
 @transaction.atomic
 def transition_purchase_status(command: TransitionPurchaseStatusInput, *, actor) -> Purchase:
     purchase = _lock_purchase(command.purchase_id)
@@ -250,17 +292,51 @@ def transition_purchase_status(command: TransitionPurchaseStatusInput, *, actor)
     if target not in ALLOWED_TRANSITIONS.get(current, frozenset()):
         raise PurchaseTransitionNotAllowed(f"A {current} purchase cannot move to {target}.")
     reason = (command.reason or "").strip()
-    if target == PurchaseStatus.ORDERED and not purchase.items.exists():
-        raise PurchaseTransitionNotAllowed("Add at least one line before placing the order.")
+    if target == PurchaseStatus.SUBMITTED:
+        lines = list(purchase.items.values_list("description", "purpose"))
+        if not lines:
+            raise PurchaseTransitionNotAllowed("Add at least one line before sending the request to the company.")
+        missing = [description for description, purpose in lines if not (purpose or "").strip()]
+        if missing:
+            raise PurchaseTransitionNotAllowed(
+                "Every line needs a purpose before the request is sent: " + ", ".join(missing[:5]),
+                details={"items": "Purpose required."},
+            )
+    if target == PurchaseStatus.DRAFT:
+        reason = _require_reason(reason, what="return the request to draft")
     if target == PurchaseStatus.CANCELLED:
         reason = _require_reason(reason, what="cancel a purchase")
         if purchase.receipts.filter(voided_at__isnull=True).exists():
             raise PurchaseTransitionNotAllowed("Void the active goods receipts before cancelling the purchase.")
         if PurchaseItemResource.objects.filter(purchase_item__purchase=purchase).exists():
             raise PurchaseTransitionNotAllowed("A purchase with allocated resources cannot be cancelled.")
+    before_refs, after_refs = _apply_references(
+        purchase,
+        {
+            "company_request_number": command.company_request_number,
+            "purchase_order_number": command.purchase_order_number,
+            "supplier": command.supplier,
+        },
+    )
     purchase.status = target
+    if target == PurchaseStatus.SUBMITTED:
+        purchase.submitted_at = timezone.now()
+    elif target == PurchaseStatus.DRAFT:
+        purchase.submitted_at = None
     purchase.last_modified_by = actor
-    _bump(purchase, actor)
+    purchase.version += 1
+    purchase.save(
+        actor=actor,
+        update_fields={
+            "version",
+            "status",
+            "submitted_at",
+            "company_request_number",
+            "purchase_order_number",
+            "supplier",
+            "modified",
+        },
+    )
     record_purchase_audit(
         purchase=purchase,
         action=PurchaseAuditAction.TRANSITION,
@@ -269,8 +345,48 @@ def transition_purchase_status(command: TransitionPurchaseStatusInput, *, actor)
         actor=actor,
         request_id=command.request_id,
         reason=reason,
-        before={"status": current},
-        after={"status": target},
+        before={"status": current, **before_refs},
+        after={"status": target, **after_refs},
+    )
+    return purchase
+
+
+@transaction.atomic
+def update_purchase_references(command: UpdatePurchaseReferencesInput, *, actor) -> Purchase:
+    purchase = _lock_purchase(command.purchase_id)
+    _require_match(command.if_match, purchase_etag(purchase))
+    if purchase.status in (PurchaseStatus.DRAFT, PurchaseStatus.CANCELLED):
+        raise PurchaseLocked("Company references are recorded after the request was sent and before cancellation.")
+    before, after = _apply_references(
+        purchase,
+        {
+            "company_request_number": command.company_request_number,
+            "purchase_order_number": command.purchase_order_number,
+            "supplier": command.supplier,
+        },
+    )
+    if not after:
+        return purchase
+    reason = (command.reason or "").strip()
+    if any(before.values()) and len(reason) < MIN_REASON_LENGTH:
+        # Overwriting a reference that was already recorded is a correction and needs a reason.
+        reason = _require_reason(reason, what="correct an existing company reference")
+    purchase.last_modified_by = actor
+    purchase.version += 1
+    purchase.save(
+        actor=actor,
+        update_fields={"version", "company_request_number", "purchase_order_number", "supplier", "modified"},
+    )
+    record_purchase_audit(
+        purchase=purchase,
+        action=PurchaseAuditAction.UPDATE,
+        entity_type="purchase",
+        entity_id=purchase.pk,
+        actor=actor,
+        request_id=command.request_id,
+        reason=reason,
+        before=before,
+        after=after,
     )
     return purchase
 
@@ -473,8 +589,9 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> Purchase
     purchase = _lock_purchase(command.purchase_id)
     _require_match(command.if_match, purchase_etag(purchase))
     if purchase.status == PurchaseStatus.DRAFT:
-        raise PurchaseReceiptConflict("Place the order (draft -> ordered) before receiving goods.")
-    if purchase.status != PurchaseStatus.ORDERED:
+        raise PurchaseReceiptConflict("Send the request to the company before receiving goods.")
+    # The company may deliver before telling the lab its PO number, so a sent request can be received directly.
+    if purchase.status not in (PurchaseStatus.SUBMITTED, PurchaseStatus.ORDERED):
         raise PurchaseReceiptConflict(f"Goods cannot be received on a {purchase.status} purchase.")
     if not command.lines:
         raise PurchaseDraftValidationFailed("A goods receipt needs at least one line.", details={"lines": "Required."})
@@ -586,6 +703,8 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> Purchase
         accepted[item.pk] = accepted.get(item.pk, 0) + line.quantity_accepted
     if _fully_received(purchase, accepted):
         purchase.status = PurchaseStatus.RECEIVED
+    elif purchase.status == PurchaseStatus.SUBMITTED and any(line.quantity_accepted for _i, line, _s in prepared):
+        purchase.status = PurchaseStatus.ORDERED  # goods arriving prove the company ordered them
     purchase.last_modified_by = actor
     _bump(purchase, actor)
     record_purchase_audit(
@@ -676,7 +795,7 @@ def revise_purchase_pricing(command: RevisePurchasePricingInput, *, actor) -> Pu
     purchase = _lock_purchase(command.purchase_id)
     _require_match(command.if_match, purchase_etag(purchase))
     if purchase.status == PurchaseStatus.DRAFT:
-        raise PurchaseDraftConflict("Edit the draft directly; price revisions apply to ordered or received purchases.")
+        raise PurchaseDraftConflict("Edit the draft directly; price revisions apply after the request was sent.")
     if purchase.status == PurchaseStatus.CANCELLED:
         raise PurchaseLocked("A cancelled purchase cannot be repriced.")
     reason = _require_reason(command.reason, what="revise prices")
@@ -753,6 +872,7 @@ __all__ = [
     "RecordGoodsReceiptInput",
     "RevisePurchasePricingInput",
     "TransitionPurchaseStatusInput",
+    "UpdatePurchaseReferencesInput",
     "UploadPurchaseDocumentInput",
     "VoidGoodsReceiptInput",
     "VoidPurchaseDocumentInput",
@@ -760,6 +880,7 @@ __all__ = [
     "record_goods_receipt",
     "revise_purchase_pricing",
     "transition_purchase_status",
+    "update_purchase_references",
     "upload_purchase_document",
     "void_goods_receipt",
     "void_purchase_document",

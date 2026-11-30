@@ -160,6 +160,36 @@ def receipt_fingerprint(receipt: PurchaseReceipt) -> str:
     return hashlib.sha256(canonical_json(receipt_record_payload(receipt)).encode("utf-8")).hexdigest()
 
 
+def list_purchase_request_lines(purchase: Purchase) -> list[PurchaseItem]:
+    return list(PurchaseItem.objects.filter(purchase=purchase).select_related("priority").order_by("pk"))
+
+
+def purchase_request_fingerprint(purchase: Purchase, lines: list[PurchaseItem]) -> str:
+    """SHA-256 of the requested content (header and lines) printed on the purchase request form."""
+    payload = {
+        "purchase_id": purchase.pk,
+        "purchase_date": purchase.purchase_date.isoformat(),
+        "needed_by_date": purchase.needed_by_date.isoformat() if purchase.needed_by_date else None,
+        "supplier": purchase.supplier,
+        "currency": purchase.currency,
+        "notes": purchase.notes,
+        "lines": [
+            {
+                "id": item.pk,
+                "description": item.description,
+                "purpose": item.purpose,
+                "priority": item.priority.code if item.priority is not None else None,
+                "quantity": item.quantity,
+                "unit": item.unit,
+                "unit_price": format(item.unit_price, ".2f"),
+                "notes": item.notes,
+            }
+            for item in lines
+        ],
+    }
+    return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+
+
 def signed_record_count(receipt: PurchaseReceipt) -> int:
     """Active signed goods-receipt scans linked to the receipt (uploaded after the receipt was recorded)."""
     return sum(
@@ -195,6 +225,8 @@ __all__ = [
     "list_purchase_documents",
     "list_purchase_receipts",
     "open_verified_purchase_document",
+    "list_purchase_request_lines",
+    "purchase_request_fingerprint",
     "receipt_fingerprint",
     "receipt_record_payload",
     "signed_record_count",

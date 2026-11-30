@@ -46,7 +46,13 @@ def _create_purchase(client, *, items=({"description": "Oscilloscope", "quantity
     lines: list[dict[str, Any]] = []
     payload: dict[str, Any] = {"supplier": "Acme Instruments", "purchase_date": "2026-11-01", "items": lines}
     for item in items:
-        lines.append({**item, "unit_price": item.get("unit_price", {"amount": "0.00", "currency": "EUR"})})
+        lines.append(
+            {
+                "purpose": "Teaching lab equipment",
+                **item,
+                "unit_price": item.get("unit_price", {"amount": "0.00", "currency": "EUR"}),
+            }
+        )
     if total is not None:
         payload["total"] = total
     response = client.post(BASE, payload, format="json")
@@ -60,11 +66,21 @@ def _etag(client, purchase_id):
     return response["ETag"], response.json()["data"]
 
 
-def _order(client, purchase_id):
+def _change(client, purchase_id, to_status, **extra):
     etag, _ = _etag(client, purchase_id)
-    response = client.post(
-        f"{BASE}/{purchase_id}/actions/change-status", {"to_status": "ordered"}, format="json", HTTP_IF_MATCH=etag
+    return client.post(
+        f"{BASE}/{purchase_id}/actions/change-status",
+        {"to_status": to_status, **extra},
+        format="json",
+        HTTP_IF_MATCH=etag,
     )
+
+
+def _order(client, purchase_id):
+    """Lab sends the request to the company; the company confirms it placed the PO with the vendor."""
+    submitted = _change(client, purchase_id, "submitted", company_request_number="PR-2026-0042")
+    assert submitted.status_code == 200, submitted.content
+    response = _change(client, purchase_id, "ordered", purchase_order_number="PO-77", supplier="Acme Instruments")
     assert response.status_code == 200, response.content
     return response
 
@@ -105,7 +121,7 @@ def test_purchase_without_price_can_be_created_and_reports_unpriced(client):
 
     assert data["total"] == {"amount": "0.00", "currency": "EUR"}
     assert data["receiving"]["pricing_status"]["value"] == "unpriced"
-    assert [choice["value"] for choice in data["allowed_transitions"]] == ["ordered", "cancelled"]
+    assert [choice["value"] for choice in data["allowed_transitions"]] == ["submitted", "cancelled"]
 
 
 def test_purchase_cannot_be_created_directly_as_received(client):
@@ -406,7 +422,13 @@ def test_audit_chain_is_complete_and_detects_tampering(client):
     )
 
     events = client.get(f"{BASE}/{purchase_id}/audit-events").json()["data"]
-    assert [event["action"]["value"] for event in events] == ["create", "transition", "attach", "receive"]
+    assert [event["action"]["value"] for event in events] == [
+        "create",
+        "transition",
+        "transition",
+        "attach",
+        "receive",
+    ]
     assert all(event["actor_ref"].startswith("user:") for event in events)
     assert client.get(f"{BASE}/{purchase_id}/audit-integrity").json()["data"]["is_valid"] is True
 
@@ -639,3 +661,128 @@ def test_documents_cannot_be_attached_to_a_voided_receipt(client):
         format="multipart",
     )
     assert response.status_code == 409, response.content
+
+
+def test_request_without_supplier_is_sent_to_company_then_ordered_with_its_references(client):
+    response = client.post(
+        BASE,
+        {
+            "purchase_date": "2026-11-01",
+            "needed_by_date": "2026-12-15",
+            "items": [
+                {
+                    "description": "Thermal camera",
+                    "quantity": 1,
+                    "purpose": "Board inspection",
+                    "unit_price": {"amount": "0.00", "currency": "EUR"},
+                }
+            ],
+        },
+        format="json",
+    )
+    assert response.status_code == 201, response.content
+    purchase_id = response.json()["data"]["id"]
+
+    submitted = _change(client, purchase_id, "submitted", company_request_number="PR-88")
+    assert submitted.status_code == 200, submitted.content
+    data = submitted.json()["data"]
+    assert data["status"]["value"] == "submitted"
+    assert data["company_request_number"] == "PR-88"
+    assert data["submitted_at"]
+    assert [c["value"] for c in data["allowed_transitions"]] == ["ordered", "draft", "cancelled"]
+
+    # A sent request is no longer editable by the lab.
+    etag, _ = _etag(client, purchase_id)
+    assert (
+        client.patch(f"{BASE}/{purchase_id}/draft", {"notes": "x"}, format="json", HTTP_IF_MATCH=etag).status_code
+        == 409
+    )
+
+    ordered = _change(client, purchase_id, "ordered", purchase_order_number="PO-501", supplier="ThermoVendor")
+    assert ordered.status_code == 200, ordered.content
+    assert (ordered.json()["data"]["purchase_order_number"], ordered.json()["data"]["supplier"]) == (
+        "PO-501",
+        "ThermoVendor",
+    )
+    event = PurchaseAuditEvent.objects.filter(purchase_id=purchase_id, action="transition").order_by("id").last()
+    assert event is not None and event.after == {
+        "status": "ordered",
+        "purchase_order_number": "PO-501",
+        "supplier": "ThermoVendor",
+    }
+
+
+def test_submit_requires_a_purpose_on_every_line(client):
+    response = client.post(
+        BASE,
+        {
+            "purchase_date": "2026-11-01",
+            "items": [{"description": "Cable", "quantity": 1, "unit_price": {"amount": "0.00", "currency": "EUR"}}],
+        },
+        format="json",
+    )
+    purchase_id = response.json()["data"]["id"]
+
+    assert _change(client, purchase_id, "submitted").status_code == 409
+
+
+def test_company_can_return_a_request_to_draft_with_a_reason(client):
+    purchase_id = _create_purchase(client)
+    assert _change(client, purchase_id, "submitted").status_code == 200
+
+    assert _change(client, purchase_id, "draft").status_code == 422
+    returned = _change(client, purchase_id, "draft", reason="Company asks for a second quotation")
+    assert returned.status_code == 200, returned.content
+    assert returned.json()["data"]["submitted_at"] is None
+    etag, _ = _etag(client, purchase_id)
+    assert (
+        client.patch(
+            f"{BASE}/{purchase_id}/draft", {"notes": "Added quote"}, format="json", HTTP_IF_MATCH=etag
+        ).status_code
+        == 200
+    )
+
+
+def test_goods_delivered_before_the_company_reports_its_po_can_be_received(client):
+    purchase_id = _create_purchase(client)
+    assert _change(client, purchase_id, "submitted").status_code == 200
+    document_id = _upload(client, purchase_id).json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+
+    partial = _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id])
+
+    assert partial.status_code == 201, partial.content
+    assert _etag(client, purchase_id)[1]["status"]["value"] == "ordered"
+
+
+def test_company_references_are_recorded_later_and_corrections_need_a_reason(client):
+    purchase_id = _create_purchase(client)
+    assert _change(client, purchase_id, "submitted").status_code == 200
+    url = f"{BASE}/{purchase_id}/actions/update-references"
+
+    etag, _ = _etag(client, purchase_id)
+    first = client.post(url, {"purchase_order_number": "PO-1"}, format="json", HTTP_IF_MATCH=etag)
+    assert first.status_code == 200, first.content
+
+    etag, _ = _etag(client, purchase_id)
+    no_reason = client.post(url, {"purchase_order_number": "PO-2"}, format="json", HTTP_IF_MATCH=etag)
+    assert no_reason.status_code == 422, no_reason.content
+    corrected = client.post(
+        url, {"purchase_order_number": "PO-2", "reason": "Typo in PO number"}, format="json", HTTP_IF_MATCH=etag
+    )
+    assert corrected.status_code == 200, corrected.content
+    assert corrected.json()["data"]["purchase_order_number"] == "PO-2"
+
+
+def test_purchase_request_form_pdf_is_downloadable_and_fingerprinted(client):
+    purchase_id = _create_purchase(client)
+
+    draft = client.get(f"{BASE}/{purchase_id}/request-form")
+    assert draft.status_code == 200, draft.content
+    assert draft.content.startswith(b"%PDF-")
+    assert draft["Content-Disposition"].endswith(f'LM-PR-{purchase_id:05d}.pdf"')
+    fingerprint = draft["X-Record-Fingerprint"]
+
+    assert _change(client, purchase_id, "submitted").status_code == 200
+    # Sending the request changes status, not the requested content, so the fingerprint is unchanged.
+    assert client.get(f"{BASE}/{purchase_id}/request-form")["X-Record-Fingerprint"] == fingerprint

@@ -19,6 +19,8 @@ from .views import (
     PurchaseReceiptListCreateAPIView,
     PurchaseReceiptRecordAPIView,
     PurchaseReceiptVoidAPIView,
+    PurchaseReferencesAPIView,
+    PurchaseRequestFormAPIView,
     PurchaseStatusTransitionAPIView,
     PurchaseTransactionListCreateAPIView,
 )
@@ -52,6 +54,16 @@ urlpatterns = [
         "purchases/<int:purchase_id>/actions/change-status",
         PurchaseStatusTransitionAPIView.as_view(),
         name="purchase-status-transition",
+    ),
+    path(
+        "purchases/<int:purchase_id>/request-form",
+        PurchaseRequestFormAPIView.as_view(),
+        name="purchase-request-form",
+    ),
+    path(
+        "purchases/<int:purchase_id>/actions/update-references",
+        PurchaseReferencesAPIView.as_view(),
+        name="purchase-references",
     ),
     path(
         "purchases/<int:purchase_id>/documents",

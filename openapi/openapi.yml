@@ -640,6 +640,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1change-status
   /api/labs/purchases/{purchase_id}/actions/revise-prices:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1revise-prices
+  /api/labs/purchases/{purchase_id}/actions/update-references:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1update-references
   /api/labs/purchases/{purchase_id}/audit-events:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1audit-events
   /api/labs/purchases/{purchase_id}/audit-integrity:
@@ -666,6 +668,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}~1actions~1void
   /api/labs/purchases/{purchase_id}/receipts/{receipt_id}/record:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}~1record
+  /api/labs/purchases/{purchase_id}/request-form:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1request-form
   /api/labs/purchases/{purchase_id}/transactions:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1transactions
   /api/labs/resources/lookup:

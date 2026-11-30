@@ -16609,6 +16609,10 @@ components:
         supplier:
           type: string
           maxLength: 255
+        needed_by_date:
+          type: string
+          format: date
+          nullable: true
         purchase_date:
           type: string
           format: date
@@ -17299,13 +17303,25 @@ components:
           readOnly: true
         supplier:
           type: string
+          description: Suggested supplier (optional); the company chooses the vendor.
           maxLength: 255
         purchase_order_number:
           type: string
-          maxLength: 100
+          readOnly: true
+          description: PO number issued by the company to the vendor.
+        company_request_number:
+          type: string
+          readOnly: true
+          description: Reference of this request in the company procurement system
+            (PR / ticket number).
         purchase_date:
           type: string
           format: date
+        needed_by_date:
+          type: string
+          format: date
+          nullable: true
+          description: Date the lab needs the goods.
         status:
           type: object
           additionalProperties:
@@ -17335,12 +17351,13 @@ components:
             $ref: '#/components/schemas/PurchaseItem'
           writeOnly: true
       required:
+      - company_request_number
       - created_at
       - id
       - item_count
       - purchase_date
+      - purchase_order_number
       - status
-      - supplier
       - updated_at
     PurchaseAuditEvent:
       type: object
@@ -17473,13 +17490,33 @@ components:
         supplier:
           type: string
           readOnly: true
+          description: Suggested supplier in the request; the vendor the company bought
+            from once known.
         purchase_order_number:
           type: string
           readOnly: true
+          description: PO number issued by the company to the vendor.
+        company_request_number:
+          type: string
+          readOnly: true
+          description: Reference of this request in the company procurement system
+            (PR / ticket number).
         purchase_date:
           type: string
           format: date
           readOnly: true
+        needed_by_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date the lab needs the goods.
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When the request was sent to the company.
         total:
           allOf:
           - $ref: '#/components/schemas/Money'
@@ -17533,15 +17570,18 @@ components:
           readOnly: true
       required:
       - allowed_transitions
+      - company_request_number
       - created_at
       - id
       - item_count
       - lines_total
+      - needed_by_date
       - notes
       - purchase_date
       - purchase_order_number
       - receiving
       - status
+      - submitted_at
       - supplier
       - total
       - unpriced_line_count
@@ -17719,13 +17759,27 @@ components:
         supplier:
           type: string
           readOnly: true
+          description: Suggested supplier in the request; the vendor the company bought
+            from once known.
         purchase_order_number:
           type: string
           readOnly: true
+          description: PO number issued by the company to the vendor.
+        company_request_number:
+          type: string
+          readOnly: true
+          description: Reference of this request in the company procurement system
+            (PR / ticket number).
         purchase_date:
           type: string
           format: date
           readOnly: true
+        needed_by_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date the lab needs the goods.
         total:
           allOf:
           - $ref: '#/components/schemas/Money'
@@ -17741,7 +17795,9 @@ components:
           type: integer
           readOnly: true
       required:
+      - company_request_number
       - id
+      - needed_by_date
       - notes
       - purchase_date
       - purchase_order_number
@@ -18564,6 +18620,23 @@ components:
           $ref: '#/components/schemas/PurchaseReceipt'
       required:
       - data
+    PurchaseReferencesInput:
+      type: object
+      properties:
+        company_request_number:
+          type: string
+          maxLength: 100
+        purchase_order_number:
+          type: string
+          maxLength: 100
+        supplier:
+          type: string
+          maxLength: 255
+        reason:
+          type: string
+          default: ''
+          description: Required when an already recorded reference is corrected.
+          maxLength: 2000
     PurchaseSerializersPurchaseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -18580,7 +18653,20 @@ components:
         reason:
           type: string
           default: ''
+          description: Required to return a request to draft or to cancel it.
           maxLength: 2000
+        company_request_number:
+          type: string
+          description: Request / ticket number in the company system.
+          maxLength: 100
+        purchase_order_number:
+          type: string
+          description: PO number the company issued to the vendor.
+          maxLength: 100
+        supplier:
+          type: string
+          description: Vendor the company bought from.
+          maxLength: 255
       required:
       - to_status
     PurchaseTransaction:
@@ -25050,10 +25136,16 @@ components:
       - data
     ToStatusEnum:
       enum:
+      - submitted
       - ordered
+      - draft
       - cancelled
       type: string
-      description: '* `ordered` - ordered
+      description: '* `submitted` - submitted
+
+        * `ordered` - ordered
+
+        * `draft` - draft
 
         * `cancelled` - cancelled'
     TransactionTypeEnum:

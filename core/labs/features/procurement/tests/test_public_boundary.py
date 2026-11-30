@@ -32,12 +32,12 @@ RECEIVING_COMMANDS = {
     "ALLOWED_TRANSITIONS", "LinePriceInput", "ReceiptLineInput", "RecordGoodsReceiptInput",
     "RevisePurchasePricingInput", "TransitionPurchaseStatusInput", "UploadPurchaseDocumentInput",
     "VoidGoodsReceiptInput", "VoidPurchaseDocumentInput", "record_goods_receipt", "revise_purchase_pricing",
-    "transition_purchase_status", "upload_purchase_document", "void_goods_receipt", "void_purchase_document",
+    "transition_purchase_status", "update_purchase_references", "UpdatePurchaseReferencesInput", "upload_purchase_document", "void_goods_receipt", "void_purchase_document",
 }
 RECEIVING_QUERIES = {
     "AuditChainVerification", "ReceivingSummary", "get_purchase_receipt", "get_receiving_summary",
     "list_purchase_audit_events", "list_purchase_documents", "list_purchase_receipts",
-    "open_verified_purchase_document", "receipt_fingerprint", "receipt_record_payload", "signed_record_count",
+    "open_verified_purchase_document", "receipt_fingerprint", "list_purchase_request_lines", "purchase_request_fingerprint", "receipt_record_payload", "signed_record_count",
     "verify_purchase_audit_chain",
 }
 
@@ -143,7 +143,8 @@ def test_receiving_commands_have_frozen_inputs_and_keyword_only_actor():
             for decorator in cls.decorator_list
         ), cls.name
     commands = {
-        "record_goods_receipt", "revise_purchase_pricing", "transition_purchase_status", "upload_purchase_document",
+        "record_goods_receipt", "revise_purchase_pricing", "transition_purchase_status", "update_purchase_references",
+        "upload_purchase_document",
         "void_goods_receipt", "void_purchase_document",
     }
     functions = {node.name: node for node in module.body if isinstance(node, ast.FunctionDef)}

@@ -130,7 +130,8 @@ class PurchasePriorityQuerySerializer(serializers.Serializer):
 
 
 class PurchaseDraftHeaderInputSerializer(serializers.Serializer):
-    supplier = serializers.CharField(max_length=255, required=False, allow_blank=False)
+    supplier = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    needed_by_date = serializers.DateField(required=False, allow_null=True)
     purchase_date = serializers.DateField(required=False)
     purchase_order_number = serializers.CharField(max_length=100, required=False, allow_blank=True)
     total = MoneyField(amount="total_amount", currency="currency", min_value=0, required=False)
@@ -168,7 +169,12 @@ PRICING_STATUS_CHOICES = (
     ("partially_priced", "Partially priced"),
     ("unpriced", "Price not yet known"),
 )
-TRANSITION_CHOICES = (("ordered", "Place order"), ("cancelled", "Cancel"))
+TRANSITION_CHOICES = (
+    ("submitted", "Send to company"),
+    ("ordered", "Ordered by company"),
+    ("draft", "Return to draft"),
+    ("cancelled", "Cancel"),
+)
 
 
 class ReceivingSummarySerializer(serializers.Serializer):
@@ -211,8 +217,8 @@ class PurchaseDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Purchase
         fields = (
-            "id", "supplier", "purchase_order_number", "purchase_date", "total",
-            "status", "notes", "version", "item_count", "lines_total", "unpriced_line_count",
+            "id", "supplier", "purchase_order_number", "company_request_number", "purchase_date", "needed_by_date",
+            "submitted_at", "total", "status", "notes", "version", "item_count", "lines_total", "unpriced_line_count",
             "receiving", "allowed_transitions", "created_at", "updated_at",
         )
         read_only_fields = fields
@@ -240,7 +246,10 @@ class PurchaseDraftHeaderOutputSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Purchase
-        fields = ("id", "supplier", "purchase_order_number", "purchase_date", "total", "status", "notes", "version")
+        fields = (
+            "id", "supplier", "purchase_order_number", "company_request_number", "purchase_date", "needed_by_date",
+            "total", "status", "notes", "version",
+        )
         read_only_fields = fields
 
 
@@ -274,7 +283,9 @@ class PurchaseSerializer(AppModelSerializer):
             "id",
             "supplier",
             "purchase_order_number",
+            "company_request_number",
             "purchase_date",
+            "needed_by_date",
             "status",
             "total",
             "item_count",
@@ -283,7 +294,8 @@ class PurchaseSerializer(AppModelSerializer):
             "updated_at",
             "items",
         )
-        read_only_fields = ("id", "created_at")
+        read_only_fields = ("id", "created_at", "purchase_order_number", "company_request_number")
+        extra_kwargs = {"supplier": {"help_text": "Suggested supplier (optional); the company chooses the vendor."}}
 
     @extend_schema_field(serializers.DictField(child=serializers.CharField()))
     def get_status(self, obj) -> dict[str, str]:
@@ -442,8 +454,36 @@ _REF_SCHEMA = {
 
 
 class PurchaseStatusTransitionInputSerializer(serializers.Serializer):
-    to_status = serializers.ChoiceField(choices=("ordered", "cancelled"))
-    reason = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
+    to_status = serializers.ChoiceField(choices=("submitted", "ordered", "draft", "cancelled"))
+    reason = serializers.CharField(
+        max_length=2_000,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Required to return a request to draft or to cancel it.",
+    )
+    company_request_number = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, help_text="Request / ticket number in the company system."
+    )
+    purchase_order_number = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, help_text="PO number the company issued to the vendor."
+    )
+    supplier = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, help_text="Vendor the company bought from."
+    )
+
+
+class PurchaseReferencesInputSerializer(serializers.Serializer):
+    company_request_number = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    purchase_order_number = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    supplier = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    reason = serializers.CharField(
+        max_length=2_000,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Required when an already recorded reference is corrected.",
+    )
 
 
 class PurchaseVoidInputSerializer(serializers.Serializer):

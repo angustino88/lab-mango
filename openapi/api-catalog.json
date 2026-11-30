@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 574,
+  "total_endpoints": 576,
   "generated_at": "2026-11-30",
   "endpoints": [
     {
@@ -97051,15 +97051,28 @@
                     },
                     "supplier": {
                       "type": "string",
+                      "description": "Suggested supplier (optional); the company chooses the vendor.",
                       "maxLength": 255
                     },
                     "purchase_order_number": {
                       "type": "string",
-                      "maxLength": 100
+                      "readOnly": true,
+                      "description": "PO number issued by the company to the vendor."
+                    },
+                    "company_request_number": {
+                      "type": "string",
+                      "readOnly": true,
+                      "description": "Reference of this request in the company procurement system (PR / ticket number)."
                     },
                     "purchase_date": {
                       "type": "string",
                       "format": "date"
+                    },
+                    "needed_by_date": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true,
+                      "description": "Date the lab needs the goods."
                     },
                     "status": {
                       "type": "object",
@@ -97105,12 +97118,13 @@
                     }
                   },
                   "required": [
+                    "company_request_number",
                     "created_at",
                     "id",
                     "item_count",
                     "purchase_date",
+                    "purchase_order_number",
                     "status",
-                    "supplier",
                     "updated_at"
                   ]
                 }
@@ -97133,7 +97147,9 @@
                 "id": 1,
                 "supplier": "string",
                 "purchase_order_number": "string",
+                "company_request_number": "string",
                 "purchase_date": "2026-10-20",
+                "needed_by_date": "2026-10-20",
                 "status": {},
                 "total": {},
                 "item_count": 1,
@@ -97284,15 +97300,28 @@
             },
             "supplier": {
               "type": "string",
+              "description": "Suggested supplier (optional); the company chooses the vendor.",
               "maxLength": 255
             },
             "purchase_order_number": {
               "type": "string",
-              "maxLength": 100
+              "readOnly": true,
+              "description": "PO number issued by the company to the vendor."
+            },
+            "company_request_number": {
+              "type": "string",
+              "readOnly": true,
+              "description": "Reference of this request in the company procurement system (PR / ticket number)."
             },
             "purchase_date": {
               "type": "string",
               "format": "date"
+            },
+            "needed_by_date": {
+              "type": "string",
+              "format": "date",
+              "nullable": true,
+              "description": "Date the lab needs the goods."
             },
             "status": {
               "type": "object",
@@ -97423,12 +97452,13 @@
             }
           },
           "required": [
+            "company_request_number",
             "created_at",
             "id",
             "item_count",
             "purchase_date",
+            "purchase_order_number",
             "status",
-            "supplier",
             "updated_at"
           ]
         },
@@ -97436,7 +97466,9 @@
           "id": 1,
           "supplier": "string",
           "purchase_order_number": "string",
+          "company_request_number": "string",
           "purchase_date": "2026-10-20",
+          "needed_by_date": "2026-10-20",
           "status": {},
           "total": {
             "amount": "string",
@@ -97479,15 +97511,28 @@
                   },
                   "supplier": {
                     "type": "string",
+                    "description": "Suggested supplier (optional); the company chooses the vendor.",
                     "maxLength": 255
                   },
                   "purchase_order_number": {
                     "type": "string",
-                    "maxLength": 100
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
                   "purchase_date": {
                     "type": "string",
                     "format": "date"
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
                   },
                   "status": {
                     "type": "object",
@@ -97532,12 +97577,13 @@
                   }
                 },
                 "required": [
+                  "company_request_number",
                   "created_at",
                   "id",
                   "item_count",
                   "purchase_date",
+                  "purchase_order_number",
                   "status",
-                  "supplier",
                   "updated_at"
                 ]
               }
@@ -97551,7 +97597,9 @@
               "id": 1,
               "supplier": "string",
               "purchase_order_number": "string",
+              "company_request_number": "string",
               "purchase_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
               "status": {},
               "total": {},
               "item_count": 1,
@@ -97710,16 +97758,37 @@
                   },
                   "supplier": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
                   },
                   "purchase_order_number": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
                   "purchase_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
                   },
                   "total": {
                     "allOf": [
@@ -97810,15 +97879,18 @@
                 },
                 "required": [
                   "allowed_transitions",
+                  "company_request_number",
                   "created_at",
                   "id",
                   "item_count",
                   "lines_total",
+                  "needed_by_date",
                   "notes",
                   "purchase_date",
                   "purchase_order_number",
                   "receiving",
                   "status",
+                  "submitted_at",
                   "supplier",
                   "total",
                   "unpriced_line_count",
@@ -97836,7 +97908,10 @@
               "id": 1,
               "supplier": "string",
               "purchase_order_number": "string",
+              "company_request_number": "string",
               "purchase_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
               "status": {},
               "notes": "string",
@@ -97945,16 +98020,34 @@
           "properties": {
             "to_status": {
               "enum": [
+                "submitted",
                 "ordered",
+                "draft",
                 "cancelled"
               ],
               "type": "string",
-              "description": "* `ordered` - ordered\n* `cancelled` - cancelled"
+              "description": "* `submitted` - submitted\n* `ordered` - ordered\n* `draft` - draft\n* `cancelled` - cancelled"
             },
             "reason": {
               "type": "string",
               "default": "",
+              "description": "Required to return a request to draft or to cancel it.",
               "maxLength": 2000
+            },
+            "company_request_number": {
+              "type": "string",
+              "description": "Request / ticket number in the company system.",
+              "maxLength": 100
+            },
+            "purchase_order_number": {
+              "type": "string",
+              "description": "PO number the company issued to the vendor.",
+              "maxLength": 100
+            },
+            "supplier": {
+              "type": "string",
+              "description": "Vendor the company bought from.",
+              "maxLength": 255
             }
           },
           "required": [
@@ -97962,8 +98055,11 @@
           ]
         },
         "example_payload": {
-          "to_status": "ordered",
-          "reason": ""
+          "to_status": "submitted",
+          "reason": "",
+          "company_request_number": "string",
+          "purchase_order_number": "string",
+          "supplier": "string"
         }
       },
       "responses": {
@@ -97983,16 +98079,37 @@
                   },
                   "supplier": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
                   },
                   "purchase_order_number": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
                   "purchase_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
                   },
                   "total": {
                     "allOf": [
@@ -98083,15 +98200,18 @@
                 },
                 "required": [
                   "allowed_transitions",
+                  "company_request_number",
                   "created_at",
                   "id",
                   "item_count",
                   "lines_total",
+                  "needed_by_date",
                   "notes",
                   "purchase_date",
                   "purchase_order_number",
                   "receiving",
                   "status",
+                  "submitted_at",
                   "supplier",
                   "total",
                   "unpriced_line_count",
@@ -98109,7 +98229,10 @@
               "id": 1,
               "supplier": "string",
               "purchase_order_number": "string",
+              "company_request_number": "string",
               "purchase_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
               "status": {},
               "notes": "string",
@@ -98456,16 +98579,37 @@
                   },
                   "supplier": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
                   },
                   "purchase_order_number": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
                   "purchase_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
                   },
                   "total": {
                     "allOf": [
@@ -98556,15 +98700,18 @@
                 },
                 "required": [
                   "allowed_transitions",
+                  "company_request_number",
                   "created_at",
                   "id",
                   "item_count",
                   "lines_total",
+                  "needed_by_date",
                   "notes",
                   "purchase_date",
                   "purchase_order_number",
                   "receiving",
                   "status",
+                  "submitted_at",
                   "supplier",
                   "total",
                   "unpriced_line_count",
@@ -98582,7 +98729,473 @@
               "id": 1,
               "supplier": "string",
               "purchase_order_number": "string",
+              "company_request_number": "string",
               "purchase_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
+              "total": {},
+              "status": {},
+              "notes": "string",
+              "version": 1,
+              "item_count": 1,
+              "lines_total": {
+                "amount": {},
+                "currency": {}
+              },
+              "unpriced_line_count": 1,
+              "receiving": {},
+              "allowed_transitions": [
+                {}
+              ],
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/purchases/{purchase_id}/actions/update-references",
+      "method": "POST",
+      "operation_id": "labs_purchases_actions_update_references_create_by_purchase_id",
+      "summary": "Update References Purchases by Purchase ID",
+      "description": "Record company-side references (request/ticket number, PO number, vendor) once the request was sent.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "purchase_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": false,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "company_request_number": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "purchase_order_number": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "supplier": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "reason": {
+              "type": "string",
+              "default": "",
+              "description": "Required when an already recorded reference is corrected.",
+              "maxLength": 2000
+            }
+          }
+        },
+        "example_payload": {
+          "company_request_number": "string",
+          "purchase_order_number": "string",
+          "supplier": "string",
+          "reason": ""
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "supplier": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
+                  },
+                  "purchase_order_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
+                  },
+                  "purchase_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
+                  },
+                  "total": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "item_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "lines_total": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "currency": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    },
+                    "required": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "additionalProperties": false,
+                    "readOnly": true
+                  },
+                  "unpriced_line_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "receiving": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "allowed_transitions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "allowed_transitions",
+                  "company_request_number",
+                  "created_at",
+                  "id",
+                  "item_count",
+                  "lines_total",
+                  "needed_by_date",
+                  "notes",
+                  "purchase_date",
+                  "purchase_order_number",
+                  "receiving",
+                  "status",
+                  "submitted_at",
+                  "supplier",
+                  "total",
+                  "unpriced_line_count",
+                  "updated_at",
+                  "version"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "supplier": "string",
+              "purchase_order_number": "string",
+              "company_request_number": "string",
+              "purchase_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
               "status": {},
               "notes": "string",
@@ -100707,6 +101320,11 @@
               "type": "string",
               "maxLength": 255
             },
+            "needed_by_date": {
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
             "purchase_date": {
               "type": "string",
               "format": "date"
@@ -100743,6 +101361,7 @@
         },
         "example_payload": {
           "supplier": "string",
+          "needed_by_date": "2026-10-20",
           "purchase_date": "2026-10-20",
           "purchase_order_number": "string",
           "total": {
@@ -100769,16 +101388,30 @@
                   },
                   "supplier": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
                   },
                   "purchase_order_number": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
                   "purchase_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
                   },
                   "total": {
                     "allOf": [
@@ -100808,7 +101441,9 @@
                   }
                 },
                 "required": [
+                  "company_request_number",
                   "id",
+                  "needed_by_date",
                   "notes",
                   "purchase_date",
                   "purchase_order_number",
@@ -100828,7 +101463,9 @@
               "id": 1,
               "supplier": "string",
               "purchase_order_number": "string",
+              "company_request_number": "string",
               "purchase_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
               "total": {},
               "status": {},
               "notes": "string",
@@ -105099,6 +105736,198 @@
       "responses": {
         "200": {
           "description": "Bilingual goods-receipt record for signature; every page shows the record fingerprint",
+          "content_type": "application/pdf",
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          },
+          "example_payload": "string"
+        },
+        "401": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/purchases/{purchase_id}/request-form",
+      "method": "GET",
+      "operation_id": "labs_purchases_request_form_retrieve_by_purchase_id",
+      "summary": "Get Purchases Request Form by Purchase ID",
+      "description": "Printable purchase request (phiếu đề nghị mua hàng) the lab sends to the company's procurement.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "purchase_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "Bilingual purchase request form to send to company procurement",
           "content_type": "application/pdf",
           "schema": {
             "type": "string",

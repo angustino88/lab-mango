@@ -13,7 +13,11 @@ from core.common.api.pagination import PageNumberQuerySerializer
 from core.labs.features.base import CommandAPIView, FeatureAPIView
 from core.labs.features.base.access import FINANCE_ACCESS
 from core.labs.features.procurement import public
-from core.labs.features.procurement.api.receipt_pdf import render_goods_receipt_pdf
+from core.labs.features.procurement.api.pdf_records import (
+    render_goods_receipt_pdf,
+    render_purchase_request_pdf,
+    request_number,
+)
 from core.labs.features.procurement.api.serializers import (
     DraftLineInputSerializer,
     DraftLinePatchInputSerializer,
@@ -34,6 +38,7 @@ from core.labs.features.procurement.api.serializers import (
     PurchasePriorityQuerySerializer,
     PurchaseReceiptInputSerializer,
     PurchaseReceiptSerializer,
+    PurchaseReferencesInputSerializer,
     PurchaseSerializer,
     PurchaseStatusTransitionInputSerializer,
     PurchaseTransactionSerializer,
@@ -57,6 +62,7 @@ from core.labs.features.procurement.public import (
     TransitionPurchaseStatusInput,
     UpdateDraftLineInput,
     UpdatePurchaseDraftInput,
+    UpdatePurchaseReferencesInput,
     UploadPurchaseDocumentInput,
     VoidGoodsReceiptInput,
     VoidPurchaseDocumentInput,
@@ -468,6 +474,34 @@ class PurchaseStatusTransitionAPIView(_PurchaseEvidenceAPIView):
         )
 
 
+class PurchaseReferencesAPIView(_PurchaseEvidenceAPIView):
+    """Record company-side references (request/ticket number, PO number, vendor) once the request was sent."""
+
+    schema_tags = ("Procurement",)
+    post_contract = OperationContract(
+        request=PurchaseReferencesInputSerializer,
+        success=ResponseContract.success("PurchaseDetail", PurchaseDetailSerializer),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+    )
+
+    def handle_post(self, request, purchase_id: int, *args, **kwargs):
+        self._require_user_write()
+        if_match = self._require_if_match(request)
+        serializer, error = self.validate_request(serializer_class=PurchaseReferencesInputSerializer)
+        if error is not None:
+            return error
+        command = UpdatePurchaseReferencesInput(
+            purchase_id=purchase_id, if_match=if_match, request_id=get_request_id(request), **serializer.validated_data
+        )
+        return self._execute(
+            lambda: public.update_purchase_references(command, actor=self.acting_user),
+            project=self._purchase_response,
+        )
+
+
 class PurchaseDocumentListCreateAPIView(_PurchaseEvidenceAPIView):
     """List (including voided) and upload evidence documents of a purchase."""
 
@@ -692,6 +726,37 @@ class PurchaseReceiptRecordAPIView(ProcurementAPIView):
         response = HttpResponse(content, content_type="application/pdf")
         response["Content-Disposition"] = f'attachment; filename="{receipt.receipt_number}.pdf"'
         response["X-Record-Fingerprint"] = public.receipt_fingerprint(receipt)
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+@extend_schema_view(
+    get=extend_schema(
+        tags=["Procurement"],
+        responses={
+            (200, "application/pdf"): OpenApiResponse(
+                response=OpenApiTypes.BINARY,
+                description="Bilingual purchase request form to send to company procurement",
+            ),
+            401: ResponseContract.unauthorized().schema,
+            403: ResponseContract.problem(403).schema,
+            404: ResponseContract.problem(404).schema,
+        },
+    ),
+)
+class PurchaseRequestFormAPIView(ProcurementAPIView):
+    """Printable purchase request (phiếu đề nghị mua hàng) the lab sends to the company's procurement."""
+
+    def handle_get(self, request, purchase_id: int, *args, **kwargs):
+        purchase = public.get_purchase(purchase_id=purchase_id)
+        lines = public.list_purchase_request_lines(purchase)
+        fingerprint = public.purchase_request_fingerprint(purchase, lines)
+        content = render_purchase_request_pdf(
+            purchase=purchase, items=lines, fingerprint=fingerprint, generated_by=self.acting_user
+        )
+        response = HttpResponse(content, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="{request_number(purchase)}.pdf"'
+        response["X-Record-Fingerprint"] = fingerprint
         response["Cache-Control"] = "no-store"
         return response
 

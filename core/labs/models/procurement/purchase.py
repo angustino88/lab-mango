@@ -29,8 +29,11 @@ PURCHASE_RESOURCE_MODELS = {
 
 
 class PurchaseStatus(models.TextChoices):
+    """Lab-side lifecycle of a purchase request; the company's procurement system buys from the vendor."""
+
     DRAFT = "draft", _("Draft")
-    ORDERED = "ordered", _("Ordered")
+    SUBMITTED = "submitted", _("Sent to company")
+    ORDERED = "ordered", _("Ordered by company")
     RECEIVED = "received", _("Received")
     CANCELLED = "cancelled", _("Cancelled")
 
@@ -56,10 +59,28 @@ class PurchasePriority(models.Model):
 
 
 class Purchase(TimeStampedModel, UserStampedModel):
-    """A commercial purchase that may cover multiple equipment items."""
+    """A lab purchase request (requisition) that the company's procurement buys and the lab receives.
 
-    supplier = models.CharField(max_length=255)
-    purchase_order_number = models.CharField(max_length=100, blank=True, default="")
+    Lab Mango is the requesting and receiving side only: it drafts the request, sends it to the company,
+    records the company's references (request/ticket and PO numbers) and confirms receipt with evidence.
+    """
+
+    supplier = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text=_("Suggested supplier in the request; the vendor the company bought from once known."),
+    )
+    purchase_order_number = models.CharField(
+        max_length=100, blank=True, default="", help_text=_("PO number issued by the company to the vendor.")
+    )
+    company_request_number = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text=_("Reference of this request in the company procurement system (PR / ticket number)."),
+    )
+    needed_by_date = models.DateField(null=True, blank=True, help_text=_("Date the lab needs the goods."))
+    submitted_at = models.DateTimeField(null=True, blank=True, help_text=_("When the request was sent to the company."))
     purchase_date = models.DateField()
     currency = models.CharField(
         max_length=3,

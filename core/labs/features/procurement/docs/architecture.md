@@ -41,7 +41,9 @@ Models used but owned elsewhere: resource models referenced by `PurchaseItemReso
 | GET, POST | `/api/labs/purchases/<purchase_id>/items` | Parent missing returns 404 |
 | GET, POST | `/api/labs/purchase-items/<purchase_item_id>/resources` | Duplicate allocation returns 409 |
 | GET, POST | `/api/labs/purchases/<purchase_id>/transactions` | `purchase_id` comes from the URL, not the body |
-| POST | `/api/labs/purchases/<purchase_id>/actions/change-status` | `If-Match`; `ordered` or `cancelled` (+ reason) |
+| POST | `/api/labs/purchases/<purchase_id>/actions/change-status` | `If-Match`; `submitted`, `ordered` (+ PO/vendor), `draft` (returned, reason), `cancelled` (reason) |
+| POST | `/api/labs/purchases/<purchase_id>/actions/update-references` | `If-Match`; company request no., PO no., vendor |
+| GET | `/api/labs/purchases/<purchase_id>/request-form` | Printable bilingual purchase request (PDF) for the company |
 | GET, POST | `/api/labs/purchases/<purchase_id>/documents` | Multipart upload; list includes voided documents |
 | GET | `/api/labs/purchases/<purchase_id>/documents/<id>/download` | Re-verifies SHA-256; 409 if the binary changed |
 | POST | `/api/labs/purchases/<purchase_id>/documents/<id>/actions/void` | Reason required; documents are never deleted |
@@ -124,7 +126,7 @@ sequenceDiagram
 
 ## 6. Lifecycle and state transitions
 
-**Verified.** Creation accepts only `draft` or `ordered` (ordered needs at least one line). `ALLOWED_TRANSITIONS` (`application/receiving.py`) permits `draft → ordered`, `draft → cancelled` and `ordered → cancelled` (reason; no active goods receipt; no allocations). `received` is set only by `record_goods_receipt` when every ordered unit is accepted, and reverted to `ordered` by `void_goods_receipt`. `received` and `cancelled` have no user transitions. Lines can be added only to drafts.
+**Verified.** Lab Mango is the requesting/receiving side; the company system buys. Creation accepts only `draft`. `ALLOWED_TRANSITIONS` (`application/receiving.py`) permits `draft → submitted` (lines with purpose), `submitted → ordered | draft (reason) | cancelled (reason)`, `draft → cancelled` and `ordered → cancelled` (reason; no active goods receipt; no allocations). `record_goods_receipt` accepts `submitted` or `ordered`, moves a submitted request to `ordered` on the first accepted delivery and to `received` when every unit is accepted; `void_goods_receipt` reverts `received` to `ordered`. `received` and `cancelled` have no user transitions. Lines can be added only to drafts.
 
 ## 7. Invariants, concurrency, failure handling
 

@@ -42,6 +42,9 @@ class PurchaseLineInput:
     quantity: int = 1
     unit_price: Decimal = Decimal("0.00")
     notes: str = ""
+    purpose: str | None = None
+    priority_id: int | None = None
+    unit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -60,14 +63,15 @@ class CreatePurchaseItemInput:
 
 @dataclass(frozen=True)
 class CreatePurchaseInput:
-    supplier: str
-    purchase_date: date
+    purchase_date: date  # request date
+    supplier: str = ""  # suggested supplier; the company chooses the vendor
     total_amount: Decimal = Decimal("0.00")  # 0.00 = price not yet known (M5)
     purchase_order_number: str = ""
     currency: str = "EUR"
     status: str = "draft"
     notes: str = ""
     items: tuple[PurchaseLineInput, ...] = field(default_factory=tuple)
+    needed_by_date: date | None = None
     request_id: str = ""
 
 
@@ -254,6 +258,8 @@ def _audit_snapshot(purchase: Purchase, item: PurchaseItem | None = None) -> dic
         "currency": purchase.currency,
         "total_amount": format(purchase.total_amount, ".2f"),
         "notes": purchase.notes,
+        "needed_by_date": purchase.needed_by_date.isoformat() if purchase.needed_by_date else None,
+        "company_request_number": purchase.company_request_number,
     }
     if item is not None:
         result.update(
@@ -314,7 +320,7 @@ def _locked_draft(purchase_id: int) -> Purchase:
 def update_purchase_draft(command: UpdatePurchaseDraftInput, *, actor) -> Purchase:
     purchase = _locked_draft(command.purchase_id)
     _require_match(command.if_match, purchase_etag(purchase))
-    allowed = {"supplier", "purchase_date", "purchase_order_number", "currency", "total_amount", "notes"}
+    allowed = {"supplier", "purchase_date", "purchase_order_number", "currency", "total_amount", "notes", "needed_by_date"}
     if set(command.changes) - allowed:
         raise PurchaseDraftValidationFailed("Unsupported purchase fields.")
     before = _audit_snapshot(purchase)
@@ -339,10 +345,8 @@ def update_purchase_draft(command: UpdatePurchaseDraftInput, *, actor) -> Purcha
         if not total_amount.is_finite() or total_amount < 0 or total_amount.as_tuple().exponent < -2:
             raise PurchaseDraftValidationFailed("Purchase total must be non-negative with at most two decimal places.", details={"total_amount": "Invalid amount."})
         command.changes["total_amount"] = total_amount
-    if "supplier" in command.changes and (
-        not str(command.changes["supplier"]).strip() or len(str(command.changes["supplier"])) > 255
-    ):
-        raise PurchaseDraftValidationFailed("Supplier cannot be blank.", details={"supplier": "This field may not be blank."})
+    if "supplier" in command.changes and len(str(command.changes["supplier"])) > 255:
+        raise PurchaseDraftValidationFailed("Supplier is too long.", details={"supplier": "At most 255 characters."})
     if "purchase_order_number" in command.changes and len(str(command.changes["purchase_order_number"])) > 100:
         raise PurchaseDraftValidationFailed("Purchase order number is too long.", details={"purchase_order_number": "At most 100 characters."})
     if "notes" in command.changes and len(str(command.changes["notes"])) > 2_000:
@@ -498,16 +502,13 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
         raise ValidationError({"currency": "Currency must be an ISO 4217 three-letter code."})
     if command.status not in PurchaseStatus.values:
         raise ValidationError({"status": "Select a valid purchase status."})
-    if command.status not in (PurchaseStatus.DRAFT, PurchaseStatus.ORDERED):
-        # Received and cancelled are reached only through goods receipts and the transition command, which
-        # require evidence and a reason; creating a purchase directly in those states would bypass them.
-        raise ValidationError({"status": "A purchase starts as draft or ordered; record a goods receipt to receive it."})
-    if command.status == PurchaseStatus.ORDERED and not command.items:
-        raise ValidationError({"items": "An ordered purchase needs at least one line."})
-    if not command.supplier.strip():
-        raise ValidationError({"supplier": "Supplier cannot be blank."})
+    if command.status != PurchaseStatus.DRAFT:
+        # A request is sent to the company, ordered by the company and received with evidence through the
+        # lifecycle commands; creating it directly in a later state would bypass those records.
+        raise ValidationError({"status": "A purchase request starts as a draft; send it to the company when ready."})
     purchase = Purchase(
-        supplier=command.supplier,
+        supplier=command.supplier.strip(),
+        needed_by_date=command.needed_by_date,
         purchase_order_number=command.purchase_order_number,
         purchase_date=command.purchase_date,
         currency=command.currency,
@@ -521,12 +522,26 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
     for item_input in command.items:
         if not item_input.description.strip() or item_input.quantity < 1 or item_input.unit_price < 0:
             raise ValidationError({"items": "Purchase item descriptions, quantities, and prices are invalid."})
+        priority = _validate_draft_line(
+            DraftLineInput(
+                description=item_input.description,
+                quantity=item_input.quantity,
+                unit_price=item_input.unit_price,
+                notes=item_input.notes,
+                purpose=item_input.purpose,
+                priority_id=item_input.priority_id,
+                unit=item_input.unit,
+            )
+        )
         item = PurchaseItem(
             purchase=purchase,
             description=item_input.description,
             quantity=item_input.quantity,
             unit_price=item_input.unit_price,
             notes=item_input.notes,
+            purpose=item_input.purpose.strip() if item_input.purpose else item_input.purpose,
+            priority=priority,
+            unit=item_input.unit.strip() if item_input.unit else item_input.unit,
             creator=actor,
             last_modified_by=actor,
         )
@@ -542,7 +557,12 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
             **_audit_snapshot(purchase),
             "status": purchase.status,
             "lines": [
-                {"description": line.description, "quantity": line.quantity, "unit_price": format(line.unit_price, ".2f")}
+                {
+                    "description": line.description,
+                    "quantity": line.quantity,
+                    "unit_price": format(line.unit_price, ".2f"),
+                    "purpose": line.purpose,
+                }
                 for line in command.items
             ],
         },

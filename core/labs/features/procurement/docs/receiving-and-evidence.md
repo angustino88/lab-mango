@@ -24,41 +24,67 @@ known price when the goods arrive (donations, framework contracts, invoice later
 | Optimistic concurrency | HTTP RFC 9110 `If-Match` / strong ETags | Lifecycle, receipt, void and repricing writes require the current purchase ETag |
 | Tamper evidence | Hash chains (as in Certificate Transparency / ledger databases) | `event_hash = sha256(prev_hash ‖ canonical JSON)`; `GET …/audit-integrity` recomputes it |
 
-## 3. Lifecycle
+## 3. Role of Lab Mango: request and receive, not buy
+
+Lab Mango is an internal system between the lab and the company. Buying from vendors (sourcing, PO, payment)
+happens in the **company procurement system**. Lab Mango therefore records:
+
+| Lab Mango does | Company procurement system does |
+| --- | --- |
+| Drafts the purchase request (lines, purpose, priority, estimated price, needed-by date, suggested supplier) | Approves, sources, issues the PO to the vendor, pays the vendor |
+| Prints the purchase request form (`GET …/request-form`, `LM-PR-xxxxx`) and marks it *sent to company* | Returns the request for revision or rejects it |
+| Records the company references: request/ticket number, PO number, vendor | — |
+| Receives the goods (GRN), checks deviations, prints the goods-receipt record for signature | Uses the signed record to match PO and invoice (three-way match) before paying |
+| Registers the received equipment as lab resources | — |
+
+Payments (`…/transactions`) are kept for compatibility but are company data; the owner decides whether the lab
+keeps recording them (open question).
+
+## 4. Lifecycle
 
 ```mermaid
 stateDiagram-v2
   [*] --> draft
-  draft --> ordered: actions/change-status (≥ 1 line)
-  draft --> cancelled: actions/change-status + reason
+  draft --> submitted: send to company (≥ 1 line, every line has a purpose)
+  submitted --> draft: returned by company + reason
+  submitted --> ordered: company placed the PO (PO number, vendor)
+  submitted --> ordered: first accepted delivery (automatic)
+  draft --> cancelled: + reason
+  submitted --> cancelled: rejected by company + reason
   ordered --> cancelled: + reason, no active GRN, no allocations
-  ordered --> received: GRNs accept every ordered unit (automatic)
+  ordered --> received: GRNs accept every requested unit (automatic)
   received --> ordered: void a GRN + reason (automatic)
   cancelled --> [*]
 ```
 
-* `received` and `cancelled` cannot be set at creation; `received` cannot be requested at all.
-* Only drafts are editable (header, lines). An ordered purchase is a commitment: no new lines.
+* A request is created as a draft only; `received` cannot be requested at all.
+* Only drafts are editable (header, lines). Once sent, the request content is fixed; the company returns it to
+  draft if it must change. Company references are recorded with `actions/update-references` (correcting an
+  already recorded reference requires a reason).
+* Goods may arrive before the company reports its PO number, so a submitted request can be received directly.
 * Prices may be unknown: `total` is optional on create (0.00), `unit_price = 0` means "not yet known" (M5).
   `receiving.pricing_status` reports `unpriced` / `partially_priced` / `priced`. Prices that arrive later are
   recorded with `actions/revise-prices` (ordered or received purchases, reason required, audited, cannot drop a
   line below its allocated acquisition cost).
 
-## 4. Intake procedure (user view)
+## 5. Intake procedure (user view)
 
-1. Create the purchase (supplier, date, lines; price optional) and **place the order** (`draft → ordered`).
-2. When goods arrive, **upload evidence** (`POST …/documents`, multipart): delivery note, signed receipt, photos.
-3. **Record the goods receipt** (`POST …/receipts`, `If-Match`): received time, delivery note number, per line
+1. Create the request (lines with purpose, needed-by date; supplier and price optional), print the request form
+   and **send it to the company** (`draft → submitted`, optionally with the company request number).
+2. When the company confirms it ordered, record the **PO number and vendor** (`submitted → ordered`).
+3. When goods arrive, **upload evidence** (`POST …/documents`, multipart): delivery note, signed receipt, photos.
+4. **Record the goods receipt** (`POST …/receipts`, `If-Match`): received time, delivery note number, per line
    accepted/rejected units and serial numbers, and the ids of the uploaded evidence. Partial deliveries create
    further GRNs; the purchase becomes `received` when every ordered unit is accepted.
-4. **Register the equipment** (`POST /purchase-items/{id}/resources`) — allowed only for accepted units.
-5. Upload the invoice and, if needed, **revise prices** with the invoice reference as reason.
+5. **Register the equipment** (`POST /purchase-items/{id}/resources`) — allowed only for accepted units.
+6. Print the goods-receipt record, have it signed, upload the scan and send it to company procurement.
+7. Upload the invoice and, if needed, **revise prices** with the invoice reference as reason.
 
 Mistakes are corrected by voiding (`…/documents/{id}/actions/void`, `…/receipts/{id}/actions/void`) with a reason.
 A GRN cannot be voided while its units are registered as resources; the sole proof of delivery of an active GRN
 cannot be voided.
 
-## 5. Goods that differ from the order
+## 6. Goods that differ from the order
 
 The ordered line is **never edited after ordering**: it is the commitment agreed with the supplier and part of the
 evidence (ISO 9001 §8.6/§8.7 — nonconforming outputs are identified and dispositioned, not overwritten). What
@@ -80,7 +106,7 @@ check enforces it. Rejected units do not count, so the line stays outstanding un
 the real model while the purchase line keeps what was ordered. A formal change of the order itself (PO amendment
 with supplier agreement) is a separate, not yet implemented command.
 
-## 6. Printable goods-receipt record (biên bản giao nhận)
+## 7. Printable goods-receipt record (biên bản giao nhận)
 
 `GET …/receipts/{id}/record` renders an A4 PDF (Vietnamese / English) with order and delivery details, each line
 (ordered vs accepted/rejected, serial numbers, deviation), the supporting documents with SHA-256, and signature
@@ -94,7 +120,7 @@ generated on demand and not stored; the signed scan is the retained original. Fo
 Vera licence in `api/fonts/`). Dependency: `reportlab` (pure Python; WeasyPrint was rejected because it needs
 Cairo/Pango system libraries in the image).
 
-## 7. Enforcement map
+## 8. Enforcement map
 
 | Rule | Database | Application |
 | --- | --- | --- |
@@ -107,7 +133,7 @@ Cairo/Pango system libraries in the image).
 | Accepted ≤ ordered; allocations ≤ accepted | — (aggregate) | Purchase row lock serializes all writers |
 | File type | — | Extension allowlist + magic-byte check, executables rejected, ≤ 25 MB |
 
-## 8. Known gaps and follow-ups (not done)
+## 9. Known gaps and follow-ups (not done)
 
 * No endpoint to remove a resource allocation, so a GRN with registered resources cannot be voided until such a
   correction command exists (it must itself be audited).
@@ -116,6 +142,9 @@ Cairo/Pango system libraries in the image).
 * A PostgreSQL superuser can bypass triggers; the hash chain then still detects the change. For stronger
   guarantees, periodically anchor `head_hash` outside the database (e.g. signed export, RFC 3161 timestamp).
 * Approval workflow (requester ≠ approver ≠ receiver, segregation of duties) and budget checks are out of scope.
+* No integration with the company procurement system: requests and signed records are exchanged as PDFs and the
+  references are typed in. An API integration (push request, receive PO/status webhooks) needs the company system's
+  interface.
 * No electronic signature: confirmation is a signed paper/scan matched by fingerprint. A qualified e-signature
   (e.g. PAdES via a Vietnamese CA, under Law on E-Transactions 2023) would remove the scan step.
 * PO amendment (change order) after ordering is not implemented; deviations are recorded on receipts instead.
