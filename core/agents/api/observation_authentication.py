@@ -15,7 +15,7 @@ class ObservationTooLarge(APIException):
 
 class ObservationSignatureAuthentication(AgentSignatureAuthentication):
     def authenticate(self, request):
-        if request.method in {"POST", "GET"}:
+        if request.method in {"POST", "GET", "PATCH"}:
             original = request._request
             try:
                 declared = int(request.META.get("CONTENT_LENGTH") or 0)

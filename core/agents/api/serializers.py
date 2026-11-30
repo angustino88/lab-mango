@@ -157,6 +157,12 @@ class EnrollAgentRequestSerializer(serializers.Serializer):
 class AgentHeartbeatRequestSerializer(serializers.Serializer):
     # Optional echo of X-Agent-Id kept for compatibility; the signed headers are authoritative.
     agent_uid = serializers.UUIDField(required=False)
+    agent_version = serializers.CharField(
+        max_length=64,
+        required=False,
+        allow_blank=True,
+        help_text="Current running agent version; updates AgentIdentity.agent_version when non-empty.",
+    )
 
 
 class AgentHeartbeatResponseDataSerializer(serializers.Serializer):
@@ -351,6 +357,7 @@ EXTENSION_REFUSAL_CODES = (
     "needs_approval",
     "bench_not_in_service",
     "bench_not_free",
+    "bench_unavailable",
 )
 
 
@@ -406,3 +413,170 @@ class AgentUserAccessDataSerializer(serializers.Serializer):
 
 class AgentUserAccessResponseSerializer(serializers.Serializer):
     data = AgentUserAccessDataSerializer()
+
+
+# ------------------------------------------------------------------ computing state snapshot
+
+
+class _FiniteFloatField(serializers.FloatField):
+    def to_internal_value(self, data):
+        value = super().to_internal_value(data)
+        if not math.isfinite(value):
+            raise serializers.ValidationError("Enter a finite number.")
+        return value
+
+
+class _StrictAgentObjectSerializer(serializers.Serializer):
+    """Reject unknown keys on nested agent state/quota objects."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            unknown = set(data) - set(self.fields)
+            if unknown:
+                raise serializers.ValidationError({key: "Unknown or read-only field." for key in sorted(unknown)})
+        return super().to_internal_value(data)
+
+
+class AgentDiskUsageItemSerializer(_StrictAgentObjectSerializer):
+    name = serializers.CharField(max_length=128)
+    mountpoint = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    capacity_gb = _FiniteFloatField(min_value=0)
+    used_gb = _FiniteFloatField(min_value=0)
+    free_gb = _FiniteFloatField(min_value=0)
+    percent = _FiniteFloatField(min_value=0, max_value=100)
+
+
+class AgentGpuInfoSerializer(_StrictAgentObjectSerializer):
+    name = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    driver_version = serializers.CharField(max_length=128, required=False, allow_blank=True, allow_null=True)
+    video_processor = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    memory_mb = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+
+
+class AgentMemoryInfoSerializer(_StrictAgentObjectSerializer):
+    capacity_gb = _FiniteFloatField(min_value=0)
+    available_gb = _FiniteFloatField(min_value=0)
+    used_gb = _FiniteFloatField(min_value=0)
+    percent = _FiniteFloatField(min_value=0, max_value=100)
+
+
+class AgentNetworkInfoSerializer(_StrictAgentObjectSerializer):
+    hostname = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    ip_address = serializers.IPAddressField(required=False, allow_null=True)
+    mac_address = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
+
+
+class AgentBatteryInfoSerializer(_StrictAgentObjectSerializer):
+    percent = _FiniteFloatField(min_value=0, max_value=100)
+    plugged_in = serializers.BooleanField(required=False, allow_null=True)
+    secs_left = serializers.IntegerField(required=False, allow_null=True)
+
+
+class AgentSystemInfoSerializer(_StrictAgentObjectSerializer):
+    """Typed allowlist of hardware and OS facts reported by the agent into ``ComputingProfile.system_info``."""
+
+    os_name = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    os_version = serializers.CharField(max_length=128, required=False, allow_blank=True, allow_null=True)
+    os_build = serializers.CharField(max_length=128, required=False, allow_blank=True, allow_null=True)
+    os_manufacturer = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    architecture = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
+    hostname = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    ip_address = serializers.IPAddressField(required=False, allow_null=True)
+    mac_address = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
+    boot_time = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
+    system_name = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    system_manufacturer = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    system_model = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    system_type = serializers.CharField(max_length=128, required=False, allow_blank=True, allow_null=True)
+    system_sku = serializers.CharField(max_length=128, required=False, allow_blank=True, allow_null=True)
+    processor_name = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    processor_speed_mhz = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    processor_cores = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    processor_logical = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    bios_version = serializers.CharField(max_length=128, required=False, allow_blank=True, allow_null=True)
+    bios_release_date = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
+    baseboard_manufacturer = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    baseboard_product = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
+    baseboard_version = serializers.CharField(max_length=128, required=False, allow_blank=True, allow_null=True)
+    platform_role = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
+    secure_boot_state = serializers.BooleanField(required=False, allow_null=True)
+    memory = AgentMemoryInfoSerializer(required=False, allow_null=True)
+    gpus = serializers.ListField(child=AgentGpuInfoSerializer(), max_length=16, required=False)
+    network = AgentNetworkInfoSerializer(required=False, allow_null=True)
+    battery = AgentBatteryInfoSerializer(required=False, allow_null=True)
+    agent_version = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
+    last_updated = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
+
+
+class AgentComputingStateReportSerializer(serializers.Serializer):
+    """Bounded computing snapshot reported by the agent (``PATCH /agent/equipment/state``).
+
+    Operational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.
+    """
+
+    ip_address = serializers.IPAddressField(required=False, allow_null=True)
+    os_name = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    disk_usage = serializers.ListField(child=AgentDiskUsageItemSerializer(), max_length=64, required=False)
+    system_info = AgentSystemInfoSerializer(required=False)
+
+
+class AgentComputingStateDataSerializer(serializers.Serializer):
+    ip_address = serializers.IPAddressField(allow_null=True)
+    os_name = serializers.CharField(allow_blank=True)
+    disk_usage = serializers.JSONField()
+    system_info = serializers.JSONField()
+    updated_at = serializers.DateTimeField(source="modified")
+
+
+class AgentComputingStateResponseSerializer(serializers.Serializer):
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["data"] = AgentComputingStateDataSerializer()
+        return fields
+
+
+# ------------------------------------------------------------------ storage quotas
+
+
+class AgentStorageQuotaItemSerializer(_StrictAgentObjectSerializer):
+    account_identifier = serializers.CharField(max_length=255)
+    account_display_name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    used_gibibytes = serializers.DecimalField(max_digits=14, decimal_places=3, min_value=0)
+    quota_gibibytes = serializers.DecimalField(max_digits=14, decimal_places=3, min_value=0)
+    source_account_identifier = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+
+
+class AgentStorageQuotaReportSerializer(serializers.Serializer):
+    """Batch of per-user shared-drive storage measurements captured at ``measured_at``."""
+
+    measured_at = serializers.DateTimeField()
+    measurements = serializers.ListField(
+        child=AgentStorageQuotaItemSerializer(),
+        max_length=500,
+        allow_empty=True,
+    )
+
+    def validate_measurements(self, value):
+        seen: set[str] = set()
+        for item in value:
+            key = item["account_identifier"].strip().lower()
+            if not key:
+                raise serializers.ValidationError("Account identifier must not be blank.")
+            if key in seen:
+                raise serializers.ValidationError("Duplicate account_identifier in measurements.")
+            seen.add(key)
+            item["account_identifier"] = key
+        return value
+
+
+class AgentStorageQuotaDataSerializer(serializers.Serializer):
+    recorded = serializers.IntegerField(min_value=0)
+    duplicates = serializers.IntegerField(min_value=0)
+    measured_at = serializers.DateTimeField()
+
+
+class AgentStorageQuotaResponseSerializer(serializers.Serializer):
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["data"] = AgentStorageQuotaDataSerializer()
+        return fields

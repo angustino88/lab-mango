@@ -5,20 +5,31 @@ update commands call these helpers inside their transaction, after locking the `
 row, so the profile needs no lock of its own.
 """
 
+from dataclasses import dataclass
 from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
+from django.db import transaction
 
 from core.common.models import validate_for_write
 from core.labs.models import ComputingProfile, Equipment, TechnicalUser
 
 # The hostname names the RDP host and is entered at registration. ip_address, os_name,
-# disk_usage and system_info are agent-reported and never written through the API.
+# disk_usage and system_info are agent-reported and never written through the operator CRUD API.
 PROFILE_CREATE_FIELDS = frozenset({"hostname", "technical_user"})
 PROFILE_UPDATE_FIELDS = frozenset({"technical_user"})
+AGENT_STATE_FIELDS = frozenset({"ip_address", "os_name", "disk_usage", "system_info"})
 # A change to one of these regenerates the .rdp file.
 RDP_SOURCE_FIELDS = frozenset({"hostname", "technical_user"})
+
+
+@dataclass(frozen=True, slots=True)
+class SyncComputingStateInput:
+    """Agent-reported computing snapshot. ``fields`` holds only the values the caller supplied."""
+
+    computing_id: int
+    fields: tuple[tuple[str, Any], ...]
 
 
 def _clean_values(values: dict[str, Any], allowed: frozenset[str]) -> dict[str, Any]:
@@ -64,6 +75,40 @@ def update_profile(equipment: Equipment, values: dict[str, Any], *, sku_changed:
     return profile
 
 
+def sync_computing_state(command: SyncComputingStateInput, *, actor: Any = None) -> ComputingProfile:
+    """Apply agent-reported computing snapshot fields (``ip_address``, ``os_name``, ``disk_usage``, ``system_info``).
+
+    Never modifies ``hostname``, ``rdp_file``, or ``technical_user`` (owner decision 2026-11-09:
+    operational RDP target stays manually managed).
+
+    Race guard: locks ``Equipment`` then ``ComputingProfile`` inside one transaction (same lock order
+    as operator updates). Idempotency: repeating the same values is a no-op and returns the stored row.
+    """
+    values = dict(command.fields)
+    unexpected = values.keys() - AGENT_STATE_FIELDS
+    if unexpected:
+        raise ValidationError({name: "Unknown or read-only field." for name in sorted(unexpected)})
+    return _sync_computing_state_atomic(command.computing_id, values)
+
+
+@transaction.atomic
+def _sync_computing_state_atomic(computing_id: int, values: dict[str, Any]) -> ComputingProfile:
+    equipment = Equipment.objects.select_for_update(of=("self",)).get(
+        pk=computing_id, deleted_at__isnull=True, computing_profile__isnull=False
+    )
+    profile = ComputingProfile.objects.select_for_update().get(equipment=equipment)
+    changed: list[str] = []
+    for name, value in values.items():
+        if getattr(profile, name) != value:
+            setattr(profile, name, value)
+            changed.append(name)
+    if not changed:
+        return profile
+    profile.full_clean(exclude=("equipment",))
+    profile.save(update_fields=(*changed, "modified"))
+    return profile
+
+
 def sync_rdp_file(profile: ComputingProfile) -> None:
     """Write the .rdp file for the profile's host (hostname, else the SKU); no-op without a host."""
     if _write_rdp_file(profile):
@@ -88,9 +133,12 @@ def _write_rdp_file(profile: ComputingProfile) -> bool:
 
 
 __all__ = (
+    "AGENT_STATE_FIELDS",
     "PROFILE_CREATE_FIELDS",
     "PROFILE_UPDATE_FIELDS",
+    "SyncComputingStateInput",
     "create_profile",
+    "sync_computing_state",
     "sync_rdp_file",
     "update_profile",
 )

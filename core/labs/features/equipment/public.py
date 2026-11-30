@@ -9,6 +9,7 @@ from .application.change_state import (
     change_condition,
     change_lifecycle,
 )
+from .application.computing_profile import SyncComputingStateInput, sync_computing_state
 from .application.create_equipment import CreateEquipmentInput, create_equipment
 from .application.delete_equipment import (
     DeleteEquipmentInput,
@@ -206,7 +207,9 @@ __all__ = (
     "computing_activity_projection",
     "effective_activity_status",
     "SyncComputingActivityInput",
+    "SyncComputingStateInput",
     "sync_computing_activity",
+    "sync_computing_state",
     "create_equipment",
     "delete_equipment",
     "ForceDeleteEquipmentInput",

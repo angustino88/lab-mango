@@ -203,6 +203,19 @@ and coordinator writes (`PATCH /api/labs/equipment/.../activity`) are removed; t
 signs requests (or prints one-use signed headers to paste into an API client). Operator writes under `/api/agents` require the
 Labs coordinator role (admin implies it); reads require authentication only.
 
+**Implemented interim (2026-11-30):**
+- `PATCH /agent/equipment/state` (`ObservationSignatureAuthentication`, 256 KiB cap) updates the agent-owned
+  fields of `ComputingProfile` (`ip_address`, `os_name`, `disk_usage`, `system_info`) through
+  `core.labs.features.equipment.public.sync_computing_state` (locks `Equipment` → `ComputingProfile`;
+  idempotent no-op when values are unchanged). Operational `hostname`, `rdp_file`, and `technical_user`
+  remain manually managed and are refused (`422`). `/agent/info` advertises `equipment_state`.
+- `POST /agent/storage-quotas` (`ObservationSignatureAuthentication`, 256 KiB cap) records per-user
+  shared-drive storage quota batches through `core.labs.features.analytics.public.record_storage_quota_batch`
+  with server-derived `computer_identifier` and idempotency via `labs_storage_measurement_identity_uniq`.
+  `/agent/info` advertises `storage_quotas`.
+- `POST /agent/heartbeat` accepts optional `agent_version` (≤ 64 chars) to atomically refresh
+  `AgentIdentity.agent_version` alongside `last_seen_at` after agent auto-updates.
+
 **Operator console reads (2026-11-17).** `GET /api/agents` accepts `equipment` (comma-separated ids, 1..100),
 `equipment_uid` and `state` (comma-separated) filters so the computing inventory can show each unit's agent.
 An active agent carries a derived `health` choice: `online` within `AGENT_HEALTH_ONLINE_S` (default 180) of

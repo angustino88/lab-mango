@@ -72,10 +72,10 @@ class StorageQuotaMeasurement(TimeStampedModel):
 
     def clean(self) -> None:
         super().clean()
-        if self.used_gibibytes > self.quota_gibibytes:
-            raise ValidationError(
-                {"used_gibibytes": _("Used capacity cannot exceed the recorded quota.")}
-            )
+        if self.used_gibibytes is not None and self.used_gibibytes < 0:
+            raise ValidationError({"used_gibibytes": _("Used capacity cannot be negative.")})
+        if self.quota_gibibytes is not None and self.quota_gibibytes < 0:
+            raise ValidationError({"quota_gibibytes": _("Quota capacity cannot be negative.")})
 
     @property
     def utilization_percent(self) -> Decimal:
