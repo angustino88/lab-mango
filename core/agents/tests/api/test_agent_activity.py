@@ -60,7 +60,12 @@ def test_the_request_cannot_name_another_computer(enrolled):  # noqa: F811
 
 @pytest.mark.parametrize(
     "payload",
-    [{"status": "exploded"}, {"offline_at": "2026-01-01T00:00:00Z"}, {"last_agent_report_at": "2026-01-01T00:00Z"}],
+    [
+        {"status": "exploded"},
+        {"status": "maintaining"},  # derived from Downtime; an agent never reports it
+        {"offline_at": "2026-01-01T00:00:00Z"},
+        {"last_agent_report_at": "2026-01-01T00:00Z"},
+    ],
 )
 def test_invalid_or_server_managed_fields_are_refused(enrolled, payload):  # noqa: F811
     identity, key, _ = enrolled

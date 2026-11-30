@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 561,
-  "generated_at": "2026-11-28",
+  "generated_at": "2026-11-30",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -2039,15 +2039,19 @@
           "description": "Live activity the agent observes on its own computer. Timestamps and counters are server-managed.",
           "properties": {
             "status": {
-              "enum": [
-                "offline",
-                "free",
-                "active",
-                "inactive",
-                "maintaining"
+              "allOf": [
+                {
+                  "enum": [
+                    "offline",
+                    "free",
+                    "active",
+                    "inactive"
+                  ],
+                  "type": "string",
+                  "description": "* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive"
+                }
               ],
-              "type": "string",
-              "description": "* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive\n* `maintaining` - Maintaining"
+              "description": "What the computer observes: offline, free, active or inactive. Maintenance is a Downtime window, not an agent report; maintaining is refused and is shown from the Downtime of the computer or its bench.\n\n* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive"
             },
             "remote_user": {
               "type": "string",
@@ -2072,7 +2076,7 @@
           }
         },
         "example_payload": {
-          "status": "offline",
+          "status": {},
           "remote_user": "string",
           "remote_user_display_name": "string",
           "remote_computer": "string",
@@ -34530,7 +34534,7 @@
           "name": "activity_status",
           "in": "query",
           "required": false,
-          "description": "Filter by computing activity status (free, active, inactive, offline, maintaining).\n\n* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive\n* `maintaining` - Maintaining",
+          "description": "Filter by computing activity status (free, active, inactive, offline, maintaining). maintaining follows a current in_maintenance Downtime of the computer or its bench.\n\n* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive\n* `maintaining` - Maintaining",
           "schema": {
             "enum": [
               "offline",

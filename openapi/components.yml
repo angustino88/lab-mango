@@ -500,6 +500,20 @@ components:
       - remote_user
       - remote_user_display_name
       - status
+    AgentActivityReportStatusEnum:
+      enum:
+      - offline
+      - free
+      - active
+      - inactive
+      type: string
+      description: '* `offline` - Offline
+
+        * `free` - Free
+
+        * `active` - Active
+
+        * `inactive` - Inactive'
     AgentActivityResponse:
       type: object
       properties:
@@ -4367,23 +4381,6 @@ components:
           $ref: '#/components/schemas/ComputingActivity'
       required:
       - data
-    ComputingActivityStatusEnum:
-      enum:
-      - offline
-      - free
-      - active
-      - inactive
-      - maintaining
-      type: string
-      description: '* `offline` - Offline
-
-        * `free` - Free
-
-        * `active` - Active
-
-        * `inactive` - Inactive
-
-        * `maintaining` - Maintaining'
     ComputingActivitySummary:
       type: object
       description: Stored live activity, including assets without telemetry as unknown.
@@ -4944,6 +4941,8 @@ components:
           nullable: true
         activity_status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         remote_user:
           type: string
         remote_user_display_name:
@@ -4986,6 +4985,8 @@ components:
           default: ''
         activity_status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         last_agent_report_at:
           type: string
           format: date-time
@@ -5011,6 +5012,8 @@ components:
       properties:
         status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         last_agent_report_at:
           type: string
           format: date-time
@@ -16084,7 +16087,20 @@ components:
         and counters are server-managed.
       properties:
         status:
-          $ref: '#/components/schemas/ComputingActivityStatusEnum'
+          allOf:
+          - $ref: '#/components/schemas/AgentActivityReportStatusEnum'
+          description: 'What the computer observes: offline, free, active or inactive.
+            Maintenance is a Downtime window, not an agent report; maintaining is
+            refused and is shown from the Downtime of the computer or its bench.
+
+
+            * `offline` - Offline
+
+            * `free` - Free
+
+            * `active` - Active
+
+            * `inactive` - Inactive'
         remote_user:
           type: string
           maxLength: 255

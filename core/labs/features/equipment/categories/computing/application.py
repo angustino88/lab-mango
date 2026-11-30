@@ -91,6 +91,9 @@ def sync_computing_activity(command: SyncComputingActivityInput, *, actor=None) 
         raise ValidationError({name: "Unknown or read-only field." for name in sorted(unexpected)})
     if "status" in values and values["status"] not in ComputingActivityStatus.values:
         raise ValidationError({"status": "Select a valid status."})
+    if values.get("status") == ComputingActivityStatus.MAINTAINING:
+        # Maintenance is a Downtime window, not something a computer reports or a coordinator sets here.
+        raise ValidationError({"status": "Maintaining is derived from Downtime and cannot be set."})
 
     computing = Equipment.objects.get(
         pk=command.computing_id, deleted_at__isnull=True, computing_profile__isnull=False

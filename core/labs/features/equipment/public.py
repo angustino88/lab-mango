@@ -61,7 +61,11 @@ from .application.reservations import (
 from .application.unassign_equipment import UnassignEquipmentInput, unassign_equipment
 from .application.update_equipment import UpdateEquipmentInput, update_equipment
 from .categories.computing.application import SyncComputingActivityInput, sync_computing_activity
-from .categories.computing.queries import computing_activity_projection
+from .categories.computing.queries import (
+    annotate_effective_activity_status,
+    computing_activity_projection,
+    effective_activity_status,
+)
 from .contracts import ActiveEquipmentBenchAssignment
 from .exceptions import (
     EquipmentAlreadyAssigned,
@@ -94,6 +98,8 @@ from .queries.equipment import (
 from .queries.hardware_ids import hardware_ids_by_equipment, list_hardware_ids, match_hardware_ids
 from .queries.inactivity_notifications import inactive_equipment_candidates
 from .queries.loans import get_active_loan, get_loan_batch, list_loans
+from .queries.lookup import lookup_equipment
+from .queries.matching import MatchEquipmentInput, SpecRequirement, match_equipment
 from .queries.placements import (
     bench_id_at,
     get_active_placement,
@@ -110,8 +116,6 @@ from .queries.summaries import (
     get_equipment_category_status_summary,
     get_equipment_status_summary,
 )
-from .queries.lookup import lookup_equipment
-from .queries.matching import MatchEquipmentInput, SpecRequirement, match_equipment
 
 __all__ = (
     "MatchEquipmentInput",
@@ -198,7 +202,9 @@ __all__ = (
     "lock_active_equipment_bench_assignment",
     "change_condition",
     "change_lifecycle",
+    "annotate_effective_activity_status",
     "computing_activity_projection",
+    "effective_activity_status",
     "SyncComputingActivityInput",
     "sync_computing_activity",
     "create_equipment",
