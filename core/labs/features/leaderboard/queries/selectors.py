@@ -164,7 +164,6 @@ def _booking_kpis(bookings: list[dict[str, Any]], usage: dict[int, dict[str, flo
     return {
         "total_bookings": total,
         "no_show_bookings": total - attended,
-        "booking_compliance": _ratio(attended, total),
         "resolved_bookings": len(resolved),
         "attended_bookings": attended_in_slot,
         "booking_attendance": _ratio(attended_in_slot, len(resolved)),
@@ -278,7 +277,6 @@ def compute_leaderboard_persona(
             bookings_by_user[owner].append(b)
     usage = _booking_usage(bookings)
 
-    num_weekdays = max(1, count_weekdays(start_date, end_date))
     result: list[dict[str, Any]] = []
 
     for pk, user in users.items():
@@ -313,14 +311,10 @@ def compute_leaderboard_persona(
                 "released_hours": booking["released_hours"],
                 # Context (not scored).
                 **access,
-                "wfo_rate": access["office_session_rate"] or 0.0,  # deprecated alias
-                "wfh_rate": access["home_session_rate"] or 0.0,  # deprecated alias
                 "extended_hours_rate": calculate_extended_hours_rate_from_tuples(intervals),
                 "slot_adherence": booking["slot_adherence"],
                 "ad_hoc_rate": _ratio(sum(1 for r in rows if not r["booking_id"]), total_sessions),
                 "active_rate": _ratio(active_min, total_dur_min),
-                "usage_efficiency": round(clamp(active_min / (num_weekdays * 480)), 2),  # deprecated, not scored
-                "booking_compliance": booking["booking_compliance"],  # deprecated: see booking_attendance
                 "idle_reserved_minutes": booking["idle_reserved_minutes"],
                 "no_show_bookings": booking["no_show_bookings"],
                 "last_remote": max((r["login_time"] for r in rows), default=None),
@@ -436,7 +430,6 @@ def compute_leaderboard_lab(
                 "no_show_bookings": booking["no_show_bookings"],
                 "resolved_bookings": booking["resolved_bookings"],
                 "booking_attendance": booking["booking_attendance"],
-                "booking_compliance": booking["booking_compliance"],  # deprecated: see booking_attendance
                 "booking_utilization": booking["booking_utilization"],
                 "early_release_rate": booking["early_release_rate"],
                 "idle_reserved_minutes": booking["idle_reserved_minutes"],
@@ -517,7 +510,7 @@ def get_user_profile(pk: int, start_date: datetime, end_date: datetime) -> dict[
         "username": user.username,
         "display_name": getattr(user, "display_name", "") or user.username,
         "total_sessions": row.get("total_sessions", 0),
-        "points": row.get("points", 0),
+        "score": row.get("score"),
         "top_projects": row.get("top_projects", []),
     }
 

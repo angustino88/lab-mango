@@ -69,17 +69,7 @@ class LeaderboardPersonaSerializer(serializers.Serializer):
     unknown_location_rate = serializers.FloatField(
         allow_null=True, help_text="Sessions of unknown origin against all sessions, 0-1."
     )
-    points = serializers.IntegerField(help_text="Deprecated: equals score (0 without a score).")
-    wfo_rate = serializers.FloatField(
-        required=False, default=0.0, help_text="Deprecated: office_session_rate, 0 without sessions."
-    )
-    wfh_rate = serializers.FloatField(
-        required=False, default=0.0, help_text="Deprecated: home_session_rate, 0 without sessions."
-    )
     extended_hours_rate = serializers.FloatField(required=False, default=0.0)
-    usage_efficiency = serializers.FloatField(
-        required=False, default=0.0, help_text="Deprecated, not scored: active lab time against 8 hours per weekday."
-    )
     active_rate = serializers.FloatField(
         allow_null=True,
         required=False,
@@ -89,12 +79,6 @@ class LeaderboardPersonaSerializer(serializers.Serializer):
         allow_null=True,
         required=False,
         help_text="Sessions without a verified booking against all sessions, 0-1; null without sessions.",
-    )
-    booking_compliance = serializers.FloatField(
-        allow_null=True,
-        required=False,
-        help_text="Deprecated (see booking_attendance): bookings with any session against approved bookings that "
-        "have started, 0-1; null without bookings.",
     )
     booking_utilization = serializers.FloatField(
         allow_null=True,
@@ -159,7 +143,6 @@ class LeaderboardLabSerializer(serializers.Serializer):
     available_minutes = serializers.FloatField(help_text="Nominal minutes less the downtime share.")
     resolved_bookings = serializers.IntegerField(required=False, default=0)
     booking_attendance = serializers.FloatField(allow_null=True, required=False)
-    points = serializers.IntegerField(help_text="Deprecated: equals score (0 without a score).")
     total_sessions = serializers.IntegerField()
     active_users = serializers.IntegerField(required=False, default=0)
     last_remote_at = serializers.DateTimeField(source="last_remote", allow_null=True, required=False)
@@ -183,11 +166,6 @@ class LeaderboardLabSerializer(serializers.Serializer):
         required=False,
         default=0.0,
         help_text="Booked minutes left after the last session that stayed reserved (not released).",
-    )
-    booking_compliance = serializers.FloatField(
-        allow_null=True,
-        required=False,
-        help_text="Attended bookings against approved bookings that have started, 0-1; null without bookings.",
     )
     booking_utilization = serializers.FloatField(
         allow_null=True,
@@ -216,7 +194,7 @@ class UserProfileSerializer(serializers.Serializer):
     username = serializers.CharField()
     display_name = serializers.CharField(allow_blank=True, default="")
     total_sessions = serializers.IntegerField()
-    points = serializers.IntegerField()
+    score = serializers.IntegerField(allow_null=True, help_text="Scorecard score 0-100; null with too little evidence.")
     top_projects = serializers.ListField(child=serializers.CharField(), required=False, default=list)
 
 

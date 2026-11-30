@@ -85,7 +85,7 @@ def test_booking_kpis_measure_attendance_use_of_slot_and_adherence():
 
     assert row["total_bookings"] == 2
     assert row["no_show_bookings"] == 1
-    assert row["booking_compliance"] == 0.5
+    assert row["booking_attendance"] == 0.5
     assert row["booking_utilization"] == round(3 / 8, 2)  # 3 h used of 8 h booked
     assert row["slot_adherence"] == round(3 / 3.5, 2)
     assert row["active_rate"] == round(3 / 3.5, 2)
@@ -102,7 +102,7 @@ def test_no_bookings_is_not_full_compliance():
 
     row = row_for(compute_leaderboard_persona(START, END), user.pk)
 
-    assert row["booking_compliance"] is None
+    assert row["booking_attendance"] is None
     assert row["booking_utilization"] is None
     assert row["slot_adherence"] is None
     assert row["ad_hoc_rate"] == 1.0
@@ -153,7 +153,6 @@ def test_without_a_computer_name_the_client_ip_decides():
     assert row["home_session_rate"] == round(2 / 6, 2)
     assert row["unknown_location_rate"] == round(2 / 6, 2)
     assert row["access_location"] == "office"  # ties go to the office
-    assert (row["wfo_rate"], row["wfh_rate"]) == (row["office_session_rate"], row["home_session_rate"])
 
 
 @pytest.mark.django_db
@@ -184,7 +183,6 @@ def test_booking_attendance_needs_use_inside_the_slot():
 
     row = row_for(compute_leaderboard_persona(START, END), user.pk)
 
-    assert row["booking_compliance"] == 1.0  # deprecated: any linked session counts
     assert (row["attended_bookings"], row["resolved_bookings"], row["booking_attendance"]) == (1, 2, 0.5)
 
 
@@ -212,7 +210,6 @@ def test_session_hours_count_concurrent_sessions_once_and_drive_the_score():
     assert heavy_row["score"] == 100
     assert light_row["score"] == round(100 * (1 + 1 + 0.4) / 3)
     assert [row["id"] for row in rows][:2] == [heavy.pk, light.pk]
-    assert heavy_row["points"] == heavy_row["score"]  # deprecated alias
 
 
 @pytest.mark.django_db
@@ -224,7 +221,7 @@ def test_too_few_finished_bookings_has_no_score_and_ranks_last():
     row = row_for(compute_leaderboard_persona(START, END), user.pk)
 
     assert row["resolved_bookings"] == 1
-    assert (row["score"], row["points"]) == (None, 0)
+    assert row["score"] is None
 
 
 @pytest.mark.django_db
@@ -305,7 +302,7 @@ def test_a_booking_counts_all_its_sessions_once_merged():
     row = row_for(compute_leaderboard_persona(START, END), user.pk)
 
     assert row["total_bookings"] == 1
-    assert row["booking_compliance"] == 1.0
+    assert row["booking_attendance"] == 1.0
     assert row["booking_utilization"] == round(2.5 / 4, 2)  # 08:00-09:30 and 10:00-11:00 of 4 h
     assert row["slot_adherence"] == 1.0
     # Completed by the job at its end: the hour after the last session stayed reserved.

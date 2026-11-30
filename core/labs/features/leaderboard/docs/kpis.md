@@ -40,8 +40,7 @@ denominator is zero; null KPIs are left out of the score.
 - **Score (0–100):** `round(100 × average attainment)` over the applicable headline KPIs, unweighted.
 - **Minimum evidence:** members need **5 finished bookings** and benches **20 available hours** in the window;
   otherwise `score` is null ("Insufficient data").
-- **Ranking:** by score, highest first; rows without a score last, by Session Hours. `points` is a deprecated
-  alias of `score` (0 without a score).
+- **Ranking:** by score, highest first; rows without a score last, by Session Hours.
 - **Session Hours target:** `LEADERBOARD_MEMBER_SESSION_HOURS_TARGET` / `LEADERBOARD_BENCH_SESSION_HOURS_TARGET`
   (hours per 30 days, scaled to the window) when set; otherwise the median Session Hours of the members (or
   benches) with any session in the window. Returned as `session_hours_target`.
@@ -68,7 +67,6 @@ Example: four bookings used fully and one no-show → Attendance 4 ÷ 5 = 80 % (
 | Unbooked Sessions | `ad_hoc_rate` | sessions without a linked booking ÷ sessions. |
 | After-Hours Share | `extended_hours_rate` | session time 20:00–06:00 (server time zone) ÷ session time. No bonus or penalty. |
 | Volume | `total_sessions`, `total_usage_minutes`, `active_usage_minutes`, `avg_session_minutes`, `longest_session_minutes`, `labs_accessed`, `total_bookings`, `no_show_bookings`, `idle_reserved_minutes`, `last_remote_at`, `top_projects` | As named. |
-| Deprecated | `booking_compliance` (any linked session ÷ expected bookings), `usage_efficiency` (active time ÷ nominal hours), `active_rate`, `wfo_rate` / `wfh_rate` (now equal to the office / home session rates, 0 without sessions), `points` | Kept for older clients; not scored. |
 
 ## 4. Bench scorecard
 
@@ -81,10 +79,9 @@ Example: four bookings used fully and one no-show → Attendance 4 ÷ 5 = 80 % (
 | **Session Hours** | `session_hours` | `session_hours` | Σ session time on the bench, in hours; concurrent sessions by different members each count | lab target |
 
 Also returned: `nominal_minutes`, `available_minutes`, `downtime_minutes`, `held_minutes`. Context (not
-scored): `active_users` (Users Served), `total_sessions`, `total_usage_minutes` (active minutes),
+scored): `active_users` (Active Users), `total_sessions`, `total_usage_minutes` (active minutes),
 `total_bookings`, `no_show_bookings`, `resolved_bookings`, `booking_attendance`, `booking_utilization`,
-`early_release_rate`, `idle_reserved_minutes`, `last_remote_at`, `top_projects`; deprecated
-`booking_compliance` and `points`.
+`early_release_rate`, `idle_reserved_minutes`, `last_remote_at`, `top_projects`.
 
 ## 5. KPI assessment
 

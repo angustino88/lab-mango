@@ -28,9 +28,6 @@ from .scorecard import (
 )
 from .selectors import compute_leaderboard_lab, compute_leaderboard_persona
 
-# Kept importable under the old name.
-PERSONA_KPIS = MEMBER_KPIS
-
 
 class AssessmentRating(models.TextChoices):
     EXCEEDS = "exceeds", "Exceeds expectations"

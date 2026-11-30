@@ -152,7 +152,6 @@ def apply_scores(
     for row in rows:
         row["session_hours_target"] = target
         row["score"] = score(definitions, row) if has_evidence(row) else None
-        row["points"] = row["score"] or 0  # deprecated alias of ``score`` kept for older clients
     rows.sort(key=lambda r: (r["score"] is None, -(r["score"] or 0), -(r["session_hours"] or 0)))
 
 

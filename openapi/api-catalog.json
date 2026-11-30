@@ -78344,32 +78344,10 @@
                       "nullable": true,
                       "description": "Sessions of unknown origin against all sessions, 0-1."
                     },
-                    "points": {
-                      "type": "integer",
-                      "description": "Deprecated: equals score (0 without a score)."
-                    },
-                    "wfo_rate": {
-                      "type": "number",
-                      "format": "double",
-                      "default": 0.0,
-                      "description": "Deprecated: office_session_rate, 0 without sessions."
-                    },
-                    "wfh_rate": {
-                      "type": "number",
-                      "format": "double",
-                      "default": 0.0,
-                      "description": "Deprecated: home_session_rate, 0 without sessions."
-                    },
                     "extended_hours_rate": {
                       "type": "number",
                       "format": "double",
                       "default": 0.0
-                    },
-                    "usage_efficiency": {
-                      "type": "number",
-                      "format": "double",
-                      "default": 0.0,
-                      "description": "Deprecated, not scored: active lab time against 8 hours per weekday."
                     },
                     "active_rate": {
                       "type": "number",
@@ -78382,12 +78360,6 @@
                       "format": "double",
                       "nullable": true,
                       "description": "Sessions without a verified booking against all sessions, 0-1; null without sessions."
-                    },
-                    "booking_compliance": {
-                      "type": "number",
-                      "format": "double",
-                      "nullable": true,
-                      "description": "Deprecated (see booking_attendance): bookings with any session against approved bookings that have started, 0-1; null without bookings."
                     },
                     "booking_utilization": {
                       "type": "number",
@@ -78470,7 +78442,6 @@
                     "home_session_rate",
                     "id",
                     "office_session_rate",
-                    "points",
                     "released_hours",
                     "resolved_bookings",
                     "score",
@@ -78505,14 +78476,9 @@
                 "office_session_rate": 0.0,
                 "home_session_rate": 0.0,
                 "unknown_location_rate": 0.0,
-                "points": 1,
-                "wfo_rate": 0.0,
-                "wfh_rate": 0.0,
                 "extended_hours_rate": 0.0,
-                "usage_efficiency": 0.0,
                 "active_rate": 0.0,
                 "ad_hoc_rate": 0.0,
-                "booking_compliance": 0.0,
                 "booking_utilization": 0.0,
                 "slot_adherence": 0.0,
                 "no_show_bookings": 0,
@@ -78697,10 +78663,6 @@
                       "format": "double",
                       "nullable": true
                     },
-                    "points": {
-                      "type": "integer",
-                      "description": "Deprecated: equals score (0 without a score)."
-                    },
                     "total_sessions": {
                       "type": "integer"
                     },
@@ -78752,12 +78714,6 @@
                       "default": 0.0,
                       "description": "Booked minutes left after the last session that stayed reserved (not released)."
                     },
-                    "booking_compliance": {
-                      "type": "number",
-                      "format": "double",
-                      "nullable": true,
-                      "description": "Attended bookings against approved bookings that have started, 0-1; null without bookings."
-                    },
                     "booking_utilization": {
                       "type": "number",
                       "format": "double",
@@ -78786,7 +78742,6 @@
                     "id",
                     "name",
                     "nominal_minutes",
-                    "points",
                     "reserved_unused_minutes",
                     "reserved_unused_rate",
                     "score",
@@ -78818,7 +78773,6 @@
                 "available_minutes": 0.0,
                 "resolved_bookings": 0,
                 "booking_attendance": 0.0,
-                "points": 1,
                 "total_sessions": 1,
                 "active_users": 0,
                 "last_remote_at": "2026-10-20T12:00:00Z",
@@ -78829,7 +78783,6 @@
                 "no_show_bookings": 0,
                 "early_release_rate": 0.0,
                 "idle_reserved_minutes": 0.0,
-                "booking_compliance": 0.0,
                 "booking_utilization": 0.0,
                 "downtime_minutes": 0.0,
                 "top_projects": [
@@ -79016,32 +78969,10 @@
                       "nullable": true,
                       "description": "Sessions of unknown origin against all sessions, 0-1."
                     },
-                    "points": {
-                      "type": "integer",
-                      "description": "Deprecated: equals score (0 without a score)."
-                    },
-                    "wfo_rate": {
-                      "type": "number",
-                      "format": "double",
-                      "default": 0.0,
-                      "description": "Deprecated: office_session_rate, 0 without sessions."
-                    },
-                    "wfh_rate": {
-                      "type": "number",
-                      "format": "double",
-                      "default": 0.0,
-                      "description": "Deprecated: home_session_rate, 0 without sessions."
-                    },
                     "extended_hours_rate": {
                       "type": "number",
                       "format": "double",
                       "default": 0.0
-                    },
-                    "usage_efficiency": {
-                      "type": "number",
-                      "format": "double",
-                      "default": 0.0,
-                      "description": "Deprecated, not scored: active lab time against 8 hours per weekday."
                     },
                     "active_rate": {
                       "type": "number",
@@ -79054,12 +78985,6 @@
                       "format": "double",
                       "nullable": true,
                       "description": "Sessions without a verified booking against all sessions, 0-1; null without sessions."
-                    },
-                    "booking_compliance": {
-                      "type": "number",
-                      "format": "double",
-                      "nullable": true,
-                      "description": "Deprecated (see booking_attendance): bookings with any session against approved bookings that have started, 0-1; null without bookings."
                     },
                     "booking_utilization": {
                       "type": "number",
@@ -79142,7 +79067,6 @@
                     "home_session_rate",
                     "id",
                     "office_session_rate",
-                    "points",
                     "released_hours",
                     "resolved_bookings",
                     "score",
@@ -79177,14 +79101,9 @@
                 "office_session_rate": 0.0,
                 "home_session_rate": 0.0,
                 "unknown_location_rate": 0.0,
-                "points": 1,
-                "wfo_rate": 0.0,
-                "wfh_rate": 0.0,
                 "extended_hours_rate": 0.0,
-                "usage_efficiency": 0.0,
                 "active_rate": 0.0,
                 "ad_hoc_rate": 0.0,
-                "booking_compliance": 0.0,
                 "booking_utilization": 0.0,
                 "slot_adherence": 0.0,
                 "no_show_bookings": 0,
@@ -79659,8 +79578,10 @@
                   "total_sessions": {
                     "type": "integer"
                   },
-                  "points": {
-                    "type": "integer"
+                  "score": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Scorecard score 0-100; null with too little evidence."
                   },
                   "top_projects": {
                     "type": "array",
@@ -79671,7 +79592,7 @@
                 },
                 "required": [
                   "id",
-                  "points",
+                  "score",
                   "total_sessions",
                   "username"
                 ]
@@ -79687,7 +79608,7 @@
               "username": "string",
               "display_name": "",
               "total_sessions": 1,
-              "points": 1,
+              "score": 1,
               "top_projects": [
                 "string"
               ]
