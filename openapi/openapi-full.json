@@ -10126,7 +10126,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "Filter by computing activity status (free, active, inactive, offline, maintaining).\n\n* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive\n* `maintaining` - Maintaining"
+            "description": "Filter by computing activity status (free, active, inactive, offline, maintaining). maintaining follows a current in_maintenance Downtime of the computer or its bench.\n\n* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive\n* `maintaining` - Maintaining"
           },
           {
             "in": "query",
@@ -52855,7 +52855,8 @@
             "nullable": true
           },
           "activity_status": {
-            "type": "string"
+            "type": "string",
+            "description": "Reported activity; maintaining while the computer or its bench has a current in_maintenance Downtime."
           },
           "remote_user": {
             "type": "string"
@@ -52908,7 +52909,8 @@
             "default": ""
           },
           "activity_status": {
-            "type": "string"
+            "type": "string",
+            "description": "Reported activity; maintaining while the computer or its bench has a current in_maintenance Downtime."
           },
           "last_agent_report_at": {
             "type": "string",
@@ -52939,7 +52941,8 @@
         "type": "object",
         "properties": {
           "status": {
-            "type": "string"
+            "type": "string",
+            "description": "Reported activity; maintaining while the computer or its bench has a current in_maintenance Downtime."
           },
           "last_agent_report_at": {
             "type": "string",
@@ -68232,7 +68235,12 @@
         "description": "Live activity the agent observes on its own computer. Timestamps and counters are server-managed.",
         "properties": {
           "status": {
-            "$ref": "#/components/schemas/ComputingActivityStatusEnum"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ComputingActivityStatusEnum"
+              }
+            ],
+            "description": "What the computer observes: offline, free, active or inactive. Maintenance is a Downtime window, not an agent report: a reported maintaining is stored as active (deprecated), and maintaining is shown from the Downtime of the computer or its bench.\n\n* `offline` - Offline\n* `free` - Free\n* `active` - Active\n* `inactive` - Inactive\n* `maintaining` - Maintaining"
           },
           "remote_user": {
             "type": "string",

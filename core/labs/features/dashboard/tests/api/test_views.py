@@ -35,6 +35,7 @@ from tests.factories import (
     EquipmentKindFactory,
     UserFactory,
     grant_labs_role,
+    set_condition,
 )
 
 
@@ -642,3 +643,73 @@ class TestDashboardBenchDetailAPI:
         assert response.status_code == 404
         body = response.json()
         assert body["error"]["code"] == "not_found"
+
+
+@pytest.mark.django_db
+class TestDashboardMaintenanceFollowsDowntime:
+    """``maintaining`` is derived from Downtime windows, never from what an agent reported."""
+
+    @staticmethod
+    def _bench_with_computer(status=ComputingActivityStatus.FREE, **activity_fields):
+        bench = make_bench()
+        comp = ComputingEquipmentFactory()
+        ComputingActivity.objects.create(computing=comp, status=status, **activity_fields)
+        EquipmentAssignment.objects.create(bench=bench, equipment=comp, assigned_at=timezone.now())
+        return bench, comp
+
+    @staticmethod
+    def _listed(client, bench):
+        return next(i for i in client.get(f"/api/labs/dashboard?q={bench.sku}").json()["data"] if i["id"] == bench.id)
+
+    def test_bench_in_maintenance_shows_maintaining_regardless_of_the_reported_status(self, client_and_user):
+        client, _ = client_and_user
+        bench, _comp = self._bench_with_computer(ComputingActivityStatus.ACTIVE)
+        set_condition(bench, "in_maintenance")
+
+        listed = self._listed(client, bench)
+        detail = client.get(f"/api/labs/dashboard/benches/{bench.id}").json()["data"]
+
+        assert listed["computing"]["activity_status"] == ComputingActivityStatus.MAINTAINING
+        assert detail["computing"]["activity_status"] == ComputingActivityStatus.MAINTAINING
+        assert detail["equipment_by_category"][0]["equipment"][0]["computing_activity"]["status"] == (
+            ComputingActivityStatus.MAINTAINING
+        )
+
+    def test_computer_in_maintenance_shows_maintaining_even_while_offline(self, client_and_user):
+        client, _ = client_and_user
+        bench, comp = self._bench_with_computer(ComputingActivityStatus.OFFLINE, offline_at=timezone.now())
+        set_condition(comp, "in_maintenance")
+
+        computing = self._listed(client, bench)["computing"]
+
+        assert computing["activity_status"] == ComputingActivityStatus.MAINTAINING
+        assert computing["status_started_at"] is None
+
+    def test_out_of_service_and_operational_keep_the_reported_status(self, client_and_user):
+        client, _ = client_and_user
+        bench, _comp = self._bench_with_computer(ComputingActivityStatus.INACTIVE, inactive_at=timezone.now())
+        assert self._listed(client, bench)["computing"]["activity_status"] == ComputingActivityStatus.INACTIVE
+
+        set_condition(bench, "out_of_service")
+        assert self._listed(client, bench)["computing"]["activity_status"] == ComputingActivityStatus.INACTIVE
+
+    def test_without_a_downtime_the_stored_status_is_shown(self, client_and_user):
+        """Downtime only overrides while a maintenance window covers the computer or its bench."""
+        client, _ = client_and_user
+        bench, _comp = self._bench_with_computer(ComputingActivityStatus.FREE)
+
+        assert self._listed(client, bench)["computing"]["activity_status"] == ComputingActivityStatus.FREE
+
+    def test_summary_and_filter_count_maintenance_from_downtime(self, client_and_user):
+        client, _ = client_and_user
+        bench, _comp = self._bench_with_computer(ComputingActivityStatus.ACTIVE)
+        set_condition(bench, "in_maintenance")
+
+        summary = client.get("/api/labs/dashboard/summary").json()["data"]
+        by_maintaining = client.get("/api/labs/dashboard?activity_status=maintaining").json()["data"]
+        by_active = client.get("/api/labs/dashboard?activity_status=active").json()["data"]
+
+        assert summary["activity_distribution"]["maintaining"] == 1
+        assert summary["activity_distribution"]["active"] == 0
+        assert [i["id"] for i in by_maintaining] == [bench.id]
+        assert bench.id not in [i["id"] for i in by_active]

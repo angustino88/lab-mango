@@ -349,3 +349,11 @@ def test_repeating_offline_status_does_not_emit_another_status_notification(
     assert repeated.offline_at == original_offline_at
     assert callbacks == []
     assert [event[1]["status"] for event in published] == ["active", "offline"]
+
+
+def test_a_legacy_maintaining_report_is_stored_as_active(computing):
+    """Maintenance is a Downtime window; an old agent's ``maintaining`` means someone is working on it."""
+    activity = _sync(computing, status=ComputingActivityStatus.MAINTAINING, remote_user="admin")
+
+    assert activity.status == ComputingActivityStatus.ACTIVE
+    assert ComputingActivity.objects.get(computing=computing).status == ComputingActivityStatus.ACTIVE

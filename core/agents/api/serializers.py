@@ -169,7 +169,15 @@ class AgentHeartbeatResponseSerializer(serializers.Serializer):
 class AgentActivityReportSerializer(serializers.Serializer):
     """Live activity the agent observes on its own computer. Timestamps and counters are server-managed."""
 
-    status = serializers.ChoiceField(choices=ComputingActivityStatus.choices, required=False)
+    status = serializers.ChoiceField(
+        choices=ComputingActivityStatus.choices,
+        required=False,
+        help_text=(
+            "What the computer observes: offline, free, active or inactive. Maintenance is a Downtime window, "
+            "not an agent report: a reported maintaining is stored as active (deprecated), and maintaining "
+            "is shown from the Downtime of the computer or its bench."
+        ),
+    )
     remote_user = serializers.CharField(max_length=255, required=False, allow_blank=True)
     remote_user_display_name = serializers.CharField(max_length=255, required=False, allow_blank=True)
     remote_computer = serializers.CharField(max_length=255, required=False, allow_blank=True)

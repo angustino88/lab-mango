@@ -4944,6 +4944,8 @@ components:
           nullable: true
         activity_status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         remote_user:
           type: string
         remote_user_display_name:
@@ -4986,6 +4988,8 @@ components:
           default: ''
         activity_status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         last_agent_report_at:
           type: string
           format: date-time
@@ -5011,6 +5015,8 @@ components:
       properties:
         status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         last_agent_report_at:
           type: string
           format: date-time
@@ -16084,7 +16090,23 @@ components:
         and counters are server-managed.
       properties:
         status:
-          $ref: '#/components/schemas/ComputingActivityStatusEnum'
+          allOf:
+          - $ref: '#/components/schemas/ComputingActivityStatusEnum'
+          description: 'What the computer observes: offline, free, active or inactive.
+            Maintenance is a Downtime window, not an agent report: a reported maintaining
+            is stored as active (deprecated), and maintaining is shown from the Downtime
+            of the computer or its bench.
+
+
+            * `offline` - Offline
+
+            * `free` - Free
+
+            * `active` - Active
+
+            * `inactive` - Inactive
+
+            * `maintaining` - Maintaining'
         remote_user:
           type: string
           maxLength: 255

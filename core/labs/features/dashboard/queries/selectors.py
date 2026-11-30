@@ -16,6 +16,7 @@ from django.db.models import (
 )
 from django.utils import timezone
 
+from core.labs.features.equipment.public import annotate_effective_activity_status
 from core.labs.models import (
     Bench,
     BenchBooking,
@@ -23,6 +24,7 @@ from core.labs.models import (
     BookingStatus,
     ComputingActivity,
     ComputingActivityStatus,
+    Equipment,
     LicenseAssignment,
     ResourceCondition,
     ResourceLifecycleStatus,
@@ -74,6 +76,8 @@ def list_dashboard_benches(
             "equipment__kind__category",
             "equipment__computing_profile",
             "equipment__activity",
+        ).annotate(
+            equipment_condition=condition_expression(Equipment, outer_ref="equipment_id"),
         ).prefetch_related(
             Prefetch(
                 "equipment__license_assignments",
@@ -174,10 +178,17 @@ def list_dashboard_benches(
         queryset = queryset.filter(mapping_condition if is_mapped else ~mapping_condition)
 
     if activity_status is not None:
-        has_joins_for_filter = True
+        # The effective status: ``maintaining`` follows Downtime, every other value is what the agent reported.
         queryset = queryset.filter(
-            equipment_assignments__unassigned_at__isnull=True,
-            equipment_assignments__equipment__activity__status=activity_status,
+            Exists(
+                annotate_effective_activity_status(
+                    ComputingActivity.objects.filter(
+                        computing__deleted_at__isnull=True,
+                        computing__bench_assignments__bench_id=OuterRef("pk"),
+                        computing__bench_assignments__unassigned_at__isnull=True,
+                    )
+                ).filter(effective_status=activity_status)
+            )
         )
 
     if search:
@@ -255,16 +266,18 @@ def get_dashboard_summary(actor: Any = None) -> dict[str, Any]:
         choice[0]: 0 for choice in ComputingActivityStatus.choices
     }
     activity_rows = (
-        ComputingActivity.objects.filter(
-            computing__bench_assignments__unassigned_at__isnull=True,
-            computing__bench_assignments__bench__isnull=False,
-            computing__bench_assignments__bench__deleted_at__isnull=True,
+        annotate_effective_activity_status(
+            ComputingActivity.objects.filter(
+                computing__bench_assignments__unassigned_at__isnull=True,
+                computing__bench_assignments__bench__isnull=False,
+                computing__bench_assignments__bench__deleted_at__isnull=True,
+            )
         )
-        .values("status")
+        .values("effective_status")
         .annotate(total=Count("id"))
     )
     for row in activity_rows:
-        activity_key = row["status"]
+        activity_key = row["effective_status"]
         if activity_key in activity_distribution:
             activity_distribution[activity_key] = row["total"]
 
@@ -320,6 +333,8 @@ def get_dashboard_bench_detail(bench_id: int, actor: Any = None) -> Bench:
             "equipment__type",
             "equipment__computing_profile",
             "equipment__activity",
+        ).annotate(
+            equipment_condition=condition_expression(Equipment, outer_ref="equipment_id"),
         ).prefetch_related(
             Prefetch(
                 "equipment__license_assignments",
