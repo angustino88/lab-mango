@@ -6,7 +6,7 @@
 
 ## 1. Purpose and scope
 
-**Verified.** Procurement records purchase orders, their line items, allocation of purchased items to supported resources (acquisition cost), and purchase payment/refund transactions. It exposes list and create endpoints only; there is no update, delete, or status-transition endpoint.
+**Verified.** Procurement records purchase orders, their line items, goods receipts (GRN) with evidence documents, allocation of received items to supported resources (acquisition cost), and purchase payment/refund transactions. Drafts are editable; after ordering, changes happen only through lifecycle actions, goods receipts, price revisions and voids, each with a hash-chained audit event. See [receiving-and-evidence.md](receiving-and-evidence.md) for the intake procedure and the practices it follows.
 
 **Does not own:** resource identity or lifecycle (equipment, rooms, benches), license agreement terms or recurring entitlement costs (licenses), or general expense obligations and payments (expense feature).
 
@@ -41,6 +41,18 @@ Models used but owned elsewhere: resource models referenced by `PurchaseItemReso
 | GET, POST | `/api/labs/purchases/<purchase_id>/items` | Parent missing returns 404 |
 | GET, POST | `/api/labs/purchase-items/<purchase_item_id>/resources` | Duplicate allocation returns 409 |
 | GET, POST | `/api/labs/purchases/<purchase_id>/transactions` | `purchase_id` comes from the URL, not the body |
+| POST | `/api/labs/purchases/<purchase_id>/actions/change-status` | `If-Match`; `ordered` or `cancelled` (+ reason) |
+| GET, POST | `/api/labs/purchases/<purchase_id>/documents` | Multipart upload; list includes voided documents |
+| GET | `/api/labs/purchases/<purchase_id>/documents/<id>/download` | Re-verifies SHA-256; 409 if the binary changed |
+| POST | `/api/labs/purchases/<purchase_id>/documents/<id>/actions/void` | Reason required; documents are never deleted |
+| GET, POST | `/api/labs/purchases/<purchase_id>/receipts` | GRN; `If-Match`; needs proof-of-delivery document ids |
+| GET | `/api/labs/purchases/<purchase_id>/receipts/<id>` | GRN detail with lines and document ids |
+| POST | `/api/labs/purchases/<purchase_id>/receipts/<id>/actions/void` | `If-Match`; reason; reverts `received` to `ordered` |
+| POST | `/api/labs/purchases/<purchase_id>/actions/revise-prices` | `If-Match`; reason; ordered/received purchases |
+| GET | `/api/labs/purchases/<purchase_id>/audit-events` | Hash-chained audit trail, oldest first (max 2,000) |
+| GET | `/api/labs/purchases/<purchase_id>/audit-integrity` | Recomputes the chain; `is_valid`, `first_broken_event_id` |
+
+Evidence and lifecycle writes reject API-key callers (403) because every event must be attributable to a person.
 
 **Verified (routing).** `core/labs/api_urls.py` includes this URL module under `labs/`, so the routes are active.
 
@@ -111,9 +123,7 @@ sequenceDiagram
 
 ## 6. Lifecycle and state transitions
 
-**Verified.** `Purchase.status` accepts values from `PurchaseStatus`. The API exposes no transition endpoint, so status is set only at creation.
-
-**Proposed.** Define the allowed transitions (for example draft to ordered to received to closed) and enforce them in the command layer before a status endpoint is added. Do not add a status endpoint without this.
+**Verified.** Creation accepts only `draft` or `ordered` (ordered needs at least one line). `ALLOWED_TRANSITIONS` (`application/receiving.py`) permits `draft → ordered`, `draft → cancelled` and `ordered → cancelled` (reason; no active goods receipt; no allocations). `received` is set only by `record_goods_receipt` when every ordered unit is accepted, and reverted to `ordered` by `void_goods_receipt`. `received` and `cancelled` have no user transitions. Lines can be added only to drafts.
 
 ## 7. Invariants, concurrency, failure handling
 
@@ -122,7 +132,9 @@ sequenceDiagram
 - Quantity and amount checks on purchase, item, and transaction models.
 - Unique resource content type and object ID on `PurchaseItemResource`.
 
-**Application-enforced (verified; may race).** Aggregate rules (allocated value or quantity not exceeding item totals) are checked in `clean()`. The parent row lock serializes writes that go through these commands. A write path that bypasses these commands would not be guarded.
+**Database-enforced (new).** Append-only triggers on audit events, documents, goods receipts and receipt lines (migration `0009`); void-reason consistency checks; one active copy of a file (by SHA-256) per purchase; unique GRN sequence per purchase.
+
+**Application-enforced (verified; may race).** Accepted quantity never exceeds the ordered quantity and allocations never exceed accepted units (`record_goods_receipt`, `create_purchase_item_resource`). Aggregate rules (allocated value or quantity not exceeding item totals) are checked in `clean()`. The parent row lock serializes writes that go through these commands. A write path that bypasses these commands would not be guarded.
 
 **Proposed.** Confirm the aggregate invariant with the owner. If it must hold under concurrency, enforce it in the database (for example a trigger or a constraint over a computed total) rather than relying only on the parent lock.
 

@@ -1,14 +1,24 @@
 from django.urls import path
 
 from .views import (
+    PurchaseAuditEventListAPIView,
+    PurchaseAuditIntegrityAPIView,
     PurchaseDetailAPIView,
+    PurchaseDocumentDownloadAPIView,
+    PurchaseDocumentListCreateAPIView,
+    PurchaseDocumentVoidAPIView,
     PurchaseDraftHeaderAPIView,
     PurchaseDraftLineDetailAPIView,
     PurchaseDraftLineListCreateAPIView,
     PurchaseItemListCreateAPIView,
     PurchaseItemResourceListCreateAPIView,
     PurchaseListCreateAPIView,
+    PurchasePriceRevisionAPIView,
     PurchasePriorityOptionsAPIView,
+    PurchaseReceiptDetailAPIView,
+    PurchaseReceiptListCreateAPIView,
+    PurchaseReceiptVoidAPIView,
+    PurchaseStatusTransitionAPIView,
     PurchaseTransactionListCreateAPIView,
 )
 
@@ -36,6 +46,56 @@ urlpatterns = [
         "purchase-items/<int:purchase_item_id>/resources",
         PurchaseItemResourceListCreateAPIView.as_view(),
         name="purchase-item-resource-list",
+    ),
+    path(
+        "purchases/<int:purchase_id>/actions/change-status",
+        PurchaseStatusTransitionAPIView.as_view(),
+        name="purchase-status-transition",
+    ),
+    path(
+        "purchases/<int:purchase_id>/documents",
+        PurchaseDocumentListCreateAPIView.as_view(),
+        name="purchase-document-list",
+    ),
+    path(
+        "purchases/<int:purchase_id>/documents/<int:document_id>/download",
+        PurchaseDocumentDownloadAPIView.as_view(),
+        name="purchase-document-download",
+    ),
+    path(
+        "purchases/<int:purchase_id>/documents/<int:document_id>/actions/void",
+        PurchaseDocumentVoidAPIView.as_view(),
+        name="purchase-document-void",
+    ),
+    path(
+        "purchases/<int:purchase_id>/receipts",
+        PurchaseReceiptListCreateAPIView.as_view(),
+        name="purchase-receipt-list",
+    ),
+    path(
+        "purchases/<int:purchase_id>/receipts/<int:receipt_id>",
+        PurchaseReceiptDetailAPIView.as_view(),
+        name="purchase-receipt-detail",
+    ),
+    path(
+        "purchases/<int:purchase_id>/receipts/<int:receipt_id>/actions/void",
+        PurchaseReceiptVoidAPIView.as_view(),
+        name="purchase-receipt-void",
+    ),
+    path(
+        "purchases/<int:purchase_id>/actions/revise-prices",
+        PurchasePriceRevisionAPIView.as_view(),
+        name="purchase-price-revision",
+    ),
+    path(
+        "purchases/<int:purchase_id>/audit-events",
+        PurchaseAuditEventListAPIView.as_view(),
+        name="purchase-audit-event-list",
+    ),
+    path(
+        "purchases/<int:purchase_id>/audit-integrity",
+        PurchaseAuditIntegrityAPIView.as_view(),
+        name="purchase-audit-integrity",
     ),
     path(
         "purchases/<int:purchase_id>/transactions",

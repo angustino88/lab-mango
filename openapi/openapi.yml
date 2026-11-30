@@ -636,6 +636,20 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases
   /api/labs/purchases/{purchase_id}:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}
+  /api/labs/purchases/{purchase_id}/actions/change-status:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1change-status
+  /api/labs/purchases/{purchase_id}/actions/revise-prices:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1revise-prices
+  /api/labs/purchases/{purchase_id}/audit-events:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1audit-events
+  /api/labs/purchases/{purchase_id}/audit-integrity:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1audit-integrity
+  /api/labs/purchases/{purchase_id}/documents:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1documents
+  /api/labs/purchases/{purchase_id}/documents/{document_id}/actions/void:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1documents~1{document_id}~1actions~1void
+  /api/labs/purchases/{purchase_id}/documents/{document_id}/download:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1documents~1{document_id}~1download
   /api/labs/purchases/{purchase_id}/draft:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1draft
   /api/labs/purchases/{purchase_id}/items:
@@ -644,6 +658,12 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1items~1{item_id}
   /api/labs/purchases/{purchase_id}/items/draft:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1items~1draft
+  /api/labs/purchases/{purchase_id}/receipts:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts
+  /api/labs/purchases/{purchase_id}/receipts/{receipt_id}:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}
+  /api/labs/purchases/{purchase_id}/receipts/{receipt_id}/actions/void:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}~1actions~1void
   /api/labs/purchases/{purchase_id}/transactions:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1transactions
   /api/labs/resources/lookup:

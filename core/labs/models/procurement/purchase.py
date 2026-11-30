@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
@@ -7,7 +8,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
-from django.conf import settings
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from model_utils.models import TimeStampedModel
 
@@ -274,12 +275,32 @@ class PurchaseIdempotencyRecord(models.Model):
         indexes = [models.Index(fields=("expires_at",), name="purchase_idempotency_exp_idx")]
 
 
+class PurchaseAuditAction(models.TextChoices):
+    CREATE = "create", _("Create")
+    UPDATE = "update", _("Update")
+    DELETE = "delete", _("Delete")
+    TRANSITION = "transition", _("Status transition")
+    RECEIVE = "receive", _("Goods received")
+    ATTACH = "attach", _("Document attached")
+    VOID = "void", _("Voided")
+    REPRICE = "reprice", _("Price revision")
+    ALLOCATE = "allocate", _("Resource allocated")
+    TRANSACTION = "transaction", _("Payment or refund")
+
+
 class PurchaseAuditEvent(models.Model):
-    """Append-only, attributable record of each new draft mutation."""
+    """Append-only, attributable, tamper-evident record of each purchase mutation.
+
+    Rows are never updated or deleted (a PostgreSQL trigger rejects it, except clearing ``actor`` when the
+    user account is removed). Each row stores ``event_hash = sha256(prev_hash + canonical payload)`` so a
+    modified or removed row breaks the per-purchase chain (``verify_purchase_audit_chain``).
+    """
 
     purchase = models.ForeignKey(Purchase, related_name="audit_events", on_delete=models.PROTECT)
     item_id = models.PositiveBigIntegerField(null=True, blank=True)
-    action = models.CharField(max_length=8, choices=(("create", "Create"), ("update", "Update"), ("delete", "Delete")))
+    action = models.CharField(max_length=16, choices=PurchaseAuditAction.choices)
+    entity_type = models.CharField(max_length=32, blank=True, default="")
+    entity_id = models.PositiveBigIntegerField(null=True, blank=True)
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         related_name="purchase_audit_events",
@@ -287,11 +308,21 @@ class PurchaseAuditEvent(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
     )
+    actor_ref = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("Immutable actor label captured at the time of the event (survives account removal)."),
+    )
     credential_ref = models.CharField(max_length=128, null=True, blank=True)
     request_id = models.CharField(max_length=128)
+    reason = models.TextField(blank=True, default="")
     before = models.JSONField(null=True, blank=True)
     after = models.JSONField(null=True, blank=True)
-    occurred_at = models.DateTimeField(auto_now_add=True)
+    # Set by the command before hashing (not auto_now_add) so the stored instant is part of the hash.
+    occurred_at = models.DateTimeField(default=timezone.now, editable=False)
+    prev_hash = models.CharField(max_length=64, blank=True, default="")
+    event_hash = models.CharField(max_length=64, blank=True, default="")
 
     class Meta:
         app_label = "labs"

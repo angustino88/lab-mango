@@ -9,20 +9,23 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 
 from core.common.domain.money import check_currency
+from core.labs.features.procurement.application.audit import record_purchase_audit
 from core.labs.features.procurement.exceptions import (
     PurchaseAllocationConflict,
     PurchaseDraftConflict,
     PurchaseDraftValidationFailed,
     PurchaseETagRequired,
+    PurchaseLocked,
     PurchaseNotFound,
     PurchasePreconditionFailed,
 )
 from core.labs.models import (
     Purchase,
-    PurchaseAuditEvent,
+    PurchaseAuditAction,
     PurchaseItem,
     PurchaseItemResource,
     PurchasePriority,
+    PurchaseReceiptLine,
     PurchaseTransaction,
 )
 from core.labs.models.procurement.purchase import PURCHASE_RESOURCE_MODELS, PurchaseStatus
@@ -49,18 +52,23 @@ class CreatePurchaseItemInput:
     unit_price: Decimal = Decimal("0.00")
     notes: str = ""
     currency: str | None = None  # the submitted unit price's currency; must be the purchase's (FMT-2)
+    purpose: str | None = None
+    priority_id: int | None = None
+    unit: str | None = None
+    request_id: str = ""
 
 
 @dataclass(frozen=True)
 class CreatePurchaseInput:
     supplier: str
     purchase_date: date
-    total_amount: Decimal
+    total_amount: Decimal = Decimal("0.00")  # 0.00 = price not yet known (M5)
     purchase_order_number: str = ""
     currency: str = "EUR"
     status: str = "draft"
     notes: str = ""
     items: tuple[PurchaseLineInput, ...] = field(default_factory=tuple)
+    request_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -70,6 +78,7 @@ class CreatePurchaseItemResourceInput:
     resource_id: int
     acquisition_price: Decimal
     currency: str | None = None  # must be the purchase's (FMT-2)
+    request_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -81,6 +90,7 @@ class CreatePurchaseTransactionInput:
     reference: str = ""
     notes: str = ""
     currency: str | None = None  # must be the purchase's (FMT-2)
+    request_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -272,9 +282,11 @@ def _record_audit(
     before,
     after,
 ) -> None:
-    PurchaseAuditEvent.objects.create(
+    record_purchase_audit(
         purchase=purchase,
         item_id=item.pk if item else item_id,
+        entity_type="purchase_item" if (item or item_id) else "purchase",
+        entity_id=item.pk if item else (item_id or purchase.pk),
         action=action,
         actor=actor,
         request_id=request_id,
@@ -486,6 +498,12 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
         raise ValidationError({"currency": "Currency must be an ISO 4217 three-letter code."})
     if command.status not in PurchaseStatus.values:
         raise ValidationError({"status": "Select a valid purchase status."})
+    if command.status not in (PurchaseStatus.DRAFT, PurchaseStatus.ORDERED):
+        # Received and cancelled are reached only through goods receipts and the transition command, which
+        # require evidence and a reason; creating a purchase directly in those states would bypass them.
+        raise ValidationError({"status": "A purchase starts as draft or ordered; record a goods receipt to receive it."})
+    if command.status == PurchaseStatus.ORDERED and not command.items:
+        raise ValidationError({"items": "An ordered purchase needs at least one line."})
     if not command.supplier.strip():
         raise ValidationError({"supplier": "Supplier cannot be blank."})
     purchase = Purchase(
@@ -513,6 +531,22 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
             last_modified_by=actor,
         )
         _save_actor_stamped(item, actor)
+    record_purchase_audit(
+        purchase=purchase,
+        action=PurchaseAuditAction.CREATE,
+        entity_type="purchase",
+        entity_id=purchase.pk,
+        actor=actor,
+        request_id=command.request_id,
+        after={
+            **_audit_snapshot(purchase),
+            "status": purchase.status,
+            "lines": [
+                {"description": line.description, "quantity": line.quantity, "unit_price": format(line.unit_price, ".2f")}
+                for line in command.items
+            ],
+        },
+    )
     return purchase
 
 
@@ -520,22 +554,42 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
 def create_purchase_item(command: CreatePurchaseItemInput, *, actor) -> PurchaseItem:
     purchase = Purchase.objects.select_for_update().get(pk=command.purchase_id)
     check_currency(command.currency, purchase.currency, field="unit_price")
+    if purchase.status != PurchaseStatus.DRAFT:
+        raise PurchaseLocked("Lines can only be added to a draft purchase; an ordered purchase is a commitment.")
     if not command.description.strip() or command.quantity < 1 or command.unit_price < 0:
         raise ValidationError({"items": "Purchase item descriptions, quantities, and prices are invalid."})
+    # The route's serializer accepts the draft metadata; validate it with the same rules as draft lines.
+    priority = _validate_draft_line(
+        DraftLineInput(
+            description=command.description,
+            quantity=command.quantity,
+            unit_price=command.unit_price,
+            notes=command.notes,
+            purpose=command.purpose,
+            priority_id=command.priority_id,
+            unit=command.unit,
+        )
+    )
     item = PurchaseItem(
         purchase=purchase,
         description=command.description,
         quantity=command.quantity,
         unit_price=command.unit_price,
         notes=command.notes,
+        purpose=command.purpose.strip() if command.purpose else command.purpose,
+        priority=priority,
+        unit=command.unit.strip() if command.unit else command.unit,
         creator=actor,
         last_modified_by=actor,
     )
     item.full_clean()
     _save_actor_stamped(item, actor)
-    if purchase.status == PurchaseStatus.DRAFT:
-        purchase.version += 1
-        purchase.save(actor=actor, update_fields={"version", "modified"})
+    purchase.version += 1
+    purchase.save(actor=actor, update_fields={"version", "modified"})
+    _record_audit(
+        purchase=purchase, item=item, action=PurchaseAuditAction.CREATE, actor=actor,
+        request_id=command.request_id, before=None, after=_audit_snapshot(purchase, item),
+    )
     return item
 
 
@@ -551,6 +605,20 @@ def create_purchase_item_resource(
     purchase = Purchase.objects.select_for_update().get(pk=item_purchase_id)
     check_currency(command.currency, purchase.currency, field="acquisition_price")
     item = PurchaseItem.objects.select_for_update().get(pk=command.purchase_item_id, purchase_id=purchase.pk)
+    if purchase.status == PurchaseStatus.CANCELLED:
+        raise PurchaseLocked("Resources cannot be allocated to a cancelled purchase.")
+    # Traceability: a resource is registered against a purchase line only for units that were received and
+    # accepted on an active goods receipt (backed by evidence documents).
+    accepted = sum(
+        PurchaseReceiptLine.objects.filter(purchase_item=item, receipt__voided_at__isnull=True).values_list(
+            "quantity_accepted", flat=True
+        )
+    )
+    if item.resource_allocations.count() >= accepted:
+        raise PurchaseAllocationConflict(
+            "Record a goods receipt for this line before allocating resources "
+            f"({accepted} unit(s) accepted, all already allocated)."
+        )
     resource_type = ContentType.objects.get(pk=command.resource_type_id)
     if (resource_type.app_label, resource_type.model) not in PURCHASE_RESOURCE_MODELS:
         raise ValidationError({"resource_type": "This resource type cannot be allocated to a purchase item."})
@@ -573,6 +641,20 @@ def create_purchase_item_resource(
         if constraint_name != "purchase_resource_unique":
             raise
         raise PurchaseAllocationConflict("The resource is already allocated to a purchase.") from exc
+    record_purchase_audit(
+        purchase=purchase,
+        item_id=item.pk,
+        action=PurchaseAuditAction.ALLOCATE,
+        entity_type="purchase_item_resource",
+        entity_id=allocation.pk,
+        actor=actor,
+        request_id=command.request_id,
+        after={
+            "resource_kind": resource_type.model,
+            "resource_id": allocation.resource_id,
+            "acquisition_price": format(allocation.acquisition_price, ".2f"),
+        },
+    )
     return allocation
 
 
@@ -596,6 +678,20 @@ def create_purchase_transaction(
     )
     record.full_clean()
     _save_actor_stamped(record, actor)
+    record_purchase_audit(
+        purchase=purchase,
+        action=PurchaseAuditAction.TRANSACTION,
+        entity_type="purchase_transaction",
+        entity_id=record.pk,
+        actor=actor,
+        request_id=command.request_id,
+        after={
+            "transaction_type": record.transaction_type,
+            "amount": format(record.amount, ".2f"),
+            "settled_at": record.settled_at.isoformat(),
+            "reference": record.reference,
+        },
+    )
     return record
 
 

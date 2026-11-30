@@ -1,0 +1,728 @@
+"""Purchase lifecycle after drafting: ordering, goods receipt (GRN), evidence documents, corrections.
+
+Lifecycle (enforced here; see docs/architecture.md section 6)::
+
+    draft --order--> ordered --goods receipts cover every line--> received
+      |                 |                                           |
+      +--cancel(reason)-+                 void receipt (reason) <---+  (back to ordered)
+
+Rules shared by every command in this module:
+
+* The purchase row is locked first (``SELECT ... FOR UPDATE``), as in every other procurement writer.
+* State-changing commands require the purchase strong ETag (``If-Match``) to reject stale clients.
+* Nothing is hard-deleted. Corrections are *voids* with a mandatory reason; the voided row, its documents and
+  the hash-chained audit event remain (PostgreSQL triggers reject updates and deletes of evidence).
+* Every mutation appends one audit event in the same transaction.
+"""
+
+import hashlib
+import os
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from django.core.files.base import File
+from django.db import IntegrityError, transaction
+from django.db.models import Max, Sum
+from django.utils import timezone
+
+from core.common.domain.money import check_currency
+from core.labs.features.procurement.application.audit import record_purchase_audit
+from core.labs.features.procurement.application.commands import (
+    _require_match,
+    _set_lock_timeout,
+    purchase_etag,
+)
+from core.labs.features.procurement.exceptions import (
+    PurchaseDocumentConflict,
+    PurchaseDocumentRejected,
+    PurchaseDraftConflict,
+    PurchaseDraftValidationFailed,
+    PurchaseEvidenceRequired,
+    PurchaseLocked,
+    PurchaseNotFound,
+    PurchaseReceiptConflict,
+    PurchaseTransitionNotAllowed,
+)
+from core.labs.models import (
+    RECEIPT_EVIDENCE_TYPES,
+    Purchase,
+    PurchaseAuditAction,
+    PurchaseDocument,
+    PurchaseDocumentType,
+    PurchaseItem,
+    PurchaseItemResource,
+    PurchaseReceipt,
+    PurchaseReceiptLine,
+    PurchaseStatus,
+)
+
+MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
+MAX_ACTIVE_DOCUMENTS = 200
+MIN_REASON_LENGTH = 5
+MAX_REASON_LENGTH = 2_000
+MAX_SERIAL_LENGTH = 100
+RECEIVED_AT_CLOCK_SKEW = timedelta(minutes=5)
+
+# Allowed transitions requested by a user. ``received`` is reached only by recording goods receipts.
+ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
+    PurchaseStatus.DRAFT: frozenset({PurchaseStatus.ORDERED, PurchaseStatus.CANCELLED}),
+    PurchaseStatus.ORDERED: frozenset({PurchaseStatus.CANCELLED}),
+    PurchaseStatus.RECEIVED: frozenset(),
+    PurchaseStatus.CANCELLED: frozenset(),
+}
+
+_ZIP = (b"PK\x03\x04", b"PK\x05\x06")
+_OLE = (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",)
+# Extension -> accepted leading-byte signatures (None: text formats without a signature).
+DOCUMENT_SIGNATURES: dict[str, tuple[bytes, ...] | None] = {
+    ".pdf": (b"%PDF-",),
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".webp": (b"RIFF",),
+    ".tif": (b"II*\x00", b"MM\x00*"),
+    ".tiff": (b"II*\x00", b"MM\x00*"),
+    ".heic": None,
+    ".docx": _ZIP,
+    ".xlsx": _ZIP,
+    ".odt": _ZIP,
+    ".ods": _ZIP,
+    ".doc": _OLE,
+    ".xls": _OLE,
+    ".msg": _OLE,
+    ".eml": None,
+    ".csv": None,
+    ".txt": None,
+}
+_EXECUTABLE_PREFIXES = (b"MZ", b"\x7fELF", b"#!", b"\xca\xfe\xba\xbe", b"\xcf\xfa\xed\xfe")
+
+
+@dataclass(frozen=True)
+class TransitionPurchaseStatusInput:
+    purchase_id: int
+    to_status: str
+    if_match: str | None
+    reason: str = ""
+    request_id: str = ""
+
+
+@dataclass(frozen=True)
+class UploadPurchaseDocumentInput:
+    purchase_id: int
+    document_type: str
+    filename: str
+    content_type: str
+    file: Any
+    reference_number: str = ""
+    document_date: Any = None
+    description: str = ""
+    request_id: str = ""
+
+
+@dataclass(frozen=True)
+class VoidPurchaseDocumentInput:
+    purchase_id: int
+    document_id: int
+    reason: str
+    request_id: str = ""
+
+
+@dataclass(frozen=True)
+class ReceiptLineInput:
+    item_id: int
+    quantity_accepted: int
+    quantity_rejected: int = 0
+    serial_numbers: tuple[str, ...] = ()
+    condition_notes: str = ""
+
+
+@dataclass(frozen=True)
+class RecordGoodsReceiptInput:
+    purchase_id: int
+    if_match: str | None
+    received_at: datetime
+    lines: tuple[ReceiptLineInput, ...]
+    document_ids: tuple[int, ...]
+    received_by_name: str = ""
+    carrier: str = ""
+    delivery_note_number: str = ""
+    notes: str = ""
+    request_id: str = ""
+
+
+@dataclass(frozen=True)
+class VoidGoodsReceiptInput:
+    purchase_id: int
+    receipt_id: int
+    if_match: str | None
+    reason: str
+    request_id: str = ""
+
+
+@dataclass(frozen=True)
+class LinePriceInput:
+    item_id: int
+    unit_price: Decimal
+    currency: str | None = None  # must be the purchase's (FMT-2)
+
+
+@dataclass(frozen=True)
+class RevisePurchasePricingInput:
+    purchase_id: int
+    if_match: str | None
+    reason: str
+    total_amount: Decimal | None = None
+    lines: tuple[LinePriceInput, ...] = field(default_factory=tuple)
+    currency: str | None = None  # currency of the submitted total; must be the purchase's (FMT-2)
+    request_id: str = ""
+
+
+def _lock_purchase(purchase_id: int) -> Purchase:
+    _set_lock_timeout()
+    purchase = Purchase.objects.select_for_update().filter(pk=purchase_id).first()
+    if purchase is None:
+        raise PurchaseNotFound("Purchase not found.")
+    return purchase
+
+
+def _require_reason(reason: str, *, what: str) -> str:
+    cleaned = (reason or "").strip()
+    if len(cleaned) < MIN_REASON_LENGTH or len(cleaned) > MAX_REASON_LENGTH:
+        raise PurchaseEvidenceRequired(
+            f"A reason ({MIN_REASON_LENGTH}-{MAX_REASON_LENGTH} characters) is required to {what}.",
+            details={"reason": "Explain why this change is made."},
+        )
+    return cleaned
+
+
+def _bump(purchase: Purchase, actor) -> None:
+    purchase.version += 1
+    purchase.save(actor=actor, update_fields={"version", "status", "total_amount", "modified"})
+
+
+def accepted_quantities(purchase_id: int) -> dict[int, int]:
+    rows = (
+        PurchaseReceiptLine.objects.filter(purchase_item__purchase_id=purchase_id, receipt__voided_at__isnull=True)
+        .values("purchase_item_id")
+        .annotate(total=Sum("quantity_accepted"))
+    )
+    return {row["purchase_item_id"]: row["total"] or 0 for row in rows}
+
+
+def _fully_received(purchase: Purchase, accepted: dict[int, int]) -> bool:
+    items = list(purchase.items.values_list("pk", "quantity"))
+    return bool(items) and all(accepted.get(pk, 0) >= quantity for pk, quantity in items)
+
+
+def _document_snapshot(document: PurchaseDocument) -> dict[str, Any]:
+    return {
+        "document_type": document.document_type,
+        "original_filename": document.original_filename,
+        "content_type": document.content_type,
+        "size": document.size,
+        "sha256": document.sha256,
+        "reference_number": document.reference_number,
+        "document_date": document.document_date.isoformat() if document.document_date else None,
+        "receipt_id": document.receipt_id,
+    }
+
+
+# --- Status transitions -------------------------------------------------------------------------------------
+
+
+@transaction.atomic
+def transition_purchase_status(command: TransitionPurchaseStatusInput, *, actor) -> Purchase:
+    purchase = _lock_purchase(command.purchase_id)
+    _require_match(command.if_match, purchase_etag(purchase))
+    current, target = purchase.status, command.to_status
+    if target == PurchaseStatus.RECEIVED:
+        raise PurchaseTransitionNotAllowed(
+            "A purchase becomes received only by recording goods receipts with evidence."
+        )
+    if target not in ALLOWED_TRANSITIONS.get(current, frozenset()):
+        raise PurchaseTransitionNotAllowed(f"A {current} purchase cannot move to {target}.")
+    reason = (command.reason or "").strip()
+    if target == PurchaseStatus.ORDERED and not purchase.items.exists():
+        raise PurchaseTransitionNotAllowed("Add at least one line before placing the order.")
+    if target == PurchaseStatus.CANCELLED:
+        reason = _require_reason(reason, what="cancel a purchase")
+        if purchase.receipts.filter(voided_at__isnull=True).exists():
+            raise PurchaseTransitionNotAllowed("Void the active goods receipts before cancelling the purchase.")
+        if PurchaseItemResource.objects.filter(purchase_item__purchase=purchase).exists():
+            raise PurchaseTransitionNotAllowed("A purchase with allocated resources cannot be cancelled.")
+    purchase.status = target
+    purchase.last_modified_by = actor
+    _bump(purchase, actor)
+    record_purchase_audit(
+        purchase=purchase,
+        action=PurchaseAuditAction.TRANSITION,
+        entity_type="purchase",
+        entity_id=purchase.pk,
+        actor=actor,
+        request_id=command.request_id,
+        reason=reason,
+        before={"status": current},
+        after={"status": target},
+    )
+    return purchase
+
+
+# --- Documents ----------------------------------------------------------------------------------------------
+
+
+def _inspect_upload(command: UploadPurchaseDocumentInput) -> tuple[str, int, str]:
+    """Validate type, size and magic bytes; return (sha256, size, extension). Streams in 1 MB chunks."""
+    filename = os.path.basename((command.filename or "").replace("\\", "/")).strip()
+    if not filename or len(filename) > 255:
+        raise PurchaseDocumentRejected(
+            "The file needs a name of at most 255 characters.", details={"file": "Invalid name."}
+        )
+    extension = os.path.splitext(filename)[1].lower()
+    if extension not in DOCUMENT_SIGNATURES:
+        allowed = ", ".join(sorted(DOCUMENT_SIGNATURES))
+        raise PurchaseDocumentRejected(
+            f"File type '{extension or '?'}' is not accepted. Allowed: {allowed}.",
+            details={"file": "Unsupported type."},
+        )
+    upload = command.file
+    if hasattr(upload, "seek"):
+        upload.seek(0)
+    digest = hashlib.sha256()
+    size = 0
+    head = b""
+    for chunk in iter(lambda: upload.read(1024 * 1024), b""):
+        if not head:
+            head = chunk[:16]
+        size += len(chunk)
+        if size > MAX_DOCUMENT_BYTES:
+            raise PurchaseDocumentRejected(
+                f"Files are limited to {MAX_DOCUMENT_BYTES // (1024 * 1024)} MB.", details={"file": "Too large."}
+            )
+        digest.update(chunk)
+    if hasattr(upload, "seek"):
+        upload.seek(0)
+    if size == 0:
+        raise PurchaseDocumentRejected("The file is empty.", details={"file": "Empty file."})
+    if head.startswith(_EXECUTABLE_PREFIXES):
+        raise PurchaseDocumentRejected("Executable files are not accepted.", details={"file": "Executable content."})
+    signatures = DOCUMENT_SIGNATURES[extension]
+    if signatures and not head.startswith(signatures):
+        raise PurchaseDocumentRejected(
+            f"The file content does not match its '{extension}' extension.", details={"file": "Content mismatch."}
+        )
+    if extension == ".webp" and head[8:12] != b"WEBP":
+        raise PurchaseDocumentRejected(
+            "The file content does not match its '.webp' extension.", details={"file": "Content mismatch."}
+        )
+    return digest.hexdigest(), size, extension
+
+
+def upload_purchase_document(command: UploadPurchaseDocumentInput, *, actor) -> PurchaseDocument:
+    if command.document_type not in PurchaseDocumentType.values:
+        raise PurchaseDraftValidationFailed(
+            "Select a valid document type.", details={"document_type": "Invalid choice."}
+        )
+    sha256, size, extension = _inspect_upload(command)
+    filename = os.path.basename((command.filename or "").replace("\\", "/")).strip()
+    document = PurchaseDocument(
+        document_type=command.document_type,
+        reference_number=(command.reference_number or "").strip()[:100],
+        document_date=command.document_date,
+        description=(command.description or "").strip()[:500],
+        original_filename=filename,
+        content_type=(command.content_type or "application/octet-stream")[:100],
+        size=size,
+        sha256=sha256,
+        uploaded_by=actor if getattr(actor, "pk", None) else None,
+    )
+    # The binary is written under a random name before the row; any failure afterwards removes it again so a
+    # rolled-back upload leaves no orphan in storage.
+    document.file.save(f"{uuid.uuid4().hex}{extension}", File(command.file), save=False)
+    try:
+        with transaction.atomic():
+            purchase = _lock_purchase(command.purchase_id)
+            if purchase.documents.filter(voided_at__isnull=True).count() >= MAX_ACTIVE_DOCUMENTS:
+                raise PurchaseDocumentConflict(f"A purchase holds at most {MAX_ACTIVE_DOCUMENTS} active documents.")
+            duplicate = purchase.documents.filter(voided_at__isnull=True, sha256=sha256).first()
+            if duplicate is not None:
+                raise PurchaseDocumentConflict(
+                    f"This file is already attached as document #{duplicate.pk}.",
+                    details={"file": f"Duplicate of document {duplicate.pk}."},
+                )
+            document.purchase = purchase
+            try:
+                with transaction.atomic():
+                    document.save()
+            except IntegrityError as exc:
+                constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
+                if constraint != "purchase_document_active_sha_uniq":
+                    raise
+                raise PurchaseDocumentConflict("This file is already attached to the purchase.") from exc
+            record_purchase_audit(
+                purchase=purchase,
+                action=PurchaseAuditAction.ATTACH,
+                entity_type="purchase_document",
+                entity_id=document.pk,
+                actor=actor,
+                request_id=command.request_id,
+                after=_document_snapshot(document),
+            )
+    except BaseException:
+        document.file.delete(save=False)
+        raise
+    return document
+
+
+@transaction.atomic
+def void_purchase_document(command: VoidPurchaseDocumentInput, *, actor) -> PurchaseDocument:
+    purchase = _lock_purchase(command.purchase_id)
+    reason = _require_reason(command.reason, what="void a document")
+    document = PurchaseDocument.objects.select_for_update().filter(pk=command.document_id, purchase=purchase).first()
+    if document is None:
+        raise PurchaseNotFound("Document not found.")
+    if document.voided_at is not None:
+        raise PurchaseDocumentConflict("The document is already voided.")
+    if document.receipt_id is not None and document.document_type in RECEIPT_EVIDENCE_TYPES:
+        receipt = document.receipt
+        if receipt is not None and receipt.voided_at is None:
+            remaining = (
+                receipt.documents.filter(voided_at__isnull=True, document_type__in=RECEIPT_EVIDENCE_TYPES)
+                .exclude(pk=document.pk)
+                .exists()
+            )
+            if not remaining:
+                raise PurchaseDocumentConflict(
+                    f"This is the only receipt evidence of {receipt.receipt_number}; void the receipt first "
+                    "or attach replacement evidence to a new receipt."
+                )
+    before = {**_document_snapshot(document), "voided": False}
+    document.voided_at = timezone.now()
+    document.voided_by = actor if getattr(actor, "pk", None) else None
+    document.void_reason = reason
+    document.save(update_fields=["voided_at", "voided_by", "void_reason"])
+    record_purchase_audit(
+        purchase=purchase,
+        action=PurchaseAuditAction.VOID,
+        entity_type="purchase_document",
+        entity_id=document.pk,
+        actor=actor,
+        request_id=command.request_id,
+        reason=reason,
+        before=before,
+        after={"voided": True, "voided_at": document.voided_at.isoformat()},
+    )
+    return document
+
+
+# --- Goods receipts ------------------------------------------------------------------------------------------
+
+
+def _clean_serials(raw: tuple[str, ...], *, index: int) -> list[str]:
+    serials = [serial.strip() for serial in raw]
+    if any(not serial or len(serial) > MAX_SERIAL_LENGTH for serial in serials):
+        raise PurchaseDraftValidationFailed(
+            "Serial numbers must be non-blank and at most 100 characters.",
+            details={f"lines[{index}].serial_numbers": "Invalid serial number."},
+        )
+    if len(set(serials)) != len(serials):
+        raise PurchaseDraftValidationFailed(
+            "Serial numbers within a line must be unique.",
+            details={f"lines[{index}].serial_numbers": "Duplicate serial number."},
+        )
+    return serials
+
+
+@transaction.atomic
+def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> PurchaseReceipt:
+    purchase = _lock_purchase(command.purchase_id)
+    _require_match(command.if_match, purchase_etag(purchase))
+    if purchase.status == PurchaseStatus.DRAFT:
+        raise PurchaseReceiptConflict("Place the order (draft -> ordered) before receiving goods.")
+    if purchase.status != PurchaseStatus.ORDERED:
+        raise PurchaseReceiptConflict(f"Goods cannot be received on a {purchase.status} purchase.")
+    if not command.lines:
+        raise PurchaseDraftValidationFailed("A goods receipt needs at least one line.", details={"lines": "Required."})
+    if timezone.is_naive(command.received_at) or command.received_at > timezone.now() + RECEIVED_AT_CLOCK_SKEW:
+        raise PurchaseDraftValidationFailed(
+            "The receipt time cannot be in the future.", details={"received_at": "In the future."}
+        )
+
+    items = {item.pk: item for item in PurchaseItem.objects.select_for_update().filter(purchase=purchase)}
+    accepted = accepted_quantities(purchase.pk)
+    known_serials = {
+        serial
+        for serials in PurchaseReceiptLine.objects.filter(
+            purchase_item__purchase=purchase, receipt__voided_at__isnull=True
+        ).values_list("serial_numbers", flat=True)
+        for serial in (serials or [])
+    }
+    seen_items: set[int] = set()
+    prepared: list[tuple[PurchaseItem, ReceiptLineInput, list[str]]] = []
+    for index, line in enumerate(command.lines):
+        item = items.get(line.item_id)
+        if item is None:
+            raise PurchaseNotFound(f"Purchase line {line.item_id} is not part of this purchase.")
+        if line.item_id in seen_items:
+            raise PurchaseDraftValidationFailed(
+                "Each purchase line appears once per receipt.", details={f"lines[{index}].item_id": "Duplicate line."}
+            )
+        seen_items.add(line.item_id)
+        if (
+            line.quantity_accepted < 0
+            or line.quantity_rejected < 0
+            or line.quantity_accepted + line.quantity_rejected < 1
+        ):
+            raise PurchaseDraftValidationFailed(
+                "Receive at least one unit per line.", details={f"lines[{index}]": "Empty line."}
+            )
+        outstanding = item.quantity - accepted.get(item.pk, 0)
+        if line.quantity_accepted > outstanding:
+            raise PurchaseReceiptConflict(
+                f"Line '{item.description}' has {outstanding} unit(s) outstanding; {line.quantity_accepted} cannot be accepted.",
+                details={f"lines[{index}].quantity_accepted": f"At most {outstanding}."},
+            )
+        serials = _clean_serials(line.serial_numbers, index=index)
+        if len(serials) > line.quantity_accepted:
+            raise PurchaseDraftValidationFailed(
+                "There are more serial numbers than accepted units.",
+                details={f"lines[{index}].serial_numbers": f"At most {line.quantity_accepted}."},
+            )
+        repeated = known_serials.intersection(serials)
+        if repeated:
+            raise PurchaseReceiptConflict(
+                f"Serial number(s) already received on this purchase: {', '.join(sorted(repeated))}.",
+                details={f"lines[{index}].serial_numbers": "Already received."},
+            )
+        known_serials.update(serials)
+        prepared.append((item, line, serials))
+
+    document_ids = set(command.document_ids)
+    documents = list(PurchaseDocument.objects.select_for_update().filter(pk__in=document_ids, purchase=purchase))
+    if not document_ids or len(documents) != len(document_ids):
+        raise PurchaseEvidenceRequired(
+            "Attach the delivery evidence (upload it to the purchase first) and reference it by id.",
+            details={"document_ids": "Unknown or missing documents."},
+        )
+    for document in documents:
+        if document.voided_at is not None or document.receipt_id is not None:
+            raise PurchaseDocumentConflict(
+                f"Document #{document.pk} is voided or already belongs to another receipt.",
+                details={"document_ids": f"Document {document.pk} unavailable."},
+            )
+    if not any(document.document_type in RECEIPT_EVIDENCE_TYPES for document in documents):
+        names = ", ".join(sorted(str(PurchaseDocumentType(t).label) for t in RECEIPT_EVIDENCE_TYPES))
+        raise PurchaseEvidenceRequired(
+            f"A goods receipt needs at least one proof of delivery: {names}.",
+            details={"document_ids": "No proof of delivery."},
+        )
+
+    sequence = (purchase.receipts.aggregate(last=Max("sequence"))["last"] or 0) + 1
+    receipt = PurchaseReceipt.objects.create(
+        purchase=purchase,
+        sequence=sequence,
+        received_at=command.received_at,
+        received_by_name=command.received_by_name.strip()[:255],
+        carrier=command.carrier.strip()[:255],
+        delivery_note_number=command.delivery_note_number.strip()[:100],
+        notes=command.notes.strip(),
+        recorded_by=actor if getattr(actor, "pk", None) else None,
+    )
+    PurchaseReceiptLine.objects.bulk_create(
+        [
+            PurchaseReceiptLine(
+                receipt=receipt,
+                purchase_item=item,
+                quantity_accepted=line.quantity_accepted,
+                quantity_rejected=line.quantity_rejected,
+                serial_numbers=serials,
+                condition_notes=line.condition_notes.strip(),
+            )
+            for item, line, serials in prepared
+        ]
+    )
+    PurchaseDocument.objects.filter(pk__in=document_ids).update(receipt=receipt)
+
+    previous_status = purchase.status
+    for item, line, _serials in prepared:
+        accepted[item.pk] = accepted.get(item.pk, 0) + line.quantity_accepted
+    if _fully_received(purchase, accepted):
+        purchase.status = PurchaseStatus.RECEIVED
+    purchase.last_modified_by = actor
+    _bump(purchase, actor)
+    record_purchase_audit(
+        purchase=purchase,
+        action=PurchaseAuditAction.RECEIVE,
+        entity_type="purchase_receipt",
+        entity_id=receipt.pk,
+        actor=actor,
+        request_id=command.request_id,
+        before={"status": previous_status},
+        after={
+            "status": purchase.status,
+            "receipt_number": receipt.receipt_number,
+            "received_at": receipt.received_at.isoformat(),
+            "delivery_note_number": receipt.delivery_note_number,
+            "lines": [
+                {
+                    "item_id": item.pk,
+                    "quantity_accepted": line.quantity_accepted,
+                    "quantity_rejected": line.quantity_rejected,
+                    "serial_numbers": serials,
+                }
+                for item, line, serials in prepared
+            ],
+            "documents": [{"id": d.pk, "sha256": d.sha256, "document_type": d.document_type} for d in documents],
+        },
+    )
+    return receipt
+
+
+@transaction.atomic
+def void_goods_receipt(command: VoidGoodsReceiptInput, *, actor) -> PurchaseReceipt:
+    purchase = _lock_purchase(command.purchase_id)
+    _require_match(command.if_match, purchase_etag(purchase))
+    reason = _require_reason(command.reason, what="void a goods receipt")
+    receipt = PurchaseReceipt.objects.select_for_update().filter(pk=command.receipt_id, purchase=purchase).first()
+    if receipt is None:
+        raise PurchaseNotFound("Goods receipt not found.")
+    if receipt.voided_at is not None:
+        raise PurchaseReceiptConflict("The goods receipt is already voided.")
+    accepted = accepted_quantities(purchase.pk)
+    lines = list(receipt.lines.select_related("purchase_item"))
+    for line in lines:
+        remaining = accepted.get(line.purchase_item_id, 0) - line.quantity_accepted
+        allocated = line.purchase_item.resource_allocations.count()
+        if allocated > remaining:
+            raise PurchaseReceiptConflict(
+                f"Line '{line.purchase_item.description}' has {allocated} registered resource(s); voiding this "
+                f"receipt would leave only {remaining} received unit(s)."
+            )
+    receipt.voided_at = timezone.now()
+    receipt.voided_by = actor if getattr(actor, "pk", None) else None
+    receipt.void_reason = reason
+    receipt.save(update_fields=["voided_at", "voided_by", "void_reason"])
+    previous_status = purchase.status
+    if purchase.status == PurchaseStatus.RECEIVED:
+        purchase.status = PurchaseStatus.ORDERED
+    purchase.last_modified_by = actor
+    _bump(purchase, actor)
+    record_purchase_audit(
+        purchase=purchase,
+        action=PurchaseAuditAction.VOID,
+        entity_type="purchase_receipt",
+        entity_id=receipt.pk,
+        actor=actor,
+        request_id=command.request_id,
+        reason=reason,
+        before={"status": previous_status, "receipt_number": receipt.receipt_number, "voided": False},
+        after={"status": purchase.status, "voided": True, "voided_at": receipt.voided_at.isoformat()},
+    )
+    return receipt
+
+
+# --- Price revision (prices often arrive with the invoice, after ordering or receiving) --------------------
+
+
+def _valid_money(value: Decimal) -> bool:
+    exponent = value.as_tuple().exponent
+    return (
+        value.is_finite() and value >= 0 and isinstance(exponent, int) and exponent >= -2 and value < Decimal("1e12")
+    )
+
+
+@transaction.atomic
+def revise_purchase_pricing(command: RevisePurchasePricingInput, *, actor) -> Purchase:
+    purchase = _lock_purchase(command.purchase_id)
+    _require_match(command.if_match, purchase_etag(purchase))
+    if purchase.status == PurchaseStatus.DRAFT:
+        raise PurchaseDraftConflict("Edit the draft directly; price revisions apply to ordered or received purchases.")
+    if purchase.status == PurchaseStatus.CANCELLED:
+        raise PurchaseLocked("A cancelled purchase cannot be repriced.")
+    reason = _require_reason(command.reason, what="revise prices")
+    check_currency(command.currency, purchase.currency, field="total")
+    for line in command.lines:
+        check_currency(line.currency, purchase.currency, field="unit_price")
+    if command.total_amount is None and not command.lines:
+        raise PurchaseDraftValidationFailed("Provide a new total or at least one line price.")
+    before: dict[str, Any] = {}
+    after: dict[str, Any] = {}
+    if command.total_amount is not None:
+        if not _valid_money(command.total_amount):
+            raise PurchaseDraftValidationFailed(
+                "The total must be non-negative with at most two decimals.", details={"total": "Invalid amount."}
+            )
+        if command.total_amount != purchase.total_amount:
+            before["total_amount"] = format(purchase.total_amount, ".2f")
+            after["total_amount"] = format(command.total_amount, ".2f")
+            purchase.total_amount = command.total_amount
+    items = {item.pk: item for item in PurchaseItem.objects.select_for_update().filter(purchase=purchase)}
+    seen: set[int] = set()
+    for index, line in enumerate(command.lines):
+        item = items.get(line.item_id)
+        if item is None:
+            raise PurchaseNotFound(f"Purchase line {line.item_id} is not part of this purchase.")
+        if line.item_id in seen:
+            raise PurchaseDraftValidationFailed(
+                "Each line appears once.", details={f"lines[{index}].item_id": "Duplicate line."}
+            )
+        seen.add(line.item_id)
+        if not _valid_money(line.unit_price):
+            raise PurchaseDraftValidationFailed(
+                "Unit prices must be non-negative with at most two decimals.",
+                details={f"lines[{index}].unit_price": "Invalid amount."},
+            )
+        if line.unit_price == item.unit_price:
+            continue
+        allocated = item.resource_allocations.aggregate(total=Sum("acquisition_price"))["total"] or Decimal("0.00")
+        if line.unit_price * item.quantity < allocated:
+            raise PurchaseReceiptConflict(
+                f"Line '{item.description}' already allocates {allocated:.2f} in acquisition cost; the new line value "
+                f"{line.unit_price * item.quantity:.2f} would be lower.",
+                details={f"lines[{index}].unit_price": "Below allocated cost."},
+            )
+        before[f"item:{item.pk}"] = {"unit_price": format(item.unit_price, ".2f")}
+        after[f"item:{item.pk}"] = {"unit_price": format(line.unit_price, ".2f")}
+        item.unit_price = line.unit_price
+        item.version += 1
+        item.save(actor=actor, update_fields={"unit_price", "version", "modified"})
+    if not after:
+        return purchase
+    purchase.last_modified_by = actor
+    _bump(purchase, actor)
+    record_purchase_audit(
+        purchase=purchase,
+        action=PurchaseAuditAction.REPRICE,
+        entity_type="purchase",
+        entity_id=purchase.pk,
+        actor=actor,
+        request_id=command.request_id,
+        reason=reason,
+        before=before,
+        after=after,
+    )
+    return purchase
+
+
+__all__ = [
+    "ALLOWED_TRANSITIONS",
+    "DOCUMENT_SIGNATURES",
+    "LinePriceInput",
+    "MAX_DOCUMENT_BYTES",
+    "ReceiptLineInput",
+    "RecordGoodsReceiptInput",
+    "RevisePurchasePricingInput",
+    "TransitionPurchaseStatusInput",
+    "UploadPurchaseDocumentInput",
+    "VoidGoodsReceiptInput",
+    "VoidPurchaseDocumentInput",
+    "accepted_quantities",
+    "record_goods_receipt",
+    "revise_purchase_pricing",
+    "transition_purchase_status",
+    "upload_purchase_document",
+    "void_goods_receipt",
+    "void_purchase_document",
+]

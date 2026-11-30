@@ -4,8 +4,20 @@ from rest_framework import serializers
 
 from core.common.api import AppModelSerializer
 from core.common.api.money import MoneyField
-from core.common.api.summary_serializers import ChoiceSerializer, choice_field, to_choice
-from core.labs.models import Purchase, PurchaseItem, PurchaseItemResource, PurchasePriority, PurchaseTransaction
+from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
+from core.labs.features.procurement import public
+from core.labs.models import (
+    Purchase,
+    PurchaseAuditEvent,
+    PurchaseDocument,
+    PurchaseItem,
+    PurchaseItemResource,
+    PurchasePriority,
+    PurchaseReceipt,
+    PurchaseReceiptLine,
+    PurchaseTransaction,
+)
+from core.labs.models.finance.billing import default_currency
 from core.labs.models.procurement.purchase import PURCHASE_RESOURCE_MODELS
 
 RESOURCE_KIND_MODELS = {
@@ -63,18 +75,35 @@ def _validate_priority_ids(attrs):
 class PurchaseItemReadSerializer(AppModelSerializer):
     purchase = serializers.SerializerMethodField()
     unit_price = MoneyField(amount="unit_price", currency="purchase.currency", read_only=True)
-    purpose = serializers.CharField(read_only=True)
-    unit = serializers.CharField(read_only=True)
+    # Legacy lines keep unknown purpose/unit as null (design D6), so the read contract is nullable.
+    purpose = serializers.CharField(read_only=True, allow_null=True)
+    unit = serializers.CharField(read_only=True, allow_null=True)
     line_value = serializers.SerializerMethodField()
     priority = serializers.SerializerMethodField()
+    quantity_accepted = serializers.SerializerMethodField()
+    quantity_rejected = serializers.SerializerMethodField()
+    allocated_count = serializers.SerializerMethodField()
 
     class Meta:
         model = PurchaseItem
         fields = (
             "id", "purchase", "description", "quantity", "unit", "unit_price", "line_value",
-            "priority", "purpose", "notes", "created_at",
+            "priority", "purpose", "notes", "quantity_accepted", "quantity_rejected", "allocated_count", "created_at",
         )
         read_only_fields = fields
+
+    def _progress(self, obj, name: str) -> int:
+        # List/detail selectors annotate these; a freshly created line has no receipts or allocations yet.
+        return int(getattr(obj, name, 0) or 0)
+
+    def get_quantity_accepted(self, obj) -> int:
+        return self._progress(obj, "quantity_accepted")
+
+    def get_quantity_rejected(self, obj) -> int:
+        return self._progress(obj, "quantity_rejected")
+
+    def get_allocated_count(self, obj) -> int:
+        return self._progress(obj, "allocated_count")
 
     @extend_schema_field(serializers.DictField(child=serializers.JSONField()))
     def get_purchase(self, obj) -> dict[str, int | str]:
@@ -134,6 +163,40 @@ class DraftLinePatchInputSerializer(serializers.Serializer):
         return _validate_priority_ids(attrs)
 
 
+PRICING_STATUS_CHOICES = (
+    ("priced", "Priced"),
+    ("partially_priced", "Partially priced"),
+    ("unpriced", "Price not yet known"),
+)
+TRANSITION_CHOICES = (("ordered", "Place order"), ("cancelled", "Cancel"))
+
+
+class ReceivingSummarySerializer(serializers.Serializer):
+    ordered_quantity = serializers.IntegerField(read_only=True)
+    accepted_quantity = serializers.IntegerField(read_only=True)
+    rejected_quantity = serializers.IntegerField(read_only=True)
+    outstanding_quantity = serializers.IntegerField(read_only=True)
+    allocated_quantity = serializers.IntegerField(read_only=True)
+    active_receipt_count = serializers.IntegerField(read_only=True)
+    voided_receipt_count = serializers.IntegerField(read_only=True)
+    active_document_count = serializers.IntegerField(read_only=True)
+    pricing_status = ChoiceSerializer(read_only=True)
+
+
+def receiving_summary_payload(summary) -> dict[str, int | str]:
+    return {
+        "ordered_quantity": summary.ordered_quantity,
+        "accepted_quantity": summary.accepted_quantity,
+        "rejected_quantity": summary.rejected_quantity,
+        "outstanding_quantity": max(summary.ordered_quantity - summary.accepted_quantity, 0),
+        "allocated_quantity": summary.allocated_quantity,
+        "active_receipt_count": summary.active_receipt_count,
+        "voided_receipt_count": summary.voided_receipt_count,
+        "active_document_count": summary.active_document_count,
+        "pricing_status": to_choice(summary.pricing_status, PRICING_STATUS_CHOICES),
+    }
+
+
 class PurchaseDetailSerializer(serializers.ModelSerializer):
     lines_total = serializers.SerializerMethodField()
     unpriced_line_count = serializers.SerializerMethodField()
@@ -142,13 +205,15 @@ class PurchaseDetailSerializer(serializers.ModelSerializer):
     status = choice_field(Purchase._meta.get_field("status").choices)
     created_at = serializers.DateTimeField(source="created", read_only=True)
     updated_at = serializers.DateTimeField(source="modified", read_only=True)
+    receiving = serializers.SerializerMethodField()
+    allowed_transitions = serializers.SerializerMethodField()
 
     class Meta:
         model = Purchase
         fields = (
             "id", "supplier", "purchase_order_number", "purchase_date", "total",
             "status", "notes", "version", "item_count", "lines_total", "unpriced_line_count",
-            "created_at", "updated_at",
+            "receiving", "allowed_transitions", "created_at", "updated_at",
         )
         read_only_fields = fields
 
@@ -158,6 +223,15 @@ class PurchaseDetailSerializer(serializers.ModelSerializer):
 
     def get_unpriced_line_count(self, obj) -> int:
         return obj.items.filter(unit_price=0).count()
+
+    @extend_schema_field(ReceivingSummarySerializer)
+    def get_receiving(self, obj) -> dict[str, int | str]:
+        return receiving_summary_payload(public.get_receiving_summary(obj))
+
+    @extend_schema_field(ChoiceSerializer(many=True))
+    def get_allowed_transitions(self, obj) -> list[dict[str, str] | None]:
+        allowed = public.ALLOWED_TRANSITIONS.get(obj.status, frozenset())
+        return [to_choice(value, TRANSITION_CHOICES) for value, _label in TRANSITION_CHOICES if value in allowed]
 
 
 class PurchaseDraftHeaderOutputSerializer(serializers.ModelSerializer):
@@ -185,7 +259,13 @@ class PurchaseSerializer(AppModelSerializer):
         write_only=True,
     )
     status = serializers.SerializerMethodField(read_only=True)
-    total = MoneyField(amount="total_amount", currency="currency", min_value=0)
+    total = MoneyField(
+        amount="total_amount",
+        currency="currency",
+        min_value=0,
+        required=False,
+        help_text="Agreed total. Omit (or send 0.00) when the price is not yet known; revise it later.",
+    )
     item_count = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
@@ -211,6 +291,10 @@ class PurchaseSerializer(AppModelSerializer):
 
     def validate(self, attrs):
         """Each line's unit price is in the purchase's currency (FMT-2); the line inputs carry no currency."""
+        if "currency" not in attrs:
+            # Price not yet known (no ``total``): use the default purchase currency; lines must match it.
+            first_line_currency = next((item.get("currency") for item in attrs.get("items", ()) if item.get("currency")), None)
+            attrs["currency"] = first_line_currency or default_currency()
         currency = attrs.get("currency")
         for index, item in enumerate(attrs.get("items", ())):
             if item.pop("currency", currency) != currency:
@@ -332,3 +416,185 @@ class PurchaseTransactionSerializer(AppModelSerializer):
 
     def get_purchase(self, obj) -> dict[str, int | str]:
         return {"id": obj.purchase_id, "name": obj.purchase.purchase_order_number or str(obj.purchase_id)}
+
+
+# --- Receiving, evidence documents, lifecycle and audit -----------------------------------------------------
+
+
+def _user_ref(user) -> dict[str, int | str] | None:
+    if user is None:
+        return None
+    return {"id": user.pk, "name": getattr(user, "display_name", "") or user.get_username()}
+
+
+_USER_REF_SCHEMA = {
+    "type": "object",
+    "nullable": True,
+    "properties": {"id": {"type": "integer"}, "name": {"type": "string"}},
+    "required": ["id", "name"],
+}
+_REF_SCHEMA = {
+    "type": "object",
+    "nullable": True,
+    "properties": {"id": {"type": "integer"}, "name": {"type": "string"}},
+    "required": ["id", "name"],
+}
+
+
+class PurchaseStatusTransitionInputSerializer(serializers.Serializer):
+    to_status = serializers.ChoiceField(choices=("ordered", "cancelled"))
+    reason = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
+
+
+class PurchaseVoidInputSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=5, max_length=2_000)
+
+
+class PurchaseDocumentUploadSerializer(serializers.Serializer):
+    file = serializers.FileField(help_text="PDF, image, Office or text document; at most 25 MB.")
+    document_type = serializers.ChoiceField(choices=PurchaseDocument._meta.get_field("document_type").choices)
+    reference_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    document_date = serializers.DateField(required=False, allow_null=True, default=None)
+    description = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+
+
+class PurchaseDocumentSerializer(serializers.ModelSerializer):
+    document_type = choice_field(PurchaseDocument._meta.get_field("document_type").choices)
+    receipt = serializers.SerializerMethodField()
+    uploaded_by = serializers.SerializerMethodField()
+    voided_by = serializers.SerializerMethodField()
+    is_voided = serializers.BooleanField(read_only=True)
+    download_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PurchaseDocument
+        fields = (
+            "id", "document_type", "reference_number", "document_date", "description", "original_filename",
+            "content_type", "size", "sha256", "receipt", "uploaded_by", "uploaded_at", "is_voided", "voided_at",
+            "voided_by", "void_reason", "download_url",
+        )
+        read_only_fields = fields
+
+    @extend_schema_field(_REF_SCHEMA)
+    def get_receipt(self, obj) -> dict[str, int | str] | None:
+        if obj.receipt_id is None:
+            return None
+        return {"id": obj.receipt_id, "name": obj.receipt.receipt_number}
+
+    @extend_schema_field(_USER_REF_SCHEMA)
+    def get_uploaded_by(self, obj) -> dict[str, int | str] | None:
+        return _user_ref(obj.uploaded_by)
+
+    @extend_schema_field(_USER_REF_SCHEMA)
+    def get_voided_by(self, obj) -> dict[str, int | str] | None:
+        return _user_ref(obj.voided_by)
+
+    def get_download_url(self, obj) -> str:
+        return f"/api/labs/purchases/{obj.purchase_id}/documents/{obj.pk}/download"
+
+
+class PurchaseReceiptLineInputSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(min_value=1)
+    quantity_accepted = serializers.IntegerField(min_value=0, max_value=1_000_000)
+    quantity_rejected = serializers.IntegerField(min_value=0, max_value=1_000_000, required=False, default=0)
+    serial_numbers = serializers.ListField(
+        child=serializers.CharField(max_length=100), required=False, default=list, max_length=1_000
+    )
+    condition_notes = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
+
+
+class PurchaseReceiptInputSerializer(serializers.Serializer):
+    received_at = serializers.DateTimeField()
+    received_by_name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    carrier = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    delivery_note_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    notes = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
+    lines = PurchaseReceiptLineInputSerializer(many=True, min_length=1, max_length=500)
+    document_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        min_length=1,
+        max_length=50,
+        help_text="Documents uploaded to this purchase beforehand; at least one must prove delivery.",
+    )
+
+
+@embedded_resource
+class PurchaseReceiptLineSerializer(serializers.ModelSerializer):
+    item = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PurchaseReceiptLine
+        fields = ("id", "item", "quantity_accepted", "quantity_rejected", "serial_numbers", "condition_notes")
+        read_only_fields = fields
+
+    @extend_schema_field(_REF_SCHEMA)
+    def get_item(self, obj) -> dict[str, int | str]:
+        return {"id": obj.purchase_item_id, "name": obj.purchase_item.description}
+
+
+class PurchaseReceiptSerializer(serializers.ModelSerializer):
+    receipt_number = serializers.CharField(read_only=True)
+    recorded_by = serializers.SerializerMethodField()
+    voided_by = serializers.SerializerMethodField()
+    is_voided = serializers.BooleanField(read_only=True)
+    lines = PurchaseReceiptLineSerializer(many=True, read_only=True)
+    document_ids = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PurchaseReceipt
+        fields = (
+            "id", "receipt_number", "sequence", "received_at", "received_by_name", "carrier",
+            "delivery_note_number", "notes", "recorded_by", "recorded_at", "is_voided", "voided_at", "voided_by",
+            "void_reason", "lines", "document_ids",
+        )
+        read_only_fields = fields
+
+    @extend_schema_field(_USER_REF_SCHEMA)
+    def get_recorded_by(self, obj) -> dict[str, int | str] | None:
+        return _user_ref(obj.recorded_by)
+
+    @extend_schema_field(_USER_REF_SCHEMA)
+    def get_voided_by(self, obj) -> dict[str, int | str] | None:
+        return _user_ref(obj.voided_by)
+
+    def get_document_ids(self, obj) -> list[int]:
+        return [document.pk for document in obj.documents.all()]
+
+
+class PurchaseLinePriceInputSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(min_value=1)
+    unit_price = MoneyField(amount="unit_price", currency="currency", min_value=0)
+
+
+class PurchasePriceRevisionInputSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=5, max_length=2_000)
+    total = MoneyField(amount="total_amount", currency="currency", min_value=0, required=False)
+    lines = PurchaseLinePriceInputSerializer(many=True, required=False, max_length=500)
+
+
+class PurchaseAuditEventSerializer(serializers.ModelSerializer):
+    action = choice_field(PurchaseAuditEvent._meta.get_field("action").choices)
+    actor = serializers.SerializerMethodField()
+    before = serializers.JSONField(read_only=True, allow_null=True)
+    after = serializers.JSONField(read_only=True, allow_null=True)
+
+    class Meta:
+        model = PurchaseAuditEvent
+        fields = (
+            "id", "action", "entity_type", "entity_id", "item_id", "actor", "actor_ref", "request_id", "reason",
+            "before", "after", "occurred_at", "prev_hash", "event_hash",
+        )
+        read_only_fields = fields
+
+    @extend_schema_field(_USER_REF_SCHEMA)
+    def get_actor(self, obj) -> dict[str, int | str] | None:
+        return _user_ref(obj.actor)
+
+
+class PurchaseAuditIntegritySerializer(serializers.Serializer):
+    is_valid = serializers.BooleanField(source="valid", read_only=True)
+    event_count = serializers.IntegerField(read_only=True)
+    hashed_event_count = serializers.IntegerField(read_only=True)
+    legacy_event_count = serializers.IntegerField(read_only=True)
+    first_broken_event_id = serializers.IntegerField(read_only=True, allow_null=True)
+    head_hash = serializers.CharField(read_only=True)

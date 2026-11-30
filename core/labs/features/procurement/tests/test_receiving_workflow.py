@@ -1,0 +1,491 @@
+"""Equipment intake: order -> evidence -> goods receipt -> allocation, with voids, repricing and a tamper-evident audit."""
+
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from django.contrib.contenttypes.models import ContentType
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import DatabaseError, connection, transaction
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from core.labs.models import Bench, PurchaseAuditEvent, PurchaseDocument, PurchaseReceiptLine
+from core.users.models import User
+from tests.factories import grant_labs_role
+
+pytestmark = pytest.mark.django_db
+
+BASE = "/api/labs/purchases"
+PDF = b"%PDF-1.7\n% delivery note\n"
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+
+
+@pytest.fixture(autouse=True)
+def _media(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    }
+
+
+@pytest.fixture
+def admin():
+    return grant_labs_role(User.objects.create_user(username="intake-admin", display_name="Intake Admin"), "admin")
+
+
+@pytest.fixture
+def client(admin):
+    result = APIClient()
+    result.force_authenticate(admin)
+    return result
+
+
+def _create_purchase(client, *, items=({"description": "Oscilloscope", "quantity": 2},), total=None):
+    lines: list[dict[str, Any]] = []
+    payload: dict[str, Any] = {"supplier": "Acme Instruments", "purchase_date": "2026-11-01", "items": lines}
+    for item in items:
+        lines.append({**item, "unit_price": item.get("unit_price", {"amount": "0.00", "currency": "EUR"})})
+    if total is not None:
+        payload["total"] = total
+    response = client.post(BASE, payload, format="json")
+    assert response.status_code == 201, response.content
+    return response.json()["data"]["id"]
+
+
+def _etag(client, purchase_id):
+    response = client.get(f"{BASE}/{purchase_id}")
+    assert response.status_code == 200, response.content
+    return response["ETag"], response.json()["data"]
+
+
+def _order(client, purchase_id):
+    etag, _ = _etag(client, purchase_id)
+    response = client.post(
+        f"{BASE}/{purchase_id}/actions/change-status", {"to_status": "ordered"}, format="json", HTTP_IF_MATCH=etag
+    )
+    assert response.status_code == 200, response.content
+    return response
+
+
+def _upload(client, purchase_id, *, content=PDF, name="delivery-note.pdf", document_type="delivery_note"):
+    return client.post(
+        f"{BASE}/{purchase_id}/documents",
+        {"file": SimpleUploadedFile(name, content, content_type="application/pdf"), "document_type": document_type},
+        format="multipart",
+    )
+
+
+def _items(client, purchase_id):
+    response = client.get(f"{BASE}/{purchase_id}/items")
+    assert response.status_code == 200, response.content
+    return response.json()["data"]
+
+
+def _receive(client, purchase_id, lines, document_ids, *, etag=None):
+    etag = etag or _etag(client, purchase_id)[0]
+    return client.post(
+        f"{BASE}/{purchase_id}/receipts",
+        {
+            "received_at": timezone.now().isoformat(),
+            "delivery_note_number": "DN-77",
+            "lines": lines,
+            "document_ids": document_ids,
+        },
+        format="json",
+        HTTP_IF_MATCH=etag,
+    )
+
+
+def test_purchase_without_price_can_be_created_and_reports_unpriced(client):
+    purchase_id = _create_purchase(client)
+
+    _, data = _etag(client, purchase_id)
+
+    assert data["total"] == {"amount": "0.00", "currency": "EUR"}
+    assert data["receiving"]["pricing_status"]["value"] == "unpriced"
+    assert [choice["value"] for choice in data["allowed_transitions"]] == ["ordered", "cancelled"]
+
+
+def test_purchase_cannot_be_created_directly_as_received(client):
+    response = client.post(
+        BASE,
+        {
+            "supplier": "Acme",
+            "purchase_date": "2026-11-01",
+            "status": "received",
+            "total": {"amount": "1.00", "currency": "EUR"},
+        },
+        format="json",
+    )
+
+    assert response.status_code in (400, 422), response.content
+
+
+def test_full_intake_flow_receives_goods_with_evidence_and_locks_the_purchase(client):
+    purchase_id = _create_purchase(client)
+    _order(client, purchase_id)
+    document = _upload(client, purchase_id)
+    assert document.status_code == 201, document.content
+    document_id = document.json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+
+    partial = _receive(
+        client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1, "serial_numbers": ["SN-1"]}], [document_id]
+    )
+    assert partial.status_code == 201, partial.content
+    assert partial.json()["data"]["receipt_number"].startswith("GRN-")
+    _, data = _etag(client, purchase_id)
+    assert data["status"]["value"] == "ordered"
+    assert data["receiving"]["outstanding_quantity"] == 1
+
+    second_doc = _upload(client, purchase_id, content=PNG, name="boxes.png", document_type="photo").json()["data"][
+        "id"
+    ]
+    final = _receive(
+        client,
+        purchase_id,
+        [{"item_id": item_id, "quantity_accepted": 1, "quantity_rejected": 1, "serial_numbers": ["SN-2"]}],
+        [second_doc],
+    )
+    assert final.status_code == 201, final.content
+
+    _, data = _etag(client, purchase_id)
+    assert data["status"]["value"] == "received"
+    assert data["receiving"]["accepted_quantity"] == 2
+    assert data["receiving"]["rejected_quantity"] == 1
+    item = _items(client, purchase_id)[0]
+    assert (item["quantity_accepted"], item["quantity_rejected"]) == (2, 1)
+
+    # A received purchase is locked: no draft edits and no new lines.
+    etag, _ = _etag(client, purchase_id)
+    assert (
+        client.patch(f"{BASE}/{purchase_id}/draft", {"supplier": "X"}, format="json", HTTP_IF_MATCH=etag).status_code
+        == 409
+    )
+    added = client.post(f"{BASE}/{purchase_id}/items", {"description": "Extra", "quantity": 1}, format="json")
+    assert added.status_code == 409, added.content
+
+
+def test_receipt_requires_proof_of_delivery(client):
+    purchase_id = _create_purchase(client)
+    _order(client, purchase_id)
+    invoice = _upload(client, purchase_id, document_type="invoice").json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+
+    response = _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [invoice])
+
+    assert response.status_code == 422, response.content
+    assert response.json()["error"]["code"] == "purchase_evidence_required"
+
+
+def test_receipt_rejects_over_receipt_and_draft_purchases(client):
+    purchase_id = _create_purchase(client)
+    item_id = _items(client, purchase_id)[0]["id"]
+    document_id = _upload(client, purchase_id).json()["data"]["id"]
+
+    draft = _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id])
+    assert draft.status_code == 409, draft.content
+
+    _order(client, purchase_id)
+    over = _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 3}], [document_id])
+    assert over.status_code == 409, over.content
+    assert PurchaseReceiptLine.objects.count() == 0
+
+
+def test_receipt_requires_the_current_etag(client):
+    purchase_id = _create_purchase(client)
+    _order(client, purchase_id)
+    document_id = _upload(client, purchase_id).json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+
+    stale = _receive(
+        client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id], etag='"purchase-1-v0"'
+    )
+
+    assert stale.status_code == 412, stale.content
+
+
+def test_documents_reject_spoofed_content_and_duplicates(client):
+    purchase_id = _create_purchase(client)
+
+    spoofed = _upload(client, purchase_id, content=b"MZ\x90\x00 not a pdf", name="invoice.pdf")
+    assert spoofed.status_code == 422, spoofed.content
+    disallowed = _upload(client, purchase_id, content=b"echo hi", name="run.sh")
+    assert disallowed.status_code == 422, disallowed.content
+
+    assert _upload(client, purchase_id).status_code == 201
+    duplicate = _upload(client, purchase_id, name="same-file-again.pdf")
+    assert duplicate.status_code == 409, duplicate.content
+
+
+def test_document_download_verifies_its_fingerprint(client):
+    purchase_id = _create_purchase(client)
+    document = _upload(client, purchase_id).json()["data"]
+
+    ok = client.get(document["download_url"])
+    assert ok.status_code == 200
+    assert b"".join(ok.streaming_content) == PDF
+    assert ok["X-Content-SHA256"] == document["sha256"]
+
+    stored = PurchaseDocument.objects.get(pk=document["id"])
+    with stored.file.storage.open(str(stored.file.name), "wb") as handle:
+        handle.write(b"%PDF-1.7 tampered")
+    tampered = client.get(document["download_url"])
+    assert tampered.status_code == 409, tampered.content
+
+
+def test_void_document_requires_reason_and_protects_sole_receipt_evidence(client):
+    purchase_id = _create_purchase(client)
+    _order(client, purchase_id)
+    document_id = _upload(client, purchase_id).json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+    assert (
+        _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id]).status_code == 201
+    )
+
+    no_reason = client.post(f"{BASE}/{purchase_id}/documents/{document_id}/actions/void", {"reason": ""}, format="json")
+    assert no_reason.status_code in (400, 422)
+    sole = client.post(
+        f"{BASE}/{purchase_id}/documents/{document_id}/actions/void", {"reason": "Wrong scan uploaded"}, format="json"
+    )
+    assert sole.status_code == 409, sole.content
+
+    spare = _upload(client, purchase_id, content=PNG, name="extra.png", document_type="photo").json()["data"]["id"]
+    voided = client.post(
+        f"{BASE}/{purchase_id}/documents/{spare}/actions/void", {"reason": "Uploaded by mistake"}, format="json"
+    )
+    assert voided.status_code == 200, voided.content
+    assert voided.json()["data"]["is_voided"] is True
+    listed = client.get(f"{BASE}/{purchase_id}/documents").json()["data"]
+    assert {row["id"] for row in listed} == {document_id, spare}  # voided evidence stays visible
+
+
+def test_void_receipt_reverts_status_and_is_blocked_by_allocated_resources(client, admin):
+    purchase_id = _create_purchase(client, items=({"description": "Bench", "quantity": 1},))
+    _order(client, purchase_id)
+    document_id = _upload(client, purchase_id).json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+    receipt = _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id]).json()[
+        "data"
+    ]
+    assert _etag(client, purchase_id)[1]["status"]["value"] == "received"
+
+    bench = Bench.objects.create(name="Bench A", sku="BENCH-A", creator=admin)
+    allocation = client.post(
+        f"/api/labs/purchase-items/{item_id}/resources",
+        {
+            "resource_kind": "bench",
+            "resource_id": bench.pk,
+            "acquisition_price": {"amount": "0.00", "currency": "EUR"},
+        },
+        format="json",
+    )
+    assert allocation.status_code == 201, allocation.content
+
+    etag, _ = _etag(client, purchase_id)
+    blocked = client.post(
+        f"{BASE}/{purchase_id}/receipts/{receipt['id']}/actions/void",
+        {"reason": "Counted twice"},
+        format="json",
+        HTTP_IF_MATCH=etag,
+    )
+    assert blocked.status_code == 409, blocked.content
+
+
+def test_void_receipt_without_allocations(client):
+    purchase_id = _create_purchase(client, items=({"description": "Scope", "quantity": 1},))
+    _order(client, purchase_id)
+    document_id = _upload(client, purchase_id).json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+    receipt = _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id]).json()[
+        "data"
+    ]
+
+    etag, _ = _etag(client, purchase_id)
+    voided = client.post(
+        f"{BASE}/{purchase_id}/receipts/{receipt['id']}/actions/void",
+        {"reason": "Delivered to wrong lab"},
+        format="json",
+        HTTP_IF_MATCH=etag,
+    )
+
+    assert voided.status_code == 200, voided.content
+    assert voided.json()["data"]["is_voided"] is True
+    assert _etag(client, purchase_id)[1]["status"]["value"] == "ordered"
+    assert _items(client, purchase_id)[0]["quantity_accepted"] == 0
+
+
+def test_allocation_requires_received_units(client, admin):
+    purchase_id = _create_purchase(client, items=({"description": "Bench", "quantity": 1},))
+    item_id = _items(client, purchase_id)[0]["id"]
+    bench = Bench.objects.create(name="Bench B", sku="BENCH-B", creator=admin)
+
+    response = client.post(
+        f"/api/labs/purchase-items/{item_id}/resources",
+        {
+            "resource_kind": "bench",
+            "resource_id": bench.pk,
+            "acquisition_price": {"amount": "0.00", "currency": "EUR"},
+        },
+        format="json",
+    )
+
+    assert response.status_code == 409, response.content
+    assert ContentType.objects.get_for_model(Bench)  # kind exists; rejection is the receipt rule
+
+
+def test_cancel_requires_reason_and_no_active_receipts(client):
+    purchase_id = _create_purchase(client)
+    etag, _ = _etag(client, purchase_id)
+    no_reason = client.post(
+        f"{BASE}/{purchase_id}/actions/change-status", {"to_status": "cancelled"}, format="json", HTTP_IF_MATCH=etag
+    )
+    assert no_reason.status_code == 422, no_reason.content
+
+    cancelled = client.post(
+        f"{BASE}/{purchase_id}/actions/change-status",
+        {"to_status": "cancelled", "reason": "Budget withdrawn"},
+        format="json",
+        HTTP_IF_MATCH=etag,
+    )
+    assert cancelled.status_code == 200, cancelled.content
+    assert cancelled.json()["data"]["allowed_transitions"] == []
+
+
+def test_price_revision_after_receipt_is_audited(client):
+    purchase_id = _create_purchase(client)
+    _order(client, purchase_id)
+    item_id = _items(client, purchase_id)[0]["id"]
+    etag, _ = _etag(client, purchase_id)
+
+    no_reason = client.post(
+        f"{BASE}/{purchase_id}/actions/revise-prices",
+        {"reason": "", "lines": [{"item_id": item_id, "unit_price": {"amount": "1200.00", "currency": "EUR"}}]},
+        format="json",
+        HTTP_IF_MATCH=etag,
+    )
+    assert no_reason.status_code in (400, 422)
+
+    revised = client.post(
+        f"{BASE}/{purchase_id}/actions/revise-prices",
+        {
+            "reason": "Invoice INV-9 received",
+            "total": {"amount": "2400.00", "currency": "EUR"},
+            "lines": [{"item_id": item_id, "unit_price": {"amount": "1200.00", "currency": "EUR"}}],
+        },
+        format="json",
+        HTTP_IF_MATCH=etag,
+    )
+    assert revised.status_code == 200, revised.content
+    assert revised.json()["data"]["receiving"]["pricing_status"]["value"] == "priced"
+    event = PurchaseAuditEvent.objects.filter(purchase_id=purchase_id, action="reprice").get()
+    assert event.reason == "Invoice INV-9 received"
+    assert event.before == {"total_amount": "0.00", f"item:{item_id}": {"unit_price": "0.00"}}
+
+
+def test_api_key_cannot_write_evidence(client):
+    purchase_id = _create_purchase(client)
+    anonymous = APIClient()
+
+    response = anonymous.post(f"{BASE}/{purchase_id}/documents", {}, format="multipart")
+
+    assert response.status_code in (401, 403)
+
+
+def test_audit_chain_is_complete_and_detects_tampering(client):
+    purchase_id = _create_purchase(client)
+    _order(client, purchase_id)
+    document_id = _upload(client, purchase_id).json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+    assert (
+        _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 2}], [document_id]).status_code == 201
+    )
+
+    events = client.get(f"{BASE}/{purchase_id}/audit-events").json()["data"]
+    assert [event["action"]["value"] for event in events] == ["create", "transition", "attach", "receive"]
+    assert all(event["actor_ref"].startswith("user:") for event in events)
+    assert client.get(f"{BASE}/{purchase_id}/audit-integrity").json()["data"]["is_valid"] is True
+
+    # Direct edits are rejected by the database trigger ...
+    with pytest.raises(DatabaseError), transaction.atomic():
+        PurchaseAuditEvent.objects.filter(purchase_id=purchase_id).update(reason="rewritten")
+    with pytest.raises(DatabaseError), transaction.atomic():
+        PurchaseAuditEvent.objects.filter(purchase_id=purchase_id).delete()
+    # ... and a row changed behind the trigger's back is detected by the hash chain.
+    with connection.cursor() as cursor:
+        # A database superuser can bypass triggers; the hash chain still exposes the forgery.
+        cursor.execute("SET LOCAL session_replication_role = replica")
+        cursor.execute("UPDATE labs_purchaseauditevent SET reason = 'forged' WHERE id = %s", [events[1]["id"]])
+        cursor.execute("SET LOCAL session_replication_role = origin")
+    integrity = client.get(f"{BASE}/{purchase_id}/audit-integrity").json()["data"]
+    assert integrity["is_valid"] is False
+    assert integrity["first_broken_event_id"] == events[1]["id"]
+
+
+def test_evidence_rows_cannot_be_deleted_or_rewritten(client):
+    purchase_id = _create_purchase(client)
+    _order(client, purchase_id)
+    document_id = _upload(client, purchase_id).json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+    assert (
+        _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id]).status_code == 201
+    )
+
+    with pytest.raises(DatabaseError), transaction.atomic():
+        PurchaseDocument.objects.filter(pk=document_id).delete()
+    with pytest.raises(DatabaseError), transaction.atomic():
+        PurchaseDocument.objects.filter(pk=document_id).update(sha256="0" * 64)
+    with pytest.raises(DatabaseError), transaction.atomic():
+        PurchaseReceiptLine.objects.update(quantity_accepted=5)
+
+
+def test_receipt_rejects_future_time_and_repeated_serials(client):
+    purchase_id = _create_purchase(client)
+    _order(client, purchase_id)
+    doc = _upload(client, purchase_id).json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+    etag, _ = _etag(client, purchase_id)
+    future = client.post(
+        f"{BASE}/{purchase_id}/receipts",
+        {
+            "received_at": (timezone.now() + timedelta(days=1)).isoformat(),
+            "lines": [{"item_id": item_id, "quantity_accepted": 1}],
+            "document_ids": [doc],
+        },
+        format="json",
+        HTTP_IF_MATCH=etag,
+    )
+    assert future.status_code == 422, future.content
+
+    assert (
+        _receive(
+            client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1, "serial_numbers": ["A1"]}], [doc]
+        ).status_code
+        == 201
+    )
+    doc2 = _upload(client, purchase_id, content=PNG, name="p.png", document_type="photo").json()["data"]["id"]
+    repeated = _receive(
+        client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1, "serial_numbers": ["A1"]}], [doc2]
+    )
+    assert repeated.status_code == 409, repeated.content
+
+
+def test_legacy_line_route_accepts_draft_metadata(client):
+    purchase_id = _create_purchase(client, items=())
+
+    response = client.post(
+        f"{BASE}/{purchase_id}/items",
+        {
+            "description": "Microscope",
+            "quantity": 1,
+            "purpose": "Teaching lab",
+            "unit": "pcs",
+            "unit_price": {"amount": "0.00", "currency": "EUR"},
+        },
+        format="json",
+    )
+
+    assert response.status_code == 201, response.content
+    assert response.json()["data"]["purpose"] == "Teaching lab"

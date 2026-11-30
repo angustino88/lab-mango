@@ -2,6 +2,7 @@
 
 from django.db.models import Count, QuerySet
 
+from core.labs.features.procurement.queries.receiving import with_receiving_progress
 from core.labs.models import Purchase, PurchaseItem, PurchaseItemResource, PurchasePriority, PurchaseTransaction
 
 
@@ -15,7 +16,7 @@ def get_purchase(*, purchase_id: int) -> Purchase:
 
 def get_purchase_item(*, purchase_id: int, item_id: int) -> PurchaseItem:
     return (
-        PurchaseItem.objects.select_related("priority", "purchase")
+        with_receiving_progress(PurchaseItem.objects.select_related("priority", "purchase"))
         .filter(purchase_id=purchase_id, pk=item_id)
         .get()
     )
@@ -39,7 +40,9 @@ def list_purchases() -> QuerySet[Purchase]:
 def list_purchase_items(*, purchase_id: int) -> QuerySet[PurchaseItem]:
     # Raises Purchase.DoesNotExist (mapped to 404) when the parent purchase is missing.
     Purchase.objects.get(pk=purchase_id)
-    return PurchaseItem.objects.filter(purchase_id=purchase_id).select_related("priority").order_by("pk")
+    return with_receiving_progress(
+        PurchaseItem.objects.filter(purchase_id=purchase_id).select_related("priority", "purchase")
+    ).order_by("pk")
 
 
 def list_purchase_item_resources(*, purchase_item_id: int) -> QuerySet[PurchaseItemResource]:

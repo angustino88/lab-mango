@@ -27,6 +27,20 @@ def _imports(path: Path) -> set[str]:
     }
 
 
+# Goods receipt, evidence documents, lifecycle and audit surface (receiving workflow).
+RECEIVING_COMMANDS = {
+    "ALLOWED_TRANSITIONS", "LinePriceInput", "ReceiptLineInput", "RecordGoodsReceiptInput",
+    "RevisePurchasePricingInput", "TransitionPurchaseStatusInput", "UploadPurchaseDocumentInput",
+    "VoidGoodsReceiptInput", "VoidPurchaseDocumentInput", "record_goods_receipt", "revise_purchase_pricing",
+    "transition_purchase_status", "upload_purchase_document", "void_goods_receipt", "void_purchase_document",
+}
+RECEIVING_QUERIES = {
+    "AuditChainVerification", "ReceivingSummary", "get_purchase_receipt", "get_receiving_summary",
+    "list_purchase_audit_events", "list_purchase_documents", "list_purchase_receipts",
+    "open_verified_purchase_document", "verify_purchase_audit_chain",
+}
+
+
 def test_public_surface_exports_application_queries_and_exception():
     # Surface approved by the owner, including the purchase-draft workflow.
     assert _exports(FEATURE_ROOT / "public.py") == {
@@ -39,7 +53,7 @@ def test_public_surface_exports_application_queries_and_exception():
         "update_purchase_draft",
         "get_purchase", "get_purchase_item", "list_purchase_item_resources", "list_purchase_items",
         "list_purchase_priorities", "list_purchase_transactions", "list_purchases",
-    }
+    } | RECEIVING_COMMANDS | RECEIVING_QUERIES
 
 
 def test_api_adapters_use_public_and_have_no_direct_model_workflows():
@@ -66,7 +80,7 @@ def test_layer_packages_have_explicit_exports():
         "create_purchase_transaction", "delete_draft_line", "item_etag", "purchase_etag", "update_draft_line",
         "update_purchase_draft",
     }
-    assert _exports(FEATURE_ROOT / "application" / "__init__.py") == application
+    assert _exports(FEATURE_ROOT / "application" / "__init__.py") == application | RECEIVING_COMMANDS
     # The facade may only re-export what commands.py declares.
     assert set(_exports(FEATURE_ROOT / "application" / "commands.py")) == application
     selectors = {
@@ -74,7 +88,7 @@ def test_layer_packages_have_explicit_exports():
         "list_purchase_priorities", "list_purchase_transactions", "list_purchases",
     }
     assert set(_exports(FEATURE_ROOT / "queries" / "selectors.py")) == selectors
-    assert _exports(FEATURE_ROOT / "queries" / "__init__.py") == selectors | {
+    assert _exports(FEATURE_ROOT / "queries" / "__init__.py") == selectors | RECEIVING_QUERIES | {
         "ProcurementCashFlowAggregate", "aggregate_procurement_cash_flow",
     }
 
@@ -84,6 +98,8 @@ def test_exception_contract_is_stable_and_implementation_free():
     assert _exports(exceptions) == {
         "PurchaseAllocationConflict", "PurchaseDraftConflict", "PurchaseDraftValidationFailed",
         "PurchaseETagRequired", "PurchaseMachineWriteForbidden", "PurchaseNotFound", "PurchasePreconditionFailed",
+        "PurchaseDocumentConflict", "PurchaseDocumentIntegrityFailed", "PurchaseDocumentRejected",
+        "PurchaseEvidenceRequired", "PurchaseLocked", "PurchaseReceiptConflict", "PurchaseTransitionNotAllowed",
     }
     assert not any(".application" in module or ".queries" in module for module in _imports(exceptions))
 
@@ -115,3 +131,20 @@ def test_commands_have_frozen_inputs_and_keyword_only_actor():
     for function in functions:
         if function.name.startswith(("create_", "update_", "delete_")):
             assert "actor" in [argument.arg for argument in function.args.kwonlyargs]
+
+
+def test_receiving_commands_have_frozen_inputs_and_keyword_only_actor():
+    module = _module(FEATURE_ROOT / "application" / "receiving.py")
+    for cls in (node for node in module.body if isinstance(node, ast.ClassDef)):
+        assert any(
+            isinstance(decorator, ast.Call)
+            and any(keyword.arg == "frozen" and getattr(keyword.value, "value", False) for keyword in decorator.keywords)
+            for decorator in cls.decorator_list
+        ), cls.name
+    commands = {
+        "record_goods_receipt", "revise_purchase_pricing", "transition_purchase_status", "upload_purchase_document",
+        "void_goods_receipt", "void_purchase_document",
+    }
+    functions = {node.name: node for node in module.body if isinstance(node, ast.FunctionDef)}
+    for name in commands:
+        assert "actor" in [argument.arg for argument in functions[name].args.kwonlyargs], name
