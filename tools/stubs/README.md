@@ -14,6 +14,7 @@ uv run python -m tools.stubs <tool> --help
 | `entra` | stand-alone | Stub Entra issuer: signing key, loopback JWKS server, ID / access / app tokens, persona login |
 | `identities` | Django | Injects persona users with Entra bindings and Labs roles, through the user lifecycle commands (routing changes are published) |
 | `lab` | Django | Seeds benches, computers placed on them, and a project |
+| `leaderboard` | Django | Seeds demo history for the leaderboards (DEBUG only; no Entra setup needed) |
 | `agent` | stand-alone | Signed device API, booking actions, signing faults, operator API, `provision` |
 | `router` | stand-alone | Routing sync consumer: info, snapshot, changes, digest, long-poll |
 | `scenario` | stand-alone + Django | End-to-end scenarios with PASS/FAIL per step |
@@ -80,6 +81,10 @@ uv run python -m tools.stubs entra call alice GET /api/labs/bench-bookings
 uv run python -m tools.stubs lab seed
 uv run python -m tools.stubs lab list
 uv run python -m tools.stubs scenario book --as @alice --bench bench-1 --minutes 60   # prints booking_code
+
+# Leaderboard demo history (DEBUG only; LBDEMO- benches and lbdemo.* users; rerun regenerates, never duplicates)
+uv run python -m tools.stubs leaderboard seed                  # last 60 days; --days 90 --seed 7
+uv run python -m tools.stubs leaderboard clear                 # delete the demo bookings and sessions
 
 # Agents
 uv run python -m tools.stubs agent provision --equipment pc-1 --profile pc-1          # as carol

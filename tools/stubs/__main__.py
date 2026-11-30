@@ -9,6 +9,7 @@ TOOLS = {
     "entra": "tools.stubs.entra",
     "identities": "tools.stubs.identities",
     "lab": "tools.stubs.lab",
+    "leaderboard": "tools.stubs.leaderboard",
     "agent": "tools.stubs.agent",
     "router": "tools.stubs.router",
     "scenario": "tools.stubs.scenario",
@@ -20,6 +21,7 @@ tools:
   entra       stub Entra issuer: keys, JWKS server, ID / access / app tokens, persona login
   identities  inject persona users with Entra bindings and roles (Django)
   lab         seed benches, computers on benches and a project (Django)
+  leaderboard seed demo users, bookings and sessions for the leaderboards (Django, DEBUG only)
   agent       signed device API, booking actions, operator API, provisioning
   router      routing sync consumer
   scenario    end-to-end scenarios with PASS/FAIL per step
