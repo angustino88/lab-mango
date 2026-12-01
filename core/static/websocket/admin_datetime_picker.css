@@ -4,60 +4,100 @@
 .lm-dtp {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 640px;
-  padding: 12px 14px;
-  border: 1px solid var(--hairline-color, #e0e0e0);
-  border-radius: 8px;
-  background: var(--darkened-bg, #f8f8f8);
+  gap: 12px;
+  width: 100%;
+  max-width: 660px;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid var(--hairline-color, #d9dfe7);
+  border-radius: 10px;
+  background: var(--darkened-bg, #f8fafc);
+}
+
+.lm-dtp__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline-color, #e5e7eb);
+}
+
+.lm-dtp__title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--body-quiet-color, #64748b);
+}
+
+.lm-dtp__clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-color, #e2e8f0);
+  background: var(--body-bg, #fff);
+  color: var(--body-quiet-color, #475569);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .lm-dtp__inputs {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px;
+  gap: 12px;
 }
 
 .lm-dtp__field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 0 !important;
-  padding: 0 !important;
-  float: none !important;
-  width: auto !important;
+  gap: 5px;
+  min-width: 0;
 }
 
-.lm-dtp__label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
+/* Override Django Admin's `.aligned label` float/width rules cleanly. */
+.aligned .lm-dtp__field label.lm-dtp__label,
+.lm-dtp__field label.lm-dtp__label {
+  display: block !important;
+  float: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--body-quiet-color, #666);
+  color: var(--body-quiet-color, #64748b) !important;
 }
 
 .lm-dtp input[type="date"],
 .lm-dtp input[type="time"] {
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--border-color, #ccc);
-  border-radius: 6px;
+  min-height: 38px;
+  padding: 6px 11px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
   background: var(--body-bg, #fff);
-  color: var(--body-fg, #222);
+  color: var(--body-fg, #0f172a);
   font-size: 13.5px;
   font-family: inherit;
-  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
   color-scheme: light dark;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .lm-dtp input[type="date"] {
-  min-width: 162px;
+  width: 170px;
 }
 
 .lm-dtp input[type="time"] {
-  min-width: 126px;
+  width: 136px;
 }
 
 .lm-dtp input[type="date"]:hover,
@@ -69,57 +109,65 @@
 .lm-dtp input[type="time"]:focus {
   outline: none;
   border-color: var(--primary, #417690);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #417690) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #417690) 20%, transparent);
 }
 
 .lm-dtp__clear {
-  min-height: 36px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--body-quiet-color, #666);
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
+  background: var(--body-bg, #fff);
+  color: var(--body-quiet-color, #475569);
   font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
-  transition: color 140ms ease, background-color 140ms ease;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
 
 .lm-dtp__clear:hover {
-  color: var(--body-fg, #222);
-  background: var(--body-bg, #fff);
-  border-color: var(--hairline-color, #ddd);
+  color: var(--body-fg, #0f172a);
+  border-color: var(--primary, #417690);
 }
 
 .lm-dtp__presets {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: 6px;
 }
 
 .lm-dtp__presets-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  color: var(--body-quiet-color, #666);
-  margin-right: 2px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--body-quiet-color, #64748b);
+}
+
+.lm-dtp__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .lm-dtp__chip {
-  padding: 4px 10px;
-  border: 1px solid var(--border-color, #ccc);
+  padding: 5px 11px;
+  border: 1px solid var(--border-color, #cbd5e1);
   border-radius: 999px;
   background: var(--body-bg, #fff);
-  color: var(--body-fg, #222);
+  color: var(--body-fg, #1e293b);
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.35;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease;
 }
 
 .lm-dtp__chip:hover {
   border-color: var(--primary, #417690);
-  color: var(--link-fg, #417690);
+  color: var(--link-fg, #2563eb);
+  background: color-mix(in srgb, var(--primary, #417690) 6%, var(--body-bg, #fff));
 }
 
 .lm-dtp__chip.is-active {
@@ -129,13 +177,39 @@
 }
 
 .lm-dtp__preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--hairline-color, #e2e8f0);
+  background: var(--body-bg, #fff);
   font-size: 12.5px;
   line-height: 1.4;
-  color: var(--body-quiet-color, #666);
-  min-height: 18px;
+  color: var(--body-quiet-color, #475569);
+  min-height: 20px;
+}
+
+.lm-dtp__preview.is-valid {
+  border-color: color-mix(in srgb, #15803d 30%, var(--hairline-color, #e2e8f0));
+  background: color-mix(in srgb, #16a34a 8%, var(--body-bg, #fff));
+  color: #166534;
+  font-weight: 500;
 }
 
 .lm-dtp__preview.is-warning {
-  color: var(--error-fg, #ba2121);
+  border-color: color-mix(in srgb, var(--error-fg, #dc2626) 40%, var(--hairline-color, #e2e8f0));
+  background: color-mix(in srgb, var(--error-fg, #dc2626) 8%, var(--body-bg, #fff));
+  color: var(--error-fg, #b91c1c);
   font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] .lm-dtp__preview.is-valid {
+    color: #86efac;
+  }
+}
+
+html[data-theme="dark"] .lm-dtp__preview.is-valid {
+  color: #86efac;
 }

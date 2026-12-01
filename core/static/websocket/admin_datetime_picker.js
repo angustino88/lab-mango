@@ -71,46 +71,79 @@
     const dateInput = root.querySelector('input[type="date"]');
     const timeInput = root.querySelector('input[type="time"]');
     const preview = root.querySelector('[data-lm-dtp-preview]');
+    const clock = root.querySelector('[data-lm-dtp-clock]');
     const chips = Array.from(root.querySelectorAll('.lm-dtp__chip'));
     const todayChip = root.querySelector('[data-lm-dtp-today]');
 
     if (!dateInput || !timeInput) return;
 
-    // Keep "Today 18:00" useful even in the evening by switching to "End of today (23:59)".
+    function updateClock() {
+      if (!clock) return;
+      const nowParts = formatPartsInTz(new Date(), timeZone);
+      clock.textContent = `Server time: ${nowParts.timeStr} · ${timeZone}`;
+    }
+
+    // Keep "Today 18:00" useful even in the evening by switching to "End of day (23:59)".
     function refreshTodayChip() {
       if (!todayChip) return;
       const nowParts = formatPartsInTz(new Date(), timeZone);
       if (nowParts.hour >= 18) {
         todayChip.dataset.preset = 'today:23:59';
-        todayChip.textContent = 'End of today (23:59)';
+        todayChip.textContent = 'Tonight 23:59';
       } else {
         todayChip.dataset.preset = 'today:18:00';
         todayChip.textContent = 'Today 18:00';
       }
     }
 
+    function emitState(summary, isPast) {
+      root.dispatchEvent(
+        new CustomEvent('lm:dtp-change', {
+          bubbles: true,
+          detail: {
+            date: dateInput.value,
+            time: timeInput.value,
+            summary,
+            isPast,
+            timeZone,
+          },
+        }),
+      );
+    }
+
     function updatePreview() {
       if (!preview) return;
-      preview.classList.remove('is-warning');
+      preview.classList.remove('is-warning', 'is-valid');
       const d = dateInput.value;
       const t = timeInput.value;
       if (!d && !t) {
-        preview.textContent = allowClear
-          ? `Leave blank to use default 7-day history retention (${timeZone}).`
-          : `Pick a preset above or choose a date & time (${timeZone}).`;
+        const text = allowClear
+          ? `Default 7-day bell history retention (${timeZone}).`
+          : `Choose a quick pick above or enter a future date and time (${timeZone}).`;
+        preview.textContent = text;
+        emitState(allowClear ? 'Default (7 days)' : 'Not scheduled yet', false);
         return;
       }
       if (!d || !t) {
         preview.textContent = 'Select both date and time.';
+        emitState('Incomplete date/time', false);
         return;
       }
       const mins = diffMinutesFromNowInTz(d, t, timeZone);
       const formatted = formatDisplayDate(d, t);
       if (mins <= 0) {
         preview.classList.add('is-warning');
-        preview.textContent = `Selected time is in the past (${formatted}, ${timeZone}).`;
+        preview.textContent = allowClear
+          ? `Selected time is in the past (${formatted}, ${timeZone}).`
+          : `Selected time is in the past (${formatted}, ${timeZone}) — saving will mark this banner expired.`;
+        emitState(`Expired (${formatted})`, true);
       } else {
-        preview.textContent = `Expires in ~${formatDuration(mins)} · ${formatted} (${timeZone})`;
+        preview.classList.add('is-valid');
+        const duration = formatDuration(mins);
+        preview.textContent = allowClear
+          ? `Kept in bell history for ~${duration} · until ${formatted} (${timeZone})`
+          : `Live for ~${duration} · expires ${formatted} (${timeZone})`;
+        emitState(`Expires in ~${duration} (${formatted})`, false);
       }
     }
 
@@ -131,10 +164,16 @@
       let targetDateStr = '';
       let targetTimeStr = '';
 
-      if (preset.startsWith('hours:')) {
+      if (preset.startsWith('minutes:')) {
+        const minutes = Number(preset.split(':')[1]);
+        const target = new Date(now.getTime() + minutes * 60 * 1000);
+        const rounded = new Date(Math.ceil(target.getTime() / 60000) * 60000);
+        const parts = formatPartsInTz(rounded, timeZone);
+        targetDateStr = parts.dateStr;
+        targetTimeStr = parts.timeStr;
+      } else if (preset.startsWith('hours:')) {
         const hours = Number(preset.split(':')[1]);
         const target = new Date(now.getTime() + hours * 3600 * 1000);
-        // Round to the nearest 5 minutes for cleaner expiry timestamps.
         const rounded = new Date(Math.ceil(target.getTime() / 300000) * 300000);
         const parts = formatPartsInTz(rounded, timeZone);
         targetDateStr = parts.dateStr;
@@ -170,17 +209,10 @@
       }
     }
 
-    // Open the native calendar / clock popover when clicking anywhere inside the input.
+    // Do NOT forcibly call showPicker() on timeInput click: Chromium's native AM/PM wheel
+    // obscures surrounding controls and conflicts with 24h quick picks. Direct typing and
+    // clicking the native calendar/clock icon both work cleanly.
     [dateInput, timeInput].forEach((input) => {
-      input.addEventListener('click', () => {
-        if (typeof input.showPicker === 'function') {
-          try {
-            input.showPicker();
-          } catch {
-            // Ignore when browser requires a different gesture or picker is already open.
-          }
-        }
-      });
       input.addEventListener('input', () => {
         clearActiveChips();
         updatePreview();
@@ -197,14 +229,20 @@
       });
     });
 
-    // Set a helpful min date attribute (today in server timezone).
     const todayParts = formatPartsInTz(new Date(), timeZone);
     if (!dateInput.value) {
       dateInput.min = todayParts.dateStr;
     }
 
+    updateClock();
     refreshTodayChip();
     updatePreview();
+
+    window.setInterval(() => {
+      updateClock();
+      refreshTodayChip();
+      updatePreview();
+    }, 30000);
   }
 
   function initAll() {
