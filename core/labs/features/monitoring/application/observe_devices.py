@@ -195,6 +195,9 @@ def observe_devices(command: DeviceObservationInput, *, actor: ActorContext) -> 
             notify_expected_disconnects(
                 computing_id=command.computing_id, equipment_ids=detached_equipment, observed_at=command.collected_at
             )
+        from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+        schedule_computing_monitoring_signal(command.computing_id, "device_observation_changed")
         return _ack(batch)
 
 
@@ -282,4 +285,8 @@ def invalidate_device_connections(command: InvalidateDeviceConnectionsInput, *, 
     if command.computing_id not in actor.equipment_ids or "monitoring:invalidate" not in actor.capabilities:
         raise Forbidden("The principal cannot invalidate this computing equipment.")
     with transaction.atomic():
-        DeviceObservationCursor.objects.filter(computing_id=command.computing_id).update(is_current=False)
+        updated = DeviceObservationCursor.objects.filter(computing_id=command.computing_id).update(is_current=False)
+        if updated:
+            from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+            schedule_computing_monitoring_signal(command.computing_id, "device_observation_changed")

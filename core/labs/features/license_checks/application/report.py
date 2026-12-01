@@ -314,4 +314,12 @@ def report_license_check_run(command: LicenseCheckRunInput) -> LicenseCheckRunAc
     )
     if is_current and command.status == LicenseCheckRunStatus.OK:
         _apply_run(run, check, command)
+    if is_current:
+        from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+        schedule_computing_monitoring_signal(
+            command.computing_id,
+            "license_check_updated",
+            {"check_key": check.key},
+        )
     return _ack(run, _result_of(run, check))
