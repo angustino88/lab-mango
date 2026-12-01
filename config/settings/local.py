@@ -91,6 +91,9 @@ HTTPS_PROXY = env.str("HTTPS_PROXY", default="")
 # ------------------------------------------------------------------------------
 CORS_ORIGIN_ALLOW_ALL = True
 CORS_ALLOW_CREDENTIALS = True  # needed for HttpOnly cookie refresh token
+# Media links are absolute backend URLs (get_media_url -> build_absolute_uri), so the dev frontend fetches
+# them cross-origin (e.g. 3D dashboard GLB models). base.py limits CORS to /api/.
+CORS_URLS_REGEX = r"^/(api|media)/.*$"
 
 # REFRESH TOKEN COOKIE — not secure in local dev (no HTTPS)
 REFRESH_TOKEN_COOKIE_SECURE = False
