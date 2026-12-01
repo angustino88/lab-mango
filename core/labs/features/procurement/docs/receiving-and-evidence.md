@@ -40,6 +40,26 @@ happens in the **company procurement system**. Lab Mango therefore records:
 Payments (`…/transactions`) are kept for compatibility but are company data; the owner decides whether the lab
 keeps recording them (open question).
 
+## 3a. Sourcing channels
+
+Goods reach the lab through one of several channels (`Purchase.sourcing_channel`, chosen while the request is a
+draft and audited). The rules that differ live in one table, `application/channels.py`; receiving, deviations,
+evidence, voids, price revisions, allocation and the audit chain are shared. There is no "force" path.
+
+| Channel | Path | Evidence required before leaving draft |
+| --- | --- | --- |
+| `company_procurement` (default; all existing data) | draft → submitted → ordered → received | — (company PO recorded later) |
+| `direct_purchase` | draft → ordered ("Ordered by lab") → received | quotation, purchase order, order confirmation or contract |
+| `donation` | draft → ordered ("Donation accepted") → received | donation agreement or contract |
+| `internal_transfer` | draft → ordered ("Transfer approved") → received | internal transfer record |
+| `loan` | draft → ordered ("Loan agreed") → received | loan agreement or contract, and `loan_return_date` |
+
+Every channel requires a purpose on each line before leaving draft. The API returns the channel (`channel`),
+channel-specific status and action labels, the lifecycle stages, the counterparty wording (vendor, donor, source
+unit, lender) and the commitment evidence, so the UI follows the policy. The printed request form and goods-receipt
+record use the channel's title and signature blocks. The company request number applies to company procurement only.
+Not yet implemented: returning loaned equipment (a return record and status) and an approval step before commitment.
+
 ## 4. Lifecycle
 
 ```mermaid

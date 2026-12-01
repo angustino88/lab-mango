@@ -786,3 +786,123 @@ def test_purchase_request_form_pdf_is_downloadable_and_fingerprinted(client):
     assert _change(client, purchase_id, "submitted").status_code == 200
     # Sending the request changes status, not the requested content, so the fingerprint is unchanged.
     assert client.get(f"{BASE}/{purchase_id}/request-form")["X-Record-Fingerprint"] == fingerprint
+
+
+# --- Sourcing channels -------------------------------------------------------------------------------------
+
+
+def _create_channel(client, channel, **extra):
+    response = client.post(
+        BASE,
+        {
+            "purchase_date": "2026-11-01",
+            "sourcing_channel": channel,
+            **extra,
+            "items": [
+                {
+                    "description": "Spectrometer",
+                    "quantity": 1,
+                    "purpose": "Optics course",
+                    "unit_price": {"amount": "0.00", "currency": "EUR"},
+                }
+            ],
+        },
+        format="json",
+    )
+    assert response.status_code == 201, response.content
+    assert response.json()["data"]["channel"]["value"] == channel
+    return response.json()["data"]["id"]
+
+
+def test_existing_flow_is_company_procurement_by_default(client):
+    purchase_id = _create_purchase(client)
+
+    data = _etag(client, purchase_id)[1]
+
+    assert data["channel"] == {"value": "company_procurement", "label": "Company procurement"}
+    assert [s["value"] for s in data["lifecycle"]] == ["draft", "submitted", "ordered", "received"]
+    assert data["commit_evidence"] == []
+
+
+def test_donation_needs_an_agreement_then_is_received_without_the_company(client):
+    purchase_id = _create_channel(client, "donation", supplier="Quỹ Khoa học ABC")
+    data = _etag(client, purchase_id)[1]
+    assert data["allowed_transitions"] == [
+        {"value": "ordered", "label": "Accept donation"},
+        {"value": "cancelled", "label": "Cancel"},
+    ]
+    assert [s["label"] for s in data["lifecycle"]] == ["Draft", "Donation accepted", "Received"]
+    assert data["counterparty_label"] == "Donor"
+    assert _change(client, purchase_id, "submitted").status_code == 409  # no company step in this channel
+
+    missing = _change(client, purchase_id, "ordered")
+    assert missing.status_code == 422, missing.content
+    assert missing.json()["error"]["code"] == "purchase_evidence_required"
+    assert _change(client, purchase_id, "ordered", company_request_number="PR-1").status_code == 422
+
+    assert _upload(client, purchase_id, name="thu-tai-tro.pdf", document_type="donation_agreement").status_code == 201
+    accepted = _change(client, purchase_id, "ordered")
+    assert accepted.status_code == 200, accepted.content
+    assert accepted.json()["data"]["status"] == {"value": "ordered", "label": "Donation accepted"}
+
+    proof = _upload(client, purchase_id, content=PNG, name="ban-giao.png", document_type="photo").json()["data"]["id"]
+    item_id = _items(client, purchase_id)[0]["id"]
+    received = _receive(client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1}], [proof])
+    assert received.status_code == 201, received.content
+    assert _etag(client, purchase_id)[1]["status"]["value"] == "received"
+
+    record = client.get(f"{BASE}/{purchase_id}/receipts/{received.json()['data']['id']}/record")
+    assert record.status_code == 200 and record.content.startswith(b"%PDF-")
+
+
+def test_loan_needs_a_return_date_and_an_agreement(client):
+    purchase_id = _create_channel(client, "loan", supplier="Viện Vật lý")
+    _upload(client, purchase_id, name="hop-dong-muon.pdf", document_type="loan_agreement")
+
+    no_date = _change(client, purchase_id, "ordered")
+    assert no_date.status_code == 422, no_date.content
+
+    etag, _ = _etag(client, purchase_id)
+    patched = client.patch(
+        f"{BASE}/{purchase_id}/draft", {"loan_return_date": "2027-06-30"}, format="json", HTTP_IF_MATCH=etag
+    )
+    assert patched.status_code == 200, patched.content
+    agreed = _change(client, purchase_id, "ordered")
+    assert agreed.status_code == 200, agreed.content
+    assert agreed.json()["data"]["loan_return_date"] == "2027-06-30"
+    assert agreed.json()["data"]["status"]["label"] == "Loan agreed"
+    assert client.get(f"{BASE}/{purchase_id}/request-form").status_code == 200
+
+
+def test_direct_purchase_needs_order_evidence_and_the_channel_is_fixed_after_draft(client):
+    purchase_id = _create_channel(client, "direct_purchase")
+    assert _change(client, purchase_id, "ordered").status_code == 422
+
+    _upload(client, purchase_id, name="bao-gia.pdf", document_type="quotation")
+    assert (
+        _change(client, purchase_id, "ordered", purchase_order_number="LAB-PO-9", supplier="Shop A").status_code == 200
+    )
+
+    etag, _ = _etag(client, purchase_id)
+    switched = client.patch(
+        f"{BASE}/{purchase_id}/draft", {"sourcing_channel": "donation"}, format="json", HTTP_IF_MATCH=etag
+    )
+    assert switched.status_code == 409, switched.content
+
+
+def test_channel_can_change_while_draft_and_is_audited(client):
+    purchase_id = _create_purchase(client)
+    etag, _ = _etag(client, purchase_id)
+
+    switched = client.patch(
+        f"{BASE}/{purchase_id}/draft", {"sourcing_channel": "internal_transfer"}, format="json", HTTP_IF_MATCH=etag
+    )
+
+    assert switched.status_code == 200, switched.content
+    assert switched.json()["data"]["channel"]["value"] == "internal_transfer"
+    event = PurchaseAuditEvent.objects.filter(purchase_id=purchase_id, action="update").last()
+    assert event is not None and event.before is not None and event.after is not None
+    assert (event.before["sourcing_channel"], event.after["sourcing_channel"]) == (
+        "company_procurement",
+        "internal_transfer",
+    )

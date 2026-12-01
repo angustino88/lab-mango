@@ -31,6 +31,9 @@ class PurchaseDocumentType(models.TextChoices):
     PAYMENT_PROOF = "payment_proof", _("Payment proof")
     WARRANTY = "warranty", _("Warranty certificate")
     CERTIFICATE = "certificate", _("Certificate (CO/CQ, calibration)")
+    DONATION_AGREEMENT = "donation_agreement", _("Donation / sponsorship agreement")
+    TRANSFER_RECORD = "transfer_record", _("Internal transfer record")
+    LOAN_AGREEMENT = "loan_agreement", _("Loan / rental agreement")
     CORRECTION = "correction", _("Correction / cancellation record")
     OTHER = "other", _("Other")
 

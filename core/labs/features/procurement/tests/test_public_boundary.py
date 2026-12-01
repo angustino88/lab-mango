@@ -29,6 +29,7 @@ def _imports(path: Path) -> set[str]:
 
 # Goods receipt, evidence documents, lifecycle and audit surface (receiving workflow).
 RECEIVING_COMMANDS = {
+    "POLICIES", "ChannelPolicy", "allowed_transitions", "channel_policy",
     "ALLOWED_TRANSITIONS", "LinePriceInput", "ReceiptLineInput", "RecordGoodsReceiptInput",
     "RevisePurchasePricingInput", "TransitionPurchaseStatusInput", "UploadPurchaseDocumentInput",
     "VoidGoodsReceiptInput", "VoidPurchaseDocumentInput", "record_goods_receipt", "revise_purchase_pricing",

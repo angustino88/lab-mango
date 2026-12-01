@@ -2,6 +2,8 @@
 
 from .application import (
     ALLOWED_TRANSITIONS,
+    POLICIES,
+    ChannelPolicy,
     CreateDraftLineInput,
     CreatePurchaseInput,
     CreatePurchaseItemInput,
@@ -21,6 +23,8 @@ from .application import (
     UploadPurchaseDocumentInput,
     VoidGoodsReceiptInput,
     VoidPurchaseDocumentInput,
+    allowed_transitions,
+    channel_policy,
     create_draft_line,
     create_purchase,
     create_purchase_item,
@@ -66,6 +70,10 @@ from .queries import (
 )
 
 __all__ = [
+    "POLICIES",
+    "ChannelPolicy",
+    "allowed_transitions",
+    "channel_policy",
     "ALLOWED_TRANSITIONS",
     "LinePriceInput",
     "ReceiptLineInput",

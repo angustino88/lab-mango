@@ -71,6 +71,7 @@ from .procurement import (
     PurchaseStatus,
     PurchaseTransaction,
     ReceiptDiscrepancy,
+    SourcingChannel,
 )
 from .resource.base.downtime import DowntimeBookingAccess, DowntimeKind, DowntimeReason, ResourceDowntime
 from .resource.base.resource import Department, Group
@@ -256,6 +257,7 @@ __all__ = [
     "REJECT_ONLY_DISCREPANCIES",
     "ReceiptDiscrepancy",
     "PurchaseTransaction",
+    "SourcingChannel",
     "ResourceAudit",
     "ResourceAccessPolicy",
     "ResourceActivityStatus",

@@ -38,6 +38,17 @@ class PurchaseStatus(models.TextChoices):
     CANCELLED = "cancelled", _("Cancelled")
 
 
+class SourcingChannel(models.TextChoices):
+    """How the goods reach the lab. Each channel has its own commitment step and required evidence
+    (see ``core/labs/features/procurement/application/channels.py``); receiving and evidence rules are shared."""
+
+    COMPANY_PROCUREMENT = "company_procurement", _("Company procurement")
+    DIRECT_PURCHASE = "direct_purchase", _("Direct purchase by the lab")
+    DONATION = "donation", _("Donation / sponsorship")
+    INTERNAL_TRANSFER = "internal_transfer", _("Internal transfer")
+    LOAN = "loan", _("Loan / rental")
+
+
 class PurchasePriority(models.Model):
     """Admin-managed priority reference for purchase lines."""
 
@@ -78,6 +89,15 @@ class Purchase(TimeStampedModel, UserStampedModel):
         blank=True,
         default="",
         help_text=_("Reference of this request in the company procurement system (PR / ticket number)."),
+    )
+    sourcing_channel = models.CharField(
+        max_length=32,
+        choices=SourcingChannel.choices,
+        default=SourcingChannel.COMPANY_PROCUREMENT,
+        help_text=_("How the goods reach the lab; fixed once the request leaves draft."),
+    )
+    loan_return_date = models.DateField(
+        null=True, blank=True, help_text=_("Loan channel: date the equipment must be returned to the lender.")
     )
     needed_by_date = models.DateField(null=True, blank=True, help_text=_("Date the lab needs the goods."))
     submitted_at = models.DateTimeField(null=True, blank=True, help_text=_("When the request was sent to the company."))

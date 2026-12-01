@@ -171,6 +171,8 @@ def purchase_request_fingerprint(purchase: Purchase, lines: list[PurchaseItem]) 
         "purchase_date": purchase.purchase_date.isoformat(),
         "needed_by_date": purchase.needed_by_date.isoformat() if purchase.needed_by_date else None,
         "supplier": purchase.supplier,
+        "sourcing_channel": purchase.sourcing_channel,
+        "loan_return_date": purchase.loan_return_date.isoformat() if purchase.loan_return_date else None,
         "currency": purchase.currency,
         "notes": purchase.notes,
         "lines": [

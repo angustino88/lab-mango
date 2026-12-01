@@ -24,6 +24,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from core.labs.features.procurement import public
+
 _FONT_DIR = Path(__file__).resolve().parent / "fonts"
 _FONT, _FONT_BOLD = "LabMangoSans", "LabMangoSans-Bold"
 
@@ -84,6 +86,30 @@ def _user(user: Any) -> str:
 
 def _when(value: Any) -> str:
     return timezone.localtime(value).strftime("%d/%m/%Y %H:%M") if value else "—"
+
+
+_COUNTERPARTY_VI = {
+    "Vendor": "Nhà cung cấp",
+    "Donor": "Bên tài trợ",
+    "Source unit": "Đơn vị chuyển giao",
+    "Lender": "Bên cho mượn / cho thuê",
+}
+_CHANNEL_VI = {
+    "company_procurement": "Công ty mua / Company procurement",
+    "direct_purchase": "Lab tự mua / Direct purchase",
+    "donation": "Tài trợ / Donation",
+    "internal_transfer": "Điều chuyển nội bộ / Internal transfer",
+    "loan": "Mượn / thuê · Loan / rental",
+}
+
+
+def _channel_reference_cells(purchase: Any, policy: Any) -> list[Paragraph]:
+    if policy.uses_company_references:
+        return [_label("Số tham chiếu công ty", "Company request no."), _p(purchase.company_request_number or "—")]
+    if policy.requires_return_date:
+        when = purchase.loan_return_date.strftime("%d/%m/%Y") if purchase.loan_return_date else "—"
+        return [_label("Ngày phải trả", "Return by"), _p(when)]
+    return [_label("Kênh nguồn hàng", "Sourcing channel"), _p(_CHANNEL_VI.get(policy.channel, policy.label))]
 
 
 _SIGN_HINT = "(Ký, ghi rõ họ tên, ngày / Signature, full name, date)"
@@ -152,6 +178,7 @@ def render_goods_receipt_pdf(*, receipt: Any, fingerprint: str, signed_count: in
     """Render the receipt (with prefetched ``lines`` and ``documents``) as an A4 PDF; returns the bytes."""
     _register_fonts()
     purchase = receipt.purchase
+    policy = public.channel_policy(purchase.sourcing_channel)
     buffer = BytesIO()
     _decorate = _page_decorator(
         code=receipt.receipt_number,
@@ -166,7 +193,7 @@ def render_goods_receipt_pdf(*, receipt: Any, fingerprint: str, signed_count: in
     )
     story: list[Any] = [
         Paragraph("BIÊN BẢN GIAO NHẬN HÀNG HÓA / THIẾT BỊ", _TITLE),
-        Paragraph("GOODS / EQUIPMENT RECEIPT RECORD", _SUBTITLE),
+        Paragraph(f"GOODS / EQUIPMENT RECEIPT RECORD · {_CHANNEL_VI.get(policy.channel, policy.label)}", _SUBTITLE),
         Spacer(1, 2 * mm),
         Paragraph(f"Số / No.: <b>{escape(receipt.receipt_number)}</b>", _CENTER),
         Spacer(1, 4 * mm),
@@ -182,13 +209,17 @@ def render_goods_receipt_pdf(*, receipt: Any, fingerprint: str, signed_count: in
 
     info = [
         [
-            _label("Nhà cung cấp", "Vendor"),
+            _label(_COUNTERPARTY_VI.get(policy.counterparty_label, "Đối tác"), policy.counterparty_label),
             _p(purchase.supplier or "—"),
             _label("Số đề nghị (Lab / công ty)", "Request no. (lab / company)"),
             _p(f"{request_number(purchase)} / {purchase.company_request_number or '—'}"),
         ],
         [
-            _label("Số PO của công ty", "Company PO number"),
+            (
+                _label("Số PO của công ty", "Company PO number")
+                if policy.uses_company_references
+                else _label("Số PO / hợp đồng", "PO / agreement no.")
+            ),
             _p(purchase.purchase_order_number or "—"),
             _label("", ""),
             _p(""),
@@ -299,16 +330,7 @@ def render_goods_receipt_pdf(*, receipt: Any, fingerprint: str, signed_count: in
         ),
         Spacer(1, 4 * mm),
     ]
-    story.append(
-        _signature_table(
-            [
-                ("ĐẠI DIỆN BÊN GIAO", "Delivering party (vendor / carrier)"),
-                ("PHÒNG MUA HÀNG CÔNG TY", "Company procurement"),
-                ("ĐẠI DIỆN BÊN NHẬN (LAB)", "Receiving party (lab)"),
-                ("NGƯỜI KIỂM TRA", "Inspected by"),
-            ]
-        )
-    )
+    story.append(_signature_table(list(policy.receipt_signatures)))
     if signed_count:
         story.append(_p(f"Đã có {signed_count} bản ký được lưu / {signed_count} signed copy(ies) on file.", _SMALL))
 
@@ -322,6 +344,7 @@ _PRIORITY_COLOURS = {"urgent": "#B42318", "high": "#B54708"}
 def render_purchase_request_pdf(*, purchase: Any, items: list[Any], fingerprint: str, generated_by: Any) -> bytes:
     """Purchase request form the lab sends to company procurement; lines carry purpose and estimated price."""
     _register_fonts()
+    policy = public.channel_policy(purchase.sourcing_channel)
     buffer = BytesIO()
     code = request_number(purchase)
     status = purchase.status
@@ -329,8 +352,8 @@ def render_purchase_request_pdf(*, purchase: Any, items: list[Any], fingerprint:
     doc = _document(buffer, title=f"{code} – Phiếu đề nghị mua hàng", subject=f"Purchase request {purchase.pk}")
     requester = getattr(purchase, "creator", None)
     story: list[Any] = [
-        Paragraph("PHIẾU ĐỀ NGHỊ MUA HÀNG", _TITLE),
-        Paragraph("PURCHASE REQUEST", _SUBTITLE),
+        Paragraph(policy.request_title[0], _TITLE),
+        Paragraph(f"{policy.request_title[1]} · {_CHANNEL_VI.get(policy.channel, policy.label)}", _SUBTITLE),
         Spacer(1, 2 * mm),
         Paragraph(f"Số / No.: <b>{escape(code)}</b>", _CENTER),
         Spacer(1, 4 * mm),
@@ -346,12 +369,11 @@ def render_purchase_request_pdf(*, purchase: Any, items: list[Any], fingerprint:
             [
                 _label("Ngày cần hàng", "Needed by"),
                 _p(purchase.needed_by_date.strftime("%d/%m/%Y") if purchase.needed_by_date else "—"),
-                _label("Nhà cung cấp đề xuất", "Suggested supplier"),
+                _label(_COUNTERPARTY_VI.get(policy.counterparty_label, "Đối tác"), policy.counterparty_label),
                 _p(purchase.supplier or "—"),
             ],
             [
-                _label("Số tham chiếu công ty", "Company request no."),
-                _p(purchase.company_request_number or "—"),
+                *_channel_reference_cells(purchase, policy),
                 _label("Tiền tệ", "Currency"),
                 _p(purchase.currency),
             ],
@@ -414,13 +436,7 @@ def render_purchase_request_pdf(*, purchase: Any, items: list[Any], fingerprint:
         story += [Paragraph("3. Ghi chú / Notes", _HEADING), _p(purchase.notes, _BASE)]
     story += [
         Spacer(1, 6 * mm),
-        _signature_table(
-            [
-                ("NGƯỜI ĐỀ NGHỊ", "Requested by"),
-                ("TRƯỞNG PHÒNG LAB (DUYỆT)", "Lab manager (approval)"),
-                ("PHÒNG MUA HÀNG (TIẾP NHẬN)", "Company procurement (received)"),
-            ]
-        ),
+        _signature_table(list(policy.request_signatures)),
     ]
     doc.build(
         story,

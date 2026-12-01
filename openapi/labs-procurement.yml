@@ -1507,6 +1507,9 @@ components:
       - payment_proof
       - warranty
       - certificate
+      - donation_agreement
+      - transfer_record
+      - loan_agreement
       - correction
       - other
       type: string
@@ -1537,6 +1540,12 @@ components:
         * `warranty` - Warranty certificate
 
         * `certificate` - Certificate (CO/CQ, calibration)
+
+        * `donation_agreement` - Donation / sponsorship agreement
+
+        * `transfer_record` - Internal transfer record
+
+        * `loan_agreement` - Loan / rental agreement
 
         * `correction` - Correction / cancellation record
 
@@ -1625,6 +1634,12 @@ components:
           type: string
           format: date
           nullable: true
+        sourcing_channel:
+          $ref: '#/components/schemas/SourcingChannelEnum'
+        loan_return_date:
+          type: string
+          format: date
+          nullable: true
         purchase_date:
           type: string
           format: date
@@ -1692,6 +1707,32 @@ components:
           format: date
           nullable: true
           description: Date the lab needs the goods.
+        sourcing_channel:
+          allOf:
+          - $ref: '#/components/schemas/SourcingChannelEnum'
+          writeOnly: true
+          description: 'How the goods reach the lab (default company_procurement);
+            read back as `channel`.
+
+
+            * `company_procurement` - Company procurement
+
+            * `direct_purchase` - Direct purchase by the lab
+
+            * `donation` - Donation / sponsorship
+
+            * `internal_transfer` - Internal transfer
+
+            * `loan` - Loan / rental'
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        loan_return_date:
+          type: string
+          format: date
+          nullable: true
+          description: 'Loan channel: date the equipment must be returned to the lender.'
         status:
           type: object
           additionalProperties:
@@ -1721,6 +1762,7 @@ components:
             $ref: '#/components/schemas/PurchaseItem'
           writeOnly: true
       required:
+      - channel
       - company_request_number
       - created_at
       - id
@@ -1930,6 +1972,31 @@ components:
           items:
             $ref: '#/components/schemas/Choice'
           readOnly: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        lifecycle:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        counterparty_label:
+          type: string
+          description: 'What ``supplier`` means in this channel: vendor, donor, source
+            unit or lender.'
+          readOnly: true
+        commit_evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        loan_return_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: 'Loan channel: date the equipment must be returned to the lender.'
         created_at:
           type: string
           format: date-time
@@ -1940,11 +2007,16 @@ components:
           readOnly: true
       required:
       - allowed_transitions
+      - channel
+      - commit_evidence
       - company_request_number
+      - counterparty_label
       - created_at
       - id
       - item_count
+      - lifecycle
       - lines_total
+      - loan_return_date
       - needed_by_date
       - notes
       - purchase_date
@@ -2158,6 +2230,16 @@ components:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        loan_return_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: 'Loan channel: date the equipment must be returned to the lender.'
         notes:
           type: string
           readOnly: true
@@ -2165,8 +2247,10 @@ components:
           type: integer
           readOnly: true
       required:
+      - channel
       - company_request_number
       - id
+      - loan_return_date
       - needed_by_date
       - notes
       - purchase_date
@@ -3211,6 +3295,23 @@ components:
       - pricing_status
       - rejected_quantity
       - voided_receipt_count
+    SourcingChannelEnum:
+      enum:
+      - company_procurement
+      - direct_purchase
+      - donation
+      - internal_transfer
+      - loan
+      type: string
+      description: '* `company_procurement` - Company procurement
+
+        * `direct_purchase` - Direct purchase by the lab
+
+        * `donation` - Donation / sponsorship
+
+        * `internal_transfer` - Internal transfer
+
+        * `loan` - Loan / rental'
     ToStatusEnum:
       enum:
       - submitted

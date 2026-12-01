@@ -28,7 +28,7 @@ from core.labs.models import (
     PurchaseReceiptLine,
     PurchaseTransaction,
 )
-from core.labs.models.procurement.purchase import PURCHASE_RESOURCE_MODELS, PurchaseStatus
+from core.labs.models.procurement.purchase import PURCHASE_RESOURCE_MODELS, PurchaseStatus, SourcingChannel
 
 
 def _save_actor_stamped(instance, actor):
@@ -72,6 +72,8 @@ class CreatePurchaseInput:
     notes: str = ""
     items: tuple[PurchaseLineInput, ...] = field(default_factory=tuple)
     needed_by_date: date | None = None
+    sourcing_channel: str = "company_procurement"
+    loan_return_date: date | None = None
     request_id: str = ""
 
 
@@ -260,6 +262,8 @@ def _audit_snapshot(purchase: Purchase, item: PurchaseItem | None = None) -> dic
         "notes": purchase.notes,
         "needed_by_date": purchase.needed_by_date.isoformat() if purchase.needed_by_date else None,
         "company_request_number": purchase.company_request_number,
+        "sourcing_channel": purchase.sourcing_channel,
+        "loan_return_date": purchase.loan_return_date.isoformat() if purchase.loan_return_date else None,
     }
     if item is not None:
         result.update(
@@ -320,7 +324,10 @@ def _locked_draft(purchase_id: int) -> Purchase:
 def update_purchase_draft(command: UpdatePurchaseDraftInput, *, actor) -> Purchase:
     purchase = _locked_draft(command.purchase_id)
     _require_match(command.if_match, purchase_etag(purchase))
-    allowed = {"supplier", "purchase_date", "purchase_order_number", "currency", "total_amount", "notes", "needed_by_date"}
+    allowed = {
+        "supplier", "purchase_date", "purchase_order_number", "currency", "total_amount", "notes", "needed_by_date",
+        "sourcing_channel", "loan_return_date",
+    }
     if set(command.changes) - allowed:
         raise PurchaseDraftValidationFailed("Unsupported purchase fields.")
     before = _audit_snapshot(purchase)
@@ -347,6 +354,10 @@ def update_purchase_draft(command: UpdatePurchaseDraftInput, *, actor) -> Purcha
         command.changes["total_amount"] = total_amount
     if "supplier" in command.changes and len(str(command.changes["supplier"])) > 255:
         raise PurchaseDraftValidationFailed("Supplier is too long.", details={"supplier": "At most 255 characters."})
+    if "sourcing_channel" in command.changes and command.changes["sourcing_channel"] not in SourcingChannel.values:
+        raise PurchaseDraftValidationFailed(
+            "Select a valid sourcing channel.", details={"sourcing_channel": "Invalid choice."}
+        )
     if "purchase_order_number" in command.changes and len(str(command.changes["purchase_order_number"])) > 100:
         raise PurchaseDraftValidationFailed("Purchase order number is too long.", details={"purchase_order_number": "At most 100 characters."})
     if "notes" in command.changes and len(str(command.changes["notes"])) > 2_000:
@@ -502,6 +513,8 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
         raise ValidationError({"currency": "Currency must be an ISO 4217 three-letter code."})
     if command.status not in PurchaseStatus.values:
         raise ValidationError({"status": "Select a valid purchase status."})
+    if command.sourcing_channel not in SourcingChannel.values:
+        raise ValidationError({"sourcing_channel": "Select a valid sourcing channel."})
     if command.status != PurchaseStatus.DRAFT:
         # A request is sent to the company, ordered by the company and received with evidence through the
         # lifecycle commands; creating it directly in a later state would bypass those records.
@@ -509,6 +522,8 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
     purchase = Purchase(
         supplier=command.supplier.strip(),
         needed_by_date=command.needed_by_date,
+        sourcing_channel=command.sourcing_channel,
+        loan_return_date=command.loan_return_date,
         purchase_order_number=command.purchase_order_number,
         purchase_date=command.purchase_date,
         currency=command.currency,

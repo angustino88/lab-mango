@@ -97074,6 +97074,31 @@
                       "nullable": true,
                       "description": "Date the lab needs the goods."
                     },
+                    "sourcing_channel": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "writeOnly": true,
+                      "description": "How the goods reach the lab (default company_procurement); read back as `channel`.\n\n* `company_procurement` - Company procurement\n* `direct_purchase` - Direct purchase by the lab\n* `donation` - Donation / sponsorship\n* `internal_transfer` - Internal transfer\n* `loan` - Loan / rental"
+                    },
+                    "channel": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "loan_return_date": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true,
+                      "description": "Loan channel: date the equipment must be returned to the lender."
+                    },
                     "status": {
                       "type": "object",
                       "additionalProperties": {
@@ -97118,6 +97143,7 @@
                     }
                   },
                   "required": [
+                    "channel",
                     "company_request_number",
                     "created_at",
                     "id",
@@ -97150,6 +97176,9 @@
                 "company_request_number": "string",
                 "purchase_date": "2026-10-20",
                 "needed_by_date": "2026-10-20",
+                "sourcing_channel": {},
+                "channel": {},
+                "loan_return_date": "2026-10-20",
                 "status": {},
                 "total": {},
                 "item_count": 1,
@@ -97323,6 +97352,67 @@
               "nullable": true,
               "description": "Date the lab needs the goods."
             },
+            "sourcing_channel": {
+              "allOf": [
+                {
+                  "enum": [
+                    "company_procurement",
+                    "direct_purchase",
+                    "donation",
+                    "internal_transfer",
+                    "loan"
+                  ],
+                  "type": "string",
+                  "description": "* `company_procurement` - Company procurement\n* `direct_purchase` - Direct purchase by the lab\n* `donation` - Donation / sponsorship\n* `internal_transfer` - Internal transfer\n* `loan` - Loan / rental"
+                }
+              ],
+              "writeOnly": true,
+              "description": "How the goods reach the lab (default company_procurement); read back as `channel`.\n\n* `company_procurement` - Company procurement\n* `direct_purchase` - Direct purchase by the lab\n* `donation` - Donation / sponsorship\n* `internal_transfer` - Internal transfer\n* `loan` - Loan / rental"
+            },
+            "channel": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "ENU-1 ``{value, label}``.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "loan_return_date": {
+              "type": "string",
+              "format": "date",
+              "nullable": true,
+              "description": "Loan channel: date the equipment must be returned to the lender."
+            },
             "status": {
               "type": "object",
               "additionalProperties": {
@@ -97452,6 +97542,7 @@
             }
           },
           "required": [
+            "channel",
             "company_request_number",
             "created_at",
             "id",
@@ -97469,6 +97560,12 @@
           "company_request_number": "string",
           "purchase_date": "2026-10-20",
           "needed_by_date": "2026-10-20",
+          "sourcing_channel": {},
+          "channel": {
+            "value": "string",
+            "label": "string"
+          },
+          "loan_return_date": "2026-10-20",
           "status": {},
           "total": {
             "amount": "string",
@@ -97534,6 +97631,31 @@
                     "nullable": true,
                     "description": "Date the lab needs the goods."
                   },
+                  "sourcing_channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "writeOnly": true,
+                    "description": "How the goods reach the lab (default company_procurement); read back as `channel`.\n\n* `company_procurement` - Company procurement\n* `direct_purchase` - Direct purchase by the lab\n* `donation` - Donation / sponsorship\n* `internal_transfer` - Internal transfer\n* `loan` - Loan / rental"
+                  },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
                   "status": {
                     "type": "object",
                     "additionalProperties": {
@@ -97577,6 +97699,7 @@
                   }
                 },
                 "required": [
+                  "channel",
                   "company_request_number",
                   "created_at",
                   "id",
@@ -97600,6 +97723,9 @@
               "company_request_number": "string",
               "purchase_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
+              "sourcing_channel": {},
+              "channel": {},
+              "loan_return_date": "2026-10-20",
               "status": {},
               "total": {},
               "item_count": 1,
@@ -97866,6 +97992,43 @@
                     },
                     "readOnly": true
                   },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -97879,11 +98042,16 @@
                 },
                 "required": [
                   "allowed_transitions",
+                  "channel",
+                  "commit_evidence",
                   "company_request_number",
+                  "counterparty_label",
                   "created_at",
                   "id",
                   "item_count",
+                  "lifecycle",
                   "lines_total",
+                  "loan_return_date",
                   "needed_by_date",
                   "notes",
                   "purchase_date",
@@ -97926,6 +98094,15 @@
               "allowed_transitions": [
                 {}
               ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -98187,6 +98364,43 @@
                     },
                     "readOnly": true
                   },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -98200,11 +98414,16 @@
                 },
                 "required": [
                   "allowed_transitions",
+                  "channel",
+                  "commit_evidence",
                   "company_request_number",
+                  "counterparty_label",
                   "created_at",
                   "id",
                   "item_count",
+                  "lifecycle",
                   "lines_total",
+                  "loan_return_date",
                   "needed_by_date",
                   "notes",
                   "purchase_date",
@@ -98247,6 +98466,15 @@
               "allowed_transitions": [
                 {}
               ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -98687,6 +98915,43 @@
                     },
                     "readOnly": true
                   },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -98700,11 +98965,16 @@
                 },
                 "required": [
                   "allowed_transitions",
+                  "channel",
+                  "commit_evidence",
                   "company_request_number",
+                  "counterparty_label",
                   "created_at",
                   "id",
                   "item_count",
+                  "lifecycle",
                   "lines_total",
+                  "loan_return_date",
                   "needed_by_date",
                   "notes",
                   "purchase_date",
@@ -98747,6 +99017,15 @@
               "allowed_transitions": [
                 {}
               ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -99150,6 +99429,43 @@
                     },
                     "readOnly": true
                   },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -99163,11 +99479,16 @@
                 },
                 "required": [
                   "allowed_transitions",
+                  "channel",
+                  "commit_evidence",
                   "company_request_number",
+                  "counterparty_label",
                   "created_at",
                   "id",
                   "item_count",
+                  "lifecycle",
                   "lines_total",
+                  "loan_return_date",
                   "needed_by_date",
                   "notes",
                   "purchase_date",
@@ -99210,6 +99531,15 @@
               "allowed_transitions": [
                 {}
               ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -100085,11 +100415,14 @@
                 "payment_proof",
                 "warranty",
                 "certificate",
+                "donation_agreement",
+                "transfer_record",
+                "loan_agreement",
                 "correction",
                 "other"
               ],
               "type": "string",
-              "description": "* `quotation` - Quotation\n* `purchase_order` - Purchase order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `correction` - Correction / cancellation record\n* `other` - Other"
+              "description": "* `quotation` - Quotation\n* `purchase_order` - Purchase order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `other` - Other"
             },
             "reference_number": {
               "type": "string",
@@ -101325,6 +101658,22 @@
               "format": "date",
               "nullable": true
             },
+            "sourcing_channel": {
+              "enum": [
+                "company_procurement",
+                "direct_purchase",
+                "donation",
+                "internal_transfer",
+                "loan"
+              ],
+              "type": "string",
+              "description": "* `company_procurement` - Company procurement\n* `direct_purchase` - Direct purchase by the lab\n* `donation` - Donation / sponsorship\n* `internal_transfer` - Internal transfer\n* `loan` - Loan / rental"
+            },
+            "loan_return_date": {
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
             "purchase_date": {
               "type": "string",
               "format": "date"
@@ -101362,6 +101711,8 @@
         "example_payload": {
           "supplier": "string",
           "needed_by_date": "2026-10-20",
+          "sourcing_channel": "company_procurement",
+          "loan_return_date": "2026-10-20",
           "purchase_date": "2026-10-20",
           "purchase_order_number": "string",
           "total": {
@@ -101431,6 +101782,22 @@
                     ],
                     "readOnly": true
                   },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
                   "notes": {
                     "type": "string",
                     "readOnly": true
@@ -101441,8 +101808,10 @@
                   }
                 },
                 "required": [
+                  "channel",
                   "company_request_number",
                   "id",
+                  "loan_return_date",
                   "needed_by_date",
                   "notes",
                   "purchase_date",
@@ -101468,6 +101837,8 @@
               "needed_by_date": "2026-10-20",
               "total": {},
               "status": {},
+              "channel": {},
+              "loan_return_date": "2026-10-20",
               "notes": "string",
               "version": 1
             }

@@ -1,5 +1,6 @@
 """Procurement application command facade."""
 
+from .channels import POLICIES, ChannelPolicy, allowed_transitions, channel_policy
 from .commands import (
     CreateDraftLineInput,
     CreatePurchaseInput,
@@ -43,6 +44,10 @@ from .receiving import (
 )
 
 __all__ = [
+    "POLICIES",
+    "ChannelPolicy",
+    "allowed_transitions",
+    "channel_policy",
     "ALLOWED_TRANSITIONS",
     "LinePriceInput",
     "ReceiptLineInput",

@@ -32,6 +32,7 @@ from django.utils import timezone
 
 from core.common.domain.money import check_currency
 from core.labs.features.procurement.application.audit import record_purchase_audit
+from core.labs.features.procurement.application.channels import POLICIES, allowed_transitions, channel_policy
 from core.labs.features.procurement.application.commands import (
     _require_match,
     _set_lock_timeout,
@@ -61,6 +62,7 @@ from core.labs.models import (
     PurchaseReceiptLine,
     PurchaseStatus,
     ReceiptDiscrepancy,
+    SourcingChannel,
 )
 
 MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
@@ -70,15 +72,8 @@ MAX_REASON_LENGTH = 2_000
 MAX_SERIAL_LENGTH = 100
 RECEIVED_AT_CLOCK_SKEW = timedelta(minutes=5)
 
-# Allowed transitions requested by a user. ``received`` is reached only by recording goods receipts.
-ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
-    PurchaseStatus.DRAFT: frozenset({PurchaseStatus.SUBMITTED, PurchaseStatus.CANCELLED}),
-    # The company may order it, return it to the lab for revision (back to draft) or reject it (cancel).
-    PurchaseStatus.SUBMITTED: frozenset({PurchaseStatus.ORDERED, PurchaseStatus.DRAFT, PurchaseStatus.CANCELLED}),
-    PurchaseStatus.ORDERED: frozenset({PurchaseStatus.CANCELLED}),
-    PurchaseStatus.RECEIVED: frozenset(),
-    PurchaseStatus.CANCELLED: frozenset(),
-}
+# Company-procurement transitions, kept for existing imports; each channel's table lives in ``channels.py``.
+ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = POLICIES[SourcingChannel.COMPANY_PROCUREMENT].transitions
 
 _ZIP = (b"PK\x03\x04", b"PK\x05\x06")
 _OLE = (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",)
@@ -281,6 +276,34 @@ def _apply_references(purchase: Purchase, values: dict[str, str | None]) -> tupl
 
 
 @transaction.atomic
+def _check_commitment(purchase: Purchase, policy) -> None:
+    """Facts every channel needs before the request leaves draft (lines locked), plus the channel's evidence."""
+    lines = list(purchase.items.values_list("description", "purpose"))
+    if not lines:
+        raise PurchaseTransitionNotAllowed("Add at least one line before leaving draft.")
+    missing = [description for description, purpose in lines if not (purpose or "").strip()]
+    if missing:
+        raise PurchaseTransitionNotAllowed(
+            "Every line needs a purpose before leaving draft: " + ", ".join(missing[:5]),
+            details={"items": "Purpose required."},
+        )
+    if policy.requires_return_date and purchase.loan_return_date is None:
+        raise PurchaseEvidenceRequired(
+            "Record the date the equipment must be returned to the lender.",
+            details={"loan_return_date": "Required for a loan."},
+        )
+    if (
+        policy.commit_evidence
+        and not purchase.documents.filter(voided_at__isnull=True, document_type__in=policy.commit_evidence).exists()
+    ):
+        names = ", ".join(sorted(str(PurchaseDocumentType(t).label) for t in policy.commit_evidence))
+        raise PurchaseEvidenceRequired(
+            f"{policy.label}: attach one of these documents first: {names}.",
+            details={"documents": "Commitment evidence missing."},
+        )
+
+
+@transaction.atomic
 def transition_purchase_status(command: TransitionPurchaseStatusInput, *, actor) -> Purchase:
     purchase = _lock_purchase(command.purchase_id)
     _require_match(command.if_match, purchase_etag(purchase))
@@ -289,19 +312,19 @@ def transition_purchase_status(command: TransitionPurchaseStatusInput, *, actor)
         raise PurchaseTransitionNotAllowed(
             "A purchase becomes received only by recording goods receipts with evidence."
         )
-    if target not in ALLOWED_TRANSITIONS.get(current, frozenset()):
-        raise PurchaseTransitionNotAllowed(f"A {current} purchase cannot move to {target}.")
+    policy = channel_policy(purchase.sourcing_channel)
+    if target not in allowed_transitions(purchase.sourcing_channel, current):
+        raise PurchaseTransitionNotAllowed(
+            f"A {policy.label.lower()} request in status {current} cannot move to {target}."
+        )
+    if command.company_request_number is not None and not policy.uses_company_references:
+        raise PurchaseDraftValidationFailed(
+            "A company request number applies only to company procurement.",
+            details={"company_request_number": "Not used by this channel."},
+        )
     reason = (command.reason or "").strip()
-    if target == PurchaseStatus.SUBMITTED:
-        lines = list(purchase.items.values_list("description", "purpose"))
-        if not lines:
-            raise PurchaseTransitionNotAllowed("Add at least one line before sending the request to the company.")
-        missing = [description for description, purpose in lines if not (purpose or "").strip()]
-        if missing:
-            raise PurchaseTransitionNotAllowed(
-                "Every line needs a purpose before the request is sent: " + ", ".join(missing[:5]),
-                details={"items": "Purpose required."},
-            )
+    if current == PurchaseStatus.DRAFT and target == policy.commit_status:
+        _check_commitment(purchase, policy)
     if target == PurchaseStatus.DRAFT:
         reason = _require_reason(reason, what="return the request to draft")
     if target == PurchaseStatus.CANCELLED:
@@ -355,8 +378,16 @@ def transition_purchase_status(command: TransitionPurchaseStatusInput, *, actor)
 def update_purchase_references(command: UpdatePurchaseReferencesInput, *, actor) -> Purchase:
     purchase = _lock_purchase(command.purchase_id)
     _require_match(command.if_match, purchase_etag(purchase))
+    if (
+        command.company_request_number is not None
+        and not channel_policy(purchase.sourcing_channel).uses_company_references
+    ):
+        raise PurchaseDraftValidationFailed(
+            "A company request number applies only to company procurement.",
+            details={"company_request_number": "Not used by this channel."},
+        )
     if purchase.status in (PurchaseStatus.DRAFT, PurchaseStatus.CANCELLED):
-        raise PurchaseLocked("Company references are recorded after the request was sent and before cancellation.")
+        raise PurchaseLocked("References are recorded after the request leaves draft and before cancellation.")
     before, after = _apply_references(
         purchase,
         {
@@ -588,10 +619,12 @@ def _check_discrepancy(line: ReceiptLineInput, *, index: int) -> None:
 def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> PurchaseReceipt:
     purchase = _lock_purchase(command.purchase_id)
     _require_match(command.if_match, purchase_etag(purchase))
+    policy = channel_policy(purchase.sourcing_channel)
     if purchase.status == PurchaseStatus.DRAFT:
-        raise PurchaseReceiptConflict("Send the request to the company before receiving goods.")
-    # The company may deliver before telling the lab its PO number, so a sent request can be received directly.
-    if purchase.status not in (PurchaseStatus.SUBMITTED, PurchaseStatus.ORDERED):
+        action = policy.action_labels.get(policy.commit_status, policy.commit_status)
+        raise PurchaseReceiptConflict(f"{action} before receiving goods.")
+    # Company procurement may deliver before reporting its PO, so a sent request is receivable there.
+    if purchase.status not in policy.receivable:
         raise PurchaseReceiptConflict(f"Goods cannot be received on a {purchase.status} purchase.")
     if not command.lines:
         raise PurchaseDraftValidationFailed("A goods receipt needs at least one line.", details={"lines": "Required."})

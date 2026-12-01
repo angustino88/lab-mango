@@ -8,6 +8,7 @@ from .purchase import (
     PurchasePriority,
     PurchaseStatus,
     PurchaseTransaction,
+    SourcingChannel,
 )
 from .receiving import (
     RECEIPT_EVIDENCE_TYPES,
@@ -36,4 +37,5 @@ __all__ = [
     "PurchaseStatus",
     "ReceiptDiscrepancy",
     "PurchaseTransaction",
+    "SourcingChannel",
 ]

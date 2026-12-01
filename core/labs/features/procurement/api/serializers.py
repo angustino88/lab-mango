@@ -16,6 +16,7 @@ from core.labs.models import (
     PurchaseReceipt,
     PurchaseReceiptLine,
     PurchaseTransaction,
+    SourcingChannel,
 )
 from core.labs.models.finance.billing import default_currency
 from core.labs.models.procurement.purchase import PURCHASE_RESOURCE_MODELS
@@ -132,6 +133,8 @@ class PurchasePriorityQuerySerializer(serializers.Serializer):
 class PurchaseDraftHeaderInputSerializer(serializers.Serializer):
     supplier = serializers.CharField(max_length=255, required=False, allow_blank=True)
     needed_by_date = serializers.DateField(required=False, allow_null=True)
+    sourcing_channel = serializers.ChoiceField(choices=SourcingChannel.choices, required=False)
+    loan_return_date = serializers.DateField(required=False, allow_null=True)
     purchase_date = serializers.DateField(required=False)
     purchase_order_number = serializers.CharField(max_length=100, required=False, allow_blank=True)
     total = MoneyField(amount="total_amount", currency="currency", min_value=0, required=False)
@@ -164,14 +167,27 @@ class DraftLinePatchInputSerializer(serializers.Serializer):
         return _validate_priority_ids(attrs)
 
 
+CHANNEL_CHOICES = SourcingChannel.choices
+
+
+def channel_status_choice(obj) -> dict[str, str] | None:
+    """Status with the channel's wording (e.g. "ordered" reads "Donation accepted" for a donation)."""
+    return to_choice(obj.status, public.channel_policy(obj.sourcing_channel).status_labels.items())
+
+
+def channel_choice(obj) -> dict[str, str] | None:
+    return to_choice(obj.sourcing_channel, CHANNEL_CHOICES)
+
+
 PRICING_STATUS_CHOICES = (
     ("priced", "Priced"),
     ("partially_priced", "Partially priced"),
     ("unpriced", "Price not yet known"),
 )
+# Order in which allowed transitions are listed; labels come from the purchase's channel policy.
 TRANSITION_CHOICES = (
     ("submitted", "Send to company"),
-    ("ordered", "Ordered by company"),
+    ("ordered", "Ordered"),
     ("draft", "Return to draft"),
     ("cancelled", "Cancel"),
 )
@@ -208,20 +224,51 @@ class PurchaseDetailSerializer(serializers.ModelSerializer):
     unpriced_line_count = serializers.SerializerMethodField()
     item_count = serializers.IntegerField(read_only=True)
     total = MoneyField(amount="total_amount", currency="currency", read_only=True)
-    status = choice_field(Purchase._meta.get_field("status").choices)
+    status = serializers.SerializerMethodField()
     created_at = serializers.DateTimeField(source="created", read_only=True)
     updated_at = serializers.DateTimeField(source="modified", read_only=True)
     receiving = serializers.SerializerMethodField()
     allowed_transitions = serializers.SerializerMethodField()
+    channel = serializers.SerializerMethodField()
+    lifecycle = serializers.SerializerMethodField()
+    counterparty_label = serializers.SerializerMethodField()
+    commit_evidence = serializers.SerializerMethodField()
 
     class Meta:
         model = Purchase
         fields = (
             "id", "supplier", "purchase_order_number", "company_request_number", "purchase_date", "needed_by_date",
             "submitted_at", "total", "status", "notes", "version", "item_count", "lines_total", "unpriced_line_count",
-            "receiving", "allowed_transitions", "created_at", "updated_at",
+            "receiving", "allowed_transitions", "channel", "lifecycle", "counterparty_label", "commit_evidence",
+            "loan_return_date", "created_at", "updated_at",
         )
         read_only_fields = fields
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_status(self, obj) -> dict[str, str] | None:
+        return channel_status_choice(obj)
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_channel(self, obj) -> dict[str, str] | None:
+        return channel_choice(obj)
+
+    @extend_schema_field(ChoiceSerializer(many=True))
+    def get_lifecycle(self, obj) -> list[dict[str, str] | None]:
+        """The channel's main path, in order (cancelled is an exit, not a stage)."""
+        policy = public.channel_policy(obj.sourcing_channel)
+        order = ["draft", "submitted", "ordered", "received"]
+        stages = [status for status in order if status in policy.status_labels]
+        return [to_choice(status, policy.status_labels.items()) for status in stages]
+
+    def get_counterparty_label(self, obj) -> str:
+        """What ``supplier`` means in this channel: vendor, donor, source unit or lender."""
+        return public.channel_policy(obj.sourcing_channel).counterparty_label
+
+    @extend_schema_field(ChoiceSerializer(many=True))
+    def get_commit_evidence(self, obj) -> list[dict[str, str] | None]:
+        """Document types of which one must be attached before the request leaves draft (empty: none)."""
+        types = public.channel_policy(obj.sourcing_channel).commit_evidence
+        return [to_choice(value, PurchaseDocument._meta.get_field("document_type").choices) for value in sorted(types)]
 
     @extend_schema_field(_MONEY_SCHEMA)
     def get_lines_total(self, obj) -> dict[str, str]:
@@ -236,19 +283,30 @@ class PurchaseDetailSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(ChoiceSerializer(many=True))
     def get_allowed_transitions(self, obj) -> list[dict[str, str] | None]:
-        allowed = public.ALLOWED_TRANSITIONS.get(obj.status, frozenset())
-        return [to_choice(value, TRANSITION_CHOICES) for value, _label in TRANSITION_CHOICES if value in allowed]
+        policy = public.channel_policy(obj.sourcing_channel)
+        allowed = public.allowed_transitions(obj.sourcing_channel, obj.status)
+        order = [value for value, _label in TRANSITION_CHOICES]
+        return [to_choice(value, policy.action_labels.items()) for value in order if value in allowed]
 
 
 class PurchaseDraftHeaderOutputSerializer(serializers.ModelSerializer):
     total = MoneyField(amount="total_amount", currency="currency", read_only=True)
-    status = choice_field(Purchase._meta.get_field("status").choices)
+    status = serializers.SerializerMethodField()
+    channel = serializers.SerializerMethodField()
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_status(self, obj) -> dict[str, str] | None:
+        return channel_status_choice(obj)
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_channel(self, obj) -> dict[str, str] | None:
+        return channel_choice(obj)
 
     class Meta:
         model = Purchase
         fields = (
             "id", "supplier", "purchase_order_number", "company_request_number", "purchase_date", "needed_by_date",
-            "total", "status", "notes", "version",
+            "total", "status", "channel", "loan_return_date", "notes", "version",
         )
         read_only_fields = fields
 
@@ -268,6 +326,13 @@ class PurchaseSerializer(AppModelSerializer):
         write_only=True,
     )
     status = serializers.SerializerMethodField(read_only=True)
+    sourcing_channel = serializers.ChoiceField(
+        choices=SourcingChannel.choices,
+        required=False,
+        write_only=True,
+        help_text="How the goods reach the lab (default company_procurement); read back as `channel`.",
+    )
+    channel = serializers.SerializerMethodField(read_only=True)
     total = MoneyField(
         amount="total_amount",
         currency="currency",
@@ -286,6 +351,9 @@ class PurchaseSerializer(AppModelSerializer):
             "company_request_number",
             "purchase_date",
             "needed_by_date",
+            "sourcing_channel",
+            "channel",
+            "loan_return_date",
             "status",
             "total",
             "item_count",
@@ -299,7 +367,11 @@ class PurchaseSerializer(AppModelSerializer):
 
     @extend_schema_field(serializers.DictField(child=serializers.CharField()))
     def get_status(self, obj) -> dict[str, str]:
-        return {"value": obj.status, "label": obj.get_status_display()}
+        return channel_status_choice(obj) or {"value": obj.status, "label": obj.get_status_display()}
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_channel(self, obj) -> dict[str, str] | None:
+        return channel_choice(obj)
 
     def validate(self, attrs):
         """Each line's unit price is in the purchase's currency (FMT-2); the line inputs carry no currency."""
