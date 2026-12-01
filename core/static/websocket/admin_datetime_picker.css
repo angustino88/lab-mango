@@ -1,5 +1,11 @@
-/* Lab Mango Django Admin quick-pick date & time widget.
+/* Lab Mango Django Admin quick-pick date & 24h time widget.
    Uses Django Admin's native theme variables so light and dark modes match automatically. */
+
+/* Prevent Django Admin's `.form-row { overflow: hidden; }` from clipping the time popover. */
+.form-row:has(.lm-dtp),
+.form-row:has(.lm-dtp) > div {
+  overflow: visible !important;
+}
 
 .lm-dtp {
   display: flex;
@@ -60,6 +66,10 @@
   min-width: 0;
 }
 
+.lm-dtp__field--time {
+  position: relative;
+}
+
 /* Override Django Admin's `.aligned label` float/width rules cleanly. */
 .aligned .lm-dtp__field label.lm-dtp__label,
 .lm-dtp__field label.lm-dtp__label {
@@ -100,6 +110,18 @@
   width: 136px;
 }
 
+.lm-dtp input[type="time"].lm-dtp__native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  pointer-events: none !important;
+}
+
 .lm-dtp input[type="date"]:hover,
 .lm-dtp input[type="time"]:hover {
   border-color: var(--primary, #417690);
@@ -112,6 +134,305 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #417690) 20%, transparent);
 }
 
+/* ==========================================================================
+   Enhanced 24-hour Time Input + Stepper + Hour/Minute Grid Popover
+   ========================================================================== */
+
+.lm-tp {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lm-tp__control {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
+  background: var(--body-bg, #fff);
+  box-sizing: border-box;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.lm-tp__control:hover {
+  border-color: var(--primary, #417690);
+}
+
+.lm-tp__control:focus-within,
+.lm-tp.is-open .lm-tp__control {
+  border-color: var(--primary, #417690);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #417690) 20%, transparent);
+}
+
+.lm-tp__input {
+  width: 74px !important;
+  min-height: 36px;
+  padding: 6px 6px 6px 11px !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--body-fg, #0f172a) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  font-family: inherit !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  box-sizing: border-box;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.lm-tp__input::placeholder {
+  color: var(--body-quiet-color, #94a3b8);
+  font-weight: 400;
+}
+
+.lm-tp__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-left: 1px solid var(--hairline-color, #e2e8f0);
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--body-quiet-color, #64748b);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lm-tp__trigger:hover,
+.lm-tp.is-open .lm-tp__trigger {
+  background: color-mix(in srgb, var(--primary, #417690) 10%, transparent);
+  color: var(--primary, #417690);
+}
+
+.lm-tp__nudges {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--body-bg, #fff);
+}
+
+.lm-tp__nudge {
+  min-height: 36px;
+  padding: 0 9px;
+  border: none;
+  background: transparent;
+  color: var(--body-quiet-color, #475569);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lm-tp__nudge + .lm-tp__nudge {
+  border-left: 1px solid var(--hairline-color, #e2e8f0);
+}
+
+.lm-tp__nudge:hover {
+  background: color-mix(in srgb, var(--primary, #417690) 10%, transparent);
+  color: var(--primary, #417690);
+}
+
+/* Floating 24h Hour + Minute Grid Popover */
+.lm-tp__popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1000;
+  width: 432px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 10px;
+  background: var(--body-bg, #fff);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+  display: none;
+  flex-direction: column;
+  gap: 11px;
+  box-sizing: border-box;
+}
+
+.lm-tp.is-open .lm-tp__popover {
+  display: flex;
+}
+
+.lm-tp__quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--hairline-color, #e2e8f0);
+}
+
+.lm-tp__quick-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--body-quiet-color, #64748b);
+  margin-right: 3px;
+}
+
+.lm-tp__quick-btn {
+  padding: 3px 8px;
+  border: 1px solid var(--hairline-color, #cbd5e1);
+  border-radius: 999px;
+  background: var(--darkened-bg, #f8fafc);
+  color: var(--body-fg, #1e293b);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+
+.lm-tp__quick-btn:hover {
+  border-color: var(--primary, #417690);
+  color: var(--link-fg, #2563eb);
+}
+
+.lm-tp__grids {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.lm-tp__col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lm-tp__col--min {
+  padding-left: 14px;
+  border-left: 1px solid var(--hairline-color, #e2e8f0);
+}
+
+.lm-tp__col-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--body-quiet-color, #64748b);
+}
+
+.lm-tp__hour-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.lm-tp__min-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.lm-tp__cell {
+  height: 29px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--darkened-bg, #f8fafc);
+  color: var(--body-fg, #0f172a);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
+}
+
+.lm-tp__cell:hover {
+  border-color: var(--primary, #417690);
+  background: color-mix(in srgb, var(--primary, #417690) 10%, var(--body-bg, #fff));
+  color: var(--link-fg, #2563eb);
+}
+
+.lm-tp__cell.is-selected {
+  background: var(--button-bg, #417690);
+  border-color: var(--button-bg, #417690);
+  color: var(--button-fg, #fff);
+  font-weight: 700;
+}
+
+.lm-tp__fine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--hairline-color, #e2e8f0);
+}
+
+.lm-tp__fine-btn {
+  flex: 1;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 6px;
+  background: var(--body-bg, #fff);
+  color: var(--body-fg, #1e293b);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.lm-tp__fine-btn:hover {
+  border-color: var(--primary, #417690);
+  color: var(--link-fg, #2563eb);
+}
+
+.lm-tp__fine-val {
+  min-width: 28px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--body-fg, #0f172a);
+}
+
+.lm-tp__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline-color, #e2e8f0);
+  font-size: 11.5px;
+  color: var(--body-quiet-color, #64748b);
+}
+
+.lm-tp__done {
+  padding: 4px 12px;
+  border: 1px solid var(--button-bg, #417690);
+  border-radius: 6px;
+  background: var(--button-bg, #417690);
+  color: var(--button-fg, #fff);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lm-tp__done:hover {
+  background: var(--button-hover-bg, #205067);
+}
+
+/* Clear button, quick pick chips, preview bar */
 .lm-dtp__clear {
   min-height: 38px;
   padding: 0 12px;
@@ -202,6 +523,21 @@
   background: color-mix(in srgb, var(--error-fg, #dc2626) 8%, var(--body-bg, #fff));
   color: var(--error-fg, #b91c1c);
   font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .lm-tp__popover {
+    width: 310px;
+  }
+  .lm-tp__grids {
+    grid-template-columns: 1fr;
+  }
+  .lm-tp__col--min {
+    padding-left: 0;
+    padding-top: 10px;
+    border-left: none;
+    border-top: 1px solid var(--hairline-color, #e2e8f0);
+  }
 }
 
 @media (prefers-color-scheme: dark) {

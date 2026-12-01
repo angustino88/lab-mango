@@ -16,8 +16,8 @@
       <label class="lm-dtp__label" for="{{ widget.subwidgets.0.attrs.id }}">Date</label>
       {% with widget=widget.subwidgets.0 %}{% include widget.template_name %}{% endwith %}
     </div>
-    <div class="lm-dtp__field">
-      <label class="lm-dtp__label" for="{{ widget.subwidgets.1.attrs.id }}">Time</label>
+    <div class="lm-dtp__field lm-dtp__field--time" data-lm-dtp-time-wrap>
+      <label class="lm-dtp__label" for="{{ widget.subwidgets.1.attrs.id }}">Time (24h)</label>
       {% with widget=widget.subwidgets.1 %}{% include widget.template_name %}{% endwith %}
     </div>
     {% if widget.allow_clear %}
