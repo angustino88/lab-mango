@@ -1,63 +1,125 @@
-/* Lab Mango Django Admin quick-pick date & time widget.
+/* Lab Mango Django Admin quick-pick date & 24h time widget.
    Uses Django Admin's native theme variables so light and dark modes match automatically. */
+
+/* Prevent Django Admin's `.form-row { overflow: hidden; }` from clipping the time popover. */
+.form-row:has(.lm-dtp),
+.form-row:has(.lm-dtp) > div {
+  overflow: visible !important;
+}
 
 .lm-dtp {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 640px;
-  padding: 12px 14px;
-  border: 1px solid var(--hairline-color, #e0e0e0);
-  border-radius: 8px;
-  background: var(--darkened-bg, #f8f8f8);
+  gap: 12px;
+  width: 100%;
+  max-width: 660px;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid var(--hairline-color, #d9dfe7);
+  border-radius: 10px;
+  background: var(--darkened-bg, #f8fafc);
+}
+
+.lm-dtp__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline-color, #e5e7eb);
+}
+
+.lm-dtp__title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--body-quiet-color, #64748b);
+}
+
+.lm-dtp__clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-color, #e2e8f0);
+  background: var(--body-bg, #fff);
+  color: var(--body-quiet-color, #475569);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .lm-dtp__inputs {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px;
+  gap: 12px;
 }
 
 .lm-dtp__field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 0 !important;
-  padding: 0 !important;
-  float: none !important;
-  width: auto !important;
+  gap: 5px;
+  min-width: 0;
 }
 
-.lm-dtp__label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
+.lm-dtp__field--time {
+  position: relative;
+}
+
+/* Override Django Admin's `.aligned label` float/width rules cleanly. */
+.aligned .lm-dtp__field label.lm-dtp__label,
+.lm-dtp__field label.lm-dtp__label {
+  display: block !important;
+  float: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--body-quiet-color, #666);
+  color: var(--body-quiet-color, #64748b) !important;
 }
 
 .lm-dtp input[type="date"],
 .lm-dtp input[type="time"] {
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--border-color, #ccc);
-  border-radius: 6px;
+  min-height: 38px;
+  padding: 6px 11px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
   background: var(--body-bg, #fff);
-  color: var(--body-fg, #222);
+  color: var(--body-fg, #0f172a);
   font-size: 13.5px;
   font-family: inherit;
-  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
   color-scheme: light dark;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .lm-dtp input[type="date"] {
-  min-width: 162px;
+  width: 170px;
 }
 
 .lm-dtp input[type="time"] {
-  min-width: 126px;
+  width: 136px;
+}
+
+.lm-dtp input[type="time"].lm-dtp__native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  pointer-events: none !important;
 }
 
 .lm-dtp input[type="date"]:hover,
@@ -69,57 +131,364 @@
 .lm-dtp input[type="time"]:focus {
   outline: none;
   border-color: var(--primary, #417690);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #417690) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #417690) 20%, transparent);
 }
 
-.lm-dtp__clear {
-  min-height: 36px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--body-quiet-color, #666);
-  font-size: 12.5px;
-  cursor: pointer;
-  transition: color 140ms ease, background-color 140ms ease;
-}
+/* ==========================================================================
+   Enhanced 24-hour Time Input + Stepper + Hour/Minute Grid Popover
+   ========================================================================== */
 
-.lm-dtp__clear:hover {
-  color: var(--body-fg, #222);
-  background: var(--body-bg, #fff);
-  border-color: var(--hairline-color, #ddd);
-}
-
-.lm-dtp__presets {
-  display: flex;
-  flex-wrap: wrap;
+.lm-tp {
+  position: relative;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.lm-dtp__presets-label {
-  font-size: 12px;
+.lm-tp__control {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
+  background: var(--body-bg, #fff);
+  box-sizing: border-box;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.lm-tp__control:hover {
+  border-color: var(--primary, #417690);
+}
+
+.lm-tp__control:focus-within,
+.lm-tp.is-open .lm-tp__control {
+  border-color: var(--primary, #417690);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #417690) 20%, transparent);
+}
+
+.lm-tp__input {
+  width: 74px !important;
+  min-height: 36px;
+  padding: 6px 6px 6px 11px !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--body-fg, #0f172a) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  font-family: inherit !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  box-sizing: border-box;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.lm-tp__input::placeholder {
+  color: var(--body-quiet-color, #94a3b8);
+  font-weight: 400;
+}
+
+.lm-tp__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-left: 1px solid var(--hairline-color, #e2e8f0);
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--body-quiet-color, #64748b);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lm-tp__trigger:hover,
+.lm-tp.is-open .lm-tp__trigger {
+  background: color-mix(in srgb, var(--primary, #417690) 10%, transparent);
+  color: var(--primary, #417690);
+}
+
+.lm-tp__nudges {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--body-bg, #fff);
+}
+
+.lm-tp__nudge {
+  min-height: 36px;
+  padding: 0 9px;
+  border: none;
+  background: transparent;
+  color: var(--body-quiet-color, #475569);
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--body-quiet-color, #666);
-  margin-right: 2px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lm-tp__nudge + .lm-tp__nudge {
+  border-left: 1px solid var(--hairline-color, #e2e8f0);
+}
+
+.lm-tp__nudge:hover {
+  background: color-mix(in srgb, var(--primary, #417690) 10%, transparent);
+  color: var(--primary, #417690);
+}
+
+/* Floating 24h Hour + Minute Grid Popover */
+.lm-tp__popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1000;
+  width: 432px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 10px;
+  background: var(--body-bg, #fff);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+  display: none;
+  flex-direction: column;
+  gap: 11px;
+  box-sizing: border-box;
+}
+
+.lm-tp.is-open .lm-tp__popover {
+  display: flex;
+}
+
+.lm-tp__quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--hairline-color, #e2e8f0);
+}
+
+.lm-tp__quick-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--body-quiet-color, #64748b);
+  margin-right: 3px;
+}
+
+.lm-tp__quick-btn {
+  padding: 3px 8px;
+  border: 1px solid var(--hairline-color, #cbd5e1);
+  border-radius: 999px;
+  background: var(--darkened-bg, #f8fafc);
+  color: var(--body-fg, #1e293b);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+
+.lm-tp__quick-btn:hover {
+  border-color: var(--primary, #417690);
+  color: var(--link-fg, #2563eb);
+}
+
+.lm-tp__grids {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.lm-tp__col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lm-tp__col--min {
+  padding-left: 14px;
+  border-left: 1px solid var(--hairline-color, #e2e8f0);
+}
+
+.lm-tp__col-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--body-quiet-color, #64748b);
+}
+
+.lm-tp__hour-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.lm-tp__min-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.lm-tp__cell {
+  height: 29px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--darkened-bg, #f8fafc);
+  color: var(--body-fg, #0f172a);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
+}
+
+.lm-tp__cell:hover {
+  border-color: var(--primary, #417690);
+  background: color-mix(in srgb, var(--primary, #417690) 10%, var(--body-bg, #fff));
+  color: var(--link-fg, #2563eb);
+}
+
+.lm-tp__cell.is-selected {
+  background: var(--button-bg, #417690);
+  border-color: var(--button-bg, #417690);
+  color: var(--button-fg, #fff);
+  font-weight: 700;
+}
+
+.lm-tp__fine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--hairline-color, #e2e8f0);
+}
+
+.lm-tp__fine-btn {
+  flex: 1;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 6px;
+  background: var(--body-bg, #fff);
+  color: var(--body-fg, #1e293b);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.lm-tp__fine-btn:hover {
+  border-color: var(--primary, #417690);
+  color: var(--link-fg, #2563eb);
+}
+
+.lm-tp__fine-val {
+  min-width: 28px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--body-fg, #0f172a);
+}
+
+.lm-tp__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline-color, #e2e8f0);
+  font-size: 11.5px;
+  color: var(--body-quiet-color, #64748b);
+}
+
+.lm-tp__done {
+  padding: 4px 12px;
+  border: 1px solid var(--button-bg, #417690);
+  border-radius: 6px;
+  background: var(--button-bg, #417690);
+  color: var(--button-fg, #fff);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lm-tp__done:hover {
+  background: var(--button-hover-bg, #205067);
+}
+
+/* Clear button, quick pick chips, preview bar */
+.lm-dtp__clear {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
+  background: var(--body-bg, #fff);
+  color: var(--body-quiet-color, #475569);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.lm-dtp__clear:hover {
+  color: var(--body-fg, #0f172a);
+  border-color: var(--primary, #417690);
+}
+
+.lm-dtp__presets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lm-dtp__presets-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--body-quiet-color, #64748b);
+}
+
+.lm-dtp__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .lm-dtp__chip {
-  padding: 4px 10px;
-  border: 1px solid var(--border-color, #ccc);
+  padding: 5px 11px;
+  border: 1px solid var(--border-color, #cbd5e1);
   border-radius: 999px;
   background: var(--body-bg, #fff);
-  color: var(--body-fg, #222);
+  color: var(--body-fg, #1e293b);
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.35;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease;
 }
 
 .lm-dtp__chip:hover {
   border-color: var(--primary, #417690);
-  color: var(--link-fg, #417690);
+  color: var(--link-fg, #2563eb);
+  background: color-mix(in srgb, var(--primary, #417690) 6%, var(--body-bg, #fff));
 }
 
 .lm-dtp__chip.is-active {
@@ -129,13 +498,54 @@
 }
 
 .lm-dtp__preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--hairline-color, #e2e8f0);
+  background: var(--body-bg, #fff);
   font-size: 12.5px;
   line-height: 1.4;
-  color: var(--body-quiet-color, #666);
-  min-height: 18px;
+  color: var(--body-quiet-color, #475569);
+  min-height: 20px;
+}
+
+.lm-dtp__preview.is-valid {
+  border-color: color-mix(in srgb, #15803d 30%, var(--hairline-color, #e2e8f0));
+  background: color-mix(in srgb, #16a34a 8%, var(--body-bg, #fff));
+  color: #166534;
+  font-weight: 500;
 }
 
 .lm-dtp__preview.is-warning {
-  color: var(--error-fg, #ba2121);
+  border-color: color-mix(in srgb, var(--error-fg, #dc2626) 40%, var(--hairline-color, #e2e8f0));
+  background: color-mix(in srgb, var(--error-fg, #dc2626) 8%, var(--body-bg, #fff));
+  color: var(--error-fg, #b91c1c);
   font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .lm-tp__popover {
+    width: 310px;
+  }
+  .lm-tp__grids {
+    grid-template-columns: 1fr;
+  }
+  .lm-tp__col--min {
+    padding-left: 0;
+    padding-top: 10px;
+    border-left: none;
+    border-top: 1px solid var(--hairline-color, #e2e8f0);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] .lm-dtp__preview.is-valid {
+    color: #86efac;
+  }
+}
+
+html[data-theme="dark"] .lm-dtp__preview.is-valid {
+  color: #86efac;
 }
