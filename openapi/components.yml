@@ -6855,7 +6855,7 @@ components:
       type: string
       description: '* `quotation` - Quotation
 
-        * `purchase_order` - Requisition order
+        * `purchase_order` - Purchase order
 
         * `order_confirmation` - Order confirmation
 

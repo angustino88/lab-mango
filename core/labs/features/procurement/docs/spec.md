@@ -1,7 +1,7 @@
 # Feature Specification: Procurement Management (`core/labs/features/procurement`)
 
 ## 1. Domain Overview & Purpose
-The Procurement feature tracks commercial purchasing workflows, supplier relationships, requisition orders, line-item allocations to lab resources, and acquisition cash-flow events.
+The Procurement feature tracks commercial purchasing workflows, supplier relationships, requisitions, line-item allocations to lab resources, and acquisition cash-flow events.
 
 ---
 
@@ -32,9 +32,9 @@ The Procurement feature tracks commercial purchasing workflows, supplier relatio
 
 | Method & Path | View Class | Purpose & Contract |
 |---|---|---|
-| `GET /api/labs/procurement/requisitions` | `RequisitionListCreateAPIView` | Filtered list of requisition orders. |
-| `POST /api/labs/procurement/requisitions` | `RequisitionListCreateAPIView` | Create requisition order. |
+| `GET /api/labs/procurement/requisitions` | `RequisitionListCreateAPIView` | Filtered list of requisitions. |
+| `POST /api/labs/procurement/requisitions` | `RequisitionListCreateAPIView` | Create a requisition. |
 | `GET /api/labs/procurement/requisitions/{id}` | `RequisitionDetailAPIView` | PO detail with line items and transactions. |
-| `PATCH /api/labs/procurement/requisitions/{id}` | `RequisitionDetailAPIView` | Update requisition order. |
+| `PATCH /api/labs/procurement/requisitions/{id}` | `RequisitionDetailAPIView` | Update a requisition. |
 | `POST /api/labs/procurement/requisitions/{id}/items` | `RequisitionItemListCreateAPIView` | Add line items and resource allocations. |
 | `POST /api/labs/procurement/requisitions/{id}/transactions` | `RequisitionTransactionListCreateAPIView` | Record payment/refund. |

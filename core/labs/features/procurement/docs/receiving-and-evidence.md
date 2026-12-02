@@ -49,7 +49,7 @@ evidence, voids, price revisions, allocation and the audit chain are shared. The
 | Channel | Path | Evidence required before leaving draft |
 | --- | --- | --- |
 | `company_procurement` (default; all existing data) | draft → submitted → ordered → received | — (company PO recorded later) |
-| `direct_purchase` | draft → ordered ("Ordered by lab") → received | quotation, requisition order, order confirmation or contract |
+| `direct_purchase` | draft → ordered ("Ordered by lab") → received | quotation, purchase order, order confirmation or contract |
 | `donation` | draft → ordered ("Donation accepted") → received | donation agreement or contract |
 | `internal_transfer` | draft → ordered ("Transfer approved") → received | internal transfer record |
 | `loan` | draft → ordered ("Loan agreed") → received | loan agreement or contract, and `loan_return_date` |

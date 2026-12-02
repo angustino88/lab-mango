@@ -379,7 +379,7 @@ def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> 
         )
     if "purchase_order_number" in command.changes and len(str(command.changes["purchase_order_number"])) > 100:
         raise RequisitionDraftValidationFailed(
-            "Requisition order number is too long.", details={"purchase_order_number": "At most 100 characters."}
+            "Purchase order number is too long.", details={"purchase_order_number": "At most 100 characters."}
         )
     if "notes" in command.changes and len(str(command.changes["notes"])) > 2_000:
         raise RequisitionDraftValidationFailed(

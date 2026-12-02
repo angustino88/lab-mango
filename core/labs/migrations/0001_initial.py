@@ -3914,7 +3914,7 @@ class Migration(migrations.Migration):
                     models.CharField(
                         choices=[
                             ("quotation", "Quotation"),
-                            ("purchase_order", "Requisition order"),
+                            ("purchase_order", "Purchase order"),
                             ("order_confirmation", "Order confirmation"),
                             ("contract", "Contract"),
                             ("packing_list", "Packing list"),

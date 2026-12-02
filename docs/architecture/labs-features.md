@@ -31,8 +31,8 @@ Scope: feature responsibilities, model ownership, dependencies, workflow boundar
 | `equipment` | Equipment identity/lifecycle, equipment reference data and category behavior, assignment history, equipment status | Bench placement, license lifecycle, procurement/payment truth |
 | `licenses` | License identity/lifecycle/status, license agreements and billing terms, equipment-license assignment, payments against license agreements | Equipment identity/assignment, procurement acquisition costs, expenses |
 | `bookings` | Booking and approval state machines, schedule/availability decisions, booking-specific reminders and transitions | Resource lifecycle status, live activity status, infrastructure scheduling |
-| `procurement` | Requisition orders/items, acquisition allocation to supported resources, requisition transactions and acquisition cost facts | License agreements/recurring entitlement costs; general expense/payment accounting |
-| `finance` | Expense types, expenses, billing periods, and payments/refunds against expenses | Requisition order/acquisition allocation, license agreement terms and payments |
+| `procurement` | Requisitions/items, acquisition allocation to supported resources, requisition transactions and acquisition cost facts | License agreements/recurring entitlement costs; general expense/payment accounting |
+| `finance` | Expense types, expenses, billing periods, and payments/refunds against expenses | Requisition/acquisition allocation, license agreement terms and payments |
 | `monitoring` | Incoming monitoring facts/events, source reconciliation and monitoring adapters | Resource lifecycle or booking state transitions unless an explicit command is invoked |
 | `activity` | Live computing activity and its transitions, derived from telemetry/agent facts | Booking state and resource lifecycle state |
 | `session` (package `lab_sessions`) | Lab session logs and session-specific activity records; agent session-log ingestion (`record_session_log`, see `core/labs/features/lab_sessions/docs/architecture.md`) | Booking approval or resource assignment |

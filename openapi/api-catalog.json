@@ -98747,7 +98747,7 @@
       "method": "GET",
       "operation_id": "labs_requisitions_retrieve",
       "summary": "Get Requisitions",
-      "description": "List and create procurement requisition orders.",
+      "description": "List and create requisitions.",
       "tags": [
         "Procurement"
       ],
@@ -99092,7 +99092,7 @@
       "method": "POST",
       "operation_id": "labs_requisitions_create",
       "summary": "Create Requisitions",
-      "description": "List and create procurement requisition orders.",
+      "description": "List and create requisitions.",
       "tags": [
         "Procurement"
       ],
@@ -102287,7 +102287,7 @@
                 "other"
               ],
               "type": "string",
-              "description": "* `quotation` - Quotation\n* `purchase_order` - Requisition order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `other` - Other"
+              "description": "* `quotation` - Quotation\n* `purchase_order` - Purchase order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `other` - Other"
             },
             "reference_number": {
               "type": "string",
@@ -106347,7 +106347,7 @@
       "method": "GET",
       "operation_id": "labs_requisitions_receipts_retrieve_by_requisition_id",
       "summary": "Get Requisitions Receipts by Requisition ID",
-      "description": "List goods receipts (GRN) and record a delivery against the requisition order.",
+      "description": "List goods receipts (GRN) and record a delivery against the requisition.",
       "tags": [
         "Procurement"
       ],
@@ -106611,7 +106611,7 @@
       "method": "POST",
       "operation_id": "labs_requisitions_receipts_create_by_requisition_id",
       "summary": "Create Requisitions Receipts by Requisition ID",
-      "description": "List goods receipts (GRN) and record a delivery against the requisition order.",
+      "description": "List goods receipts (GRN) and record a delivery against the requisition.",
       "tags": [
         "Procurement"
       ],

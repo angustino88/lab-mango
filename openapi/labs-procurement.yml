@@ -202,7 +202,7 @@ paths:
   /api/labs/requisitions:
     get:
       operationId: labs_requisitions_retrieve
-      description: List and create procurement requisition orders.
+      description: List and create requisitions.
       parameters:
       - in: query
         name: page
@@ -242,7 +242,7 @@ paths:
       summary: Get Requisitions
     post:
       operationId: labs_requisitions_create
-      description: List and create procurement requisition orders.
+      description: List and create requisitions.
       tags:
       - Procurement
       requestBody:
@@ -1139,8 +1139,7 @@ paths:
   /api/labs/requisitions/{requisition_id}/receipts:
     get:
       operationId: labs_requisitions_receipts_retrieve_by_requisition_id
-      description: List goods receipts (GRN) and record a delivery against the requisition
-        order.
+      description: List goods receipts (GRN) and record a delivery against the requisition.
       parameters:
       - in: path
         name: requisition_id
@@ -1168,8 +1167,7 @@ paths:
       summary: Get Requisitions Receipts by Requisition ID
     post:
       operationId: labs_requisitions_receipts_create_by_requisition_id
-      description: List goods receipts (GRN) and record a delivery against the requisition
-        order.
+      description: List goods receipts (GRN) and record a delivery against the requisition.
       parameters:
       - in: path
         name: requisition_id
@@ -1576,7 +1574,7 @@ components:
       type: string
       description: '* `quotation` - Quotation
 
-        * `purchase_order` - Requisition order
+        * `purchase_order` - Purchase order
 
         * `order_confirmation` - Order confirmation
 

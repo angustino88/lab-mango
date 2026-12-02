@@ -18,7 +18,7 @@ from django.utils.translation import gettext_lazy as _
 
 class RequisitionDocumentType(models.TextChoices):
     QUOTATION = "quotation", _("Quotation")
-    PURCHASE_ORDER = "purchase_order", _("Requisition order")
+    PURCHASE_ORDER = "purchase_order", _("Purchase order")
     ORDER_CONFIRMATION = "order_confirmation", _("Order confirmation")
     CONTRACT = "contract", _("Contract")
     PACKING_LIST = "packing_list", _("Packing list")
@@ -71,7 +71,7 @@ _VOID_CONSISTENT = Q(voided_at__isnull=True, voided_by__isnull=True, void_reason
 
 
 class GoodsReceipt(models.Model):
-    """A goods receipt note (GRN): one physical delivery checked against the requisition order."""
+    """A goods receipt note (GRN): one physical delivery checked against the requisition."""
 
     requisition = models.ForeignKey("labs.Requisition", related_name="receipts", on_delete=models.PROTECT)
     sequence = models.PositiveIntegerField(help_text=_("Receipt number within the requisition (1, 2, ...)."))

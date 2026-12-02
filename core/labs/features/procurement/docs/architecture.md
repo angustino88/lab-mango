@@ -6,7 +6,7 @@
 
 ## 1. Purpose and scope
 
-**Verified.** Procurement records requisition orders, their line items, goods receipts (GRN) with evidence documents, allocation of received items to supported resources (acquisition cost), and requisition payment/refund transactions. Drafts are editable; after ordering, changes happen only through lifecycle actions, goods receipts, price revisions and voids, each with a hash-chained audit event. See [receiving-and-evidence.md](receiving-and-evidence.md) for the intake procedure and the practices it follows.
+**Verified.** Procurement records requisitions, their line items, goods receipts (GRN) with evidence documents, allocation of received items to supported resources (acquisition cost), and requisition payment/refund transactions. Drafts are editable; after ordering, changes happen only through lifecycle actions, goods receipts, price revisions and voids, each with a hash-chained audit event. See [receiving-and-evidence.md](receiving-and-evidence.md) for the intake procedure and the practices it follows.
 
 **Does not own:** resource identity or lifecycle (equipment, rooms, benches), license agreement terms or recurring entitlement costs (licenses), or general expense obligations and payments (expense feature).
 

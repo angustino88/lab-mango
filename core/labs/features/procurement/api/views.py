@@ -288,7 +288,7 @@ class RequisitionDraftLineDetailAPIView(ProcurementAPIView):
 
 
 class RequisitionListCreateAPIView(ProcurementAPIView):
-    """List and create procurement requisition orders."""
+    """List and create requisitions."""
 
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
@@ -655,7 +655,7 @@ class GoodsReceiptRegisterAPIView(ProcurementAPIView):
 
 
 class GoodsReceiptListCreateAPIView(_RequisitionEvidenceAPIView):
-    """List goods receipts (GRN) and record a delivery against the requisition order."""
+    """List goods receipts (GRN) and record a delivery against the requisition."""
 
     pagination_class = None
     schema_tags = ("Procurement",)
