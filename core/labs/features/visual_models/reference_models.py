@@ -2553,6 +2553,203 @@ def automotive_ecu_dut() -> Builder:
     return b
 
 
+def _usb_receptacle(b: Builder, x: float, y: float, z: float, width: float, height: float, *, face: int = 1) -> None:
+    """Metal surround, dark insert, and tongue on the exposed face of a USB port."""
+    b.rounded_box("chrome", (x, y, z), (width, height, 0.004), 0.0012, corner_segs=3)
+    b.rounded_box(
+        "cavity", (x, y, z + face * 0.0021), (width - 0.0015, height - 0.0013, 0.0003), 0.0006, corner_segs=3
+    )
+    b.box("usb_blue", (x, y - height * 0.12, z + face * 0.0023), (width * 0.75, height * 0.24, 0.0005))
+
+
+def usb_can_fd_interface() -> Builder:
+    """Compact USB-to-CAN FD interface with a DB9 bus connector and activity indicators."""
+    b = Builder()
+    b.rounded_box("dark_blue", (0, 0.014, 0), (0.090, 0.022, 0.054), 0.005, axis="y")
+    for x in (-0.032, 0.032):
+        b.box("rubber", (x, 0.0015, 0), (0.009, 0.003, 0.035))
+    b.rounded_box("aluminum_brushed", (0, 0.013, 0.028), (0.040, 0.016, 0.004), 0.002)
+    b.rounded_collar("chrome", (0, 0.013, 0.032), (0.025, 0.012, 0.006), 0.0013, 0.002)
+    b.box("cavity", (0, 0.013, 0.030), (0.022, 0.009, 0.002))
+    for row, count in ((0.011, 4), (0.015, 5)):
+        for pin in range(count):
+            x = (pin - (count - 1) / 2) * 0.0034
+            b.cylinder("gold", (x, row, 0.033), 0.00052, 0.004, axis="z", segments=8)
+    for x in (-0.016, 0.016):
+        b.cylinder("chrome", (x, 0.013, 0.032), 0.0025, 0.006, axis="z", segments=6)
+    _usb_receptacle(b, 0, 0.014, -0.027, 0.010, 0.004, face=-1)
+    b.decal(
+        "can-top",
+        textures.tex_embedded_badge("CAN FD", "USB BUS INTERFACE"),
+        (0, 0.0251, -0.008),
+        0.065,
+        0.019,
+        face="+y",
+    )
+    for x, material in ((-0.016, "led_green"), (0.016, "led_amber")):
+        b.box(material, (x, 0.0253, 0.014), (0.004, 0.001, 0.003))
+    return b
+
+
+def ble_development_kit() -> Builder:
+    """BLE motherboard with a removable radio daughterboard, GPIO headers, and USB."""
+    b = Builder()
+    b.rounded_box("pcb_blue", (0, 0.0048, 0), (0.110, 0.0016, 0.069), 0.0025, axis="y")
+    for x in (-0.048, 0.048):
+        for z in (-0.028, 0.028):
+            b.cylinder("rubber", (x, 0.002, z), 0.0036, 0.004, segments=12)
+            b.cylinder("gold", (x, 0.0057, z), 0.0022, 0.0003, segments=12)
+            b.cylinder("cavity", (x, 0.0059, z), 0.0012, 0.0002, segments=10)
+        b.box("chip_black", (x, 0.0076, 0), (0.0048, 0.004, 0.040))
+        for pin in range(12):
+            b.box("gold", (x, 0.010, (pin - 5.5) * 0.0032), (0.0012, 0.0010, 0.0014))
+    for x in (-0.014, 0.014):
+        b.box("chip_black", (x, 0.0071, -0.007), (0.004, 0.003, 0.032))
+    b.rounded_box("pcb_green", (0, 0.0094, -0.007), (0.036, 0.0016, 0.037), 0.0015, axis="y")
+    b.beveled_box("aluminum_brushed", (0, 0.0117, -0.003), (0.026, 0.0030, 0.021), 0.0005)
+    # Visible printed antenna on the daughterboard's exposed back edge.
+    for index in range(8):
+        x = -0.0105 + index * 0.003
+        b.box("copper", (x, 0.0104, -0.020), (0.0008, 0.0003, 0.007))
+        if index < 7:
+            b.box("copper", (x + 0.0015, 0.0104, -0.020 + (-1) ** index * 0.0032), (0.0038, 0.0003, 0.0008))
+    _usb_receptacle(b, 0.025, 0.008, 0.034, 0.010, 0.004)
+    for x in (-0.026, -0.016):
+        b.box("steel", (x, 0.0068, 0.024), (0.0060, 0.0024, 0.0060))
+        b.cylinder("rubber", (x, 0.0087, 0.024), 0.0021, 0.0014, segments=12)
+    b.decal(
+        "ble-board",
+        textures.tex_embedded_badge("BLE DEV KIT", "RADIO EVALUATION"),
+        (0, 0.0057, 0.016),
+        0.045,
+        0.013,
+        face="+y",
+    )
+    return b
+
+
+def current_profiler() -> Builder:
+    """Open current-measurement board with two USB ports and DUT and logic headers."""
+    b = Builder()
+    b.rounded_box("pcb_green", (0, 0.005, 0), (0.087, 0.002, 0.056), 0.003, axis="y")
+    for x in (-0.037, 0.037):
+        for z in (-0.023, 0.023):
+            b.cylinder("rubber", (x, 0.002, z), 0.0034, 0.004, segments=12)
+            b.cylinder("gold", (x, 0.0062, z), 0.0022, 0.0004, segments=12)
+    for x in (-0.016, 0.016):
+        _usb_receptacle(b, x, 0.0088, -0.028, 0.010, 0.004, face=-1)
+    b.beveled_box("bezel_dark", (0.016, 0.0078, -0.007), (0.014, 0.0036, 0.013), 0.0006)
+    for pin in range(8):
+        x = 0.011 + pin * 0.0015
+        b.box("gold", (x, 0.0066, -0.014), (0.00065, 0.001, 0.0022))
+    for x, pins, material in ((-0.019, 4, "socket"), (0.014, 10, "bezel_dark")):
+        b.rounded_collar(
+            material,
+            (x, 0.0098, 0.021),
+            (pins * 0.0025 + 0.004, 0.0076, 0.008),
+            0.001,
+            0.0018,
+            axis="y",
+            corner_segs=3,
+        )
+        for pin in range(pins):
+            px = x + (pin - (pins - 1) / 2) * 0.0025
+            b.box("gold", (px, 0.0095, 0.021), (0.0007, 0.0068, 0.0007))
+    for offset in range(5):
+        b.box("steel", (-0.031 + offset * 0.005, 0.0071, -0.007), (0.0038, 0.0022, 0.006))
+    b.box("led_green", (0.033, 0.0068, -0.010), (0.0023, 0.0018, 0.0023))
+    b.decal(
+        "profiler-board",
+        textures.tex_embedded_badge("CURRENT PROFILER", "DUT / LOGIC"),
+        (0, 0.0062, 0.006),
+        0.064,
+        0.015,
+        face="+y",
+    )
+    return b
+
+
+def industrial_usb_hub() -> Builder:
+    """Seven-port metal bench hub with mounting flanges and a DC terminal block."""
+    b = Builder()
+    b.beveled_box("panel", (0, 0.0155, 0), (0.155, 0.027, 0.065), 0.0015)
+    for x in (-0.086, 0.086):
+        b.rounded_box("steel", (x, 0.0015, 0), (0.024, 0.003, 0.060), 0.003, axis="y")
+        for z in (-0.019, 0.019):
+            b.cylinder("cavity", (x, 0.0031, z), 0.003, 0.0004, segments=14)
+    for port in range(7):
+        x = (port - 3) * 0.020
+        _usb_receptacle(b, x, 0.012, 0.0325, 0.015, 0.006)
+        b.box("led_green", (x, 0.023, 0.033), (0.0022, 0.0015, 0.001))
+    for z in (-0.021, -0.014, -0.007, 0, 0.007, 0.014, 0.021):
+        b.box("frame", (0.058, 0.0294, z), (0.027, 0.001, 0.0026))
+    _usb_receptacle(b, -0.036, 0.015, -0.0325, 0.013, 0.011, face=-1)
+    b.rounded_box("green_terminal", (0.037, 0.014, -0.036), (0.021, 0.014, 0.012), 0.002)
+    for x in (0.032, 0.042):
+        b.cylinder("chrome", (x, 0.0212, -0.037), 0.0023, 0.0012, segments=12)
+        b.box("cavity", (x, 0.014, -0.0421), (0.0045, 0.0045, 0.0004))
+    b.decal(
+        "hub-top",
+        textures.tex_embedded_badge("USB HUB", "7 PORT / DC INPUT"),
+        (-0.016, 0.0292, 0),
+        0.096,
+        0.029,
+        face="+y",
+    )
+    return b
+
+
+def pcb_assembly_holder() -> Builder:
+    """Weighted bench holder with sliding jaws, pivot knobs, and an example PCB."""
+    b = Builder()
+    b.rounded_box("frame", (0, 0.007, 0), (0.252, 0.014, 0.152), 0.010, axis="y")
+    for z in (-0.057, 0.057):
+        b.box("rail", (0, 0.018, z), (0.222, 0.009, 0.009))
+    for x in (-0.084, 0.084):
+        b.beveled_box("panel", (x, 0.027, 0), (0.032, 0.027, 0.133), 0.003)
+        b.beveled_box("accent", (x, 0.052, 0), (0.021, 0.040, 0.039), 0.002)
+        side = -1 if x < 0 else 1
+        b.cylinder("chrome", (x + side * 0.014, 0.061, 0), 0.005, 0.011, axis="x", segments=12)
+        b.cylinder("rubber", (x + side * 0.022, 0.061, 0), 0.012, 0.010, axis="x", segments=16)
+        b.box("chip_black", (x - side * 0.009, 0.071, 0), (0.019, 0.006, 0.060))
+        b.box("chip_black", (x - side * 0.009, 0.079, 0), (0.019, 0.006, 0.036))
+    b.rounded_box("pcb_green", (0, 0.075, 0), (0.155, 0.0018, 0.089), 0.003, axis="y")
+    b.beveled_box("chip_black", (-0.017, 0.078, -0.008), (0.026, 0.005, 0.026), 0.001)
+    for x in (-0.048, 0.009, 0.047):
+        b.box("steel", (x, 0.080, 0.027), (0.013, 0.008, 0.011))
+    for offset in range(10):
+        x = -0.052 + offset * 0.0115
+        b.box("gold", (x, 0.0761, -0.035), (0.003, 0.0004, 0.009))
+    return b
+
+
+def differential_probe() -> Builder:
+    """Active probe head with paired inputs, range controls, and an output strain relief."""
+    b = Builder()
+    b.rounded_box("bezel_dark", (0, 0.0115, -0.006), (0.045, 0.019, 0.106), 0.006, axis="y")
+    b.rounded_box("yellow_safety", (0, 0.0125, 0.044), (0.043, 0.021, 0.025), 0.006, axis="y")
+    for x in (-0.013, 0.013):
+        b.box("rubber", (x, 0.001, -0.006), (0.008, 0.002, 0.050))
+    for x, material in ((-0.010, "red_safety"), (0.010, "frame")):
+        b.cylinder(material, (x, 0.012, 0.057), 0.0062, 0.0100, axis="z", segments=16)
+        b.cylinder("cavity", (x, 0.012, 0.0622), 0.0032, 0.0005, axis="z", segments=14)
+    for z in (-0.060, -0.064, -0.068, -0.072):
+        b.cylinder("rubber", (0, 0.012, z), 0.0053, 0.005, axis="z", segments=14)
+    b.cylinder("rubber", (0, 0.012, -0.074), 0.0028, 0.009, axis="z", segments=14)
+    b.decal(
+        "probe-top",
+        textures.tex_embedded_badge("DIFFERENTIAL", "ACTIVE PROBE"),
+        (0, 0.0212, -0.024),
+        0.036,
+        0.025,
+        face="+y",
+    )
+    b.rounded_box("steel", (0, 0.0215, 0.012), (0.014, 0.003, 0.008), 0.0013, axis="y")
+    b.box("rubber", (0.004, 0.024, 0.012), (0.005, 0.003, 0.005))
+    b.box("led_green", (-0.010, 0.0217, 0.025), (0.003, 0.0016, 0.003))
+    return b
+
+
 @dataclass(frozen=True)
 class ReferenceModel:
     key: str
@@ -2601,6 +2798,13 @@ REFERENCE_MODELS: tuple[ReferenceModel, ...] = (
         embedded_test_rack,
         surface=round(0.908 / 1.90, 3),
     ),
+    # Embedded bench interfaces, fixtures, and measurement accessories.
+    ReferenceModel("usb-can-fd-interface", "Reference · USB CAN FD interface", usb_can_fd_interface),
+    ReferenceModel("ble-development-kit", "Reference · Bluetooth LE development kit", ble_development_kit),
+    ReferenceModel("current-profiler", "Reference · Embedded current profiler", current_profiler),
+    ReferenceModel("industrial-usb-hub", "Reference · Industrial seven-port USB hub", industrial_usb_hub),
+    ReferenceModel("pcb-assembly-holder", "Reference · PCB assembly holder", pcb_assembly_holder),
+    ReferenceModel("differential-probe", "Reference · Active differential probe", differential_probe),
     # Lab furniture components
     ReferenceModel(
         "esd-corner-bench", "Reference · ESD L-shaped workstation", esd_corner_bench, surface=round(0.904 / 1.658, 3)

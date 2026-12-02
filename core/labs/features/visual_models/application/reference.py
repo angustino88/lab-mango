@@ -63,6 +63,12 @@ CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
 )
 # Specific hardware product model keywords (matched against "<manufacturer> <model name>").
 PRODUCT_MODEL_WORDS: tuple[tuple[frozenset[str], str], ...] = (
+    (frozenset({"pcan usb fd", "pcanusbfd"}), "usb-can-fd-interface"),
+    (frozenset({"da14531 00fxdevkt", "da14531mod 00devkt"}), "ble-development-kit"),
+    (frozenset({"ppk2", "power profiler kit ii"}), "current-profiler"),
+    (frozenset({"hb30a7ame", "st7300usbm"}), "industrial-usb-hub"),
+    (frozenset({"sn390", "kit sn 390", "proskit sn 390"}), "pcb-assembly-holder"),
+    (frozenset({"tdp0500", "tdp1000"}), "differential-probe"),
     (frozenset({"vt8012", "vt8012a", "vt8006", "vt1004", "vt2004", "vt6051", "vtsystem"}), "vector-vt-system"),
     (frozenset({"vn5620", "vn5610", "vn5610a", "vn5640", "vn5650"}), "vector-vn5620"),
     (
@@ -103,8 +109,8 @@ class SeedReport:
 
 
 def match_reference(name: str, words: Iterable[tuple[frozenset[str], str]]) -> str | None:
-    tokens = set(re.split(r"[^a-z0-9]+", name.lower()))
-    return next((key for vocabulary, key in words if tokens & vocabulary), None)
+    label = " " + " ".join(re.findall(r"[a-z0-9]+", name.lower())) + " "
+    return next((key for aliases, key in words if any(f" {alias} " in label for alias in aliases)), None)
 
 
 def _assign_defaults(model, words, asset_ids: dict[str, int], *, select_related: tuple[str, ...] = ()) -> list[str]:

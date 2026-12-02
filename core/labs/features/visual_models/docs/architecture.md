@@ -65,7 +65,7 @@ are rejected. CAD conversion happens before upload. No third-party assets are bu
 
 ## Reference models
 
-`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 39 original GLB models
+`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 45 original GLB models
 in code (no third-party content, no binary files in the repository):
 - **Core lab & IT**: server rack 42U, lab workbench, storage cabinet, storage shelving, 6.5-digit benchtop
   multimeter (`benchtop-instrument`), desktop computer, monitor.
@@ -78,8 +78,24 @@ in code (no third-party content, no binary files in the repository):
   oscilloscope, Saleae Logic Pro 16 debugger/logic analyzer, automotive SoC dev board & DUT rig, managed
   network switch 1U, dSPACE SCALEXIO-style HIL test cabinet, Weller WT2M soldering & rework station,
   ESPEC/Weiss environmental test chamber, APC Smart-UPS 3U, R&S/Keysight RF spectrum & signal analyzer.
+- **Embedded bench accessories**: USB CAN FD interface, BLE development kit, current profiler,
+  industrial seven-port USB hub, PCB assembly holder, active differential probe.
 - **Lab furniture**: ESD L-shaped workstation, mobile instrument cart, lab fume hood, flammable safety
   cabinet, ESD ergonomic lab stool, ESD component drawer cabinet, overhead cable & power gantry.
+
+### Embedded bench accessory references
+
+The accessory geometry is original and unbranded. The models use representative dimensions in metres.
+Use the equipment record's measured dimensions for placement when available.
+
+| Model key | Features used for visual identification | Reference |
+|---|---|---|
+| `usb-can-fd-interface` | Compact enclosure with a D-sub bus port, USB and activity LEDs | [PEAK-System PCAN-USB FD](https://www.peak-system.com/products/hardware/external-pc-interfaces/pcan-usb-fd/) |
+| `ble-development-kit` | Motherboard, radio daughterboard, expansion headers and USB | [Renesas BLE development kit](https://www.renesas.com/en/design-resources/boards-kits/da14531-00fxdevkt-p) |
+| `current-profiler` | Small board with DUT and logic headers and separate USB ports | [Nordic PPK2 connectors](https://docs.nordicsemi.com/r/bundle/ug_ppk2/page/ug/ppk/ppk_user_guide_connectors.html) |
+| `industrial-usb-hub` | Seven ports, metal enclosure, flanges and DC terminal block | [StarTech industrial USB hub datasheet](https://media.startech.com/cms/pdfs/hb30a7ame_datasheet.pdf) |
+| `pcb-assembly-holder` | Sliding jaws and pivot knobs supporting a board | [Adjustable PCB holder](https://www.adafruit.com/product/3791) |
+| `differential-probe` | Compact probe head with paired inputs and output strain relief | [Tektronix TDP0500 and TDP1000 datasheet](https://www.tek.com/en/datasheet/1-ghz-and-500-mhz-high-voltage-differential-probes) |
 
 The bytes are deterministic, so the sha256 identifies them.
 

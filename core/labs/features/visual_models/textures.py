@@ -1185,3 +1185,13 @@ def tex_workstation_front() -> bytes:
     for x in range(38, w - 34, 24):
         d.line([x, 134, x, h - 28], fill=(20, 24, 30), width=3)
     return _to_png(img)
+
+
+def tex_embedded_badge(title: str, subtitle: str) -> bytes:
+    """Unbranded panel legend with a bundled Pillow font for deterministic builds."""
+    badge = Image.new("RGB", (360, 132), (21, 32, 42))
+    draw = ImageDraw.Draw(badge)
+    draw.rectangle((0, 0, 12, 131), fill=(72, 203, 203))
+    draw.text((27, 23), title, font=ImageFont.load_default(size=29), fill=(235, 243, 249))
+    draw.text((28, 79), subtitle, font=ImageFont.load_default(size=20), fill=(164, 199, 211))
+    return _to_png(badge)
