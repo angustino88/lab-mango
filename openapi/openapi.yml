@@ -554,6 +554,52 @@ paths:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses
   /api/labs/rooms/{room_id}/expenses/report:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses~1report
+  /api/labs/goods-receipts:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1goods-receipts
+  /api/labs/requisition-items/{requisition_item_id}/resources:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisition-items~1{requisition_item_id}~1resources
+  /api/labs/requisition-priorities:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisition-priorities
+  /api/labs/requisitions:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions
+  /api/labs/requisitions/{requisition_id}:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}
+  /api/labs/requisitions/{requisition_id}/actions/change-status:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1change-status
+  /api/labs/requisitions/{requisition_id}/actions/revise-prices:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1revise-prices
+  /api/labs/requisitions/{requisition_id}/actions/update-references:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1update-references
+  /api/labs/requisitions/{requisition_id}/audit-events:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1audit-events
+  /api/labs/requisitions/{requisition_id}/audit-integrity:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1audit-integrity
+  /api/labs/requisitions/{requisition_id}/documents:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1documents
+  /api/labs/requisitions/{requisition_id}/documents/{document_id}/actions/void:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1documents~1{document_id}~1actions~1void
+  /api/labs/requisitions/{requisition_id}/documents/{document_id}/download:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1documents~1{document_id}~1download
+  /api/labs/requisitions/{requisition_id}/draft:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1draft
+  /api/labs/requisitions/{requisition_id}/items:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items
+  /api/labs/requisitions/{requisition_id}/items/{item_id}:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items~1{item_id}
+  /api/labs/requisitions/{requisition_id}/items/draft:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items~1draft
+  /api/labs/requisitions/{requisition_id}/receipts:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1receipts
+  /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1receipts~1{receipt_id}
+  /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/actions/void:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1receipts~1{receipt_id}~1actions~1void
+  /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/record:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1receipts~1{receipt_id}~1record
+  /api/labs/requisitions/{requisition_id}/request-form:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1request-form
+  /api/labs/requisitions/{requisition_id}/transactions:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1transactions
   /api/labs/lab-sessions:
     $ref: ./labs-lab-sessions.yml#/paths/~1api~1labs~1lab-sessions
   /api/labs/license-categories:
@@ -634,50 +680,6 @@ paths:
     $ref: ./labs-license-checks.yml#/paths/~1api~1labs~1license-checks~1presets
   /api/labs/license-observations:
     $ref: ./labs-license-checks.yml#/paths/~1api~1labs~1license-observations
-  /api/labs/purchase-items/{purchase_item_id}/resources:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchase-items~1{purchase_item_id}~1resources
-  /api/labs/purchase-priorities:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchase-priorities
-  /api/labs/purchases:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases
-  /api/labs/purchases/{purchase_id}:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}
-  /api/labs/purchases/{purchase_id}/actions/change-status:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1change-status
-  /api/labs/purchases/{purchase_id}/actions/revise-prices:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1revise-prices
-  /api/labs/purchases/{purchase_id}/actions/update-references:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1update-references
-  /api/labs/purchases/{purchase_id}/audit-events:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1audit-events
-  /api/labs/purchases/{purchase_id}/audit-integrity:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1audit-integrity
-  /api/labs/purchases/{purchase_id}/documents:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1documents
-  /api/labs/purchases/{purchase_id}/documents/{document_id}/actions/void:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1documents~1{document_id}~1actions~1void
-  /api/labs/purchases/{purchase_id}/documents/{document_id}/download:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1documents~1{document_id}~1download
-  /api/labs/purchases/{purchase_id}/draft:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1draft
-  /api/labs/purchases/{purchase_id}/items:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1items
-  /api/labs/purchases/{purchase_id}/items/{item_id}:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1items~1{item_id}
-  /api/labs/purchases/{purchase_id}/items/draft:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1items~1draft
-  /api/labs/purchases/{purchase_id}/receipts:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts
-  /api/labs/purchases/{purchase_id}/receipts/{receipt_id}:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}
-  /api/labs/purchases/{purchase_id}/receipts/{receipt_id}/actions/void:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}~1actions~1void
-  /api/labs/purchases/{purchase_id}/receipts/{receipt_id}/record:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}~1record
-  /api/labs/purchases/{purchase_id}/request-form:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1request-form
-  /api/labs/purchases/{purchase_id}/transactions:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1transactions
   /api/labs/resources/lookup:
     $ref: ./labs-resource-lookup.yml#/paths/~1api~1labs~1resources~1lookup
   /api/labs/telemetry/channels/{channel_id}:

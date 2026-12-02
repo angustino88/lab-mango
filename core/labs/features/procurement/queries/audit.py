@@ -1,4 +1,4 @@
-"""Read side of the tamper-evident purchase audit trail: hashing rules and chain verification."""
+"""Read side of the tamper-evident requisition audit trail: hashing rules and chain verification."""
 
 import hashlib
 import json
@@ -8,7 +8,7 @@ from typing import Any
 
 from django.db.models import QuerySet
 
-from core.labs.models import Purchase, PurchaseAuditEvent
+from core.labs.models import Requisition, RequisitionAuditEvent
 
 
 def canonical_json(payload: dict[str, Any]) -> str:
@@ -19,9 +19,9 @@ def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
 
 
-def event_payload(event: PurchaseAuditEvent) -> dict[str, Any]:
+def event_payload(event: RequisitionAuditEvent) -> dict[str, Any]:
     return {
-        "purchase_id": event.purchase_id,
+        "requisition_id": event.requisition_id,
         "item_id": event.item_id,
         "action": event.action,
         "entity_type": event.entity_type,
@@ -44,31 +44,23 @@ def compute_event_hash(prev_hash: str, payload: dict[str, Any]) -> str:
 class AuditChainVerification:
     valid: bool
     event_count: int
-    hashed_event_count: int
-    legacy_event_count: int
     first_broken_event_id: int | None
     head_hash: str
 
 
-def list_purchase_audit_events(*, purchase_id: int) -> QuerySet[PurchaseAuditEvent]:
-    Purchase.objects.get(pk=purchase_id)
-    return PurchaseAuditEvent.objects.filter(purchase_id=purchase_id).select_related("actor").order_by("id")
+def list_requisition_audit_events(*, requisition_id: int) -> QuerySet[RequisitionAuditEvent]:
+    Requisition.objects.get(pk=requisition_id)
+    return RequisitionAuditEvent.objects.filter(requisition_id=requisition_id).select_related("actor").order_by("id")
 
 
-def verify_purchase_audit_chain(*, purchase_id: int) -> AuditChainVerification:
-    """Recompute every hash in order. Events written before hashing existed (no hash) may only precede the chain."""
-    Purchase.objects.get(pk=purchase_id)
+def verify_requisition_audit_chain(*, requisition_id: int) -> AuditChainVerification:
+    """Recompute every hash in order; the first event whose link or hash does not match breaks the chain."""
+    Requisition.objects.get(pk=requisition_id)
     previous = ""
-    hashed = legacy = total = 0
+    total = 0
     broken: int | None = None
-    for event in PurchaseAuditEvent.objects.filter(purchase_id=purchase_id).order_by("id").iterator():
+    for event in RequisitionAuditEvent.objects.filter(requisition_id=requisition_id).order_by("id").iterator():
         total += 1
-        if not event.event_hash:
-            legacy += 1
-            if hashed and broken is None:
-                broken = event.pk  # an unhashed row after the chain started was inserted around the commands
-            continue
-        hashed += 1
         if broken is None and (
             event.prev_hash != previous
             or compute_event_hash(event.prev_hash, event_payload(event)) != event.event_hash
@@ -76,12 +68,7 @@ def verify_purchase_audit_chain(*, purchase_id: int) -> AuditChainVerification:
             broken = event.pk
         previous = event.event_hash
     return AuditChainVerification(
-        valid=broken is None,
-        event_count=total,
-        hashed_event_count=hashed,
-        legacy_event_count=legacy,
-        first_broken_event_id=broken,
-        head_hash=previous,
+        valid=broken is None, event_count=total, first_broken_event_id=broken, head_hash=previous
     )
 
 
@@ -90,6 +77,6 @@ __all__ = [
     "canonical_json",
     "compute_event_hash",
     "event_payload",
-    "list_purchase_audit_events",
-    "verify_purchase_audit_chain",
+    "list_requisition_audit_events",
+    "verify_requisition_audit_chain",
 ]

@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from core.labs.models import RoutingChange, RoutingEntity, SyncState
+from core.routing.models import RoutingChange, RoutingEntity, SyncState
 from core.users.features.lifecycle.application import set_user_active as set_user_active_command
 from core.users.features.lifecycle.public import (
     BindEntraIdentityInput,

@@ -68,7 +68,7 @@ Accepted constraints are recorded in [ADR 004](architecture/decisions/004-agent-
 | Bench bookings | `core/labs/features/bench_bookings` | [spec](../core/labs/features/bench_bookings/docs/spec.md) · [architecture](../core/labs/features/bench_bookings/docs/architecture.md) · [notifications](../core/labs/features/bench_bookings/docs/notifications.md) |
 | Locations | `core/labs/features/locations` | [spec](../core/labs/features/locations/docs/spec.md) · [architecture](../core/labs/features/locations/docs/architecture.md) |
 | Licenses | `core/labs/features/licenses` | [spec](../core/labs/features/licenses/docs/spec.md) |
-| Procurement | `core/labs/features/procurement` | [spec](../core/labs/features/procurement/docs/spec.md) · [architecture](../core/labs/features/procurement/docs/architecture.md) · [purchase plan design](../core/labs/features/procurement/docs/purchase-plan-design.md) |
+| Procurement | `core/labs/features/procurement` | [spec](../core/labs/features/procurement/docs/spec.md) · [architecture](../core/labs/features/procurement/docs/architecture.md) · [requisition plan design](../core/labs/features/procurement/docs/requisition-plan-design.md) |
 | Expense | `core/labs/features/expense` | [spec](../core/labs/features/expense/docs/spec.md) · [architecture](../core/labs/features/expense/docs/architecture.md) |
 | Resource mappings | `core/labs/features/resource_mappings` | [spec](../core/labs/features/resource_mappings/docs/spec.md) · [architecture](../core/labs/features/resource_mappings/docs/architecture.md) |
 | Resource audit | `core/labs/features/resource_audit` | [spec](../core/labs/features/resource_audit/docs/spec.md) · [architecture](../core/labs/features/resource_audit/docs/architecture.md) |

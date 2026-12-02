@@ -1,4 +1,4 @@
-"""Explicit retry-safe import routes, preserving legacy bench lookup routes."""
+"""Retry-safe reference-data routes for bench groups and bench types."""
 
 from core.common.api.reference_views import reference_urlpatterns
 from core.labs.features.base.access import LAB_OPERATIONS_ACCESS, can_import_lab_reference_data

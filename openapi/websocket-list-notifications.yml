@@ -223,7 +223,6 @@ components:
       - error
       - warning
       - info
-      - announcement
       type: string
       description: '* `success` - Success
 
@@ -231,9 +230,7 @@ components:
 
         * `warning` - Warning
 
-        * `info` - Info
-
-        * `announcement` - Announcement'
+        * `info` - Info'
     Notification:
       type: object
       description: Read shape (RW-1, ENU-1, NAM-3, REL-3).

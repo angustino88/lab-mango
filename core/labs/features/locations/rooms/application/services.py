@@ -19,14 +19,36 @@ FORCE_DELETE_REASON_MIN_LENGTH = 3
 FORCE_DELETE_REASON_MAX_LENGTH = 500
 
 ROOM_WRITE_FIELDS = (
-    "sku", "name", "label", "department_id", "group_id", "owner_id", "remark", "map_url", "length_m", "width_m",
-    "country_id", "city_id", "building_id", "floor", "layout_rows", "layout_columns",
-    "usable_height_m", "floor_plan_revision", "floor_plan_url",
-    "max_occupancy", "power_capacity_w", "cooling_capacity_w", "network_port_capacity", "utilities",
+    "sku",
+    "name",
+    "label",
+    "department_id",
+    "group_id",
+    "owner_id",
+    "remark",
+    "map_url",
+    "length_m",
+    "width_m",
+    "country_id",
+    "city_id",
+    "building_id",
+    "floor",
+    "layout_rows",
+    "layout_columns",
+    "usable_height_m",
+    "floor_plan_revision",
+    "floor_plan_url",
+    "max_occupancy",
+    "power_capacity_w",
+    "cooling_capacity_w",
+    "network_port_capacity",
+    "utilities",
 )
 OBSERVATION_WRITE_FIELDS = ("observed_at", "source", "temperature_c", "humidity_percent", "power_usage_w")
 
-_room_atomic_command = atomic_command(RoomConflict)
+_room_atomic_command = atomic_command(
+    RoomConflict, constraints=("labs_room_active_sku_uniq", "uniq_room_row_col", "uniq_room_slot_code")
+)
 _apply = apply_fields
 
 
@@ -117,7 +139,10 @@ def delete_room(*, room_id, actor):
     stations_qs = Station.objects.filter(room=room)
     stations_total = stations_qs.count()
     station_labels = (
-        [_resource_label(sku, name, pk) for sku, name, pk in stations_qs.order_by("pk").values_list("sku", "name", "pk")[:5]]
+        [
+            _resource_label(sku, name, pk)
+            for sku, name, pk in stations_qs.order_by("pk").values_list("sku", "name", "pk")[:5]
+        ]
         if stations_total
         else []
     )
@@ -153,9 +178,7 @@ def force_delete_room(*, room_id, reason, confirm=True, actor):
         raise ValidationError({"confirm": "Explicit confirmation is required to force-delete a room."})
     cleaned_reason = (reason or "").strip()
     if len(cleaned_reason) < FORCE_DELETE_REASON_MIN_LENGTH:
-        raise ValidationError(
-            {"reason": f"Provide a reason of at least {FORCE_DELETE_REASON_MIN_LENGTH} characters."}
-        )
+        raise ValidationError({"reason": f"Provide a reason of at least {FORCE_DELETE_REASON_MIN_LENGTH} characters."})
     if len(cleaned_reason) > FORCE_DELETE_REASON_MAX_LENGTH:
         raise ValidationError({"reason": f"Use at most {FORCE_DELETE_REASON_MAX_LENGTH} characters."})
     return _force_delete_room_tx(room_id=room_id, reason=cleaned_reason, actor=actor)
@@ -207,8 +230,13 @@ def change_room_lifecycle(*, room_id, actor, lifecycle_status=None, access_polic
     """Set ``lifecycle_status`` and/or ``access_policy``; returns the room. Race guard: the room row lock."""
     room = _lock_room(room_id)
     apply_lifecycle(
-        room, record_model=RoomStatusRecord, record_field="room", actor=actor,
-        lifecycle_status=lifecycle_status, access_policy=access_policy, metadata=metadata,
+        room,
+        record_model=RoomStatusRecord,
+        record_field="room",
+        actor=actor,
+        lifecycle_status=lifecycle_status,
+        access_policy=access_policy,
+        metadata=metadata,
         has_active_children=_has_active_stations(room),
     )
     return room
@@ -225,6 +253,11 @@ def record_room_observation(*, room_id, **data):
 
 
 __all__ = [
-    "change_room_lifecycle", "create_room", "delete_room", "force_delete_room", "generate_room_slots",
-    "record_room_observation", "update_room",
+    "change_room_lifecycle",
+    "create_room",
+    "delete_room",
+    "force_delete_room",
+    "generate_room_slots",
+    "record_room_observation",
+    "update_room",
 ]

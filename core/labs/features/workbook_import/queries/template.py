@@ -188,7 +188,7 @@ README_ROWS: tuple[tuple[str, str], ...] = (
     ),
     (
         "Not in this version",
-        "Room slots by hand, specifications, licenses, purchases and costs are imported "
+        "Room slots by hand, specifications, licenses, requisitions and costs are imported "
         "in a later version; sheets with those names are reported and skipped.",
     ),
 )

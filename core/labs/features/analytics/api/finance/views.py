@@ -108,9 +108,9 @@ class FinanceMonthlyTrendsAPIView(_FinanceAPIView):
 
 
 class FinanceBreakdownAPIView(_FinanceAPIView):
-    """Actual cash flow by expense type and source; purchases use procurement.
+    """Actual cash flow by expense type and source; requisitions use procurement.
 
-    No purchase commitment/allocation reporting. Same inclusive month window,
+    No requisition commitment/allocation reporting. Same inclusive month window,
     timezone boundaries, signed refunds, access, no-FX and no-dedup semantics.
     All finance reads share 30 requests/minute per user, or per IP for API keys.
     Invalid queries return invalid_query (400); exhausted budgets return rate_limited (429).

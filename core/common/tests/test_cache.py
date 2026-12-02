@@ -24,7 +24,7 @@ from core.common.cache import (
     get_namespace_version,
     safe_cache_get,
     safe_cache_set,
-    singleflight_get_or_set,
+    singleflight_fetch,
 )
 from tests.factories import ComputingEquipmentFactory, UserFactory
 
@@ -66,11 +66,9 @@ def test_singleflight_coalesces_concurrent_misses():
         time.sleep(0.08)
         return {"answer": 42}
 
-    results: list[tuple[dict[str, int], bool]] = []
+    results = []
     threads = [
-        threading.Thread(
-            target=lambda: results.append(singleflight_get_or_set("sf:test:key", slow_builder, timeout=30))
-        )
+        threading.Thread(target=lambda: results.append(singleflight_fetch("sf:test:key", slow_builder, timeout=30)))
         for _ in range(8)
     ]
     for t in threads:
@@ -79,9 +77,9 @@ def test_singleflight_coalesces_concurrent_misses():
         t.join()
 
     assert len(results) == 8
-    assert all(val == {"answer": 42} for val, _ in results)
+    assert all(result.value == {"answer": 42} for result in results)
     assert build_calls == 1
-    assert sum(1 for _, hit in results if hit) == 7
+    assert sum(1 for result in results if result.source == "hit") == 7
 
 
 @pytest.mark.django_db(transaction=True)

@@ -882,9 +882,6 @@ components:
     AgentHeartbeatRequest:
       type: object
       properties:
-        agent_uid:
-          type: string
-          format: uuid
         agent_version:
           type: string
           description: Current running agent version; updates AgentIdentity.agent_version
@@ -6858,7 +6855,7 @@ components:
       type: string
       description: '* `quotation` - Quotation
 
-        * `purchase_order` - Purchase order
+        * `purchase_order` - Requisition order
 
         * `order_confirmation` - Order confirmation
 
@@ -11265,7 +11262,6 @@ components:
       - service_contract
       - license_fee
       - insurance
-      - service
       - other
       type: string
       description: '* `rent` - Rent
@@ -11283,8 +11279,6 @@ components:
         * `license_fee` - License fee
 
         * `insurance` - Insurance
-
-        * `service` - Service (legacy)
 
         * `other` - Other'
     ExpenseWrite:
@@ -11424,8 +11418,8 @@ components:
           type: integer
         expense_type:
           type: string
-          description: Expense-owned type, or procurement for purchases with no expense
-            type.
+          description: Expense-owned type, or procurement for requisitions with no
+            expense type.
         source:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -11858,6 +11852,439 @@ components:
         * `station_pc` - Station gateway
 
         * `equipment_agent` - Equipment self-reporting agent'
+    GoodsReceipt:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        receipt_number:
+          type: string
+          readOnly: true
+        sequence:
+          type: integer
+          readOnly: true
+          description: Receipt number within the requisition (1, 2, ...).
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the goods physically arrived.
+        received_by_name:
+          type: string
+          readOnly: true
+          description: Person who physically took delivery, if not the recording user.
+        carrier:
+          type: string
+          readOnly: true
+        delivery_note_number:
+          type: string
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        recorded_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        recorded_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_voided:
+          type: boolean
+          readOnly: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        void_reason:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptLine'
+          readOnly: true
+        document_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+        record_fingerprint:
+          type: string
+          description: SHA-256 of the printed receipt record; printed on every page
+            of the PDF.
+          readOnly: true
+        signed_record_count:
+          type: integer
+          readOnly: true
+        record_url:
+          type: string
+          readOnly: true
+      required:
+      - carrier
+      - delivery_note_number
+      - document_ids
+      - id
+      - is_voided
+      - lines
+      - notes
+      - receipt_number
+      - received_at
+      - received_by_name
+      - record_fingerprint
+      - record_url
+      - recorded_at
+      - recorded_by
+      - sequence
+      - signed_record_count
+      - void_reason
+      - voided_at
+      - voided_by
+    GoodsReceiptInput:
+      type: object
+      properties:
+        received_at:
+          type: string
+          format: date-time
+        received_by_name:
+          type: string
+          default: ''
+          maxLength: 255
+        carrier:
+          type: string
+          default: ''
+          maxLength: 255
+        delivery_note_number:
+          type: string
+          default: ''
+          maxLength: 100
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptLineInput'
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Documents uploaded to this requisition beforehand; at least
+            one must prove delivery.
+          maxItems: 50
+          minItems: 1
+      required:
+      - document_ids
+      - lines
+      - received_at
+    GoodsReceiptLine:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        item:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        quantity_accepted:
+          type: integer
+          readOnly: true
+        quantity_rejected:
+          type: integer
+          readOnly: true
+        serial_numbers:
+          readOnly: true
+        condition_notes:
+          type: string
+          readOnly: true
+        discrepancy:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        received_description:
+          type: string
+          readOnly: true
+          description: What actually arrived (brand, model, specification) when it
+            differs from the ordered line.
+      required:
+      - condition_notes
+      - discrepancy
+      - id
+      - item
+      - quantity_accepted
+      - quantity_rejected
+      - received_description
+      - serial_numbers
+      x-embedded-resource: true
+    GoodsReceiptLineInput:
+      type: object
+      properties:
+        item_id:
+          type: integer
+          minimum: 1
+        quantity_accepted:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        quantity_rejected:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+          default: 0
+        serial_numbers:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+          maxItems: 1000
+        condition_notes:
+          type: string
+          default: ''
+          maxLength: 2000
+        discrepancy:
+          allOf:
+          - $ref: '#/components/schemas/DiscrepancyEnum'
+          default: none
+          description: 'How the delivered goods differ from the ordered line; the
+            ordered line itself is not changed.
+
+
+            * `none` - As ordered
+
+            * `substitute` - Substitute (different brand/model)
+
+            * `spec_mismatch` - Specification differs
+
+            * `damaged` - Damaged
+
+            * `wrong_item` - Wrong item
+
+            * `over_delivery` - Delivered more than ordered
+
+            * `other` - Other deviation'
+        received_description:
+          type: string
+          default: ''
+          description: What actually arrived (brand, model, specification). Required
+            with a deviation unless notes say it.
+          maxLength: 255
+      required:
+      - item_id
+      - quantity_accepted
+    GoodsReceiptListSerializersGoodsReceiptListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceipt'
+      required:
+      - data
+    GoodsReceiptRegister:
+      type: object
+      description: A goods receipt in the cross-requisition register, with the requisition
+        it belongs to.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        receipt_number:
+          type: string
+          readOnly: true
+        sequence:
+          type: integer
+          readOnly: true
+          description: Receipt number within the requisition (1, 2, ...).
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the goods physically arrived.
+        received_by_name:
+          type: string
+          readOnly: true
+          description: Person who physically took delivery, if not the recording user.
+        carrier:
+          type: string
+          readOnly: true
+        delivery_note_number:
+          type: string
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        recorded_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        recorded_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_voided:
+          type: boolean
+          readOnly: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        void_reason:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptLine'
+          readOnly: true
+        document_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+        record_fingerprint:
+          type: string
+          description: SHA-256 of the printed receipt record; printed on every page
+            of the PDF.
+          readOnly: true
+        signed_record_count:
+          type: integer
+          readOnly: true
+        record_url:
+          type: string
+          readOnly: true
+        requisition:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionRelation'
+          readOnly: true
+      required:
+      - carrier
+      - delivery_note_number
+      - document_ids
+      - id
+      - is_voided
+      - lines
+      - notes
+      - receipt_number
+      - received_at
+      - received_by_name
+      - record_fingerprint
+      - record_url
+      - recorded_at
+      - recorded_by
+      - requisition
+      - sequence
+      - signed_record_count
+      - void_reason
+      - voided_at
+      - voided_by
+    GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptRegister'
+      required:
+      - data
+      - meta
+    GoodsReceiptRegisterSerializersGoodsReceiptRegisterPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/GoodsReceiptRegisterSerializersGoodsReceiptRegisterPagination'
+      required:
+      - pagination
+    GoodsReceiptSerializersGoodsReceiptDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/GoodsReceipt'
+      required:
+      - data
     GroupCatalogCreate:
       type: object
       properties:
@@ -15831,7 +16258,6 @@ components:
       - error
       - warning
       - info
-      - announcement
       type: string
       description: '* `success` - Success
 
@@ -15839,9 +16265,7 @@ components:
 
         * `warning` - Warning
 
-        * `info` - Info
-
-        * `announcement` - Announcement'
+        * `info` - Info'
     Metric:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -17100,7 +17524,7 @@ components:
           type: string
           format: date-time
           nullable: true
-    PatchedPurchaseDraftHeaderInput:
+    PatchedRequisitionDraftHeaderInput:
       type: object
       properties:
         supplier:
@@ -17116,7 +17540,7 @@ components:
           type: string
           format: date
           nullable: true
-        purchase_date:
+        request_date:
           type: string
           format: date
         purchase_order_number:
@@ -17796,1597 +18220,6 @@ components:
       - modbus
       type: string
       description: '* `modbus` - Modbus'
-    Purchase:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        supplier:
-          type: string
-          description: Suggested supplier (optional); the company chooses the vendor.
-          maxLength: 255
-        purchase_order_number:
-          type: string
-          readOnly: true
-          description: PO number issued by the company to the vendor.
-        company_request_number:
-          type: string
-          readOnly: true
-          description: Reference of this request in the company procurement system
-            (PR / ticket number).
-        purchase_date:
-          type: string
-          format: date
-        needed_by_date:
-          type: string
-          format: date
-          nullable: true
-          description: Date the lab needs the goods.
-        sourcing_channel:
-          allOf:
-          - $ref: '#/components/schemas/SourcingChannelEnum'
-          writeOnly: true
-          description: 'How the goods reach the lab (default company_procurement);
-            read back as `channel`.
-
-
-            * `company_procurement` - Company procurement
-
-            * `direct_purchase` - Direct purchase by the lab
-
-            * `donation` - Donation / sponsorship
-
-            * `internal_transfer` - Internal transfer
-
-            * `loan` - Loan / rental'
-        channel:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        loan_return_date:
-          type: string
-          format: date
-          nullable: true
-          description: 'Loan channel: date the equipment must be returned to the lender.'
-        status:
-          type: object
-          additionalProperties:
-            type: string
-          readOnly: true
-        total:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          description: Agreed total. Omit (or send 0.00) when the price is not yet
-            known; revise it later.
-        item_count:
-          type: integer
-          readOnly: true
-        lines_total:
-          type: object
-          properties:
-            amount:
-              type: string
-              pattern: ^-?[0-9]+(\.[0-9]+)?$
-            currency:
-              type: string
-              description: Purchase currency code.
-          required:
-          - amount
-          - currency
-          additionalProperties: false
-          readOnly: true
-        notes:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseItem'
-          writeOnly: true
-      required:
-      - channel
-      - company_request_number
-      - created_at
-      - id
-      - item_count
-      - lines_total
-      - purchase_date
-      - purchase_order_number
-      - status
-      - updated_at
-    PurchaseAuditEvent:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        action:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        entity_type:
-          type: string
-          readOnly: true
-        entity_id:
-          type: integer
-          readOnly: true
-          nullable: true
-        item_id:
-          type: integer
-          readOnly: true
-          nullable: true
-        actor:
-          type: object
-          nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
-          readOnly: true
-        actor_ref:
-          type: string
-          readOnly: true
-          description: Immutable actor label captured at the time of the event (survives
-            account removal).
-        request_id:
-          type: string
-          readOnly: true
-        reason:
-          type: string
-          readOnly: true
-        before:
-          readOnly: true
-          nullable: true
-        after:
-          readOnly: true
-          nullable: true
-        occurred_at:
-          type: string
-          format: date-time
-          readOnly: true
-        prev_hash:
-          type: string
-          readOnly: true
-        event_hash:
-          type: string
-          readOnly: true
-      required:
-      - action
-      - actor
-      - actor_ref
-      - after
-      - before
-      - entity_id
-      - entity_type
-      - event_hash
-      - id
-      - item_id
-      - occurred_at
-      - prev_hash
-      - reason
-      - request_id
-    PurchaseAuditEventListSerializersPurchaseAuditEventListResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseAuditEvent'
-      required:
-      - data
-    PurchaseAuditIntegrity:
-      type: object
-      properties:
-        is_valid:
-          type: boolean
-          readOnly: true
-        event_count:
-          type: integer
-          readOnly: true
-        hashed_event_count:
-          type: integer
-          readOnly: true
-        legacy_event_count:
-          type: integer
-          readOnly: true
-        first_broken_event_id:
-          type: integer
-          readOnly: true
-          nullable: true
-        head_hash:
-          type: string
-          readOnly: true
-      required:
-      - event_count
-      - first_broken_event_id
-      - hashed_event_count
-      - head_hash
-      - is_valid
-      - legacy_event_count
-    PurchaseAuditIntegritySerializersPurchaseAuditIntegrityDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseAuditIntegrity'
-      required:
-      - data
-    PurchaseDetail:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        supplier:
-          type: string
-          readOnly: true
-          description: Suggested supplier in the request; the vendor the company bought
-            from once known.
-        purchase_order_number:
-          type: string
-          readOnly: true
-          description: PO number issued by the company to the vendor.
-        company_request_number:
-          type: string
-          readOnly: true
-          description: Reference of this request in the company procurement system
-            (PR / ticket number).
-        purchase_date:
-          type: string
-          format: date
-          readOnly: true
-        needed_by_date:
-          type: string
-          format: date
-          readOnly: true
-          nullable: true
-          description: Date the lab needs the goods.
-        submitted_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-          description: When the request was sent to the company.
-        total:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        status:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        notes:
-          type: string
-          readOnly: true
-        version:
-          type: integer
-          readOnly: true
-        item_count:
-          type: integer
-          readOnly: true
-        lines_total:
-          type: object
-          properties:
-            amount:
-              type: string
-              pattern: ^-?[0-9]+(\.[0-9]+)?$
-            currency:
-              type: string
-              description: Purchase currency code.
-          required:
-          - amount
-          - currency
-          additionalProperties: false
-          readOnly: true
-        unpriced_line_count:
-          type: integer
-          readOnly: true
-        receiving:
-          allOf:
-          - $ref: '#/components/schemas/ReceivingSummary'
-          readOnly: true
-        allowed_transitions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Choice'
-          readOnly: true
-        channel:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        lifecycle:
-          type: array
-          items:
-            $ref: '#/components/schemas/Choice'
-          readOnly: true
-        counterparty_label:
-          type: string
-          description: 'What ``supplier`` means in this channel: vendor, donor, source
-            unit or lender.'
-          readOnly: true
-        commit_evidence:
-          type: array
-          items:
-            $ref: '#/components/schemas/Choice'
-          readOnly: true
-        loan_return_date:
-          type: string
-          format: date
-          readOnly: true
-          nullable: true
-          description: 'Loan channel: date the equipment must be returned to the lender.'
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - allowed_transitions
-      - channel
-      - commit_evidence
-      - company_request_number
-      - counterparty_label
-      - created_at
-      - id
-      - item_count
-      - lifecycle
-      - lines_total
-      - loan_return_date
-      - needed_by_date
-      - notes
-      - purchase_date
-      - purchase_order_number
-      - receiving
-      - status
-      - submitted_at
-      - supplier
-      - total
-      - unpriced_line_count
-      - updated_at
-      - version
-    PurchaseDetailSerializersPurchaseDetailDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseDetail'
-      required:
-      - data
-    PurchaseDocument:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        document_type:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        reference_number:
-          type: string
-          readOnly: true
-          description: Number printed on the document (invoice no., delivery note
-            no., ...).
-        document_date:
-          type: string
-          format: date
-          readOnly: true
-          nullable: true
-        description:
-          type: string
-          readOnly: true
-        original_filename:
-          type: string
-          readOnly: true
-        content_type:
-          type: string
-          readOnly: true
-        size:
-          type: integer
-          readOnly: true
-        sha256:
-          type: string
-          readOnly: true
-        receipt:
-          type: object
-          nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
-          readOnly: true
-        uploaded_by:
-          type: object
-          nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
-          readOnly: true
-        uploaded_at:
-          type: string
-          format: date-time
-          readOnly: true
-        is_voided:
-          type: boolean
-          readOnly: true
-        voided_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-        voided_by:
-          type: object
-          nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
-          readOnly: true
-        void_reason:
-          type: string
-          readOnly: true
-        download_url:
-          type: string
-          readOnly: true
-      required:
-      - content_type
-      - description
-      - document_date
-      - document_type
-      - download_url
-      - id
-      - is_voided
-      - original_filename
-      - receipt
-      - reference_number
-      - sha256
-      - size
-      - uploaded_at
-      - uploaded_by
-      - void_reason
-      - voided_at
-      - voided_by
-    PurchaseDocumentListSerializersPurchaseDocumentListResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseDocument'
-      required:
-      - data
-    PurchaseDocumentSerializersPurchaseDocumentDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseDocument'
-      required:
-      - data
-    PurchaseDocumentUpload:
-      type: object
-      properties:
-        file:
-          type: string
-          format: uri
-          description: PDF, image, Office or text document; at most 25 MB.
-        document_type:
-          $ref: '#/components/schemas/DocumentTypeEnum'
-        reference_number:
-          type: string
-          default: ''
-          maxLength: 100
-        document_date:
-          type: string
-          format: date
-          nullable: true
-        description:
-          type: string
-          default: ''
-          maxLength: 500
-        receipt_id:
-          type: integer
-          minimum: 1
-          nullable: true
-          description: Attach to an active goods receipt, e.g. the signed receipt
-            record scanned after printing.
-      required:
-      - document_type
-      - file
-    PurchaseDraftHeaderOutput:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        supplier:
-          type: string
-          readOnly: true
-          description: Suggested supplier in the request; the vendor the company bought
-            from once known.
-        purchase_order_number:
-          type: string
-          readOnly: true
-          description: PO number issued by the company to the vendor.
-        company_request_number:
-          type: string
-          readOnly: true
-          description: Reference of this request in the company procurement system
-            (PR / ticket number).
-        purchase_date:
-          type: string
-          format: date
-          readOnly: true
-        needed_by_date:
-          type: string
-          format: date
-          readOnly: true
-          nullable: true
-          description: Date the lab needs the goods.
-        total:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        status:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        channel:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        loan_return_date:
-          type: string
-          format: date
-          readOnly: true
-          nullable: true
-          description: 'Loan channel: date the equipment must be returned to the lender.'
-        notes:
-          type: string
-          readOnly: true
-        version:
-          type: integer
-          readOnly: true
-      required:
-      - channel
-      - company_request_number
-      - id
-      - loan_return_date
-      - needed_by_date
-      - notes
-      - purchase_date
-      - purchase_order_number
-      - status
-      - supplier
-      - total
-      - version
-    PurchaseDraftHeaderSerializersPurchaseDraftHeaderOutputDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseDraftHeaderOutput'
-      required:
-      - data
-    PurchaseDraftLineDeletedEmptyResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          type: object
-          additionalProperties: {}
-          readOnly: true
-      required:
-      - data
-    PurchaseDraftLineListSerializersPurchaseItemDetailListResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseItemDetail'
-      required:
-      - data
-    PurchaseDraftLineSerializersPurchaseItemDetailDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseItemDetail'
-      required:
-      - data
-    PurchaseItem:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        description:
-          type: string
-          maxLength: 255
-        quantity:
-          type: integer
-          maximum: 2147483647
-          minimum: 1
-        unit_price:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          writeOnly: true
-        notes:
-          type: string
-        purpose:
-          type: string
-          nullable: true
-          maxLength: 2000
-        priority_id:
-          type: integer
-          minimum: 1
-          writeOnly: true
-          nullable: true
-        unit:
-          type: string
-          nullable: true
-          maxLength: 32
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - created_at
-      - description
-      - id
-    PurchaseItemDetail:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        purchase:
-          type: object
-          additionalProperties: {}
-          readOnly: true
-        description:
-          type: string
-          readOnly: true
-        quantity:
-          type: integer
-          readOnly: true
-        unit:
-          type: string
-          readOnly: true
-          nullable: true
-        unit_price:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        line_value:
-          type: object
-          properties:
-            amount:
-              type: string
-              pattern: ^-?[0-9]+(\.[0-9]+)?$
-            currency:
-              type: string
-              description: Purchase currency code.
-          required:
-          - amount
-          - currency
-          additionalProperties: false
-          readOnly: true
-        priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          nullable: true
-          readOnly: true
-        purpose:
-          type: string
-          readOnly: true
-          nullable: true
-        notes:
-          type: string
-          readOnly: true
-        quantity_accepted:
-          type: integer
-          readOnly: true
-        quantity_rejected:
-          type: integer
-          readOnly: true
-        allocated_count:
-          type: integer
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        version:
-          type: integer
-          readOnly: true
-      required:
-      - allocated_count
-      - created_at
-      - description
-      - id
-      - line_value
-      - notes
-      - priority
-      - purchase
-      - purpose
-      - quantity
-      - quantity_accepted
-      - quantity_rejected
-      - unit
-      - unit_price
-      - version
-    PurchaseItemListSerializersPurchaseItemReadPaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/PurchaseItemListSerializersPurchaseItemReadPaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseItemRead'
-      required:
-      - data
-      - meta
-    PurchaseItemListSerializersPurchaseItemReadPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    PurchaseItemListSerializersPurchaseItemReadPaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/PurchaseItemListSerializersPurchaseItemReadPagination'
-      required:
-      - pagination
-    PurchaseItemRead:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        purchase:
-          type: object
-          additionalProperties: {}
-          readOnly: true
-        description:
-          type: string
-          readOnly: true
-        quantity:
-          type: integer
-          readOnly: true
-        unit:
-          type: string
-          readOnly: true
-          nullable: true
-        unit_price:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        line_value:
-          type: object
-          properties:
-            amount:
-              type: string
-              pattern: ^-?[0-9]+(\.[0-9]+)?$
-            currency:
-              type: string
-              description: Purchase currency code.
-          required:
-          - amount
-          - currency
-          additionalProperties: false
-          readOnly: true
-        priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          nullable: true
-          readOnly: true
-        purpose:
-          type: string
-          readOnly: true
-          nullable: true
-        notes:
-          type: string
-          readOnly: true
-        quantity_accepted:
-          type: integer
-          readOnly: true
-        quantity_rejected:
-          type: integer
-          readOnly: true
-        allocated_count:
-          type: integer
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - allocated_count
-      - created_at
-      - description
-      - id
-      - line_value
-      - notes
-      - priority
-      - purchase
-      - purpose
-      - quantity
-      - quantity_accepted
-      - quantity_rejected
-      - unit
-      - unit_price
-    PurchaseItemResource:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        purchase_item:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          readOnly: true
-        resource:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          nullable: true
-          readOnly: true
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        acquisition_price:
-          type: object
-          properties:
-            amount:
-              type: string
-              pattern: ^-?[0-9]+(\.[0-9]+)?$
-            currency:
-              type: string
-              description: Purchase currency code.
-          required:
-          - amount
-          - currency
-          additionalProperties: false
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - acquisition_price
-      - created_at
-      - id
-      - purchase_item
-      - resource
-      - resource_kind
-    PurchaseItemResourceCreate:
-      type: object
-      description: Allocate a physical or license resource to a purchase item using
-        its stable resource_kind.
-      properties:
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/PurchaseItemResourceCreateResourceKindEnum'
-          writeOnly: true
-          description: 'Stable resource kind (bench, equipment, license, or station).
-
-
-            * `bench` - bench
-
-            * `equipment` - equipment
-
-            * `license` - license
-
-            * `station` - station'
-        resource_id:
-          type: integer
-          minimum: 1
-        acquisition_price:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          writeOnly: true
-      required:
-      - acquisition_price
-      - resource_id
-      - resource_kind
-    PurchaseItemResourceCreateResourceKindEnum:
-      enum:
-      - bench
-      - equipment
-      - license
-      - station
-      type: string
-      description: '* `bench` - bench
-
-        * `equipment` - equipment
-
-        * `license` - license
-
-        * `station` - station'
-    PurchaseItemResourceListSerializersPurchaseItemResourcePaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/PurchaseItemResourceListSerializersPurchaseItemResourcePaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseItemResource'
-      required:
-      - data
-      - meta
-    PurchaseItemResourceListSerializersPurchaseItemResourcePagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    PurchaseItemResourceListSerializersPurchaseItemResourcePaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/PurchaseItemResourceListSerializersPurchaseItemResourcePagination'
-      required:
-      - pagination
-    PurchaseItemResourceSerializersPurchaseItemResourceDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseItemResource'
-      required:
-      - data
-    PurchaseItemSerializersPurchaseItemReadDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseItemRead'
-      required:
-      - data
-    PurchaseLinePriceInput:
-      type: object
-      properties:
-        item_id:
-          type: integer
-          minimum: 1
-        unit_price:
-          $ref: '#/components/schemas/Money'
-      required:
-      - item_id
-      - unit_price
-    PurchaseListSerializersPurchasePaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/PurchaseListSerializersPurchasePaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/Purchase'
-      required:
-      - data
-      - meta
-    PurchaseListSerializersPurchasePagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    PurchaseListSerializersPurchasePaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/PurchaseListSerializersPurchasePagination'
-      required:
-      - pagination
-    PurchasePriceRevisionInput:
-      type: object
-      properties:
-        reason:
-          type: string
-          maxLength: 2000
-          minLength: 5
-        total:
-          $ref: '#/components/schemas/Money'
-        lines:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseLinePriceInput'
-      required:
-      - reason
-    PurchasePriorityOption:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        code:
-          type: string
-          readOnly: true
-        name:
-          type: string
-          readOnly: true
-      required:
-      - code
-      - id
-      - name
-    PurchasePriorityOptionsSerializersPurchasePriorityOptionListResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchasePriorityOption'
-      required:
-      - data
-    PurchaseReceipt:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        receipt_number:
-          type: string
-          readOnly: true
-        sequence:
-          type: integer
-          readOnly: true
-          description: Receipt number within the purchase (1, 2, ...).
-        received_at:
-          type: string
-          format: date-time
-          readOnly: true
-          description: When the goods physically arrived.
-        received_by_name:
-          type: string
-          readOnly: true
-          description: Person who physically took delivery, if not the recording user.
-        carrier:
-          type: string
-          readOnly: true
-        delivery_note_number:
-          type: string
-          readOnly: true
-        notes:
-          type: string
-          readOnly: true
-        recorded_by:
-          type: object
-          nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
-          readOnly: true
-        recorded_at:
-          type: string
-          format: date-time
-          readOnly: true
-        is_voided:
-          type: boolean
-          readOnly: true
-        voided_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-        voided_by:
-          type: object
-          nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
-          readOnly: true
-        void_reason:
-          type: string
-          readOnly: true
-        lines:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseReceiptLine'
-          readOnly: true
-        document_ids:
-          type: array
-          items:
-            type: integer
-          readOnly: true
-        record_fingerprint:
-          type: string
-          description: SHA-256 of the printed receipt record; printed on every page
-            of the PDF.
-          readOnly: true
-        signed_record_count:
-          type: integer
-          readOnly: true
-        record_url:
-          type: string
-          readOnly: true
-      required:
-      - carrier
-      - delivery_note_number
-      - document_ids
-      - id
-      - is_voided
-      - lines
-      - notes
-      - receipt_number
-      - received_at
-      - received_by_name
-      - record_fingerprint
-      - record_url
-      - recorded_at
-      - recorded_by
-      - sequence
-      - signed_record_count
-      - void_reason
-      - voided_at
-      - voided_by
-    PurchaseReceiptInput:
-      type: object
-      properties:
-        received_at:
-          type: string
-          format: date-time
-        received_by_name:
-          type: string
-          default: ''
-          maxLength: 255
-        carrier:
-          type: string
-          default: ''
-          maxLength: 255
-        delivery_note_number:
-          type: string
-          default: ''
-          maxLength: 100
-        notes:
-          type: string
-          default: ''
-          maxLength: 2000
-        lines:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseReceiptLineInput'
-        document_ids:
-          type: array
-          items:
-            type: integer
-            minimum: 1
-          description: Documents uploaded to this purchase beforehand; at least one
-            must prove delivery.
-          maxItems: 50
-          minItems: 1
-      required:
-      - document_ids
-      - lines
-      - received_at
-    PurchaseReceiptLine:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        item:
-          type: object
-          nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
-          readOnly: true
-        quantity_accepted:
-          type: integer
-          readOnly: true
-        quantity_rejected:
-          type: integer
-          readOnly: true
-        serial_numbers:
-          readOnly: true
-        condition_notes:
-          type: string
-          readOnly: true
-        discrepancy:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        received_description:
-          type: string
-          readOnly: true
-          description: What actually arrived (brand, model, specification) when it
-            differs from the ordered line.
-      required:
-      - condition_notes
-      - discrepancy
-      - id
-      - item
-      - quantity_accepted
-      - quantity_rejected
-      - received_description
-      - serial_numbers
-      x-embedded-resource: true
-    PurchaseReceiptLineInput:
-      type: object
-      properties:
-        item_id:
-          type: integer
-          minimum: 1
-        quantity_accepted:
-          type: integer
-          maximum: 1000000
-          minimum: 0
-        quantity_rejected:
-          type: integer
-          maximum: 1000000
-          minimum: 0
-          default: 0
-        serial_numbers:
-          type: array
-          items:
-            type: string
-            maxLength: 100
-          maxItems: 1000
-        condition_notes:
-          type: string
-          default: ''
-          maxLength: 2000
-        discrepancy:
-          allOf:
-          - $ref: '#/components/schemas/DiscrepancyEnum'
-          default: none
-          description: 'How the delivered goods differ from the ordered line; the
-            ordered line itself is not changed.
-
-
-            * `none` - As ordered
-
-            * `substitute` - Substitute (different brand/model)
-
-            * `spec_mismatch` - Specification differs
-
-            * `damaged` - Damaged
-
-            * `wrong_item` - Wrong item
-
-            * `over_delivery` - Delivered more than ordered
-
-            * `other` - Other deviation'
-        received_description:
-          type: string
-          default: ''
-          description: What actually arrived (brand, model, specification). Required
-            with a deviation unless notes say it.
-          maxLength: 255
-      required:
-      - item_id
-      - quantity_accepted
-    PurchaseReceiptListSerializersPurchaseReceiptListResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseReceipt'
-      required:
-      - data
-    PurchaseReceiptSerializersPurchaseReceiptDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseReceipt'
-      required:
-      - data
-    PurchaseReferencesInput:
-      type: object
-      properties:
-        company_request_number:
-          type: string
-          maxLength: 100
-        purchase_order_number:
-          type: string
-          maxLength: 100
-        supplier:
-          type: string
-          maxLength: 255
-        reason:
-          type: string
-          default: ''
-          description: Required when an already recorded reference is corrected.
-          maxLength: 2000
-    PurchaseSerializersPurchaseDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/Purchase'
-      required:
-      - data
-    PurchaseStatusTransitionInput:
-      type: object
-      properties:
-        to_status:
-          $ref: '#/components/schemas/ToStatusEnum'
-        reason:
-          type: string
-          default: ''
-          description: Required to return a request to draft or to cancel it.
-          maxLength: 2000
-        company_request_number:
-          type: string
-          description: Request / ticket number in the company system.
-          maxLength: 100
-        purchase_order_number:
-          type: string
-          description: PO number the company issued to the vendor.
-          maxLength: 100
-        supplier:
-          type: string
-          description: Vendor the company bought from.
-          maxLength: 255
-      required:
-      - to_status
-    PurchaseTransaction:
-      type: object
-      description: Read shape; ``transaction_type`` is ``{value, label}`` (ENU-1).
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        purchase:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          readOnly: true
-        transaction_type:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        total:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        settled_at:
-          type: string
-          format: date-time
-          readOnly: true
-        reference:
-          type: string
-          readOnly: true
-          description: Invoice, receipt, bank transaction, or refund reference.
-        notes:
-          type: string
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - created_at
-      - id
-      - notes
-      - purchase
-      - reference
-      - settled_at
-      - total
-      - transaction_type
-    PurchaseTransactionListSerializersPurchaseTransactionPaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/PurchaseTransactionListSerializersPurchaseTransactionPaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseTransaction'
-      required:
-      - data
-      - meta
-    PurchaseTransactionListSerializersPurchaseTransactionPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    PurchaseTransactionListSerializersPurchaseTransactionPaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/PurchaseTransactionListSerializersPurchaseTransactionPagination'
-      required:
-      - pagination
-    PurchaseTransactionSerializersPurchaseTransactionDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseTransaction'
-      required:
-      - data
-    PurchaseTransactionWrite:
-      type: object
-      description: Write payload (RW-1). The purchase is taken from the URL, never
-        from the body.
-      properties:
-        transaction_type:
-          $ref: '#/components/schemas/TransactionTypeEnum'
-        total:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          description: In the purchase's currency.
-        settled_at:
-          type: string
-          format: date-time
-        reference:
-          type: string
-          description: Invoice, receipt, bank transaction, or refund reference.
-          maxLength: 255
-        notes:
-          type: string
-      required:
-      - settled_at
-      - total
-      - transaction_type
-    PurchaseVoidInput:
-      type: object
-      properties:
-        reason:
-          type: string
-          maxLength: 2000
-          minLength: 5
-      required:
-      - reason
     QueueStats:
       type: object
       description: Aggregate statistics and SLA metrics for the agent support queue
@@ -19796,6 +18629,1344 @@ components:
       - name
       - spec_definition_id
       - status
+    Requisition:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition_number:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          description: Suggested supplier (optional); the company chooses the vendor.
+          maxLength: 255
+        purchase_order_number:
+          type: string
+          readOnly: true
+          description: PO number issued by the company to the vendor.
+        company_request_number:
+          type: string
+          readOnly: true
+          description: Reference of this request in the company procurement system
+            (PR / ticket number).
+        request_date:
+          type: string
+          format: date
+        needed_by_date:
+          type: string
+          format: date
+          nullable: true
+          description: Date the lab needs the goods.
+        sourcing_channel:
+          allOf:
+          - $ref: '#/components/schemas/SourcingChannelEnum'
+          writeOnly: true
+          description: 'How the goods reach the lab (default company_procurement);
+            read back as `channel`.
+
+
+            * `company_procurement` - Company procurement
+
+            * `direct_purchase` - Direct purchase by the lab
+
+            * `donation` - Donation / sponsorship
+
+            * `internal_transfer` - Internal transfer
+
+            * `loan` - Loan / rental'
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        loan_return_date:
+          type: string
+          format: date
+          nullable: true
+          description: 'Loan channel: date the equipment must be returned to the lender.'
+        status:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Agreed total. Omit (or send 0.00) when the price is not yet
+            known; revise it later.
+        item_count:
+          type: integer
+          readOnly: true
+        lines_total:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionItem'
+          writeOnly: true
+      required:
+      - channel
+      - company_request_number
+      - created_at
+      - id
+      - item_count
+      - lines_total
+      - purchase_order_number
+      - request_date
+      - requisition_number
+      - status
+      - updated_at
+    RequisitionAuditEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        entity_type:
+          type: string
+          readOnly: true
+        entity_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        item_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        actor:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        actor_ref:
+          type: string
+          readOnly: true
+          description: Immutable actor label captured at the time of the event (survives
+            account removal).
+        request_id:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        before:
+          readOnly: true
+          nullable: true
+        after:
+          readOnly: true
+          nullable: true
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+        prev_hash:
+          type: string
+          readOnly: true
+        event_hash:
+          type: string
+          readOnly: true
+      required:
+      - action
+      - actor
+      - actor_ref
+      - after
+      - before
+      - entity_id
+      - entity_type
+      - event_hash
+      - id
+      - item_id
+      - occurred_at
+      - prev_hash
+      - reason
+      - request_id
+    RequisitionAuditEventListSerializersRequisitionAuditEventListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionAuditEvent'
+      required:
+      - data
+    RequisitionAuditIntegrity:
+      type: object
+      properties:
+        is_valid:
+          type: boolean
+          readOnly: true
+        event_count:
+          type: integer
+          readOnly: true
+        first_broken_event_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        head_hash:
+          type: string
+          readOnly: true
+      required:
+      - event_count
+      - first_broken_event_id
+      - head_hash
+      - is_valid
+    RequisitionAuditIntegritySerializersRequisitionAuditIntegrityDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionAuditIntegrity'
+      required:
+      - data
+    RequisitionDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition_number:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          readOnly: true
+          description: Suggested supplier in the request; the vendor the company bought
+            from once known.
+        purchase_order_number:
+          type: string
+          readOnly: true
+          description: PO number issued by the company to the vendor.
+        company_request_number:
+          type: string
+          readOnly: true
+          description: Reference of this request in the company procurement system
+            (PR / ticket number).
+        request_date:
+          type: string
+          format: date
+          readOnly: true
+        needed_by_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date the lab needs the goods.
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When the request was sent to the company.
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        item_count:
+          type: integer
+          readOnly: true
+        lines_total:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        unpriced_line_count:
+          type: integer
+          readOnly: true
+        receiving:
+          allOf:
+          - $ref: '#/components/schemas/ReceivingSummary'
+          readOnly: true
+        allowed_transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        lifecycle:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        counterparty_label:
+          type: string
+          description: 'What ``supplier`` means in this channel: vendor, donor, source
+            unit or lender.'
+          readOnly: true
+        commit_evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        loan_return_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: 'Loan channel: date the equipment must be returned to the lender.'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - allowed_transitions
+      - channel
+      - commit_evidence
+      - company_request_number
+      - counterparty_label
+      - created_at
+      - id
+      - item_count
+      - lifecycle
+      - lines_total
+      - loan_return_date
+      - needed_by_date
+      - notes
+      - purchase_order_number
+      - receiving
+      - request_date
+      - requisition_number
+      - status
+      - submitted_at
+      - supplier
+      - total
+      - unpriced_line_count
+      - updated_at
+      - version
+    RequisitionDetailSerializersRequisitionDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionDetail'
+      required:
+      - data
+    RequisitionDocument:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        document_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        reference_number:
+          type: string
+          readOnly: true
+          description: Number printed on the document (invoice no., delivery note
+            no., ...).
+        document_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        description:
+          type: string
+          readOnly: true
+        original_filename:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+        sha256:
+          type: string
+          readOnly: true
+        receipt:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        uploaded_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_voided:
+          type: boolean
+          readOnly: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        void_reason:
+          type: string
+          readOnly: true
+        download_url:
+          type: string
+          readOnly: true
+      required:
+      - content_type
+      - description
+      - document_date
+      - document_type
+      - download_url
+      - id
+      - is_voided
+      - original_filename
+      - receipt
+      - reference_number
+      - sha256
+      - size
+      - uploaded_at
+      - uploaded_by
+      - void_reason
+      - voided_at
+      - voided_by
+    RequisitionDocumentListSerializersRequisitionDocumentListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionDocument'
+      required:
+      - data
+    RequisitionDocumentSerializersRequisitionDocumentDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionDocument'
+      required:
+      - data
+    RequisitionDocumentUpload:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+          description: PDF, image, Office or text document; at most 25 MB.
+        document_type:
+          $ref: '#/components/schemas/DocumentTypeEnum'
+        reference_number:
+          type: string
+          default: ''
+          maxLength: 100
+        document_date:
+          type: string
+          format: date
+          nullable: true
+        description:
+          type: string
+          default: ''
+          maxLength: 500
+        receipt_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Attach to an active goods receipt, e.g. the signed receipt
+            record scanned after printing.
+      required:
+      - document_type
+      - file
+    RequisitionDraftHeaderOutput:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition_number:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          readOnly: true
+          description: Suggested supplier in the request; the vendor the company bought
+            from once known.
+        purchase_order_number:
+          type: string
+          readOnly: true
+          description: PO number issued by the company to the vendor.
+        company_request_number:
+          type: string
+          readOnly: true
+          description: Reference of this request in the company procurement system
+            (PR / ticket number).
+        request_date:
+          type: string
+          format: date
+          readOnly: true
+        needed_by_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date the lab needs the goods.
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        loan_return_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: 'Loan channel: date the equipment must be returned to the lender.'
+        notes:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - channel
+      - company_request_number
+      - id
+      - loan_return_date
+      - needed_by_date
+      - notes
+      - purchase_order_number
+      - request_date
+      - requisition_number
+      - status
+      - supplier
+      - total
+      - version
+    RequisitionDraftHeaderSerializersRequisitionDraftHeaderOutputDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionDraftHeaderOutput'
+      required:
+      - data
+    RequisitionDraftLineDeletedEmptyResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - data
+    RequisitionDraftLineListSerializersRequisitionItemDetailListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionItemDetail'
+      required:
+      - data
+    RequisitionDraftLineSerializersRequisitionItemDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionItemDetail'
+      required:
+      - data
+    RequisitionItem:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        description:
+          type: string
+          maxLength: 255
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+        unit_price:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          writeOnly: true
+        notes:
+          type: string
+        purpose:
+          type: string
+          nullable: true
+          maxLength: 2000
+        priority_id:
+          type: integer
+          minimum: 1
+          writeOnly: true
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+          maxLength: 32
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - id
+    RequisitionItemDetail:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+          nullable: true
+        unit_price:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        line_value:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        priority:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          nullable: true
+          readOnly: true
+        purpose:
+          type: string
+          readOnly: true
+          nullable: true
+        notes:
+          type: string
+          readOnly: true
+        quantity_accepted:
+          type: integer
+          readOnly: true
+        quantity_rejected:
+          type: integer
+          readOnly: true
+        allocated_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - allocated_count
+      - created_at
+      - description
+      - id
+      - line_value
+      - notes
+      - priority
+      - purpose
+      - quantity
+      - quantity_accepted
+      - quantity_rejected
+      - requisition
+      - unit
+      - unit_price
+      - version
+    RequisitionItemListSerializersRequisitionItemReadPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionItemListSerializersRequisitionItemReadPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionItemRead'
+      required:
+      - data
+      - meta
+    RequisitionItemListSerializersRequisitionItemReadPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionItemListSerializersRequisitionItemReadPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionItemListSerializersRequisitionItemReadPagination'
+      required:
+      - pagination
+    RequisitionItemRead:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+          nullable: true
+        unit_price:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        line_value:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        priority:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          nullable: true
+          readOnly: true
+        purpose:
+          type: string
+          readOnly: true
+          nullable: true
+        notes:
+          type: string
+          readOnly: true
+        quantity_accepted:
+          type: integer
+          readOnly: true
+        quantity_rejected:
+          type: integer
+          readOnly: true
+        allocated_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - allocated_count
+      - created_at
+      - description
+      - id
+      - line_value
+      - notes
+      - priority
+      - purpose
+      - quantity
+      - quantity_accepted
+      - quantity_rejected
+      - requisition
+      - unit
+      - unit_price
+    RequisitionItemResource:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition_item:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          readOnly: true
+        resource:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          nullable: true
+          readOnly: true
+        resource_kind:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        acquisition_price:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - acquisition_price
+      - created_at
+      - id
+      - requisition_item
+      - resource
+      - resource_kind
+    RequisitionItemResourceCreate:
+      type: object
+      description: Allocate a physical or license resource to a requisition item using
+        its stable resource_kind.
+      properties:
+        resource_kind:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
+          writeOnly: true
+          description: 'Stable resource kind (bench, equipment, license, or station).
+
+
+            * `bench` - bench
+
+            * `equipment` - equipment
+
+            * `license` - license
+
+            * `station` - station'
+        resource_id:
+          type: integer
+          minimum: 1
+        acquisition_price:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          writeOnly: true
+      required:
+      - acquisition_price
+      - resource_id
+      - resource_kind
+    RequisitionItemResourceCreateResourceKindEnum:
+      enum:
+      - bench
+      - equipment
+      - license
+      - station
+      type: string
+      description: '* `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license
+
+        * `station` - station'
+    RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionItemResourceListSerializersRequisitionItemResourcePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionItemResource'
+      required:
+      - data
+      - meta
+    RequisitionItemResourceListSerializersRequisitionItemResourcePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionItemResourceListSerializersRequisitionItemResourcePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionItemResourceListSerializersRequisitionItemResourcePagination'
+      required:
+      - pagination
+    RequisitionItemResourceSerializersRequisitionItemResourceDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionItemResource'
+      required:
+      - data
+    RequisitionItemSerializersRequisitionItemReadDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionItemRead'
+      required:
+      - data
+    RequisitionLinePriceInput:
+      type: object
+      properties:
+        item_id:
+          type: integer
+          minimum: 1
+        unit_price:
+          $ref: '#/components/schemas/Money'
+      required:
+      - item_id
+      - unit_price
+    RequisitionListSerializersRequisitionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionListSerializersRequisitionPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisition'
+      required:
+      - data
+      - meta
+    RequisitionListSerializersRequisitionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionListSerializersRequisitionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionListSerializersRequisitionPagination'
+      required:
+      - pagination
+    RequisitionPriceRevisionInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 5
+        total:
+          $ref: '#/components/schemas/Money'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionLinePriceInput'
+      required:
+      - reason
+    RequisitionPriorityOption:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - id
+      - name
+    RequisitionPriorityOptionsSerializersRequisitionPriorityOptionListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionPriorityOption'
+      required:
+      - data
+    RequisitionReferencesInput:
+      type: object
+      properties:
+        company_request_number:
+          type: string
+          maxLength: 100
+        purchase_order_number:
+          type: string
+          maxLength: 100
+        supplier:
+          type: string
+          maxLength: 255
+        reason:
+          type: string
+          default: ''
+          description: Required when an already recorded reference is corrected.
+          maxLength: 2000
+    RequisitionRelation:
+      type: object
+      description: "REL-3 relation to a requisition; ``name`` is its number and supplier\
+        \ (\"RQN-000042 \xB7 Acme\")."
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+    RequisitionSerializersRequisitionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Requisition'
+      required:
+      - data
+    RequisitionStatusTransitionInput:
+      type: object
+      properties:
+        to_status:
+          $ref: '#/components/schemas/ToStatusEnum'
+        reason:
+          type: string
+          default: ''
+          description: Required to return a request to draft or to cancel it.
+          maxLength: 2000
+        company_request_number:
+          type: string
+          description: Request / ticket number in the company system.
+          maxLength: 100
+        purchase_order_number:
+          type: string
+          description: PO number the company issued to the vendor.
+          maxLength: 100
+        supplier:
+          type: string
+          description: Vendor the company bought from.
+          maxLength: 255
+      required:
+      - to_status
+    RequisitionTransaction:
+      type: object
+      description: Read shape; ``transaction_type`` is ``{value, label}`` (ENU-1).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          readOnly: true
+        transaction_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        settled_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          description: Invoice, receipt, bank transaction, or refund reference.
+        notes:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - notes
+      - reference
+      - requisition
+      - settled_at
+      - total
+      - transaction_type
+    RequisitionTransactionListSerializersRequisitionTransactionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionTransactionListSerializersRequisitionTransactionPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionTransaction'
+      required:
+      - data
+      - meta
+    RequisitionTransactionListSerializersRequisitionTransactionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionTransactionListSerializersRequisitionTransactionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionTransactionListSerializersRequisitionTransactionPagination'
+      required:
+      - pagination
+    RequisitionTransactionSerializersRequisitionTransactionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionTransaction'
+      required:
+      - data
+    RequisitionTransactionWrite:
+      type: object
+      description: Write payload (RW-1). The requisition is taken from the URL, never
+        from the body.
+      properties:
+        transaction_type:
+          $ref: '#/components/schemas/TransactionTypeEnum'
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: In the requisition's currency.
+        settled_at:
+          type: string
+          format: date-time
+        reference:
+          type: string
+          description: Invoice, receipt, bank transaction, or refund reference.
+          maxLength: 255
+        notes:
+          type: string
+      required:
+      - settled_at
+      - total
+      - transaction_type
+    RequisitionVoidInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 5
+      required:
+      - reason
     ResolutionCodeEnum:
       enum:
       - fixed

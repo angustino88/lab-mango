@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 579,
+  "total_endpoints": 580,
   "generated_at": "2026-12-02",
   "endpoints": [
     {
@@ -3085,7 +3085,7 @@
       "method": "POST",
       "operation_id": "agent_heartbeat",
       "summary": "Record agent heartbeat",
-      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). The body may repeat agent_uid; if present it must equal X-Agent-Id.",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme); the signed X-Agent-Id identifies the agent.",
       "tags": [
         "Agents"
       ],
@@ -3102,10 +3102,6 @@
         "schema": {
           "type": "object",
           "properties": {
-            "agent_uid": {
-              "type": "string",
-              "format": "uuid"
-            },
             "agent_version": {
               "type": "string",
               "description": "Current running agent version; updates AgentIdentity.agent_version when non-empty.",
@@ -3114,7 +3110,6 @@
           }
         },
         "example_payload": {
-          "agent_uid": "123e4567-e89b-12d3-a456-426614174000",
           "agent_version": "string"
         }
       },
@@ -9909,7 +9904,7 @@
       "method": "GET",
       "operation_id": "labs_analytics_finance_expense_type_breakdown_retrieve",
       "summary": "Get Analytics Finance Expense Type Breakdown",
-      "description": "Actual cash flow by expense type and source; purchases use procurement.\n\nNo purchase commitment/allocation reporting. Same inclusive month window,\ntimezone boundaries, signed refunds, access, no-FX and no-dedup semantics.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
+      "description": "Actual cash flow by expense type and source; requisitions use procurement.\n\nNo requisition commitment/allocation reporting. Same inclusive month window,\ntimezone boundaries, signed refunds, access, no-FX and no-dedup semantics.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
       "tags": [
         "Analytics"
       ],
@@ -75974,7 +75969,7 @@
           "name": "expense_type",
           "in": "query",
           "required": false,
-          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `service` - Service (legacy)\n* `other` - Other",
+          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other",
           "schema": {
             "enum": [
               "rent",
@@ -75985,7 +75980,6 @@
               "service_contract",
               "license_fee",
               "insurance",
-              "service",
               "other"
             ],
             "type": "string",
@@ -76391,11 +76385,10 @@
                 "service_contract",
                 "license_fee",
                 "insurance",
-                "service",
                 "other"
               ],
               "type": "string",
-              "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `service` - Service (legacy)\n* `other` - Other"
+              "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
             },
             "supplier": {
               "type": "string",
@@ -77702,6 +77695,398 @@
         },
         "404": {
           "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/goods-receipts",
+      "method": "GET",
+      "operation_id": "labs_goods_receipts_retrieve",
+      "summary": "Get Goods Receipts",
+      "description": "Goods receipts across all requisitions (Receiving Management), newest delivery first.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        {
+          "name": "state",
+          "in": "query",
+          "required": false,
+          "description": "* `active` - active\n* `voided` - voided\n* `awaiting_signature` - awaiting_signature",
+          "schema": {
+            "enum": [
+              "active",
+              "voided",
+              "awaiting_signature"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "A goods receipt in the cross-requisition register, with the requisition it belongs to.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "receipt_number": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "sequence": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Receipt number within the requisition (1, 2, ...)."
+                    },
+                    "received_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "description": "When the goods physically arrived."
+                    },
+                    "received_by_name": {
+                      "type": "string",
+                      "readOnly": true,
+                      "description": "Person who physically took delivery, if not the recording user."
+                    },
+                    "carrier": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "delivery_note_number": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "notes": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "recorded_by": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "required": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "recorded_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "is_voided": {
+                      "type": "boolean",
+                      "readOnly": true
+                    },
+                    "voided_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "voided_by": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "required": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "void_reason": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "document_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "record_fingerprint": {
+                      "type": "string",
+                      "description": "SHA-256 of the printed receipt record; printed on every page of the PDF.",
+                      "readOnly": true
+                    },
+                    "signed_record_count": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "record_url": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "requisition": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "carrier",
+                    "delivery_note_number",
+                    "document_ids",
+                    "id",
+                    "is_voided",
+                    "lines",
+                    "notes",
+                    "receipt_number",
+                    "received_at",
+                    "received_by_name",
+                    "record_fingerprint",
+                    "record_url",
+                    "recorded_at",
+                    "recorded_by",
+                    "requisition",
+                    "sequence",
+                    "signed_record_count",
+                    "void_reason",
+                    "voided_at",
+                    "voided_by"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "receipt_number": "string",
+                "sequence": 1,
+                "received_at": "2026-10-20T12:00:00Z",
+                "received_by_name": "string",
+                "carrier": "string",
+                "delivery_note_number": "string",
+                "notes": "string",
+                "recorded_by": {
+                  "type": null,
+                  "description": null
+                },
+                "recorded_at": "2026-10-20T12:00:00Z",
+                "is_voided": true,
+                "voided_at": "2026-10-20T12:00:00Z",
+                "voided_by": {
+                  "type": null,
+                  "description": null
+                },
+                "void_reason": "string",
+                "lines": [
+                  {}
+                ],
+                "document_ids": [
+                  {}
+                ],
+                "record_fingerprint": "string",
+                "signed_record_count": 1,
+                "record_url": "string",
+                "requisition": {}
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "The requested page does not exist (page beyond the last page).",
           "content_type": "application/json",
           "schema": {
             "type": "object",
@@ -97569,11 +97954,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchase-items/{purchase_item_id}/resources",
+      "endpoint": "/api/labs/requisition-items/{requisition_item_id}/resources",
       "method": "GET",
-      "operation_id": "labs_purchase_items_resources_retrieve_by_purchase_item_id",
-      "summary": "Get Purchase Items Resources by Purchase Item ID",
-      "description": "List and allocate physical resources to a purchase line.",
+      "operation_id": "labs_requisition_items_resources_retrieve_by_requisition_item_id",
+      "summary": "Get Requisition Items Resources by Requisition Item ID",
+      "description": "List and allocate physical resources to a requisition line.",
       "tags": [
         "Procurement"
       ],
@@ -97600,7 +97985,7 @@
           }
         },
         {
-          "name": "purchase_item_id",
+          "name": "requisition_item_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -97647,7 +98032,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "purchase_item": {
+                    "requisition_item": {
                       "type": "object",
                       "additionalProperties": {
                         "type": "object",
@@ -97696,7 +98081,7 @@
                     "acquisition_price",
                     "created_at",
                     "id",
-                    "purchase_item",
+                    "requisition_item",
                     "resource",
                     "resource_kind"
                   ]
@@ -97718,7 +98103,7 @@
             "data": [
               {
                 "id": 1,
-                "purchase_item": {},
+                "requisition_item": {},
                 "resource": {},
                 "resource_kind": {},
                 "acquisition_price": {
@@ -97839,17 +98224,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchase-items/{purchase_item_id}/resources",
+      "endpoint": "/api/labs/requisition-items/{requisition_item_id}/resources",
       "method": "POST",
-      "operation_id": "labs_purchase_items_resources_create_by_purchase_item_id",
-      "summary": "Create Purchase Items Resources by Purchase Item ID",
-      "description": "List and allocate physical resources to a purchase line.",
+      "operation_id": "labs_requisition_items_resources_create_by_requisition_item_id",
+      "summary": "Create Requisition Items Resources by Requisition Item ID",
+      "description": "List and allocate physical resources to a requisition line.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_item_id",
+          "name": "requisition_item_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -97869,7 +98254,7 @@
         "description": "",
         "schema": {
           "type": "object",
-          "description": "Allocate a physical or license resource to a purchase item using its stable resource_kind.",
+          "description": "Allocate a physical or license resource to a requisition item using its stable resource_kind.",
           "properties": {
             "resource_kind": {
               "allOf": [
@@ -97965,7 +98350,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase_item": {
+                  "requisition_item": {
                     "type": "object",
                     "additionalProperties": {
                       "oneOf": [
@@ -98042,7 +98427,7 @@
                   "acquisition_price",
                   "created_at",
                   "id",
-                  "purchase_item",
+                  "requisition_item",
                   "resource",
                   "resource_kind"
                 ]
@@ -98055,7 +98440,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase_item": {},
+              "requisition_item": {},
               "resource": {},
               "resource_kind": {},
               "acquisition_price": {
@@ -98228,10 +98613,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchase-priorities",
+      "endpoint": "/api/labs/requisition-priorities",
       "method": "GET",
-      "operation_id": "labs_purchase_priorities_retrieve",
-      "summary": "Get Purchase Priorities",
+      "operation_id": "labs_requisition_priorities_retrieve",
+      "summary": "Get Requisition Priorities",
       "description": "Cross-feature API foundation without domain-specific behavior.",
       "tags": [
         "Procurement"
@@ -98358,11 +98743,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases",
+      "endpoint": "/api/labs/requisitions",
       "method": "GET",
-      "operation_id": "labs_purchases_retrieve",
-      "summary": "Get Purchases",
-      "description": "List and create procurement purchase orders.",
+      "operation_id": "labs_requisitions_retrieve",
+      "summary": "Get Requisitions",
+      "description": "List and create procurement requisition orders.",
       "tags": [
         "Procurement"
       ],
@@ -98427,6 +98812,10 @@
                       "type": "integer",
                       "readOnly": true
                     },
+                    "requisition_number": {
+                      "type": "string",
+                      "readOnly": true
+                    },
                     "supplier": {
                       "type": "string",
                       "description": "Suggested supplier (optional); the company chooses the vendor.",
@@ -98442,7 +98831,7 @@
                       "readOnly": true,
                       "description": "Reference of this request in the company procurement system (PR / ticket number)."
                     },
-                    "purchase_date": {
+                    "request_date": {
                       "type": "string",
                       "format": "date"
                     },
@@ -98540,8 +98929,9 @@
                     "id",
                     "item_count",
                     "lines_total",
-                    "purchase_date",
                     "purchase_order_number",
+                    "request_date",
+                    "requisition_number",
                     "status",
                     "updated_at"
                   ]
@@ -98563,10 +98953,11 @@
             "data": [
               {
                 "id": 1,
+                "requisition_number": "string",
                 "supplier": "string",
                 "purchase_order_number": "string",
                 "company_request_number": "string",
-                "purchase_date": "2026-10-20",
+                "request_date": "2026-10-20",
                 "needed_by_date": "2026-10-20",
                 "sourcing_channel": {},
                 "channel": {},
@@ -98697,11 +99088,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases",
+      "endpoint": "/api/labs/requisitions",
       "method": "POST",
-      "operation_id": "labs_purchases_create",
-      "summary": "Create Purchases",
-      "description": "List and create procurement purchase orders.",
+      "operation_id": "labs_requisitions_create",
+      "summary": "Create Requisitions",
+      "description": "List and create procurement requisition orders.",
       "tags": [
         "Procurement"
       ],
@@ -98723,6 +99114,10 @@
               "type": "integer",
               "readOnly": true
             },
+            "requisition_number": {
+              "type": "string",
+              "readOnly": true
+            },
             "supplier": {
               "type": "string",
               "description": "Suggested supplier (optional); the company chooses the vendor.",
@@ -98738,7 +99133,7 @@
               "readOnly": true,
               "description": "Reference of this request in the company procurement system (PR / ticket number)."
             },
-            "purchase_date": {
+            "request_date": {
               "type": "string",
               "format": "date"
             },
@@ -98871,7 +99266,7 @@
                 },
                 "currency": {
                   "type": "string",
-                  "description": "Purchase currency code."
+                  "description": "Requisition currency code."
                 }
               },
               "required": [
@@ -98963,18 +99358,20 @@
             "id",
             "item_count",
             "lines_total",
-            "purchase_date",
             "purchase_order_number",
+            "request_date",
+            "requisition_number",
             "status",
             "updated_at"
           ]
         },
         "example_payload": {
           "id": 1,
+          "requisition_number": "string",
           "supplier": "string",
           "purchase_order_number": "string",
           "company_request_number": "string",
-          "purchase_date": "2026-10-20",
+          "request_date": "2026-10-20",
           "needed_by_date": "2026-10-20",
           "sourcing_channel": {},
           "channel": {
@@ -99026,6 +99423,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "description": "Suggested supplier (optional); the company chooses the vendor.",
@@ -99041,7 +99442,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date"
                   },
@@ -99150,8 +99551,9 @@
                   "id",
                   "item_count",
                   "lines_total",
-                  "purchase_date",
                   "purchase_order_number",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "updated_at"
                 ]
@@ -99164,10 +99566,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "sourcing_channel": {},
               "channel": {},
@@ -99297,17 +99700,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}",
       "method": "GET",
-      "operation_id": "labs_purchases_retrieve_by_purchase_id",
-      "summary": "Get Purchases by Purchase ID",
+      "operation_id": "labs_requisitions_retrieve_by_requisition_id",
+      "summary": "Get Requisitions by Requisition ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -99332,6 +99735,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -99347,7 +99754,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -99504,9 +99911,10 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
                   "receiving",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -99524,10 +99932,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
@@ -99614,17 +100023,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/actions/change-status",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/change-status",
       "method": "POST",
-      "operation_id": "labs_purchases_actions_change_status_create_by_purchase_id",
-      "summary": "Change Status Purchases by Purchase ID",
-      "description": "Move a purchase through its lifecycle: draft -> ordered, or cancel with a reason.",
+      "operation_id": "labs_requisitions_actions_change_status_create_by_requisition_id",
+      "summary": "Change Status Requisitions by Requisition ID",
+      "description": "Move a requisition through its lifecycle: draft -> ordered, or cancel with a reason.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -99704,6 +100113,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -99719,7 +100132,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -99876,9 +100289,10 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
                   "receiving",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -99896,10 +100310,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
@@ -100145,17 +100560,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/actions/revise-prices",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/revise-prices",
       "method": "POST",
-      "operation_id": "labs_purchases_actions_revise_prices_create_by_purchase_id",
-      "summary": "Revise Prices Purchases by Purchase ID",
+      "operation_id": "labs_requisitions_actions_revise_prices_create_by_requisition_id",
+      "summary": "Revise Prices Requisitions by Requisition ID",
       "description": "Record prices that became known after ordering (e.g. from the invoice); a reason is mandatory.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -100255,6 +100670,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -100270,7 +100689,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -100427,9 +100846,10 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
                   "receiving",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -100447,10 +100867,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
@@ -100696,17 +101117,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/actions/update-references",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/update-references",
       "method": "POST",
-      "operation_id": "labs_purchases_actions_update_references_create_by_purchase_id",
-      "summary": "Update References Purchases by Purchase ID",
+      "operation_id": "labs_requisitions_actions_update_references_create_by_requisition_id",
+      "summary": "Update References Requisitions by Requisition ID",
       "description": "Record company-side references (request/ticket number, PO number, vendor) once the request was sent.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -100769,6 +101190,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -100784,7 +101209,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -100941,9 +101366,10 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
                   "receiving",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -100961,10 +101387,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
@@ -101210,17 +101637,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/audit-events",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/audit-events",
       "method": "GET",
-      "operation_id": "labs_purchases_audit_events_retrieve_by_purchase_id",
-      "summary": "Get Purchases Audit Events by Purchase ID",
-      "description": "Hash-chained audit trail of every change to the purchase, oldest first.",
+      "operation_id": "labs_requisitions_audit_events_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Audit Events by Requisition ID",
+      "description": "Hash-chained audit trail of every change to the requisition, oldest first.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -101421,17 +101848,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/audit-integrity",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/audit-integrity",
       "method": "GET",
-      "operation_id": "labs_purchases_audit_integrity_retrieve_by_purchase_id",
-      "summary": "Get Purchases Audit Integrity by Purchase ID",
+      "operation_id": "labs_requisitions_audit_integrity_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Audit Integrity by Requisition ID",
       "description": "Recompute the audit hash chain and report whether any event was altered, removed or inserted.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -101460,14 +101887,6 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "hashed_event_count": {
-                    "type": "integer",
-                    "readOnly": true
-                  },
-                  "legacy_event_count": {
-                    "type": "integer",
-                    "readOnly": true
-                  },
                   "first_broken_event_id": {
                     "type": "integer",
                     "readOnly": true,
@@ -101481,10 +101900,8 @@
                 "required": [
                   "event_count",
                   "first_broken_event_id",
-                  "hashed_event_count",
                   "head_hash",
-                  "is_valid",
-                  "legacy_event_count"
+                  "is_valid"
                 ]
               }
             },
@@ -101496,8 +101913,6 @@
             "data": {
               "is_valid": true,
               "event_count": 1,
-              "hashed_event_count": 1,
-              "legacy_event_count": 1,
               "first_broken_event_id": 1,
               "head_hash": "string"
             }
@@ -101559,17 +101974,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/documents",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/documents",
       "method": "GET",
-      "operation_id": "labs_purchases_documents_retrieve_by_purchase_id",
-      "summary": "Get Purchases Documents by Purchase ID",
-      "description": "List (including voided) and upload evidence documents of a purchase.",
+      "operation_id": "labs_requisitions_documents_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Documents by Requisition ID",
+      "description": "List (including voided) and upload evidence documents of a requisition.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -101814,17 +102229,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/documents",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/documents",
       "method": "POST",
-      "operation_id": "labs_purchases_documents_create_by_purchase_id",
-      "summary": "Create Purchases Documents by Purchase ID",
-      "description": "List (including voided) and upload evidence documents of a purchase.",
+      "operation_id": "labs_requisitions_documents_create_by_requisition_id",
+      "summary": "Create Requisitions Documents by Requisition ID",
+      "description": "List (including voided) and upload evidence documents of a requisition.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -101872,7 +102287,7 @@
                 "other"
               ],
               "type": "string",
-              "description": "* `quotation` - Quotation\n* `purchase_order` - Purchase order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `other` - Other"
+              "description": "* `quotation` - Quotation\n* `purchase_order` - Requisition order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `other` - Other"
             },
             "reference_number": {
               "type": "string",
@@ -102335,10 +102750,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/documents/{document_id}/actions/void",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/documents/{document_id}/actions/void",
       "method": "POST",
-      "operation_id": "labs_purchases_documents_actions_void_create_by_purchase_id_document_id",
-      "summary": "Void Purchases Documents by Purchase ID Document ID",
+      "operation_id": "labs_requisitions_documents_actions_void_create_by_requisition_id_document_id",
+      "summary": "Void Requisitions Documents by Requisition ID Document ID",
       "description": "Void (never delete) a document recorded by mistake; a reason is mandatory.",
       "tags": [
         "Procurement"
@@ -102354,7 +102769,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -102814,10 +103229,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/documents/{document_id}/download",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/documents/{document_id}/download",
       "method": "GET",
-      "operation_id": "labs_purchases_documents_download_retrieve_by_purchase_id_document_id",
-      "summary": "Get Purchases Documents Download by Purchase ID Document ID",
+      "operation_id": "labs_requisitions_documents_download_retrieve_by_requisition_id_document_id",
+      "summary": "Get Requisitions Documents Download by Requisition ID Document ID",
       "description": "Download an evidence document (voided documents stay downloadable for audit).",
       "tags": [
         "Procurement"
@@ -102833,7 +103248,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -103068,17 +103483,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/draft",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/draft",
       "method": "PATCH",
-      "operation_id": "labs_purchases_draft_partial_update_by_purchase_id",
-      "summary": "Update Purchases Draft by Purchase ID",
+      "operation_id": "labs_requisitions_draft_partial_update_by_requisition_id",
+      "summary": "Update Requisitions Draft by Requisition ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -103124,7 +103539,7 @@
               "format": "date",
               "nullable": true
             },
-            "purchase_date": {
+            "request_date": {
               "type": "string",
               "format": "date"
             },
@@ -103163,7 +103578,7 @@
           "needed_by_date": "2026-10-20",
           "sourcing_channel": "company_procurement",
           "loan_return_date": "2026-10-20",
-          "purchase_date": "2026-10-20",
+          "request_date": "2026-10-20",
           "purchase_order_number": "string",
           "total": {
             "amount": "string",
@@ -103187,6 +103602,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -103202,7 +103621,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -103264,8 +103683,9 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "supplier",
                   "total",
@@ -103280,10 +103700,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "total": {},
               "status": {},
@@ -103509,11 +103930,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items",
       "method": "GET",
-      "operation_id": "labs_purchases_items_retrieve_by_purchase_id",
-      "summary": "Get Purchases Items by Purchase ID",
-      "description": "List and create allocated purchase cost lines.",
+      "operation_id": "labs_requisitions_items_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Items by Requisition ID",
+      "description": "List and create allocated requisition cost lines.",
       "tags": [
         "Procurement"
       ],
@@ -103540,7 +103961,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -103587,7 +104008,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "purchase": {
+                    "requisition": {
                       "type": "object",
                       "additionalProperties": {
                         "type": "object",
@@ -103674,11 +104095,11 @@
                     "line_value",
                     "notes",
                     "priority",
-                    "purchase",
                     "purpose",
                     "quantity",
                     "quantity_accepted",
                     "quantity_rejected",
+                    "requisition",
                     "unit",
                     "unit_price"
                   ]
@@ -103700,7 +104121,7 @@
             "data": [
               {
                 "id": 1,
-                "purchase": {},
+                "requisition": {},
                 "description": "string",
                 "quantity": 1,
                 "unit": "string",
@@ -103829,17 +104250,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items",
       "method": "POST",
-      "operation_id": "labs_purchases_items_create_by_purchase_id",
-      "summary": "Create Purchases Items by Purchase ID",
-      "description": "List and create allocated purchase cost lines.",
+      "operation_id": "labs_requisitions_items_create_by_requisition_id",
+      "summary": "Create Requisitions Items by Requisition ID",
+      "description": "List and create allocated requisition cost lines.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -103978,7 +104399,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {},
                     "readOnly": true
@@ -104082,11 +104503,11 @@
                   "line_value",
                   "notes",
                   "priority",
-                  "purchase",
                   "purpose",
                   "quantity",
                   "quantity_accepted",
                   "quantity_rejected",
+                  "requisition",
                   "unit",
                   "unit_price"
                 ]
@@ -104099,7 +104520,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "description": "string",
               "quantity": 1,
               "unit": "string",
@@ -104280,17 +104701,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/draft",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/draft",
       "method": "GET",
-      "operation_id": "labs_purchases_items_draft_retrieve_by_purchase_id",
-      "summary": "Get Purchases Items Draft by Purchase ID",
+      "operation_id": "labs_requisitions_items_draft_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Items Draft by Requisition ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -104318,7 +104739,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "purchase": {
+                    "requisition": {
                       "type": "object",
                       "additionalProperties": {
                         "type": "object",
@@ -104409,11 +104830,11 @@
                     "line_value",
                     "notes",
                     "priority",
-                    "purchase",
                     "purpose",
                     "quantity",
                     "quantity_accepted",
                     "quantity_rejected",
+                    "requisition",
                     "unit",
                     "unit_price",
                     "version"
@@ -104429,7 +104850,7 @@
             "data": [
               {
                 "id": 1,
-                "purchase": {},
+                "requisition": {},
                 "description": "string",
                 "quantity": 1,
                 "unit": "string",
@@ -104506,17 +104927,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/draft",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/draft",
       "method": "POST",
-      "operation_id": "labs_purchases_items_draft_create_by_purchase_id",
-      "summary": "Create Purchases Items Draft by Purchase ID",
+      "operation_id": "labs_requisitions_items_draft_create_by_requisition_id",
+      "summary": "Create Requisitions Items Draft by Requisition ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -104621,7 +105042,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {},
                     "readOnly": true
@@ -104729,11 +105150,11 @@
                   "line_value",
                   "notes",
                   "priority",
-                  "purchase",
                   "purpose",
                   "quantity",
                   "quantity_accepted",
                   "quantity_rejected",
+                  "requisition",
                   "unit",
                   "unit_price",
                   "version"
@@ -104747,7 +105168,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "description": "string",
               "quantity": 1,
               "unit": "string",
@@ -104982,10 +105403,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/{item_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/{item_id}",
       "method": "GET",
-      "operation_id": "labs_purchases_items_retrieve_by_purchase_id_item_id",
-      "summary": "Get Purchases Items by Purchase ID Item ID",
+      "operation_id": "labs_requisitions_items_retrieve_by_requisition_id_item_id",
+      "summary": "Get Requisitions Items by Requisition ID Item ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
@@ -105001,7 +105422,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -105027,7 +105448,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {},
                     "readOnly": true
@@ -105135,11 +105556,11 @@
                   "line_value",
                   "notes",
                   "priority",
-                  "purchase",
                   "purpose",
                   "quantity",
                   "quantity_accepted",
                   "quantity_rejected",
+                  "requisition",
                   "unit",
                   "unit_price",
                   "version"
@@ -105153,7 +105574,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "description": "string",
               "quantity": 1,
               "unit": "string",
@@ -105229,10 +105650,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/{item_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/{item_id}",
       "method": "PATCH",
-      "operation_id": "labs_purchases_items_partial_update_by_purchase_id_item_id",
-      "summary": "Update Purchases Items by Purchase ID Item ID",
+      "operation_id": "labs_requisitions_items_partial_update_by_requisition_id_item_id",
+      "summary": "Update Requisitions Items by Requisition ID Item ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
@@ -105248,7 +105669,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -105348,7 +105769,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {},
                     "readOnly": true
@@ -105456,11 +105877,11 @@
                   "line_value",
                   "notes",
                   "priority",
-                  "purchase",
                   "purpose",
                   "quantity",
                   "quantity_accepted",
                   "quantity_rejected",
+                  "requisition",
                   "unit",
                   "unit_price",
                   "version"
@@ -105474,7 +105895,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "description": "string",
               "quantity": 1,
               "unit": "string",
@@ -105709,10 +106130,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/{item_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/{item_id}",
       "method": "DELETE",
-      "operation_id": "labs_purchases_items_destroy_by_purchase_id_item_id",
-      "summary": "Delete Purchases Items by Purchase ID Item ID",
+      "operation_id": "labs_requisitions_items_destroy_by_requisition_id_item_id",
+      "summary": "Delete Requisitions Items by Requisition ID Item ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
@@ -105728,7 +106149,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -105922,17 +106343,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts",
       "method": "GET",
-      "operation_id": "labs_purchases_receipts_retrieve_by_purchase_id",
-      "summary": "Get Purchases Receipts by Purchase ID",
-      "description": "List goods receipts (GRN) and record a delivery against the purchase order.",
+      "operation_id": "labs_requisitions_receipts_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Receipts by Requisition ID",
+      "description": "List goods receipts (GRN) and record a delivery against the requisition order.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -105966,7 +106387,7 @@
                     "sequence": {
                       "type": "integer",
                       "readOnly": true,
-                      "description": "Receipt number within the purchase (1, 2, ...)."
+                      "description": "Receipt number within the requisition (1, 2, ...)."
                     },
                     "received_at": {
                       "type": "string",
@@ -106186,17 +106607,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts",
       "method": "POST",
-      "operation_id": "labs_purchases_receipts_create_by_purchase_id",
-      "summary": "Create Purchases Receipts by Purchase ID",
-      "description": "List goods receipts (GRN) and record a delivery against the purchase order.",
+      "operation_id": "labs_requisitions_receipts_create_by_requisition_id",
+      "summary": "Create Requisitions Receipts by Requisition ID",
+      "description": "List goods receipts (GRN) and record a delivery against the requisition order.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -106303,7 +106724,7 @@
                 "type": "integer",
                 "minimum": 1
               },
-              "description": "Documents uploaded to this purchase beforehand; at least one must prove delivery.",
+              "description": "Documents uploaded to this requisition beforehand; at least one must prove delivery.",
               "maxItems": 50,
               "minItems": 1
             }
@@ -106360,7 +106781,7 @@
                   "sequence": {
                     "type": "integer",
                     "readOnly": true,
-                    "description": "Receipt number within the purchase (1, 2, ...)."
+                    "description": "Receipt number within the requisition (1, 2, ...)."
                   },
                   "received_at": {
                     "type": "string",
@@ -106759,17 +107180,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts/{receipt_id}",
       "method": "GET",
-      "operation_id": "labs_purchases_receipts_retrieve_by_purchase_id_receipt_id",
-      "summary": "Get Purchases Receipts by Purchase ID Receipt ID",
+      "operation_id": "labs_requisitions_receipts_retrieve_by_requisition_id_receipt_id",
+      "summary": "Get Requisitions Receipts by Requisition ID Receipt ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "receipt_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -106778,7 +107199,7 @@
           }
         },
         {
-          "name": "receipt_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -106810,7 +107231,7 @@
                   "sequence": {
                     "type": "integer",
                     "readOnly": true,
-                    "description": "Receipt number within the purchase (1, 2, ...)."
+                    "description": "Receipt number within the requisition (1, 2, ...)."
                   },
                   "received_at": {
                     "type": "string",
@@ -107050,17 +107471,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}/actions/void",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/actions/void",
       "method": "POST",
-      "operation_id": "labs_purchases_receipts_actions_void_create_by_purchase_id_receipt_id",
-      "summary": "Void Purchases Receipts by Purchase ID Receipt ID",
+      "operation_id": "labs_requisitions_receipts_actions_void_create_by_requisition_id_receipt_id",
+      "summary": "Void Requisitions Receipts by Requisition ID Receipt ID",
       "description": "Reverse a goods receipt recorded by mistake (a reason is mandatory; the receipt stays on record).",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "receipt_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107069,7 +107490,7 @@
           }
         },
         {
-          "name": "receipt_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107126,7 +107547,7 @@
                   "sequence": {
                     "type": "integer",
                     "readOnly": true,
-                    "description": "Receipt number within the purchase (1, 2, ...)."
+                    "description": "Receipt number within the requisition (1, 2, ...)."
                   },
                   "received_at": {
                     "type": "string",
@@ -107525,17 +107946,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}/record",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/record",
       "method": "GET",
-      "operation_id": "labs_purchases_receipts_record_retrieve_by_purchase_id_receipt_id",
-      "summary": "Get Purchases Receipts Record by Purchase ID Receipt ID",
+      "operation_id": "labs_requisitions_receipts_record_retrieve_by_requisition_id_receipt_id",
+      "summary": "Get Requisitions Receipts Record by Requisition ID Receipt ID",
       "description": "Printable goods-receipt record (PDF) for the delivering and receiving parties to sign.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "receipt_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107544,7 +107965,7 @@
           }
         },
         {
-          "name": "receipt_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107726,17 +108147,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/request-form",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/request-form",
       "method": "GET",
-      "operation_id": "labs_purchases_request_form_retrieve_by_purchase_id",
-      "summary": "Get Purchases Request Form by Purchase ID",
-      "description": "Printable purchase request (phiếu đề nghị mua hàng) the lab sends to the company's procurement.",
+      "operation_id": "labs_requisitions_request_form_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Request Form by Requisition ID",
+      "description": "Printable requisition (phiếu đề nghị mua hàng) the lab sends to the company's procurement.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107748,7 +108169,7 @@
       "request_body": null,
       "responses": {
         "200": {
-          "description": "Bilingual purchase request form to send to company procurement",
+          "description": "Bilingual requisition form to send to company procurement",
           "content_type": "application/pdf",
           "schema": {
             "type": "string",
@@ -107918,11 +108339,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/transactions",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/transactions",
       "method": "GET",
-      "operation_id": "labs_purchases_transactions_retrieve_by_purchase_id",
-      "summary": "Get Purchases Transactions by Purchase ID",
-      "description": "List and create purchase payments or refunds.",
+      "operation_id": "labs_requisitions_transactions_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Transactions by Requisition ID",
+      "description": "List and create requisition payments or refunds.",
       "tags": [
         "Procurement"
       ],
@@ -107949,7 +108370,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107996,7 +108417,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "purchase": {
+                    "requisition": {
                       "type": "object",
                       "additionalProperties": {
                         "type": "object",
@@ -108046,8 +108467,8 @@
                     "created_at",
                     "id",
                     "notes",
-                    "purchase",
                     "reference",
+                    "requisition",
                     "settled_at",
                     "total",
                     "transaction_type"
@@ -108070,7 +108491,7 @@
             "data": [
               {
                 "id": 1,
-                "purchase": {},
+                "requisition": {},
                 "transaction_type": {},
                 "total": {},
                 "settled_at": "2026-10-20T12:00:00Z",
@@ -108190,17 +108611,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/transactions",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/transactions",
       "method": "POST",
-      "operation_id": "labs_purchases_transactions_create_by_purchase_id",
-      "summary": "Create Purchases Transactions by Purchase ID",
-      "description": "List and create purchase payments or refunds.",
+      "operation_id": "labs_requisitions_transactions_create_by_requisition_id",
+      "summary": "Create Requisitions Transactions by Requisition ID",
+      "description": "List and create requisition payments or refunds.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -108220,7 +108641,7 @@
         "description": "",
         "schema": {
           "type": "object",
-          "description": "Write payload (RW-1). The purchase is taken from the URL, never from the body.",
+          "description": "Write payload (RW-1). The requisition is taken from the URL, never from the body.",
           "properties": {
             "transaction_type": {
               "enum": [
@@ -108253,7 +108674,7 @@
                   ]
                 }
               ],
-              "description": "In the purchase's currency.",
+              "description": "In the requisition's currency.",
               "type": "object",
               "properties": {
                 "amount": {
@@ -108318,7 +108739,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {
                       "oneOf": [
@@ -108376,8 +108797,8 @@
                   "created_at",
                   "id",
                   "notes",
-                  "purchase",
                   "reference",
+                  "requisition",
                   "settled_at",
                   "total",
                   "transaction_type"
@@ -108391,7 +108812,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "transaction_type": {},
               "total": {},
               "settled_at": "2026-10-20T12:00:00Z",
@@ -117059,7 +117480,7 @@
           "name": "expense_type",
           "in": "query",
           "required": false,
-          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `service` - Service (legacy)\n* `other` - Other",
+          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other",
           "schema": {
             "enum": [
               "rent",
@@ -117070,7 +117491,6 @@
               "service_contract",
               "license_fee",
               "insurance",
-              "service",
               "other"
             ],
             "type": "string",
@@ -117447,11 +117867,10 @@
                 "service_contract",
                 "license_fee",
                 "insurance",
-                "service",
                 "other"
               ],
               "type": "string",
-              "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `service` - Service (legacy)\n* `other` - Other"
+              "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
             },
             "supplier": {
               "type": "string",
@@ -145419,11 +145838,10 @@
                 "success",
                 "error",
                 "warning",
-                "info",
-                "announcement"
+                "info"
               ],
               "type": "string",
-              "description": "* `success` - Success\n* `error` - Error\n* `warning` - Warning\n* `info` - Info\n* `announcement` - Announcement"
+              "description": "* `success` - Success\n* `error` - Error\n* `warning` - Warning\n* `info` - Info"
             },
             "expires_at": {
               "type": "string",

@@ -137,8 +137,8 @@ is omitted, while mismatched department/group pairs are rejected.
 Responses include category and reference labels, metadata, display_status, lifecycle_state,
 condition, placement,
 acquisition_price, and acquisition_currency. Detail responses add details and all
-category fields. Acquisition price is read-only from PurchaseItemResource, currency
-from its Purchase. Missing allocations return null, not zero/EUR. Allocate using
+category fields. Acquisition price is read-only from RequisitionItemResource, currency
+from its Requisition. Missing allocations return null, not zero/EUR. Allocate using
 the canonical Equipment content type/ID for all equipment categories.
 
 Writes reject unknown fields, incorrect category kinds, mismatched kind/type and

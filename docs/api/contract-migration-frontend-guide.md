@@ -97,8 +97,8 @@ Sections are added as each feature is migrated.
 
 | Field | Before | After |
 | --- | --- | --- |
-| Purchase `status`; transaction `transaction_type`; allocation `resource_kind` | plain string | `{value, label}` on read; written as the plain value |
-| Purchase detail `created` / `modified` | | `created_at` / `updated_at` |
+| Requisition `status`; transaction `transaction_type`; allocation `resource_kind` | plain string | `{value, label}` on read; written as the plain value |
+| Requisition detail `created` / `modified` | | `created_at` / `updated_at` |
 
 ### Monitoring events
 
@@ -245,7 +245,7 @@ serialized: the key is `last_remote_at`, as documented.
 
 Every amount is one `{amount, currency}` object (FMT-2), named by its role (FMT-7), and the same object is
 sent on write (TYP-4): `amount` is a decimal string, `currency` is ISO 4217 uppercase. Money that belongs to a
-parent (a payment of an expense, a line of a purchase) must use the parent's currency; another currency is
+parent (a payment of an expense, a line of a requisition) must use the parent's currency; another currency is
 `422`.
 
 | Where | Before | After |
@@ -254,9 +254,9 @@ parent (a payment of an expense, a line of a purchase) must use the parent's cur
 | Expense payment (read and write) | `amount` | `total` |
 | Financial report summary | `total_budgeted`, `total_paid`, `total_pending`, `total_refunded` | `budgeted`, `paid`, `pending`, `refunded` |
 | Financial report items and breakdowns | `amount`, `paid_amount`, `pending_amount` (+ item `currency`) | `cost`, `paid`, `pending` |
-| Purchase (read and write), purchase detail, draft header | `currency`, `total_amount` (+ `total`) | `total` |
-| Purchase line `unit_price` (read and write, draft lines too) | decimal | `{amount, currency}` |
-| Purchase transaction (read and write) | `amount` | `total` |
+| Requisition (read and write), requisition detail, draft header | `currency`, `total_amount` (+ `total`) | `total` |
+| Requisition line `unit_price` (read and write, draft lines too) | decimal | `{amount, currency}` |
+| Requisition transaction (read and write) | `amount` | `total` |
 | Allocation `acquisition_price` (write) | decimal | `{amount, currency}` (read was already an object) |
 | License agreement write | `price`, `currency` | `price` (read was already an object) |
 

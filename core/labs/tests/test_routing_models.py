@@ -4,7 +4,7 @@ import pytest
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from core.labs.models import RoutingChange, RoutingEntity, SyncState
+from core.routing.models import RoutingChange, RoutingEntity, SyncState
 
 
 @pytest.mark.django_db

@@ -69,7 +69,7 @@ Labs example (proposed, not the adopted Labs layout):
 - `core/labs/models/docs/README.md`: model catalog and domain ER overview
 - `core/labs/models/docs/equipment.md`: equipment model group
 - `core/labs/models/docs/bookings.md`: booking model group
-- `core/labs/models/docs/financial.md`: purchase, payment, license, and expense relationships
+- `core/labs/models/docs/financial.md`: requisition, payment, license, and expense relationships
 
 **Adoption procedure.** Until the owner approves a domain's move and changes its Layout and Status in the
 domain index, the existing document stays the authority. Once approved, do the move as one

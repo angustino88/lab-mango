@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from django.db.models import Count, DecimalField, Sum
 from django.db.models.functions import TruncMonth
 
-from core.labs.models import PurchaseTransaction
+from core.labs.models import RequisitionTransaction
 
 
 @dataclass(frozen=True)
@@ -24,12 +24,12 @@ def aggregate_procurement_cash_flow(
 ) -> tuple[ProcurementCashFlowAggregate, ...]:
     """Settled instants in [start_at, end_at), bucketed in reporting_timezone.
 
-    Match the existing globally readable procurement collections. Purchase
+    Match the existing globally readable procurement collections. Requisition
     status/date, line items and allocations do not filter or join these totals.
     """
     rows = (
-        PurchaseTransaction.objects.filter(
-            purchase__currency=currency, settled_at__gte=start_at, settled_at__lt=end_at
+        RequisitionTransaction.objects.filter(
+            requisition__currency=currency, settled_at__gte=start_at, settled_at__lt=end_at
         )
         .order_by()
         .annotate(month=TruncMonth("settled_at", tzinfo=reporting_timezone))

@@ -574,31 +574,6 @@ async def asingleflight_fetch(
     return FetchResult(value, "miss" if backend_ok else "bypass")
 
 
-def singleflight_get_or_set(
-    key: str,
-    builder: Callable[[], T],
-    *,
-    timeout: int,
-    lock_timeout: float | None = None,
-    wait_timeout: float | None = None,
-    poll_interval: float = 0.05,
-    cache_predicate: Callable[[T], bool] | None = None,
-    skip_initial_get: bool = False,
-) -> tuple[T, bool]:
-    """Backward-compatible wrapper over ``singleflight_fetch`` returning ``(value, cache_hit)``."""
-    result = singleflight_fetch(
-        key,
-        builder,
-        timeout=timeout,
-        lock_timeout=lock_timeout,
-        wait_timeout=wait_timeout,
-        poll_interval=poll_interval,
-        cache_predicate=cache_predicate,
-        skip_initial_get=skip_initial_get,
-    )
-    return result.value, result.source == "hit"
-
-
 # ---------------------------------------------------------------------------
 # HTTP helpers
 # ---------------------------------------------------------------------------
@@ -700,5 +675,4 @@ __all__ = [
     "safe_cache_get",
     "safe_cache_set",
     "singleflight_fetch",
-    "singleflight_get_or_set",
 ]

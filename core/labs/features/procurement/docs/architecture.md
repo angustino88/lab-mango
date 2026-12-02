@@ -6,7 +6,7 @@
 
 ## 1. Purpose and scope
 
-**Verified.** Procurement records purchase orders, their line items, goods receipts (GRN) with evidence documents, allocation of received items to supported resources (acquisition cost), and purchase payment/refund transactions. Drafts are editable; after ordering, changes happen only through lifecycle actions, goods receipts, price revisions and voids, each with a hash-chained audit event. See [receiving-and-evidence.md](receiving-and-evidence.md) for the intake procedure and the practices it follows.
+**Verified.** Procurement records requisition orders, their line items, goods receipts (GRN) with evidence documents, allocation of received items to supported resources (acquisition cost), and requisition payment/refund transactions. Drafts are editable; after ordering, changes happen only through lifecycle actions, goods receipts, price revisions and voids, each with a hash-chained audit event. See [receiving-and-evidence.md](receiving-and-evidence.md) for the intake procedure and the practices it follows.
 
 **Does not own:** resource identity or lifecycle (equipment, rooms, benches), license agreement terms or recurring entitlement costs (licenses), or general expense obligations and payments (expense feature).
 
@@ -14,9 +14,9 @@
 
 | Concept / rule | Owned here? | Notes |
 | --- | --- | --- |
-| `Purchase`, `PurchaseItem` | Yes (commands and reads) | Models centralized under `core/labs/models/procurement/purchase.py` |
-| `PurchaseItemResource` (acquisition allocation) | Yes | Generic link to a resource; allowlist `PURCHASE_RESOURCE_MODELS` |
-| `PurchaseTransaction` (payment/refund activity) | Yes | Distinct from the purchase commitment amount |
+| `Requisition`, `RequisitionItem` | Yes (commands and reads) | Models centralized under `core/labs/models/procurement/requisition.py` |
+| `RequisitionItemResource` (acquisition allocation) | Yes | Generic link to a resource; allowlist `REQUISITION_RESOURCE_MODELS` |
+| `RequisitionTransaction` (payment/refund activity) | Yes | Distinct from the requisition commitment amount |
 | Resource identity and lifecycle | No | Owned by the resource feature; procurement only references the object |
 | License agreements and recurring costs | No | Licenses feature |
 | General expenses and expense payments | No | Expense feature |
@@ -24,36 +24,37 @@
 Models owned by this feature (link to authoritative docs; do not copy definitions):
 [Labs model architecture, procurement section](../../../models/docs/labs-model-architecture.md#procurement-and-expenses).
 
-Models used but owned elsewhere: resource models referenced by `PurchaseItemResource` (for example `Room`, equipment models), through their content type and object ID.
+Models used but owned elsewhere: resource models referenced by `RequisitionItemResource` (for example `Room`, equipment models), through their content type and object ID.
 
 ## 3. Public interface and contracts
 
 **Verified.**
 
-- `public.py` exports the read selectors (`list_purchases`, `list_purchase_items`, `list_purchase_item_resources`, `list_purchase_transactions`), the command inputs (`CreatePurchaseInput`, `CreatePurchaseItemInput`, `CreatePurchaseItemResourceInput`, `CreatePurchaseTransactionInput`, `PurchaseLineInput`), the commands, and `PurchaseAllocationConflict`.
-- `exceptions.py` defines `PurchaseAllocationConflict`, which maps to HTTP 409. It has no HTTP concepts.
+- `public.py` exports the read selectors (`list_requisitions`, `list_requisition_items`, `list_requisition_item_resources`, `list_requisition_transactions`), the command inputs (`CreateRequisitionInput`, `CreateRequisitionItemInput`, `CreateRequisitionItemResourceInput`, `CreateRequisitionTransactionInput`, `RequisitionLineInput`), the commands, and `RequisitionAllocationConflict`.
+- `exceptions.py` defines `RequisitionAllocationConflict`, which maps to HTTP 409. It has no HTTP concepts.
 - Commands are frozen dataclasses with keyword-only `actor` (`application/commands.py`).
 - Routes are in `api/urls.py`:
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET, POST | `/api/labs/purchases` | Create accepts optional nested `items` |
-| GET, POST | `/api/labs/purchases/<purchase_id>/items` | Parent missing returns 404 |
-| GET, POST | `/api/labs/purchase-items/<purchase_item_id>/resources` | Duplicate allocation returns 409 |
-| GET, POST | `/api/labs/purchases/<purchase_id>/transactions` | `purchase_id` comes from the URL, not the body |
-| POST | `/api/labs/purchases/<purchase_id>/actions/change-status` | `If-Match`; `submitted`, `ordered` (+ PO/vendor), `draft` (returned, reason), `cancelled` (reason) |
-| POST | `/api/labs/purchases/<purchase_id>/actions/update-references` | `If-Match`; company request no., PO no., vendor |
-| GET | `/api/labs/purchases/<purchase_id>/request-form` | Printable bilingual purchase request (PDF) for the company |
-| GET, POST | `/api/labs/purchases/<purchase_id>/documents` | Multipart upload; list includes voided documents |
-| GET | `/api/labs/purchases/<purchase_id>/documents/<id>/download` | Re-verifies SHA-256; 409 if the binary changed |
-| POST | `/api/labs/purchases/<purchase_id>/documents/<id>/actions/void` | Reason required; documents are never deleted |
-| GET, POST | `/api/labs/purchases/<purchase_id>/receipts` | GRN; `If-Match`; needs proof-of-delivery document ids |
-| GET | `/api/labs/purchases/<purchase_id>/receipts/<id>` | GRN detail with lines, deviations, record fingerprint |
-| GET | `/api/labs/purchases/<purchase_id>/receipts/<id>/record` | Printable bilingual PDF record for signature |
-| POST | `/api/labs/purchases/<purchase_id>/receipts/<id>/actions/void` | `If-Match`; reason; reverts `received` to `ordered` |
-| POST | `/api/labs/purchases/<purchase_id>/actions/revise-prices` | `If-Match`; reason; ordered/received purchases |
-| GET | `/api/labs/purchases/<purchase_id>/audit-events` | Hash-chained audit trail, oldest first (max 2,000) |
-| GET | `/api/labs/purchases/<purchase_id>/audit-integrity` | Recomputes the chain; `is_valid`, `first_broken_event_id` |
+| GET, POST | `/api/labs/requisitions` | Create accepts optional nested `items` |
+| GET, POST | `/api/labs/requisitions/<requisition_id>/items` | Parent missing returns 404 |
+| GET, POST | `/api/labs/requisition-items/<requisition_item_id>/resources` | Duplicate allocation returns 409 |
+| GET, POST | `/api/labs/requisitions/<requisition_id>/transactions` | `requisition_id` comes from the URL, not the body |
+| POST | `/api/labs/requisitions/<requisition_id>/actions/change-status` | `If-Match`; `submitted`, `ordered` (+ PO/vendor), `draft` (returned, reason), `cancelled` (reason) |
+| POST | `/api/labs/requisitions/<requisition_id>/actions/update-references` | `If-Match`; company request no., PO no., vendor |
+| GET | `/api/labs/requisitions/<requisition_id>/request-form` | Printable bilingual requisition (PDF) for the company |
+| GET, POST | `/api/labs/requisitions/<requisition_id>/documents` | Multipart upload; list includes voided documents |
+| GET | `/api/labs/requisitions/<requisition_id>/documents/<id>/download` | Re-verifies SHA-256; 409 if the binary changed |
+| POST | `/api/labs/requisitions/<requisition_id>/documents/<id>/actions/void` | Reason required; documents are never deleted |
+| GET | `/api/labs/goods-receipts` | Receiving Management: every GRN, newest delivery first; `state` (`active`, `voided`, `awaiting_signature`), `q` (RQN/GRN number, supplier, delivery note, carrier); paginated |
+| GET, POST | `/api/labs/requisitions/<requisition_id>/receipts` | GRN; `If-Match`; needs proof-of-delivery document ids |
+| GET | `/api/labs/requisitions/<requisition_id>/receipts/<id>` | GRN detail with lines, deviations, record fingerprint |
+| GET | `/api/labs/requisitions/<requisition_id>/receipts/<id>/record` | Printable bilingual PDF record for signature |
+| POST | `/api/labs/requisitions/<requisition_id>/receipts/<id>/actions/void` | `If-Match`; reason; reverts `received` to `ordered` |
+| POST | `/api/labs/requisitions/<requisition_id>/actions/revise-prices` | `If-Match`; reason; ordered/received requisitions |
+| GET | `/api/labs/requisitions/<requisition_id>/audit-events` | Hash-chained audit trail, oldest first (max 2,000) |
+| GET | `/api/labs/requisitions/<requisition_id>/audit-integrity` | Recomputes the chain; `is_valid`, `first_broken_event_id` |
 
 Evidence and lifecycle writes reject API-key callers (403) because every event must be attributable to a person.
 
@@ -87,21 +88,21 @@ flowchart LR
 
 ## 5. Workflows
 
-### Create purchase with optional items
+### Create requisition with optional items
 
-**Verified.** `create_purchase` is `@transaction.atomic`. It validates total (non-negative), currency (3 characters), status (in `PurchaseStatus.values`), and supplier (non-blank), then saves the purchase and each item. Item validation is an explicit check before each save.
+**Verified.** `create_requisition` is `@transaction.atomic`. It validates total (non-negative), currency (3 characters), status (in `RequisitionStatus.values`), and supplier (non-blank), then saves the requisition and each item. Item validation is an explicit check before each save.
 
 ### Add an item
 
-**Verified.** `create_purchase_item` locks the parent `Purchase` with `select_for_update`, validates, runs `full_clean()`, and saves.
+**Verified.** `create_requisition_item` locks the parent `Requisition` with `select_for_update`, validates, runs `full_clean()`, and saves.
 
 ### Allocate an item to a resource
 
-**Verified.** `create_purchase_item_resource` locks the item and parent purchase, checks the resource content type against `PURCHASE_RESOURCE_MODELS`, runs `full_clean()` (422 on failure), then saves inside a nested atomic block. An `IntegrityError` is converted to `PurchaseAllocationConflict` (409). The unique constraint on resource content type and object ID is the race guard.
+**Verified.** `create_requisition_item_resource` locks the item and parent requisition, checks the resource content type against `REQUISITION_RESOURCE_MODELS`, runs `full_clean()` (422 on failure), then saves inside a nested atomic block. An `IntegrityError` is converted to `RequisitionAllocationConflict` (409). The unique constraint on resource content type and object ID is the race guard.
 
 ### Record a transaction
 
-**Verified.** `create_purchase_transaction` locks the parent purchase, runs `full_clean()`, and saves.
+**Verified.** `create_requisition_transaction` locks the parent requisition, runs `full_clean()`, and saves.
 
 ```mermaid
 sequenceDiagram
@@ -110,12 +111,12 @@ sequenceDiagram
   participant U as Command
   participant D as PostgreSQL
   C->>A: POST allocation
-  A->>U: create_purchase_item_resource
-  U->>D: SELECT ... FOR UPDATE (item, purchase)
+  A->>U: create_requisition_item_resource
+  U->>D: SELECT ... FOR UPDATE (item, requisition)
   U->>D: INSERT allocation (unique constraint)
   alt unique violation
     D-->>U: IntegrityError
-    U-->>A: PurchaseAllocationConflict
+    U-->>A: RequisitionAllocationConflict
     A-->>C: 409
   else saved
     D-->>U: row
@@ -131,13 +132,13 @@ sequenceDiagram
 ## 7. Invariants, concurrency, failure handling
 
 **Database-enforced (verified in models).**
-- `PurchaseItem` and `PurchaseTransaction` reference `Purchase` with `PROTECT`.
-- Quantity and amount checks on purchase, item, and transaction models.
-- Unique resource content type and object ID on `PurchaseItemResource`.
+- `RequisitionItem` and `RequisitionTransaction` reference `Requisition` with `PROTECT`.
+- Quantity and amount checks on requisition, item, and transaction models.
+- Unique resource content type and object ID on `RequisitionItemResource`.
 
-**Database-enforced (new).** Append-only triggers on audit events, documents, goods receipts and receipt lines (migration `0009`); void-reason consistency checks; one active copy of a file (by SHA-256) per purchase; unique GRN sequence per purchase.
+**Database-enforced (new).** Append-only triggers on audit events, documents, goods receipts and receipt lines (migration `0009`); void-reason consistency checks; one active copy of a file (by SHA-256) per requisition; unique GRN sequence per requisition.
 
-**Application-enforced (verified; may race).** Accepted quantity never exceeds the ordered quantity and allocations never exceed accepted units (`record_goods_receipt`, `create_purchase_item_resource`). Aggregate rules (allocated value or quantity not exceeding item totals) are checked in `clean()`. The parent row lock serializes writes that go through these commands. A write path that bypasses these commands would not be guarded.
+**Application-enforced (verified; may race).** Accepted quantity never exceeds the ordered quantity and allocations never exceed accepted units (`record_goods_receipt`, `create_requisition_item_resource`). Aggregate rules (allocated value or quantity not exceeding item totals) are checked in `clean()`. The parent row lock serializes writes that go through these commands. A write path that bypasses these commands would not be guarded.
 
 **Proposed.** Confirm the aggregate invariant with the owner. If it must hold under concurrency, enforce it in the database (for example a trigger or a constraint over a computed total) rather than relying only on the parent lock.
 
@@ -169,5 +170,5 @@ sequenceDiagram
 - **Open:** read permission for non-admin users (align code and comment).
 - **Open:** aggregate invariant (allocated amount versus item total) and whether it must be enforced in the database.
 - **Open:** status transition model and endpoint, if needed.
-- **Open:** N+1 on item counts in `list_purchases` (the `prefetch_related("items")` is present, but the serializer's count behavior was not re-verified).
-- **Assumption:** `PurchaseItemResource` allowlist is the set in `PURCHASE_RESOURCE_MODELS`; the exact contents were not re-read for this document.
+- **Open:** N+1 on item counts in `list_requisitions` (the `prefetch_related("items")` is present, but the serializer's count behavior was not re-verified).
+- **Assumption:** `RequisitionItemResource` allowlist is the set in `REQUISITION_RESOURCE_MODELS`; the exact contents were not re-read for this document.

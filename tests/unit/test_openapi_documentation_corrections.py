@@ -96,13 +96,13 @@ def resolve(document, schema):
     "serializer_class,field,method",
     [
         # `None`: a MoneyField (FMT-2), rendered through the field itself.
-        (procurement.PurchaseItemReadSerializer, "unit_price", None),
-        (procurement.PurchaseItemReadSerializer, "line_value", "get_line_value"),
-        (procurement.PurchaseDetailSerializer, "total", None),
-        (procurement.PurchaseDetailSerializer, "lines_total", "get_lines_total"),
-        (procurement.PurchaseDraftHeaderOutputSerializer, "total", None),
-        (procurement.PurchaseSerializer, "total", None),
-        (procurement.PurchaseItemResourceSerializer, "acquisition_price", "get_acquisition_price"),
+        (procurement.RequisitionItemReadSerializer, "unit_price", None),
+        (procurement.RequisitionItemReadSerializer, "line_value", "get_line_value"),
+        (procurement.RequisitionDetailSerializer, "total", None),
+        (procurement.RequisitionDetailSerializer, "lines_total", "get_lines_total"),
+        (procurement.RequisitionDraftHeaderOutputSerializer, "total", None),
+        (procurement.RequisitionSerializer, "total", None),
+        (procurement.RequisitionItemResourceSerializer, "acquisition_price", "get_acquisition_price"),
     ],
 )
 def test_money_schema_matches_existing_getter(serializer_class, field, method):
@@ -116,7 +116,7 @@ def test_money_schema_matches_existing_getter(serializer_class, field, method):
     amount = money["properties"]["amount"]
     assert amount["type"] == "string"
     assert money["properties"]["currency"]["type"] == "string"
-    purchase = SimpleNamespace(currency="EUR")
+    requisition = SimpleNamespace(currency="EUR")
     obj = SimpleNamespace(
         unit_price=Decimal("12.30"),
         quantity=2,
@@ -124,8 +124,8 @@ def test_money_schema_matches_existing_getter(serializer_class, field, method):
         items_total=Decimal("24.60"),
         acquisition_price=Decimal("12.30"),
         currency="EUR",
-        purchase=purchase,
-        purchase_item=SimpleNamespace(purchase=purchase),
+        requisition=requisition,
+        requisition_item=SimpleNamespace(requisition=requisition),
     )
     serializer = serializer_class()
     payload = getattr(serializer, method)(obj) if method else serializer.fields[field].to_representation(obj)

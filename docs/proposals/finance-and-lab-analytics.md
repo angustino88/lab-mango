@@ -15,7 +15,7 @@ The write-safety work in procurement is solid, but two things stop these feature
 grade:
 
 1. **The finance model is a ledger of free-text records**, not a procure-to-pay or cost model. Recurring
-   expenses are reported wrongly, the purchase lifecycle cannot be reached through the API, and money
+   expenses are reported wrongly, the requisition lifecycle cannot be reached through the API, and money
    records cannot be corrected.
 2. **Lab analytics has no reliable input.** Every utilisation report reads `LabSessionLog`, but the
    backend has no endpoint that receives session logs, sessions are not linked to a bench or a user, and
@@ -136,28 +136,28 @@ booked-versus-used, and the leaderboard.
 | F1 | `Expense.amount` is per billing period, but the report compares total payments to that single amount. A monthly expense paid once shows "paid" forever. | `core/labs/features/expense/queries/selectors.py:94` |
 | F2 | `total_budgeted` adds monthly and annual amounts together and is an obligation, not a budget. | `selectors.py:126` |
 | F3 | "Overdue" is derived from `valid_until` (contract end), and the date filter uses `valid_from` only. | `selectors.py:63`, `:98` |
-| F4 | `status` is read-only in the purchase serializer and no transition endpoint exists, so API-created purchases stay `draft`. Payments and allocations are accepted on any status. | `core/labs/features/procurement/api/serializers.py:193`, `application/commands.py:532-587` |
+| F4 | `status` is read-only in the requisition serializer and no transition endpoint exists, so API-created requisitions stay `draft`. Payments and allocations are accepted on any status. | `core/labs/features/procurement/api/serializers.py:193`, `application/commands.py:532-587` |
 | F5 | Transactions, payments, allocations and expenses are create-only with no reversal. Only draft edits are audited. Payments are not bounded by the total; the report clamps negative net paid to zero. | `application/commands.py:568-587`, `selectors.py:91` |
-| F6 | `PurchaseIdempotencyRecord` exists but nothing uses it. A repeated payment post creates a second payment. | `core/labs/models/procurement/purchase.py:249` |
-| F7 | Purchases, expenses, the financial report and finance analytics are readable by any authenticated user. | `procurement/api/views.py:45-47`, `expense/api/views.py:24-26` |
+| F6 | `RequisitionIdempotencyRecord` exists but nothing uses it. A repeated payment post creates a second payment. | `core/labs/models/procurement/requisition.py:249` |
+| F7 | Requisitions, expenses, the financial report and finance analytics are readable by any authenticated user. | `procurement/api/views.py:45-47`, `expense/api/views.py:24-26` |
 | F8 | License cost lives in two places. `LicenseAgreement` and `LicensePayment` are marked deprecated but still served; finance analytics ignores them; the referenced `docs/MIGRATION_PLAN.md` does not exist. The expense API accepts rooms only. | `core/labs/models/resource/license/agreement.py:14-18`, `expense/application/commands.py:42-43` |
 
 ### 4.2 Model gaps
 
-- **Supplier** is free text on `Purchase` and `Expense`.
+- **Supplier** is free text on `Requisition` and `Expense`.
 - **No requester, approver, cost centre, project or budget line.** No budget-versus-actual or commitment
   view is possible.
-- **No invoice.** `PurchaseTransaction.reference` carries the invoice number.
+- **No invoice.** `RequisitionTransaction.reference` carries the invoice number.
 - **Receipt is a header status only.** No per-line received quantity or date.
 - **`total_amount` is entered separately from the lines** and never reconciled. No tax, shipping or
   discount field.
-- **A resource can belong to one purchase line only** (`purchase_resource_unique`,
-  `core/labs/models/procurement/purchase.py:209`). Upgrades and later additions cannot be recorded. No
+- **A resource can belong to one requisition line only** (`requisition_resource_unique`,
+  `core/labs/models/procurement/requisition.py:209`). Upgrades and later additions cannot be recorded. No
   useful life, depreciation or warranty date.
 - **Consumables do not fit:** whole-number quantity, one resource per unit.
 - **Currency:** two decimals hard-coded, no exchange rate, and the commands default to "EUR" while the
   model reads a setting.
-- **Dates:** purchase payments use a timestamp, expense payments a date.
+- **Dates:** requisition payments use a timestamp, expense payments a date.
 
 ### 4.3 Finance analytics
 
@@ -168,9 +168,9 @@ renewals.
 
 ### 4.4 Smaller findings
 
-- `GET /api/labs/purchase-priorities` references an undefined `error` variable
+- `GET /api/labs/requisition-priorities` references an undefined `error` variable
   (`procurement/api/views.py:64`). *Not verified by running.*
-- The mandatory-field flag D17 from `procurement/docs/purchase-plan-design.md` is not implemented.
+- The mandatory-field flag D17 from `procurement/docs/requisition-plan-design.md` is not implemented.
 - `procurement/docs/spec.md` and `expense/docs/spec.md` disagree with the code on routes, field names,
   cascade behaviour and expense types.
 
@@ -457,13 +457,13 @@ that contains a long holiday week.
 | Area | Change |
 | --- | --- |
 | Expense | Split the contract (amount per period, validity) from per-period charges (amount, due date). Payments attach to charges. Rename `total_budgeted`. |
-| Purchase lifecycle | State machine: draft → submitted → approved → ordered → partially received → received → closed, plus cancelled. State which statuses allow allocation and payment. |
+| Requisition lifecycle | State machine: draft → submitted → approved → ordered → partially received → received → closed, plus cancelled. State which statuses allow allocation and payment. |
 | Corrections | Reversal entry pointing to the original record; audit events for every money write; idempotent payment posts; bounds on payments and refunds. |
-| Access | Finance read role for purchases, expenses, reports and finance analytics. |
+| Access | Finance read role for requisitions, expenses, reports and finance analytics. |
 | License cost | Finish the move to `Expense`; open the expense API to all allowed resource types; remove the deprecated models. |
-| Reference data | Supplier as an entity; cost centre and project on purchases, expenses and bookings; budget line. |
-| Procure-to-pay | Invoice record; per-line receipt; tax, shipping and discount on the purchase. |
-| Assets | Allow more than one purchase line per resource; useful life and warranty dates. |
+| Reference data | Supplier as an entity; cost centre and project on requisitions, expenses and bookings; budget line. |
+| Procure-to-pay | Invoice record; per-line receipt; tax, shipping and discount on the requisition. |
+| Assets | Allow more than one requisition line per resource; useful life and warranty dates. |
 | Analytics | Commitment and budget views; cost of ownership per resource; cost per booked and per used hour (depends on §5–§7). |
 
 ## 9. Breaking changes
@@ -476,8 +476,8 @@ that contains a long holiday week.
 | Analytics API | Legacy endpoints retired | API contract |
 | Analytics writes and per-user reports | Restricted identities and roles | Access control |
 | Expense | Contract and charge split; report fields renamed | Schema, API |
-| Purchase | Status machine, supplier entity, invoice, receipt, reversal | Schema, API |
-| Asset allocation | `purchase_resource_unique` relaxed | Constraint |
+| Requisition | Status machine, supplier entity, invoice, receipt, reversal | Schema, API |
+| Asset allocation | `requisition_resource_unique` relaxed | Constraint |
 | License cost | Deprecated models removed | Schema, API |
 
 Every row is T2. Each needs its own design note, security and QA review, and owner approval before merge.
@@ -510,12 +510,12 @@ Track A (lab analytics) is strictly ordered. Track B (finance) can run in parall
 | B0 | Fix the priority options view (§4.4); correct the two `spec.md` files | none | Endpoint returns options; docs match code |
 | B1 | Finance read role (F7) | owner decision | Reads denied without the role; permission matrix tested |
 | B2 | Expense contract and charge split (F1–F3) | owner decision | A monthly expense shows one charge per period, each with its own paid state and due date |
-| B3 | Purchase state machine (F4) | owner decision | Transitions enforced in commands; allocation and payment rejected in disallowed statuses |
+| B3 | Requisition state machine (F4) | owner decision | Transitions enforced in commands; allocation and payment rejected in disallowed statuses |
 | B4 | Reversal, audit and idempotency for money writes (F5, F6) | B3 | A wrong payment can be reversed without a refund; a repeated post creates one record |
 | B5 | License cost migration and expense API for all resource types (F8) | B2 | License fees appear in finance analytics; deprecated models unused |
 | B6 | Supplier, cost centre, project and budget line | B3 | Spend can be grouped by each |
 | B7 | Invoice, per-line receipt, tax and shipping | B3, B6 | Order, receipt and invoice are separate records that can be matched |
-| B8 | Asset allocation changes and asset dates | B7 | A resource can receive a later purchase line |
+| B8 | Asset allocation changes and asset dates | B7 | A resource can receive a later requisition line |
 | B9 | Finance analytics: commitment, budget, cost of ownership, cost per hour | B2–B8, A5 | Figures reconcile to source records |
 
 ### Quality gates

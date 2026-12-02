@@ -115,7 +115,7 @@ class FinanceMonthlyTrendsSerializer(FinanceSummarySerializer):
 
 class FinanceBreakdownItemSerializer(FinanceTotalsSerializer):
     expense_type = serializers.CharField(
-        help_text="Expense-owned type, or procurement for purchases with no expense type."
+        help_text="Expense-owned type, or procurement for requisitions with no expense type."
     )
 
     def get_fields(self) -> dict[str, serializers.Field]:

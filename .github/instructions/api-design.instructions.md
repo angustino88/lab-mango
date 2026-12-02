@@ -41,7 +41,7 @@ Do not restate those rules elsewhere; cite them by rule ID.
 - `/options` endpoints return only `id`, `sku`, `name`; `sku` is a stable string or `null`; search is `q`;
   one shared base in `core/common/api`; enums get no `/options` (OPT-1 to OPT-13). Route naming, lookup classes
   and the route ledger: `docs/architecture/decisions/002-catalog-and-selector-api.md`.
-- Retry-prone creates and non-idempotent actions (bookings, assignments, purchases, ticket creation) accept
+- Retry-prone creates and non-idempotent actions (bookings, assignments, requisitions, ticket creation) accept
   `Idempotency-Key` with RW-6 semantics: replay → original status and body + `Idempotency-Replayed: true`;
   same key, different body → `422 idempotency_key_reuse`; still running → `409 request_in_progress`.
   Implementation: `write-safety.instructions.md` section 3. The existing body-field `idempotency_key` in

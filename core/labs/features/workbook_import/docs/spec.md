@@ -67,7 +67,7 @@ or an apply with errors), the importer deletes the files it wrote.
 | Station Types | Its own sheet | v1 Lookups > Station Types is still read |
 | Equipment Types / Product Models | Optional Category / Kind columns | Make repeated names unambiguous |
 | Benches | No Department column | The department comes from the group (v1 column is checked against it) |
-| Equipment | No Remarks; purchase and calibration columns removed | Not writable yet; v1 columns are reported as not imported |
+| Equipment | No Remarks; requisition and calibration columns removed | Not writable yet; v1 columns are reported as not imported |
 | Users, Equipment Categories | Read-only, filled from the system | Users come from URS; categories are provisioned |
 | Data Check / Summary / Field Map | Removed | The Check endpoint is the data check |
 | Hidden sheets | `Lists` (choices for the dropdowns), `_Meta` (template version) | |
@@ -93,8 +93,8 @@ Spaces: Rooms (with Grid Rows × Grid Columns the room slots `R1C1 …` are crea
 Equipment: Equipment, the eight detail sheets, Bench Placements.
 
 Not yet imported (sheets with these names are reported as `sheet_not_imported`, never silently dropped):
-Room Slots by hand, Specification Names, Specifications, Licenses, License Assignments, Purchases, Purchase Items,
-Costs, and the equipment purchase and calibration columns. Each is a later slice through its owner's command.
+Room Slots by hand, Specification Names, Specifications, Licenses, License Assignments, Requisitions, Requisition Items,
+Costs, and the equipment requisition and calibration columns. Each is a later slice through its owner's command.
 
 ## 5. Findings from the owner's v1 file (dry run, 2026-11-16, empty database)
 

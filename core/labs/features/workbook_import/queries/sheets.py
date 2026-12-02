@@ -767,8 +767,8 @@ NOT_YET_IMPORTED = (
     "Specifications",
     "Licenses",
     "License Assignments",
-    "Purchases",
-    "Purchase Items",
+    "Requisitions",
+    "Requisition Items",
     "Costs",
 )
 # Columns of the v1 template that only support filling it in; never imported, never reported.

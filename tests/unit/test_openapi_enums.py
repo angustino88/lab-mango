@@ -28,7 +28,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "c23a21501f38221e": "LicenseStatusEnum",
         "ff5970c909e77bf2": "ModeEnum",  # routing sync: delta, reset
         "3fe8f10cd5e5cd70": "OpEnum",  # routing sync change op: upsert, delete
-        "fb89ba41b64cbdd8": "PurchaseStatusEnum",  # draft, submitted (sent to company), ordered, received, cancelled
+        "fb89ba41b64cbdd8": "RequisitionStatusEnum",  # draft, submitted (sent to company), ordered, received, cancelled
         "0ca2b20fe2f28609": "ResourceAuditResultEnum",
         "241789807f273812": "ResourceTypeEnum",
         "36424dd3c434b095": "SourceEnum",

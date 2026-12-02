@@ -1,7 +1,6 @@
-"""Initial users schema: one migration (ADR 005, consolidated 2026-11-20; no deployed database).
+"""Initial users schema (ADR 010, regenerated 2026-12-02; no deployed database).
 
 Hand-written: PostgreSQL triggers that make RoleAuditEvent append-only (no UPDATE or DELETE).
-Retention, if ever needed, requires a reviewed migration that replaces the trigger.
 """
 
 import django.contrib.auth.models
@@ -58,7 +57,15 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="EntraLoginNonce",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
                 ("nonce_digest", models.CharField(max_length=64, unique=True)),
                 ("used_at", models.DateTimeField(auto_now_add=True)),
                 ("expires_at", models.DateTimeField(db_index=True)),
@@ -71,8 +78,19 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="LabManagementEmail",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
-                ("display_name", models.CharField(blank=True, max_length=255, null=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "display_name",
+                    models.CharField(blank=True, max_length=255, null=True),
+                ),
                 ("email", models.EmailField(max_length=254)),
                 ("is_active", models.BooleanField(default=True)),
             ],
@@ -84,9 +102,20 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="User",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
                 ("password", models.CharField(max_length=128, verbose_name="password")),
-                ("last_login", models.DateTimeField(blank=True, null=True, verbose_name="last login")),
+                (
+                    "last_login",
+                    models.DateTimeField(blank=True, null=True, verbose_name="last login"),
+                ),
                 (
                     "is_superuser",
                     models.BooleanField(
@@ -106,9 +135,18 @@ class Migration(migrations.Migration):
                         verbose_name="username",
                     ),
                 ),
-                ("first_name", models.CharField(blank=True, max_length=150, verbose_name="first name")),
-                ("last_name", models.CharField(blank=True, max_length=150, verbose_name="last name")),
-                ("email", models.EmailField(blank=True, max_length=254, verbose_name="email address")),
+                (
+                    "first_name",
+                    models.CharField(blank=True, max_length=150, verbose_name="first name"),
+                ),
+                (
+                    "last_name",
+                    models.CharField(blank=True, max_length=150, verbose_name="last name"),
+                ),
+                (
+                    "email",
+                    models.EmailField(blank=True, max_length=254, verbose_name="email address"),
+                ),
                 (
                     "is_staff",
                     models.BooleanField(
@@ -125,7 +163,10 @@ class Migration(migrations.Migration):
                         verbose_name="active",
                     ),
                 ),
-                ("date_joined", models.DateTimeField(default=django.utils.timezone.now, verbose_name="date joined")),
+                (
+                    "date_joined",
+                    models.DateTimeField(default=django.utils.timezone.now, verbose_name="date joined"),
+                ),
                 (
                     "status",
                     models.CharField(
@@ -138,7 +179,9 @@ class Migration(migrations.Migration):
                 (
                     "status_changed",
                     model_utils.fields.MonitorField(
-                        default=django.utils.timezone.now, monitor="status", verbose_name="status changed"
+                        default=django.utils.timezone.now,
+                        monitor="status",
+                        verbose_name="status changed",
                     ),
                 ),
                 (
@@ -154,7 +197,10 @@ class Migration(migrations.Migration):
                         verbose_name="Account Type",
                     ),
                 ),
-                ("name", models.CharField(blank=True, max_length=255, verbose_name="Name of User")),
+                (
+                    "name",
+                    models.CharField(blank=True, max_length=255, verbose_name="Name of User"),
+                ),
                 ("display_name", models.CharField(blank=True, max_length=255)),
                 ("department", models.CharField(blank=True, max_length=255)),
                 ("is_urs_managed", models.BooleanField(default=True)),
@@ -216,7 +262,15 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="EntraIdentity",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
                 ("tenant_id", models.UUIDField()),
                 ("object_id", models.UUIDField()),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
@@ -237,7 +291,15 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="RoleAuditEvent",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
                 (
                     "occurred_at",
                     models.DateTimeField(db_index=True, default=django.utils.timezone.now, editable=False),
@@ -260,21 +322,42 @@ class Migration(migrations.Migration):
                         max_length=40,
                     ),
                 ),
-                ("actor_id", models.BigIntegerField(blank=True, editable=False, null=True)),
+                (
+                    "actor_id",
+                    models.BigIntegerField(blank=True, editable=False, null=True),
+                ),
                 (
                     "actor_label",
-                    models.CharField(editable=False, help_text="Username, or the system job name.", max_length=150),
+                    models.CharField(
+                        editable=False,
+                        help_text="Username, or the system job name.",
+                        max_length=150,
+                    ),
                 ),
-                ("target_user_id", models.BigIntegerField(blank=True, db_index=True, editable=False, null=True)),
-                ("target_label", models.CharField(blank=True, default="", editable=False, max_length=150)),
-                ("subject", models.CharField(blank=True, default="", editable=False, max_length=255)),
+                (
+                    "target_user_id",
+                    models.BigIntegerField(blank=True, db_index=True, editable=False, null=True),
+                ),
+                (
+                    "target_label",
+                    models.CharField(blank=True, default="", editable=False, max_length=150),
+                ),
+                (
+                    "subject",
+                    models.CharField(blank=True, default="", editable=False, max_length=255),
+                ),
                 ("changes", models.JSONField(blank=True, default=dict, editable=False)),
             ],
             options={
                 "verbose_name": "role change",
                 "verbose_name_plural": "role audit log",
                 "ordering": ("-occurred_at", "-id"),
-                "indexes": [models.Index(fields=["event_type", "occurred_at"], name="users_roleaudit_type_time")],
+                "indexes": [
+                    models.Index(
+                        fields=["event_type", "occurred_at"],
+                        name="users_roleaudit_type_time",
+                    )
+                ],
                 "constraints": [
                     models.CheckConstraint(
                         condition=models.Q(
@@ -301,8 +384,19 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="URSGroup",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
-                ("urs_group_name", models.CharField(blank=True, max_length=255, null=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "urs_group_name",
+                    models.CharField(blank=True, max_length=255, null=True),
+                ),
                 ("urs_group_id", models.PositiveBigIntegerField()),
                 ("active", models.BooleanField(default=True)),
                 (
@@ -320,22 +414,35 @@ class Migration(migrations.Migration):
                         verbose_name="Labs role",
                     ),
                 ),
-                ("last_sync_at", models.DateTimeField(blank=True, editable=False, null=True)),
+                (
+                    "last_sync_at",
+                    models.DateTimeField(blank=True, editable=False, null=True),
+                ),
                 (
                     "last_sync_status",
                     models.CharField(
                         blank=True,
-                        choices=[("applied", "Applied"), ("blocked", "Blocked by safety check"), ("failed", "Failed")],
+                        choices=[
+                            ("applied", "Applied"),
+                            ("blocked", "Blocked by safety check"),
+                            ("failed", "Failed"),
+                        ],
                         default="",
                         editable=False,
                         max_length=16,
                     ),
                 ),
-                ("last_sync_message", models.CharField(blank=True, default="", editable=False, max_length=500)),
+                (
+                    "last_sync_message",
+                    models.CharField(blank=True, default="", editable=False, max_length=500),
+                ),
                 (
                     "group",
                     models.OneToOneField(
-                        blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to="auth.group"
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to="auth.group",
                     ),
                 ),
             ],
@@ -347,7 +454,8 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="user",
             constraint=models.UniqueConstraint(
-                django.db.models.functions.text.Lower("username"), name="users_user_username_ci_unique"
+                django.db.models.functions.text.Lower("username"),
+                name="users_user_username_ci_unique",
             ),
         ),
         migrations.AddConstraint(
@@ -360,7 +468,8 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="user",
             constraint=models.CheckConstraint(
-                condition=models.Q(("status__in", ["ONLINE", "OFFLINE"])), name="users_user_valid_presence"
+                condition=models.Q(("status__in", ["ONLINE", "OFFLINE"])),
+                name="users_user_valid_presence",
             ),
         ),
         migrations.AddConstraint(

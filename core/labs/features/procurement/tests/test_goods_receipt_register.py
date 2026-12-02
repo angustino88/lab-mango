@@ -1,0 +1,131 @@
+"""Receiving Management: goods receipts across all requisitions (GET /api/labs/goods-receipts)."""
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from rest_framework.test import APIClient
+
+from core.labs.features.procurement.tests.test_receiving_workflow import (
+    BASE,
+    PDF,
+    _etag,
+    _ordered_with_evidence,
+    _receive,
+)
+from core.users.models import User
+from tests.factories import grant_labs_role
+
+pytestmark = pytest.mark.django_db
+
+REGISTER = "/api/labs/goods-receipts"
+
+
+@pytest.fixture(autouse=True)
+def _media(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+
+
+@pytest.fixture
+def client(admin):
+    result = APIClient()
+    result.force_authenticate(admin)
+    return result
+
+
+@pytest.fixture
+def admin():
+    return grant_labs_role(
+        User.objects.create_user(username="receiving-admin", display_name="Receiving Admin"), "admin"
+    )
+
+
+def _received(client, *, quantity=1):
+    requisition_id, item_id, document_id = _ordered_with_evidence(client, quantity=quantity)
+    response = _receive(client, requisition_id, [{"item_id": item_id, "quantity_accepted": quantity}], [document_id])
+    assert response.status_code == 201, response.content
+    return requisition_id, response.json()["data"]
+
+
+def _numbers(response):
+    assert response.status_code == 200, response.content
+    return [row["receipt_number"] for row in response.json()["data"]]
+
+
+def test_register_lists_receipts_of_every_requisition_newest_first_with_their_requisition(client):
+    first_id, first = _received(client)
+    second_id, second = _received(client)
+
+    response = client.get(REGISTER)
+
+    assert _numbers(response) == [second["receipt_number"], first["receipt_number"]]
+    row = response.json()["data"][0]
+    assert row["receipt_number"] == f"GRN-{second_id:06d}-01"
+    assert row["requisition"] == {"id": second_id, "name": f"RQN-{second_id:06d} · Acme Instruments"}
+    assert response.json()["meta"]["pagination"]["count"] == 2
+
+
+def test_register_filters_by_state(client):
+    _, kept = _received(client)
+    voided_requisition_id, voided = _received(client)
+    response = client.post(
+        f"{BASE}/{voided_requisition_id}/receipts/{voided['id']}/actions/void",
+        {"reason": "Counted twice"},
+        format="json",
+        HTTP_IF_MATCH=_etag(client, voided_requisition_id)[0],
+    )
+    assert response.status_code == 200, response.content
+
+    assert _numbers(client.get(REGISTER, {"state": "active"})) == [kept["receipt_number"]]
+    assert _numbers(client.get(REGISTER, {"state": "voided"})) == [voided["receipt_number"]]
+
+
+def test_awaiting_signature_excludes_receipts_with_a_signed_record(client):
+    signed_requisition_id, signed = _received(client)
+    _, unsigned = _received(client)
+    attach = client.post(
+        f"{BASE}/{signed_requisition_id}/documents",
+        {
+            "file": SimpleUploadedFile("signed-copy.pdf", PDF + b"%signed-copy", content_type="application/pdf"),
+            "document_type": "goods_receipt",
+            "receipt_id": signed["id"],
+        },
+    )
+    assert attach.status_code == 201, attach.content
+
+    assert _numbers(client.get(REGISTER, {"state": "awaiting_signature"})) == [unsigned["receipt_number"]]
+
+
+def test_search_matches_requisition_and_receipt_numbers_and_supplier(client):
+    requisition_id, receipt = _received(client)
+    _received(client)
+
+    assert _numbers(client.get(REGISTER, {"q": f"RQN-{requisition_id:06d}"})) == [receipt["receipt_number"]]
+    assert _numbers(client.get(REGISTER, {"q": receipt["receipt_number"]})) == [receipt["receipt_number"]]
+    assert len(_numbers(client.get(REGISTER, {"q": "acme"}))) == 2
+    assert _numbers(client.get(REGISTER, {"q": "no such supplier"})) == []
+
+
+def test_unknown_state_and_unknown_filters_are_rejected(client):
+    assert client.get(REGISTER, {"state": "lost"}).status_code == 400
+    assert client.get(REGISTER, {"colour": "red"}).status_code == 400
+
+
+def test_plain_user_cannot_read_the_register(user):
+    api = APIClient()
+    api.force_authenticate(user)
+    assert api.get(REGISTER).status_code == 403
+
+
+def test_register_query_count_does_not_grow_with_receipts(client, django_assert_max_num_queries):
+    for _ in range(3):
+        _received(client)
+    with django_assert_max_num_queries(12) as captured:
+        assert len(_numbers(client.get(REGISTER))) == 3
+    three = len(captured.captured_queries)
+    for _ in range(3):
+        _received(client)
+    with django_assert_max_num_queries(three):
+        assert len(_numbers(client.get(REGISTER))) == 6

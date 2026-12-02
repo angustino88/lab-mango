@@ -42,7 +42,7 @@ def document() -> dict:
 
 def money_case(schema: dict) -> dict:
     result = document()
-    result["components"]["schemas"]["Purchase"] = {
+    result["components"]["schemas"]["Requisition"] = {
         "type": "object",
         "properties": {"total_amount": schema},
     }
@@ -54,7 +54,7 @@ def wrapped_money_case(schema: dict, *, referenced: bool, nullable: bool = True)
     result = money_case({"allOf": [schema], "nullable": nullable, "readOnly": True})
     if referenced:
         result["components"]["schemas"]["MoneyValue"] = schema
-        result["components"]["schemas"]["Purchase"]["properties"]["total_amount"]["allOf"] = [
+        result["components"]["schemas"]["Requisition"]["properties"]["total_amount"]["allOf"] = [
             {"$ref": "#/components/schemas/MoneyValue"}
         ]
     return result
@@ -123,7 +123,7 @@ def cases() -> list[tuple[str, str, dict, bool]]:
             result.append((f"{field}-{field_type}", MONEY_RULE, money_case(wrong_type), False))
     # Every scalar/shape rejection must survive the same wrapper as the current bundle.
     for name, rule, fixture, valid in list(result):
-        schema = fixture["components"]["schemas"]["Purchase"]["properties"]["total_amount"]
+        schema = fixture["components"]["schemas"]["Requisition"]["properties"]["total_amount"]
         for referenced in (False, True):
             kind = "referenced" if referenced else "inline"
             result.append((f"{kind}-{name}", rule, wrapped_money_case(schema, referenced=referenced), valid))

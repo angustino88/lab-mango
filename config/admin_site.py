@@ -87,7 +87,7 @@ ADMIN_SECTIONS: tuple[AdminSection, ...] = (
             "labs.BenchGroup",
             "labs.BenchType",
             "labs.LabProject",
-            "labs.PurchasePriority",
+            "labs.RequisitionPriority",
             "labs.TechnicalUser",
         ),
     ),

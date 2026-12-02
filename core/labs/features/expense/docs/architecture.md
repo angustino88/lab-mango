@@ -8,7 +8,7 @@
 
 **Verified.** The expense feature records ongoing resource-scoped expense obligations (`Expense`, including recurring `license_fee` costs) and the actual payments or refunds made against them (`ExpensePayment`). Supported target resources are `room`, `station`, `bench`, `equipment`, and `license` (`EXPENSE_RESOURCE_MODELS`). It exposes list and create endpoints only; there is no update or delete endpoint.
 
-**Does not own:** purchase orders and acquisition cost (procurement) or resource identity (the room, station, bench, equipment, and license features).
+**Does not own:** requisition orders and acquisition cost (procurement) or resource identity (the room, station, bench, equipment, and license features).
 
 ## 2. Responsibilities and ownership
 

@@ -14,14 +14,12 @@ class Notification(TimeStampedModel, UserStampedModel):
     ERROR = "error"
     WARNING = "warning"
     INFO = "info"
-    ANNOUNCEMENT = "announcement"
 
     MESSAGE_TYPES = [
         (SUCCESS, _("Success")),
         (ERROR, _("Error")),
         (WARNING, _("Warning")),
         (INFO, _("Info")),
-        (ANNOUNCEMENT, _("Announcement")),
     ]
 
     TONE_CHOICES = [

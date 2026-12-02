@@ -35,7 +35,7 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     # Routing sync change-feed ``mode`` (core/routing/queries/selectors.py): pinned so the workbook import
     # ``mode`` field does not rename it.
     "ModeEnum": ["delta", "reset"],
-    "PurchaseStatusEnum": "core.labs.models.procurement.purchase.PurchaseStatus",
+    "RequisitionStatusEnum": "core.labs.models.procurement.requisition.RequisitionStatus",
     "ResourceAuditResultEnum": "core.labs.models.auditing.resource_audit.ResourceAudit.Result",
     "ResourceTypeEnum": "core.support_desk.contracts.ResourceType.choices",
     # Routing sync change ``op`` (core/routing): pinned so the equipment match ``op`` does not rename it.

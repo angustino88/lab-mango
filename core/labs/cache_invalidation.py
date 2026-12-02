@@ -51,7 +51,7 @@ def register_cache_invalidation() -> None:
         LicenseAssignment,
         Material,
         ProductModelSpecification,
-        PurchaseItemResource,
+        RequisitionItemResource,
         ResourceDowntime,
         ResourceServiceRecord,
         Room,
@@ -79,7 +79,7 @@ def register_cache_invalidation() -> None:
         (EquipmentBooking, (EQUIPMENT_INVENTORY_CACHE_NS,)),
         (ResourceDowntime, (EQUIPMENT_INVENTORY_CACHE_NS, BENCHES_CACHE_NS, LOCATIONS_CACHE_NS)),
         (ResourceServiceRecord, (EQUIPMENT_INVENTORY_CACHE_NS,)),
-        (PurchaseItemResource, (EQUIPMENT_INVENTORY_CACHE_NS, LICENSES_CACHE_NS)),
+        (RequisitionItemResource, (EQUIPMENT_INVENTORY_CACHE_NS, LICENSES_CACHE_NS)),
         # Equipment reference data (also invalidates inventory list projections that join names)
         (EquipmentCategory, (EQUIPMENT_REFDATA_CACHE_NS, EQUIPMENT_INVENTORY_CACHE_NS)),
         (EquipmentKind, (EQUIPMENT_REFDATA_CACHE_NS, EQUIPMENT_INVENTORY_CACHE_NS)),

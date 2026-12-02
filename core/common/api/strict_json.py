@@ -1,4 +1,4 @@
-"""Opt-in strict JSON resource parsing without changing legacy endpoints."""
+"""Strict JSON resource parsing for the endpoints that opt in."""
 
 import json
 from typing import Any

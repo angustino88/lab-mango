@@ -20,7 +20,7 @@ from core.labs.models.finance.billing import (
 )
 from core.labs.models.resource.base.generic_links import resource_root_model
 
-PURCHASE_RESOURCE_MODELS = {
+REQUISITION_RESOURCE_MODELS = {
     ("labs", "bench"),
     ("labs", "equipment"),
     ("labs", "license"),
@@ -28,8 +28,8 @@ PURCHASE_RESOURCE_MODELS = {
 }
 
 
-class PurchaseStatus(models.TextChoices):
-    """Lab-side lifecycle of a purchase request; the company's procurement system buys from the vendor."""
+class RequisitionStatus(models.TextChoices):
+    """Lab-side lifecycle of a requisition; the company's procurement system buys from the vendor."""
 
     DRAFT = "draft", _("Draft")
     SUBMITTED = "submitted", _("Sent to company")
@@ -49,8 +49,8 @@ class SourcingChannel(models.TextChoices):
     LOAN = "loan", _("Loan / rental")
 
 
-class PurchasePriority(models.Model):
-    """Admin-managed priority reference for purchase lines."""
+class RequisitionPriority(models.Model):
+    """Admin-managed priority reference for requisition lines."""
 
     code = models.SlugField(max_length=32, unique=True)
     name = models.CharField(max_length=64)
@@ -61,16 +61,16 @@ class PurchasePriority(models.Model):
 
     class Meta:
         app_label = "labs"
-        verbose_name_plural = "purchase priorities"
+        verbose_name_plural = "requisition priorities"
         ordering = ("-rank", "id")
-        constraints = [models.UniqueConstraint(Lower("name"), name="purchasepriority_name_ci_uniq")]
+        constraints = [models.UniqueConstraint(Lower("name"), name="requisitionpriority_name_ci_uniq")]
 
     def __str__(self) -> str:
         return self.name
 
 
-class Purchase(TimeStampedModel, UserStampedModel):
-    """A lab purchase request (requisition) that the company's procurement buys and the lab receives.
+class Requisition(TimeStampedModel, UserStampedModel):
+    """A lab requisition (RQN-000042): goods the lab asks for and receives, by one sourcing channel.
 
     Lab Mango is the requesting and receiving side only: it drafts the request, sends it to the company,
     records the company's references (request/ticket and PO numbers) and confirms receipt with evidence.
@@ -100,8 +100,10 @@ class Purchase(TimeStampedModel, UserStampedModel):
         null=True, blank=True, help_text=_("Loan channel: date the equipment must be returned to the lender.")
     )
     needed_by_date = models.DateField(null=True, blank=True, help_text=_("Date the lab needs the goods."))
-    submitted_at = models.DateTimeField(null=True, blank=True, help_text=_("When the request was sent to the company."))
-    purchase_date = models.DateField()
+    submitted_at = models.DateTimeField(
+        null=True, blank=True, help_text=_("When the request was sent to the company.")
+    )
+    request_date = models.DateField()
     currency = models.CharField(
         max_length=3,
         default=default_currency,
@@ -112,11 +114,16 @@ class Purchase(TimeStampedModel, UserStampedModel):
         max_digits=14,
         decimal_places=2,
         validators=[MinValueValidator(Decimal("0.00"))],
-        help_text=_("Agreed total purchase amount."),
+        help_text=_("Agreed total requisition amount."),
     )
-    status = models.CharField(max_length=20, choices=PurchaseStatus.choices, default=PurchaseStatus.DRAFT)
+    status = models.CharField(max_length=20, choices=RequisitionStatus.choices, default=RequisitionStatus.DRAFT)
     notes = models.TextField(blank=True, default="")
     version = models.PositiveIntegerField(default=1)
+
+    @property
+    def requisition_number(self) -> str:
+        """Requisition number shown on screen and printed on the form (``RQN-000042``)."""
+        return f"RQN-{self.pk:06d}"
 
     @property
     def items_total(self) -> Decimal:
@@ -132,18 +139,18 @@ class Purchase(TimeStampedModel, UserStampedModel):
 
     class Meta:
         app_label = "labs"
-        ordering = ("-purchase_date", "-id")
+        ordering = ("-request_date", "-id")
         indexes = [
-            models.Index(fields=("purchase_date",), name="purchase_date_idx"),
-            models.Index(fields=("status", "purchase_date"), name="purchase_status_date_idx"),
+            models.Index(fields=("request_date",), name="request_date_idx"),
+            models.Index(fields=("status", "request_date"), name="requisition_status_date_idx"),
         ]
         constraints = [
-            models.CheckConstraint(condition=Q(total_amount__gte=0), name="purchase_total_nonnegative"),
+            models.CheckConstraint(condition=Q(total_amount__gte=0), name="requisition_total_nonnegative"),
         ]
 
 
-class PurchaseItem(TimeStampedModel, UserStampedModel):
-    purchase = models.ForeignKey(Purchase, related_name="items", on_delete=models.PROTECT)
+class RequisitionItem(TimeStampedModel, UserStampedModel):
+    requisition = models.ForeignKey(Requisition, related_name="items", on_delete=models.PROTECT)
     description = models.CharField(max_length=255)
     quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
     unit_price = models.DecimalField(
@@ -154,8 +161,8 @@ class PurchaseItem(TimeStampedModel, UserStampedModel):
     notes = models.TextField(blank=True, default="")
     purpose = models.TextField(null=True, blank=True)
     priority = models.ForeignKey(
-        PurchasePriority,
-        related_name="purchase_items",
+        RequisitionPriority,
+        related_name="requisition_items",
         null=True,
         blank=True,
         on_delete=models.PROTECT,
@@ -167,29 +174,29 @@ class PurchaseItem(TimeStampedModel, UserStampedModel):
         app_label = "labs"
         ordering = ("id",)
         indexes = [
-            models.Index(fields=("purchase",), name="purchase_item_purchase_idx"),
+            models.Index(fields=("requisition",), name="rqn_item_requisition_idx"),
         ]
         constraints = [
-            models.CheckConstraint(condition=Q(quantity__gte=1), name="purchase_item_quantity_positive"),
-            models.CheckConstraint(condition=Q(unit_price__gte=0), name="purchase_item_price_nonnegative"),
+            models.CheckConstraint(condition=Q(quantity__gte=1), name="requisition_item_quantity_positive"),
+            models.CheckConstraint(condition=Q(unit_price__gte=0), name="requisition_item_price_nonnegative"),
         ]
 
 
-class PurchaseItemResource(TimeStampedModel, UserStampedModel):
-    """Allocates a purchase line's acquisition cost to one physical resource."""
+class RequisitionItemResource(TimeStampedModel, UserStampedModel):
+    """Allocates a requisition line's acquisition cost to one physical resource."""
 
-    purchase_item = models.ForeignKey(
-        PurchaseItem,
+    requisition_item = models.ForeignKey(
+        RequisitionItem,
         related_name="resource_allocations",
         on_delete=models.PROTECT,
     )
     resource_type = models.ForeignKey(
         ContentType,
-        related_name="purchase_item_resources",
+        related_name="requisition_item_resources",
         on_delete=models.PROTECT,
         limit_choices_to=Q(
-            app_label__in={app for app, _ in PURCHASE_RESOURCE_MODELS},
-            model__in={model for _, model in PURCHASE_RESOURCE_MODELS},
+            app_label__in={app for app, _ in REQUISITION_RESOURCE_MODELS},
+            model__in={model for _, model in REQUISITION_RESOURCE_MODELS},
         ),
     )
     resource_id = models.PositiveBigIntegerField()
@@ -207,32 +214,33 @@ class PurchaseItemResource(TimeStampedModel, UserStampedModel):
         if self.resource_type_id:
             model_label = (self.resource_type.app_label, self.resource_type.model)
             model = self.resource_type.model_class()
-            if model_label not in PURCHASE_RESOURCE_MODELS:
-                errors["resource_type"] = "This resource type cannot be allocated to a purchase item."
+            if model_label not in REQUISITION_RESOURCE_MODELS:
+                errors["resource_type"] = "This resource type cannot be allocated to a requisition item."
             elif model is not None and resource_root_model(model) is not model:
                 errors["resource_type"] = "Use the root resource model (e.g. Equipment)."
             elif self.resource_id is not None and self.resource is None:
                 errors["resource_id"] = "The referenced resource does not exist."
 
-        if not self.purchase_item_id:
+        if not self.requisition_item_id:
             if errors:
                 raise ValidationError(errors)
             return
 
-        allocations = PurchaseItemResource.objects.filter(purchase_item_id=self.purchase_item_id)
+        allocations = RequisitionItemResource.objects.filter(requisition_item_id=self.requisition_item_id)
         if self.pk:
             allocations = allocations.exclude(pk=self.pk)
 
         allocation_count = allocations.count() + 1
-        if allocation_count > self.purchase_item.quantity:
-            errors["purchase_item"] = "Allocated resources exceed the purchase line quantity."
+        if allocation_count > self.requisition_item.quantity:
+            errors["requisition_item"] = "Allocated resources exceed the requisition line quantity."
 
-        allocated_value = sum(
-            allocation.acquisition_price for allocation in allocations.only("acquisition_price")
-        ) + self.acquisition_price
-        line_value = self.purchase_item.quantity * self.purchase_item.unit_price
+        allocated_value = (
+            sum(allocation.acquisition_price for allocation in allocations.only("acquisition_price"))
+            + self.acquisition_price
+        )
+        line_value = self.requisition_item.quantity * self.requisition_item.unit_price
         if allocated_value > line_value:
-            errors["acquisition_price"] = "Allocated acquisition cost exceeds the purchase line value."
+            errors["acquisition_price"] = "Allocated acquisition cost exceeds the requisition line value."
 
         if errors:
             raise ValidationError(errors)
@@ -243,25 +251,25 @@ class PurchaseItemResource(TimeStampedModel, UserStampedModel):
         indexes = [
             models.Index(
                 fields=("resource_type", "resource_id"),
-                name="purchase_item_resource_idx",
+                name="requisition_item_resource_idx",
             ),
         ]
         constraints = [
             models.UniqueConstraint(
                 fields=("resource_type", "resource_id"),
-                name="purchase_resource_unique",
+                name="requisition_resource_unique",
             ),
             models.CheckConstraint(
                 condition=Q(acquisition_price__gte=0),
-                name="purchase_item_resource_price_nonnegative",
+                name="requisition_item_resource_price_nonnegative",
             ),
         ]
 
 
-class PurchaseTransaction(TimeStampedModel, UserStampedModel):
-    """A settled payment or refund associated with a purchase."""
+class RequisitionTransaction(TimeStampedModel, UserStampedModel):
+    """A settled payment or refund associated with a requisition."""
 
-    purchase = models.ForeignKey(Purchase, related_name="transactions", on_delete=models.PROTECT)
+    requisition = models.ForeignKey(Requisition, related_name="transactions", on_delete=models.PROTECT)
     transaction_type = models.CharField(max_length=10, choices=PaymentTransactionType.choices)
     amount = models.DecimalField(
         max_digits=14,
@@ -281,16 +289,16 @@ class PurchaseTransaction(TimeStampedModel, UserStampedModel):
         app_label = "labs"
         ordering = ("-settled_at", "-id")
         indexes = [
-            models.Index(fields=("purchase", "settled_at"), name="purchase_txn_purchase_idx"),
-            models.Index(fields=("settled_at",), name="purchase_txn_settled_idx"),
+            models.Index(fields=("requisition", "settled_at"), name="rqn_txn_requisition_idx"),
+            models.Index(fields=("settled_at",), name="requisition_txn_settled_idx"),
         ]
         constraints = [
-            models.CheckConstraint(condition=Q(amount__gt=0), name="purchase_txn_amount_positive"),
+            models.CheckConstraint(condition=Q(amount__gt=0), name="requisition_txn_amount_positive"),
         ]
 
 
-class PurchaseIdempotencyRecord(models.Model):
-    """Credential-scoped replay state for purchase create requests; never stores credentials."""
+class RequisitionIdempotencyRecord(models.Model):
+    """Credential-scoped replay state for requisition create requests; never stores credentials."""
 
     credential_ref = models.CharField(max_length=128)
     key = models.CharField(max_length=64)
@@ -306,17 +314,17 @@ class PurchaseIdempotencyRecord(models.Model):
     class Meta:
         app_label = "labs"
         constraints = [
-            models.UniqueConstraint(fields=("credential_ref", "key"), name="purchase_idempotency_cred_key_uniq"),
+            models.UniqueConstraint(fields=("credential_ref", "key"), name="requisition_idempotency_cred_key_uniq"),
             models.CheckConstraint(
                 condition=Q(state="in_progress", status_code__isnull=True, response_body__isnull=True)
                 | Q(state="completed", status_code__isnull=False, response_body__isnull=False),
-                name="purchase_idempotency_state_result",
+                name="requisition_idempotency_state_result",
             ),
         ]
-        indexes = [models.Index(fields=("expires_at",), name="purchase_idempotency_exp_idx")]
+        indexes = [models.Index(fields=("expires_at",), name="rqn_idempotency_exp_idx")]
 
 
-class PurchaseAuditAction(models.TextChoices):
+class RequisitionAuditAction(models.TextChoices):
     CREATE = "create", _("Create")
     UPDATE = "update", _("Update")
     DELETE = "delete", _("Delete")
@@ -329,22 +337,22 @@ class PurchaseAuditAction(models.TextChoices):
     TRANSACTION = "transaction", _("Payment or refund")
 
 
-class PurchaseAuditEvent(models.Model):
-    """Append-only, attributable, tamper-evident record of each purchase mutation.
+class RequisitionAuditEvent(models.Model):
+    """Append-only, attributable, tamper-evident record of each requisition mutation.
 
     Rows are never updated or deleted (a PostgreSQL trigger rejects it, except clearing ``actor`` when the
     user account is removed). Each row stores ``event_hash = sha256(prev_hash + canonical payload)`` so a
-    modified or removed row breaks the per-purchase chain (``verify_purchase_audit_chain``).
+    modified or removed row breaks the per-requisition chain (``verify_requisition_audit_chain``).
     """
 
-    purchase = models.ForeignKey(Purchase, related_name="audit_events", on_delete=models.PROTECT)
+    requisition = models.ForeignKey(Requisition, related_name="audit_events", on_delete=models.PROTECT)
     item_id = models.PositiveBigIntegerField(null=True, blank=True)
-    action = models.CharField(max_length=16, choices=PurchaseAuditAction.choices)
+    action = models.CharField(max_length=16, choices=RequisitionAuditAction.choices)
     entity_type = models.CharField(max_length=32, blank=True, default="")
     entity_id = models.PositiveBigIntegerField(null=True, blank=True)
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        related_name="purchase_audit_events",
+        related_name="requisition_audit_events",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
@@ -363,11 +371,15 @@ class PurchaseAuditEvent(models.Model):
     # Set by the command before hashing (not auto_now_add) so the stored instant is part of the hash.
     occurred_at = models.DateTimeField(default=timezone.now, editable=False)
     prev_hash = models.CharField(max_length=64, blank=True, default="")
-    event_hash = models.CharField(max_length=64, blank=True, default="")
+    event_hash = models.CharField(max_length=64)
 
     class Meta:
         app_label = "labs"
         ordering = ("occurred_at", "id")
         indexes = [
-            models.Index(fields=("purchase", "occurred_at"), name="purchase_audit_time_idx"),
+            models.Index(fields=("requisition", "occurred_at"), name="requisition_audit_time_idx"),
+        ]
+        constraints = [
+            # Every event is part of the chain: a row without a SHA-256 hash cannot be stored.
+            models.CheckConstraint(condition=Q(event_hash__regex=r"^[0-9a-f]{64}$"), name="rqn_audit_event_hashed"),
         ]

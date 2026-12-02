@@ -23,14 +23,13 @@ def constraint_name(error: IntegrityError) -> str | None:
 def atomic_command(
     conflict: type[Exception],
     *,
-    constraints: Collection[str] | None = None,
+    constraints: Collection[str],
     message: str = _DEFAULT_CONFLICT_MESSAGE,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Run the command in one transaction and translate constraint failures into ``conflict``.
 
     ``constraints`` lists the constraint names that represent a business conflict. Any other
-    ``IntegrityError`` is re-raised unchanged. ``constraints=None`` keeps the legacy behavior of
-    translating every ``IntegrityError``; new commands should name their constraints.
+    ``IntegrityError`` is re-raised unchanged.
     ``ProtectedError`` (deleting a referenced row) is always a conflict.
     """
 
@@ -43,7 +42,7 @@ def atomic_command(
             except ProtectedError as exc:
                 raise conflict(message) from exc
             except IntegrityError as exc:
-                if constraints is not None and constraint_name(exc) not in constraints:
+                if constraint_name(exc) not in constraints:
                     raise
                 raise conflict(message) from exc
 

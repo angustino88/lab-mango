@@ -8,7 +8,6 @@ from core.infrastructure.teams.service import (
     TeamsPostCode,
     TeamsProxyPolicy,
     post_teams_json,
-    send_ms_teams_notification,
 )
 
 
@@ -78,7 +77,7 @@ def test_post_teams_json_classifies_request_exceptions(monkeypatch, exception, r
 
 
 @override_settings(HTTP_PROXY="http://proxy.invalid", HTTPS_PROXY="https://proxy.invalid")
-def test_legacy_wrapper_uses_explicit_settings_proxies_and_preserves_200_contract(monkeypatch):
+def test_explicit_proxy_policy_uses_settings_proxies(monkeypatch):
     response = Mock(status_code=200)
     session = Mock()
     session.__enter__ = Mock(return_value=session)
@@ -86,24 +85,12 @@ def test_legacy_wrapper_uses_explicit_settings_proxies_and_preserves_200_contrac
     session.post.return_value = response
     monkeypatch.setattr(requests, "Session", Mock(return_value=session))
 
-    assert send_ms_teams_notification("https://teams.invalid/hook", {"x": 1}) is True
+    assert post_teams_json("https://teams.invalid/hook", {"x": 1}, proxy_policy=TeamsProxyPolicy.EXPLICIT).sent
 
     kwargs = session.post.call_args.kwargs
     assert kwargs["proxies"] == {"http": "http://proxy.invalid", "https": "https://proxy.invalid"}
     assert kwargs["timeout"] == (3.0, 5.0)
     assert session.trust_env is False
-    response.close.assert_called_once_with()
-
-
-def test_legacy_wrapper_does_not_treat_non_200_success_as_accepted(monkeypatch):
-    response = Mock(status_code=202)
-    session = Mock()
-    session.__enter__ = Mock(return_value=session)
-    session.__exit__ = Mock(return_value=False)
-    session.post.return_value = response
-    monkeypatch.setattr(requests, "Session", Mock(return_value=session))
-
-    assert send_ms_teams_notification("https://teams.invalid/hook", {"x": 1}) is False
     response.close.assert_called_once_with()
 
 

@@ -155,8 +155,6 @@ class EnrollAgentRequestSerializer(serializers.Serializer):
 
 
 class AgentHeartbeatRequestSerializer(serializers.Serializer):
-    # Optional echo of X-Agent-Id kept for compatibility; the signed headers are authoritative.
-    agent_uid = serializers.UUIDField(required=False)
     agent_version = serializers.CharField(
         max_length=64,
         required=False,
