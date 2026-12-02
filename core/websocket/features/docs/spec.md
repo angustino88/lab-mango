@@ -40,9 +40,9 @@ to the first match. Object-level failures close with `4003`.
 | `ws/notifications` | `broadcast_notifications.handler` | Any authenticated user; system-wide announcements. |
 | `ws/user` | `user_notifications.handler` | The connecting user's own channel plus broadcasts; replays up to 50 unexpired notifications for that user on connect. |
 | `ws/equipment/{bench_id}` | `equipment_status.handler` | Bench must exist and not be deleted; equipment state and assignment changes. |
-| `ws/computing/{computing_id}` | `computing_activity.handler` | Equipment must exist and not be deleted; computing activity changes. |
-| `ws/monitoring/dashboard` | `monitoring_dashboard.handler` | Any authenticated user; dashboard refresh signals. |
-| `ws/monitoring/{bench_id}` | `monitoring_dashboard.handler` | Bench must exist and not be deleted; bench monitoring events. |
+| `ws/computing/{computing_id}` | `computing_activity.handler` | Equipment must exist and not be deleted; computing activity changes and signal-only `monitoring_update` events (`device_observation_changed`, `monitoring_event_created`, `agent_state_changed`, `license_check_updated`). |
+| `ws/monitoring/dashboard` | `monitoring_dashboard.handler` | Any authenticated user; dashboard refresh signals and signal-only `monitoring_update` events (`computer_status_change`, `device_observation_changed`, `monitoring_event_created`, `agent_state_changed`, `license_check_updated`). |
+| `ws/monitoring/{bench_id}` | `monitoring_dashboard.handler` | Bench must exist and not be deleted; bench monitoring events and signal-only `monitoring_update` events for computers assigned to that bench. |
 | `ws/tasks/{task_id}` | `task_progress.handler` | Only the task's registered owner (deny by default). Streams Celery state/progress and closes with `1000` after `SUCCESS`, `FAILURE` or `REVOKED`. |
 
 ### Task progress ownership

@@ -135,18 +135,33 @@ def authenticate_agent_request(evidence: SignedAgentRequest) -> AgentIdentity:
     return identity
 
 
-def record_agent_heartbeat(identity: AgentIdentity) -> datetime:
+def record_agent_heartbeat(identity: AgentIdentity, *, agent_version: str | None = None) -> datetime:
     """Record liveness for an authenticated identity; never revives a non-active identity.
 
     Single conditional UPDATE: if the identity was revoked after authentication, nothing is written.
+    When ``agent_version`` is provided (e.g. after an agent auto-update), it is updated atomically.
     """
     now = timezone.now()
-    updated = AgentIdentity.objects.filter(pk=identity.pk, state=AgentIdentity.State.ACTIVE).update(
-        last_seen_at=now,
-        modified=now,
-    )
+    updates: dict[str, Any] = {
+        "last_seen_at": now,
+        "modified": now,
+    }
+    cleaned_version = (agent_version or "").strip()
+    if cleaned_version:
+        updates["agent_version"] = cleaned_version[:64]
+    updated = AgentIdentity.objects.filter(pk=identity.pk, state=AgentIdentity.State.ACTIVE).update(**updates)
     if not updated:
         raise AgentRequestUnauthenticated("Agent request authentication failed.")
+    first_heartbeat = identity.last_seen_at is None
+    version_changed = bool(cleaned_version and cleaned_version[:64] != identity.agent_version)
+    if first_heartbeat or version_changed:
+        from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+        schedule_computing_monitoring_signal(
+            identity.equipment_id,
+            "agent_state_changed",
+            {"state": identity.state},
+        )
     return now
 
 
@@ -241,6 +256,13 @@ def create_enrollment_grant(
         token_hash=_grant_digest(clear_grant),
         expires_at=expires_at,
     ).save(actor=actor)
+    from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+    schedule_computing_monitoring_signal(
+        equipment.pk,
+        "agent_state_changed",
+        {"state": identity.state},
+    )
     return EnrollmentGrantIssued(
         agent_uid=identity.agent_uid,
         equipment_uid=equipment.uid,
@@ -284,6 +306,13 @@ def issue_grant_for_agent(agent_id: int, ttl_minutes: int, *, actor: Any) -> Enr
         token_hash=_grant_digest(clear_grant),
         expires_at=expires_at,
     ).save(actor=actor)
+    from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+    schedule_computing_monitoring_signal(
+        agent.equipment_id,
+        "agent_state_changed",
+        {"state": agent.state},
+    )
     return EnrollmentGrantIssued(
         agent_uid=agent.agent_uid,
         equipment_uid=agent.equipment.uid,
@@ -303,16 +332,23 @@ def revoke_enrollment_grant(grant_id: int, *, actor: Any) -> None:
     if grant.revoked_at is None:
         grant.revoked_at = timezone.now()
         grant.save(actor=actor, update_fields=("revoked_at", "modified"))
+        identity = AgentIdentity.objects.select_for_update().get(pk=grant.agent_id)
         if not EnrollmentGrant.objects.filter(
             agent=grant.agent,
             used_at__isnull=True,
             revoked_at__isnull=True,
             expires_at__gt=timezone.now(),
         ).exists():
-            identity = AgentIdentity.objects.select_for_update().get(pk=grant.agent_id)
             if identity.state == AgentIdentity.State.PENDING:
                 identity.state = AgentIdentity.State.REVOKED
                 identity.save(actor=actor, update_fields=("state", "modified"))
+        from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+        schedule_computing_monitoring_signal(
+            identity.equipment_id,
+            "agent_state_changed",
+            {"state": identity.state},
+        )
 
 
 @transaction.atomic
@@ -342,6 +378,13 @@ def transition_agent_state(agent_uid: UUID, state: str, *, actor: Any) -> AgentI
     EnrollmentGrant.objects.filter(agent=identity, used_at__isnull=True, revoked_at__isnull=True).update(
         revoked_at=now,
         modified=now,
+    )
+    from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+    schedule_computing_monitoring_signal(
+        identity.equipment_id,
+        "agent_state_changed",
+        {"state": identity.state},
     )
     return identity
 
@@ -435,6 +478,13 @@ def enroll_agent(command: EnrollAgentInput) -> AgentIdentity:
     publish_agent_identity(identity)
     grant_record.used_at = timezone.now()
     grant_record.save(update_fields=("used_at", "modified"))
+    from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+    schedule_computing_monitoring_signal(
+        identity.equipment_id,
+        "agent_state_changed",
+        {"state": identity.state},
+    )
     return identity
 
 

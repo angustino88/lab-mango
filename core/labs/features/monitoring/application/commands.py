@@ -87,6 +87,9 @@ def create_monitoring_event(
             ) from exc
         raise
 
+    from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+    schedule_computing_monitoring_signal(computer.pk, "monitoring_event_created")
     return event
 
 

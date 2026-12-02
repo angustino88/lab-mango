@@ -11,6 +11,7 @@ from .views import (
     AgentBookingCompleteAPIView,
     AgentBookingExtendAPIView,
     AgentBookingValidationAPIView,
+    AgentComputingProfileAPIView,
     AgentDecommissionActionAPIView,
     AgentDetailAPIView,
     AgentEnrollmentAPIView,
@@ -21,6 +22,8 @@ from .views import (
     AgentListCreateAPIView,
     AgentRevokeActionAPIView,
     AgentSessionLogAPIView,
+    AgentStorageQuotaAPIView,
+    AgentUserAccessAPIView,
 )
 
 urlpatterns = [
@@ -54,7 +57,13 @@ urlpatterns = [
     path("agent/info", AgentInfoAPIView.as_view(), name="agent-info"),
     path("agent/enrollments", AgentEnrollmentAPIView.as_view(), name="agent-enrollment"),
     path("agent/heartbeat", AgentHeartbeatAPIView.as_view(), name="agent-heartbeat"),
+    path(
+        "agent/equipment/computing-profile",
+        AgentComputingProfileAPIView.as_view(),
+        name="agent-equipment-computing-profile",
+    ),
     path("agent/equipment/activity", AgentActivityAPIView.as_view(), name="agent-equipment-activity"),
+    path("agent/storage-quotas", AgentStorageQuotaAPIView.as_view(), name="agent-storage-quotas"),
     path("agent/session-logs", AgentSessionLogAPIView.as_view(), name="agent-session-logs"),
     path(
         "agent/bookings/actions/validate",
@@ -70,6 +79,11 @@ urlpatterns = [
         "agent/bookings/actions/complete",
         AgentBookingCompleteAPIView.as_view(),
         name="agent-booking-complete",
+    ),
+    path(
+        "agent/users/actions/check-access",
+        AgentUserAccessAPIView.as_view(),
+        name="agent-user-access",
     ),
     path(
         "agent/bookings/actions/extend",

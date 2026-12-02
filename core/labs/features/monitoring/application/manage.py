@@ -59,6 +59,10 @@ def link_device_connection(command: LinkDeviceConnectionInput, *, actor) -> int:
             match = matches[evidence[row.pk]]
             row.equipment_id, row.interface_id, row.match_status = match.equipment_id, match.interface_id, match.status
     DeviceConnection.objects.bulk_update(rows, _MATCH_FIELDS)
+    from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+    for affected_computing_id in {computing_id, *(row.computing_id for row in rows)}:
+        schedule_computing_monitoring_signal(affected_computing_id, "device_observation_changed")
     return connection.pk
 
 
@@ -93,6 +97,9 @@ def create_expected_device(command: CreateExpectedDeviceInput, *, actor) -> Expe
         raise Conflict(
             "This equipment is already expected on this computing unit.", code="expected_device_exists"
         ) from error
+    from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+    schedule_computing_monitoring_signal(command.computing_id, "device_observation_changed")
     return expected
 
 
@@ -110,15 +117,23 @@ def update_expected_device(command: UpdateExpectedDeviceInput, *, actor) -> Expe
         raise NotFound("The expected device does not exist.")
     expected.notify_on_disconnect = command.notify_on_disconnect
     expected.save(actor=actor, update_fields=("notify_on_disconnect", "modified"))
+    from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+    schedule_computing_monitoring_signal(expected.computing_id, "device_observation_changed")
     return expected
 
 
 @transaction.atomic
 def delete_expected_device(*, expected_device_id: int, actor) -> None:
     """Idempotent at the database: deleting a missing row reports 404 and changes nothing."""
+    computing_id = ExpectedDevice.objects.filter(pk=expected_device_id).values_list("computing_id", flat=True).first()
     deleted, _ = ExpectedDevice.objects.filter(pk=expected_device_id).delete()
     if not deleted:
         raise NotFound("The expected device does not exist.")
+    if computing_id is not None:
+        from core.websocket.publish_service import schedule_computing_monitoring_signal
+
+        schedule_computing_monitoring_signal(computing_id, "device_observation_changed")
 
 
 __all__ = (

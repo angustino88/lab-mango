@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from core.agents.models import AgentIdentity
 from core.labs.features.bench_bookings.public import (
+    AgentBookingLogin,
     AgentExtensionBenchNotFree,
     AgentExtensionNotAllowed,
     BenchBookingConflict,
@@ -114,7 +115,7 @@ class TestExtend:
         again = check_in_agent_booking(
             CheckInAgentBookingInput(agent_uid=agent.agent_uid, booking_code="BK-EXT"), actor=None
         )
-        assert again is not None and again.ends_at == start + timedelta(hours=4)
+        assert isinstance(again, AgentBookingLogin) and again.ends_at == start + timedelta(hours=4)
 
 
 @pytest.mark.django_db

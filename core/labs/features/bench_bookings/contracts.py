@@ -65,6 +65,21 @@ class AgentBookingLogin:
     booked_for: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class AgentBookingRefusal:
+    """Why an agent may not log a user in with a booking code now.
+
+    ``reason`` is one of ``policies.AGENT_LOGIN_REFUSAL_REASONS``. ``starts_at`` and ``ends_at`` are set
+    only when the booking is on the agent's own bench, so a refusal never describes another bench's
+    booking.
+    """
+
+    reason: str
+    message: str
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+
+
 # Free time on a bench: shared by slot alert collection and the alerts' availability view.
 MIN_FREE_GAP = timedelta(minutes=5)
 Interval = tuple[datetime, datetime]

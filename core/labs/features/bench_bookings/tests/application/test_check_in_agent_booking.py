@@ -9,7 +9,12 @@ from django.db import connection
 from django.utils import timezone
 
 from core.agents.models import AgentIdentity
-from core.labs.features.bench_bookings.public import CheckInAgentBookingInput, check_in_agent_booking
+from core.labs.features.bench_bookings.public import (
+    AgentBookingLogin,
+    AgentBookingRefusal,
+    CheckInAgentBookingInput,
+    check_in_agent_booking,
+)
 from core.labs.models import BenchBooking, BookingApprovalStatus, BookingStatus, EquipmentAssignment
 from tests.factories import create_computing_equipment
 
@@ -40,6 +45,11 @@ def check_in(agent, code="BK-CHECKIN", *, now):
     )
 
 
+def refusal_reason(result):
+    """The refusal reason, or None when the user was checked in."""
+    return result.reason if isinstance(result, AgentBookingRefusal) else None
+
+
 def status_of(booking):
     return BenchBooking.objects.values_list("status", flat=True).get(pk=booking.pk)
 
@@ -53,7 +63,7 @@ class TestCheckIn:
 
         result = check_in(agent, now=now)
 
-        assert result is not None
+        assert isinstance(result, AgentBookingLogin)
         assert (result.booking_code, result.booked_for) == ("BK-CHECKIN", actor.username)
         assert status_of(booking) == BookingStatus.IN_PROGRESS
 
@@ -66,23 +76,24 @@ class TestCheckIn:
 
         again = check_in(agent, now=now + timedelta(minutes=30))  # e.g. the user logged out and back in
 
-        assert again is not None
+        assert isinstance(again, AgentBookingLogin)
         assert status_of(booking) == BookingStatus.IN_PROGRESS
         assert BenchBooking.objects.values_list("modified", flat=True).get(pk=booking.pk) == modified
 
     @pytest.mark.parametrize(
-        ("start_offset", "checked_in"),
+        ("start_offset", "reason"),
         [
-            (timedelta(minutes=1), False),  # before the start (O20)
-            (timedelta(0), True),
-            (-timedelta(minutes=9, seconds=59), True),
-            (-timedelta(minutes=10), False),  # the reservation would already expire
+            (timedelta(minutes=1), "not_started"),  # before the start (O20)
+            (timedelta(0), None),
+            (-timedelta(minutes=9, seconds=59), None),
+            (-timedelta(minutes=10), "check_in_window_closed"),  # the reservation would already expire
         ],
     )
-    def test_reserved_window(self, agent, make_booking, now, start_offset, checked_in):
+    def test_reserved_window(self, agent, make_booking, now, start_offset, reason):
+        checked_in = reason is None
         booking = make_booking(starts_at=now + start_offset, ends_at=now + timedelta(hours=1), code="BK-CHECKIN")
 
-        assert (check_in(agent, now=now) is not None) is checked_in
+        assert refusal_reason(check_in(agent, now=now)) == reason
         assert status_of(booking) == (BookingStatus.IN_PROGRESS if checked_in else BookingStatus.RESERVED)
 
     @pytest.mark.parametrize("approval", [BookingApprovalStatus.PENDING, BookingApprovalStatus.REJECTED])
@@ -93,7 +104,8 @@ class TestCheckIn:
         reason = "Rejected in test setup" if approval == BookingApprovalStatus.REJECTED else ""
         BenchBooking.objects.filter(pk=booking.pk).update(approval_status=approval, rejection_reason=reason)
 
-        assert check_in(agent, now=now) is None
+        expected = "rejected" if approval == BookingApprovalStatus.REJECTED else "pending_approval"
+        assert refusal_reason(check_in(agent, now=now)) == expected
         assert status_of(booking) == BookingStatus.RESERVED
 
     @pytest.mark.parametrize("status", [BookingStatus.CANCELLED, BookingStatus.COMPLETED, BookingStatus.EXPIRED])
@@ -102,7 +114,7 @@ class TestCheckIn:
             starts_at=now - timedelta(minutes=2), ends_at=now + timedelta(hours=1), status=status, code="BK-CHECKIN"
         )
 
-        assert check_in(agent, now=now) is None
+        assert refusal_reason(check_in(agent, now=now)) == status.value
         assert status_of(booking) == status
 
     def test_booking_on_another_bench_is_not_checked_in(self, agent, make_booking, other_bench, now):
@@ -113,7 +125,8 @@ class TestCheckIn:
             code="BK-CHECKIN",
         )
 
-        assert check_in(agent, now=now) is None
+        result = check_in(agent, now=now)
+        assert result == AgentBookingRefusal(reason="wrong_computer", message=result.message)
         assert status_of(booking) == BookingStatus.RESERVED
 
     def test_computer_without_a_bench_is_not_checked_in(self, make_booking, now):
@@ -122,7 +135,7 @@ class TestCheckIn:
             starts_at=now - timedelta(minutes=2), ends_at=now + timedelta(hours=1), code="BK-CHECKIN"
         )
 
-        assert check_in(loose, now=now) is None
+        assert refusal_reason(check_in(loose, now=now)) == "computer_not_placed"
         assert status_of(booking) == BookingStatus.RESERVED
 
     def test_revoked_agent_is_not_checked_in(self, agent, make_booking, now):
@@ -131,14 +144,14 @@ class TestCheckIn:
         )
         AgentIdentity.objects.filter(pk=agent.pk).update(state=AgentIdentity.State.REVOKED)
 
-        assert check_in(agent, now=now) is None
+        assert refusal_reason(check_in(agent, now=now)) == "not_found"
         assert status_of(booking) == BookingStatus.RESERVED
 
     @pytest.mark.parametrize("code", ["BK-UNKNOWN", "", "   "])
     def test_unknown_or_blank_code(self, agent, make_booking, now, code):
         make_booking(starts_at=now - timedelta(minutes=2), ends_at=now + timedelta(hours=1), code="BK-CHECKIN")
 
-        assert check_in(agent, code, now=now) is None
+        assert refusal_reason(check_in(agent, code, now=now)) == "not_found"
 
 
 @pytest.mark.django_db(transaction=True)
@@ -165,5 +178,5 @@ def test_concurrent_check_ins_start_the_booking_once(bench, make_booking, now):
         thread.join(timeout=15)
 
     assert errors == []
-    assert len(results) == 2 and all(result is not None for result in results)
+    assert len(results) == 2 and all(isinstance(result, AgentBookingLogin) for result in results)
     assert status_of(booking) == BookingStatus.IN_PROGRESS

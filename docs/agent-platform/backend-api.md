@@ -24,8 +24,9 @@ and is unchanged. Model definitions remain in the [Labs model architecture](../.
 | Session-log ingestion | [agent route](../../core/agents/api/views.py) (`POST /agent/session-logs`), [command](../../core/labs/features/lab_sessions/application.py) | One completed session per push after logout; idempotent on computer, agent and event id; signed-request authenticated (interim). Design: [lab sessions](../../core/labs/features/lab_sessions/docs/architecture.md) (branch, pending approval) |
 | Booking extend | [agent route](../../core/agents/api/views.py) (`POST /agent/bookings/actions/extend`), [command](../../core/labs/features/bench_bookings/application/extend_agent_booking.py) | In-progress only, +10 minutes or more, at most 4 hours in total, no overlap; refusals say why (`extension_not_allowed`, `bench_not_free`) (owner decision O28) |
 | Booking end | [agent route](../../core/agents/api/views.py) (`POST /agent/bookings/actions/complete`), [command](../../core/labs/features/bench_bookings/application/complete_agent_booking.py) | Only on the user's request (O25); in progress → completed, repeat-safe; uniform `is_completed: false`. Completion at end time stays with the scheduled reconciliation job (O26) |
-| Booking check-in | [agent route](../../core/agents/api/views.py) (`POST /agent/bookings/actions/check-in`), [command](../../core/labs/features/bench_bookings/application/check_in_agent_booking.py) | Same rule as validation; moves a reserved booking to in progress, repeat-safe; uniform `is_checked_in: false` (owner decision O24) |
-| Booking-code validation | [agent route](../../core/agents/api/views.py) (`POST /agent/bookings/actions/validate`), [use case](../../core/labs/features/bench_bookings/application/check_agent_booking_login.py) | Read-only; no check-in or session; uniform `is_eligible: false`. Used instead of the planned `GET /agent/bookings/code/{booking_code}` (owner decision O15) |
+| Booking check-in | [agent route](../../core/agents/api/views.py) (`POST /agent/bookings/actions/check-in`), [command](../../core/labs/features/bench_bookings/application/check_in_agent_booking.py) | Same rule as validation; moves a reserved booking to in progress, repeat-safe; a refusal carries `refusal.code` and `refusal.message`, as validation ([proposal](../proposals/agent-operator-access-and-booking-refusals.md), pending approval; was uniform under O24) |
+| Operator check | [agent route](../../core/agents/api/views.py) (`POST /agent/users/actions/check-access`), [query](../../core/users/access.py) (`lab_access_for_username`) | Read-only; `is_known`, `is_active`, `is_lab_operator` for a username; a display gate for the agent's operator screens, never a backend authorization ([proposal](../proposals/agent-operator-access-and-booking-refusals.md), pending approval) |
+| Booking-code validation | [agent route](../../core/agents/api/views.py) (`POST /agent/bookings/actions/validate`), [use case](../../core/labs/features/bench_bookings/application/check_agent_booking_login.py) | Read-only; no check-in or session; a refusal carries `refusal.code` (`not_found`, `wrong_computer`, `not_started`, ...) and `refusal.message`, with booking times only for this computer's bench ([proposal](../proposals/agent-operator-access-and-booking-refusals.md), pending approval). Used instead of the planned `GET /agent/bookings/code/{booking_code}` (owner decision O15) |
 
 **Verified discovery limits:** scoped searches of backend models/features/routes found no `AgentInventory`,
 `MetricSample`, separate hardware inventory domain, mounted new Agent lifecycle surface or dedicated raw-session
@@ -174,7 +175,7 @@ disabled credential cannot renew; operator recovery is required.
 | --- | --- |
 | `GET /agent/info` | Capabilities/limits and canonical server identity; no separate ping required |
 | `POST /agent/heartbeat` | Bounded Agent health/liveness, not activity freshness |
-| `PATCH /agent/equipment/state` | Bounded computing snapshot; hardware only in allowlisted `system_info`, disks in `disk_usage` |
+| `PATCH /agent/equipment/computing-profile` | Bounded computing profile snapshot; hardware only in allowlisted `system_info`, disks in `disk_usage` |
 | `PATCH /agent/equipment/activity` | Separate live resource activity through equipment owner command |
 | `POST /agent/events` | Bounded monitoring batch through monitoring public command; no snapshot/raw-session side effects |
 
@@ -201,6 +202,19 @@ and coordinator writes (`PATCH /api/labs/equipment/.../activity`) are removed; t
 `/agent/info` advertises `activity`. For manual testing, `python -m tools.stubs agent` (`tools/stubs/agent.py`) enrolls a stub agent and
 signs requests (or prints one-use signed headers to paste into an API client). Operator writes under `/api/agents` require the
 Labs coordinator role (admin implies it); reads require authentication only.
+
+**Implemented interim (2026-11-30):**
+- `PATCH /agent/equipment/computing-profile` (`ObservationSignatureAuthentication`, 256 KiB cap) updates the
+  agent-owned fields of `ComputingProfile` (`ip_address`, `os_name`, `disk_usage`, `system_info`) through
+  `core.labs.features.equipment.public.sync_computing_profile` (locks `Equipment` → `ComputingProfile`;
+  idempotent no-op when values are unchanged). Operational `hostname`, `rdp_file`, and `technical_user`
+  remain manually managed and are refused (`422`). `/agent/info` advertises `computing_profile`.
+- `POST /agent/storage-quotas` (`ObservationSignatureAuthentication`, 256 KiB cap) records per-user
+  shared-drive storage quota batches through `core.labs.features.analytics.public.record_storage_quota_batch`
+  with server-derived `computer_identifier` and idempotency via `labs_storage_measurement_identity_uniq`.
+  `/agent/info` advertises `storage_quotas`.
+- `POST /agent/heartbeat` accepts optional `agent_version` (≤ 64 chars) to atomically refresh
+  `AgentIdentity.agent_version` alongside `last_seen_at` after agent auto-updates.
 
 **Operator console reads (2026-11-17).** `GET /api/agents` accepts `equipment` (comma-separated ids, 1..100),
 `equipment_uid` and `state` (comma-separated) filters so the computing inventory can show each unit's agent.

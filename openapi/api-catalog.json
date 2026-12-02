@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 576,
+  "total_endpoints": 579,
   "generated_at": "2026-12-02",
   "endpoints": [
     {
@@ -9,7 +9,7 @@
       "method": "POST",
       "operation_id": "agent_check_in_booking",
       "summary": "Check a user in with a booking code; the booking becomes in progress",
-      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Call when the user enters a booking code at login. Eligible only for an approved booking on this computer's bench, from its start until 10 minutes later (reserved) or until it ends (in progress). Repeating a check-in is safe. Every failure returns checked_in: false with no other fields.",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Call when the user enters a booking code at login. Eligible only for an approved booking on this computer's bench, from its start until 10 minutes later (reserved) or until it ends (in progress). Repeating a check-in is safe. A failure returns is_checked_in: false and a refusal with its reason code and message, as in validation.",
       "tags": [
         "Agents"
       ],
@@ -53,6 +53,15 @@
                     "type": "boolean",
                     "description": "True when the booking is now in progress for this login."
                   },
+                  "refusal": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "description": "Present only when not checked in."
+                  },
                   "booking_code": {
                     "type": "string",
                     "description": "Present only when checked in."
@@ -85,6 +94,7 @@
           "example_payload": {
             "data": {
               "is_checked_in": true,
+              "refusal": {},
               "booking_code": "string",
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
@@ -815,7 +825,7 @@
           }
         },
         "422": {
-          "description": "validation_failed: unknown field or invalid value (generic error envelope); extension_not_allowed: details[0].code says why (already_ended, not_later, too_short, needs_approval, bench_not_in_service) and details[0].limit_at gives the bound",
+          "description": "validation_failed: unknown field or invalid value (generic error envelope); extension_not_allowed: details[0].code says why (already_ended, not_later, too_short, needs_approval, bench_not_in_service, bench_unavailable) and details[0].limit_at gives the bound",
           "content_type": "application/json",
           "schema": {
             "type": "object",
@@ -927,7 +937,7 @@
       "method": "POST",
       "operation_id": "agent_validate_booking",
       "summary": "Check whether a booking code may be used to log in on this computer now",
-      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Does not check in or change the booking. Unknown, unapproved, cancelled, finished, other-bench and out-of-window codes all return eligible: false with no other fields.",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Does not check in or change the booking. A code that cannot be used returns is_eligible: false and a refusal with its reason code and a readable message; booking times are included only for a booking on this computer's bench.",
       "tags": [
         "Agents"
       ],
@@ -970,6 +980,15 @@
                   "is_eligible": {
                     "type": "boolean"
                   },
+                  "refusal": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "description": "Present only when not eligible."
+                  },
                   "booking_code": {
                     "type": "string",
                     "description": "Present only when eligible."
@@ -1002,6 +1021,7 @@
           "example_payload": {
             "data": {
               "is_eligible": true,
+              "refusal": {},
               "booking_code": "string",
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
@@ -2414,6 +2434,653 @@
       }
     },
     {
+      "endpoint": "/agent/equipment/computing-profile",
+      "method": "PATCH",
+      "operation_id": "agent_report_computing_profile",
+      "summary": "Report hardware, OS, IP address and disk usage profile of the agent's computer",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Updates only agent-owned computing profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP files remain manually managed and are refused here.",
+      "tags": [
+        "Agents"
+      ],
+      "parameters": [],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": false,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "description": "Bounded computing profile snapshot reported by the agent (``PATCH /agent/equipment/computing-profile``).\n\nOperational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.",
+          "properties": {
+            "ip_address": {
+              "type": "string",
+              "nullable": true
+            },
+            "os_name": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "disk_usage": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Reject unknown keys on nested agent state/quota objects.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "mountpoint": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 255
+                  },
+                  "capacity_gb": {
+                    "type": "number",
+                    "format": "double",
+                    "minimum": 0
+                  },
+                  "used_gb": {
+                    "type": "number",
+                    "format": "double",
+                    "minimum": 0
+                  },
+                  "free_gb": {
+                    "type": "number",
+                    "format": "double",
+                    "minimum": 0
+                  },
+                  "percent": {
+                    "type": "number",
+                    "format": "double",
+                    "maximum": 100,
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "capacity_gb",
+                  "free_gb",
+                  "name",
+                  "percent",
+                  "used_gb"
+                ]
+              },
+              "maxItems": 64
+            },
+            "system_info": {
+              "type": "object",
+              "description": "Typed allowlist of hardware and OS facts reported by the agent into ``ComputingProfile.system_info``.",
+              "properties": {
+                "os_name": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 255
+                },
+                "os_version": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 128
+                },
+                "os_build": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 128
+                },
+                "os_manufacturer": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 255
+                },
+                "architecture": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 64
+                },
+                "hostname": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 255
+                },
+                "ip_address": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "mac_address": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 64
+                },
+                "boot_time": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 64
+                },
+                "system_name": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 255
+                },
+                "system_manufacturer": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 255
+                },
+                "system_model": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 255
+                },
+                "system_type": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 128
+                },
+                "system_sku": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 128
+                },
+                "processor_name": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 255
+                },
+                "processor_speed_mhz": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true
+                },
+                "processor_cores": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true
+                },
+                "processor_logical": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true
+                },
+                "bios_version": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 128
+                },
+                "bios_release_date": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 64
+                },
+                "baseboard_manufacturer": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 255
+                },
+                "baseboard_product": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 255
+                },
+                "baseboard_version": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 128
+                },
+                "platform_role": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 64
+                },
+                "secure_boot_state": {
+                  "type": "boolean",
+                  "nullable": true
+                },
+                "memory": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "gpus": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "(max nesting depth reached)"
+                  },
+                  "maxItems": 16
+                },
+                "network": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "battery": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  ],
+                  "nullable": true
+                },
+                "agent_version": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 64
+                },
+                "last_updated": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 64
+                }
+              }
+            }
+          }
+        },
+        "example_payload": {
+          "ip_address": "string",
+          "os_name": "string",
+          "disk_usage": [
+            {
+              "name": "string",
+              "mountpoint": "string",
+              "capacity_gb": 0.0,
+              "used_gb": 0.0,
+              "free_gb": 0.0,
+              "percent": 0.0
+            }
+          ],
+          "system_info": {
+            "os_name": "string",
+            "os_version": "string",
+            "os_build": "string",
+            "os_manufacturer": "string",
+            "architecture": "string",
+            "hostname": "string",
+            "ip_address": "string",
+            "mac_address": "string",
+            "boot_time": "string",
+            "system_name": "string",
+            "system_manufacturer": "string",
+            "system_model": "string",
+            "system_type": "string",
+            "system_sku": "string",
+            "processor_name": "string",
+            "processor_speed_mhz": 1,
+            "processor_cores": 1,
+            "processor_logical": 1,
+            "bios_version": "string",
+            "bios_release_date": "string",
+            "baseboard_manufacturer": "string",
+            "baseboard_product": "string",
+            "baseboard_version": "string",
+            "platform_role": "string",
+            "secure_boot_state": true,
+            "memory": {},
+            "gpus": [
+              {}
+            ],
+            "network": {},
+            "battery": {},
+            "agent_version": "string",
+            "last_updated": "string"
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Computing profile recorded",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "ip_address": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "os_name": {
+                    "type": "string"
+                  },
+                  "disk_usage": {},
+                  "system_info": {},
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "disk_usage",
+                  "ip_address",
+                  "os_name",
+                  "system_info",
+                  "updated_at"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "ip_address": "string",
+              "os_name": "string",
+              "disk_usage": null,
+              "system_info": null,
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "Body is not a JSON object",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Missing, invalid, stale or replayed signature, or agent not active",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "The agent's computer was deleted or is no longer computing equipment",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "413": {
+          "description": "Snapshot exceeds 256 KiB",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "Unknown field or invalid value",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "Request rate exceeded",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/agent/heartbeat",
       "method": "POST",
       "operation_id": "agent_heartbeat",
@@ -2438,11 +3105,17 @@
             "agent_uid": {
               "type": "string",
               "format": "uuid"
+            },
+            "agent_version": {
+              "type": "string",
+              "description": "Current running agent version; updates AgentIdentity.agent_version when non-empty.",
+              "maxLength": 64
             }
           }
         },
         "example_payload": {
-          "agent_uid": "123e4567-e89b-12d3-a456-426614174000"
+          "agent_uid": "123e4567-e89b-12d3-a456-426614174000",
+          "agent_version": "string"
         }
       },
       "responses": {
@@ -4337,6 +5010,429 @@
       }
     },
     {
+      "endpoint": "/agent/storage-quotas",
+      "method": "POST",
+      "operation_id": "agent_report_storage_quotas",
+      "summary": "Report per-user shared-drive storage quota measurements from the agent's computer",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Safe to retry with the same measured_at timestamp; existing rows for the same computer, account and timestamp are counted as duplicates.",
+      "tags": [
+        "Agents"
+      ],
+      "parameters": [],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "description": "Batch of per-user shared-drive storage measurements captured at ``measured_at``.",
+          "properties": {
+            "measured_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "measurements": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Reject unknown keys on nested agent state/quota objects.",
+                "properties": {
+                  "account_identifier": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "account_display_name": {
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 255
+                  },
+                  "used_gibibytes": {
+                    "type": "string",
+                    "format": "decimal",
+                    "pattern": "^-?\\d{0,11}(?:\\.\\d{0,3})?$"
+                  },
+                  "quota_gibibytes": {
+                    "type": "string",
+                    "format": "decimal",
+                    "pattern": "^-?\\d{0,11}(?:\\.\\d{0,3})?$"
+                  },
+                  "source_account_identifier": {
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "account_identifier",
+                  "quota_gibibytes",
+                  "used_gibibytes"
+                ]
+              },
+              "maxItems": 500
+            }
+          },
+          "required": [
+            "measured_at",
+            "measurements"
+          ]
+        },
+        "example_payload": {
+          "measured_at": "2026-10-20T12:00:00Z",
+          "measurements": [
+            {
+              "account_identifier": "string",
+              "account_display_name": "",
+              "used_gibibytes": "string",
+              "quota_gibibytes": "string",
+              "source_account_identifier": ""
+            }
+          ]
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Storage quotas processed",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "recorded": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "duplicates": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "measured_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "duplicates",
+                  "measured_at",
+                  "recorded"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "recorded": 1,
+              "duplicates": 1,
+              "measured_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "Body is not a JSON object",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Missing, invalid, stale or replayed signature, or agent not active",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "The agent's computer was deleted or is no longer computing equipment",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "413": {
+          "description": "Report exceeds 256 KiB",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "Unknown field or invalid value",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "Request rate exceeded",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/agent/telemetry/samples/bulk",
       "method": "POST",
       "operation_id": "agent_telemetry_samples_bulk_create",
@@ -4777,6 +5873,288 @@
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/agent/users/actions/check-access",
+      "method": "POST",
+      "operation_id": "agent_check_user_access",
+      "summary": "Whether a person signing in on this computer is a lab operator",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). Matches the username case-insensitively. An unknown username returns is_known: false; a deactivated account returns is_active: false; both return is_lab_operator: false.",
+      "tags": [
+        "Agents"
+      ],
+      "parameters": [],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "username": {
+              "type": "string",
+              "description": "Username of the person signing in on this computer.",
+              "maxLength": 150
+            }
+          },
+          "required": [
+            "username"
+          ]
+        },
+        "example_payload": {
+          "username": "string"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Access summary",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "description": "The account's username as stored, or the requested one if unknown."
+                  },
+                  "is_known": {
+                    "type": "boolean",
+                    "description": "False when no account has this username."
+                  },
+                  "is_active": {
+                    "type": "boolean",
+                    "description": "False for an unknown or deactivated account."
+                  },
+                  "is_lab_operator": {
+                    "type": "boolean",
+                    "description": "True when the person holds lab operations authority (lab coordinator or administrator)."
+                  }
+                },
+                "required": [
+                  "is_active",
+                  "is_known",
+                  "is_lab_operator",
+                  "username"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "username": "string",
+              "is_known": true,
+              "is_active": true,
+              "is_lab_operator": true
+            }
+          }
+        },
+        "400": {
+          "description": "Body is not a JSON object",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Missing, invalid, stale or replayed signature, or agent not active",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "Unknown field or invalid username",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "Request rate exceeded",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
                     }
                   },
                   "request_id": {
