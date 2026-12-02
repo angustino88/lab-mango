@@ -2750,6 +2750,190 @@ def differential_probe() -> Builder:
     return b
 
 
+def open_frame_rack_12u() -> Builder:
+    """Compact four-post rack with floor feet, mounting marks, and open sides."""
+    b = Builder()
+    h, depth = 0.620, 0.660
+    bottom = h * 0.07
+    unit = h * 0.86 / 12
+    for side in (-1, 1):
+        x = side * 0.246
+        b.beveled_box("frame", (x, 0.027, 0), (0.108, 0.036, depth), 0.003)
+        b.box("panel", (x, h - 0.023, 0), (0.06, 0.046, depth - 0.018))
+        for end in (-1, 1):
+            z = end * 0.303
+            b.cylinder("rubber", (x, 0.0045, z), 0.024, 0.009, segments=16)
+            b.box("frame", (x, h / 2, z), (0.058, h - 0.076, 0.050))
+            b.box("rail", (x, h / 2, z + end * 0.026), (0.030, unit * 12, 0.006))
+            for index in range(12):
+                for pitch in (0.0064, 0.0222, 0.0381):
+                    y = bottom + index * unit + pitch
+                    b.box("cavity", (x, y, z + end * 0.0292), (0.009, 0.009, 0.0004))
+    for y in (0.027, h - 0.023):
+        for z in (-0.303, 0.303):
+            b.beveled_box("frame", (0, y, z), (0.49, 0.038, 0.054), 0.002)
+    b.box("panel", (0, 0.30, -0.309), (0.45, 0.035, 0.022))  # rear cable tie bar
+    for x in (-0.17, -0.085, 0, 0.085, 0.17):
+        b.box("cavity", (x, 0.30, -0.2978), (0.022, 0.010, 0.0004))
+    return b
+
+
+_ASSEMBLY_TABLE_SIZE = (1.600, 0.750, 0.900)  # width, depth, surface height in metres
+_TIERED_BENCH_HEIGHT = 1.54
+_STANDING_DESK_HEIGHT = 1.08
+_ISOLATION_TABLE_HEIGHT = 0.86
+
+
+def esd_assembly_table() -> Builder:
+    """Open laboratory assembly table with a grounded mat and a clear work area."""
+    b = Builder()
+    w, d, top = _ASSEMBLY_TABLE_SIZE
+    for x in (-0.72, 0.72):
+        for z in (-0.315, 0.315):
+            b.cylinder("rubber", (x, 0.014, z), 0.032, 0.028, segments=16)
+            b.box("light_grey", (x, 0.444, z), (0.054, 0.844, 0.054))
+            b.box("panel", (x, 0.084, z + 0.028), (0.032, 0.052, 0.004))
+        b.box("light_grey", (x, 0.24, 0), (0.042, 0.048, 0.630))
+    b.box("light_grey", (0, 0.24, -0.315), (1.44, 0.048, 0.042))
+    b.box("panel", (0, 0.818, -0.275), (1.43, 0.085, 0.036))  # rear apron
+    b.beveled_box("worktop", (0, top - 0.022, 0), (w, 0.036, d), 0.004)
+    b.rounded_box("esd_mat", (0, top - 0.002, 0.017), (w - 0.10, 0.004, d - 0.12), 0.014, axis="y")
+    b.cylinder("chrome", (w / 2 - 0.032, top - 0.002, -d / 2 + 0.08), 0.007, 0.004, segments=14)
+    b.box("accent", (w / 2 - 0.031, top - 0.003, -d / 2 + 0.105), (0.025, 0.002, 0.013))
+    return b
+
+
+def two_tier_instrument_bench() -> Builder:
+    """Assembly worktop with two full-width instrument shelves above the rear edge."""
+    b = esd_assembly_table()
+    w, d, top = _ASSEMBLY_TABLE_SIZE
+    shelf_depth = 0.262  # Bench layout uses 35% of the 750 mm worktop, rounded down to millimetres.
+    shelf_z = (shelf_depth - d) / 2
+    upright_height = _TIERED_BENCH_HEIGHT - top
+    for x in (-0.755, 0.755):
+        b.box("aluminum_brushed", (x, top + upright_height / 2, -0.351), (0.037, upright_height, 0.045))
+        for index in range(10):
+            b.box("cavity", (x, top + 0.070 + index * 0.052, -0.328), (0.009, 0.017, 0.001))
+    for rise in (0.30, 0.60):
+        y = top + rise
+        # Place the deck 2 mm inside the procedural overlay's top and perimeter.
+        b.box("light_grey", (0, y - 0.013, shelf_z), (w - 0.004, 0.022, shelf_depth - 0.004))
+        b.box("panel", (0, y - 0.033, shelf_z + shelf_depth / 2 - 0.02), (w - 0.06, 0.018, 0.034))
+        for x in (-0.71, 0.71):
+            b.box("steel", (x, y - 0.036, shelf_z - 0.012), (0.035, 0.025, shelf_depth - 0.04))
+    b.box("panel", (0, 1.00, -0.350), (1.42, 0.068, 0.042))
+    for x in (-0.55, -0.4, -0.25, 0.25, 0.4, 0.55):
+        b.box("socket", (x, 1.00, -0.327), (0.045, 0.039, 0.006))
+        for slot in (-0.009, 0.009):
+            b.box("cavity", (x + slot, 1.003, -0.3238), (0.004, 0.012, 0.0004))
+    return b
+
+
+def sit_stand_engineering_desk() -> Builder:
+    """Engineering desk in a standing position with telescoping columns and cable tray."""
+    b = Builder()
+    top = _STANDING_DESK_HEIGHT
+    for x in (-0.60, 0.60):
+        b.beveled_box("frame", (x, 0.0225, 0), (0.092, 0.036, 0.67), 0.005)
+        for z in (-0.289, 0.289):
+            b.cylinder("rubber", (x, 0.005, z), 0.027, 0.010, segments=14)
+        b.rounded_box("panel", (x, 0.25, -0.06), (0.083, 0.43, 0.12), 0.009, axis="y")
+        b.rounded_box("steel", (x, 0.60, -0.06), (0.064, 0.42, 0.094), 0.006, axis="y")
+        b.rounded_box("panel", (x, 0.89, -0.06), (0.049, 0.315, 0.071), 0.004, axis="y")
+        b.box("frame", (x, 1.027, -0.04), (0.13, 0.038, 0.55))
+    b.box("frame", (0, 1.02, -0.10), (1.20, 0.048, 0.07))
+    b.rounded_box("wood_top", (0, top - 0.016, 0), (1.50, 0.032, 0.75), 0.025, axis="y")
+    # Leave the rear cable channel open at both ends.
+    b.box("panel", (0, 0.94, -0.28), (1.07, 0.017, 0.136))
+    for z in (-0.343, -0.217):
+        b.box("panel", (0, 0.97, z), (1.07, 0.065, 0.010))
+    for x in (-0.52, 0.52):
+        b.cylinder("rubber", (x, top - 0.001, -0.275), 0.032, 0.002, segments=20)
+        b.box("cavity", (x, top + 0.00015, -0.275), (0.044, 0.0003, 0.009))
+    b.rounded_box("frame", (0.57, 1.029, 0.351), (0.145, 0.037, 0.038), 0.006)
+    b.box("screen", (0.531, 1.029, 0.3702), (0.034, 0.013, 0.0004))
+    for x in (0.572, 0.593, 0.614):
+        b.box("steel", (x, 1.029, 0.3708), (0.012, 0.012, 0.0014))
+    return b
+
+
+def vibration_isolation_table() -> Builder:
+    """Precision test table with a thick flat deck on four isolators."""
+    b = Builder()
+    for x in (-0.48, 0.48):
+        for z in (-0.29, 0.29):
+            b.cylinder("rubber", (x, 0.015, z), 0.058, 0.030, segments=16)
+            b.cylinder("rail", (x, 0.047, z), 0.026, 0.038, segments=12)
+            b.beveled_box("dark_blue", (x, 0.363, z), (0.112, 0.605, 0.112), 0.006)
+            b.cylinder("steel", (x, 0.677, z), 0.070, 0.025, segments=20)
+            b.cylinder("rubber", (x, 0.714, z), 0.060, 0.049, segments=20)
+            b.cylinder("steel", (x, 0.747, z), 0.067, 0.018, segments=20)
+        b.box("dark_blue", (x, 0.22, 0), (0.060, 0.072, 0.58))
+    b.box("dark_blue", (0, 0.22, -0.29), (0.96, 0.072, 0.06))
+    b.box("dark_blue", (0, 0.62, 0.29), (0.96, 0.090, 0.06))
+    b.beveled_box("cast_aluminum", (0, _ISOLATION_TABLE_HEIGHT - 0.052, 0), (1.18, 0.104, 0.76), 0.007)
+    b.box("panel", (0, 0.813, 0.381), (1.12, 0.073, 0.002))
+    b.box("aluminum_brushed", (-0.42, 0.812, 0.383), (0.13, 0.034, 0.002))
+    return b
+
+
+def esd_parts_bin() -> Builder:
+    """Hollow, stackable parts container with a low pick lip and front label pocket."""
+    b = Builder()
+    w, d, h = 0.230, 0.355, 0.146
+    b.beveled_box("panel", (0, 0.008, 0), (w - 0.01, 0.016, d - 0.008), 0.003)
+    for x in (-0.108, 0.108):
+        b.beveled_box("dark_blue", (x, 0.078, -0.048), (0.013, 0.125, 0.254), 0.002)
+        b.box("dark_blue", (x, 0.048, 0.122), (0.013, 0.064, 0.085))
+        b.box("panel", (x, h - 0.005, -0.046), (0.022, 0.010, 0.258))
+        for z in (-0.126, -0.062, 0.002, 0.064):
+            b.box("panel", (x, 0.065, z), (0.025, 0.087, 0.012))
+    b.beveled_box("dark_blue", (0, 0.079, -0.168), (w, 0.134, 0.015), 0.002)
+    b.beveled_box("dark_blue", (0, 0.039, 0.169), (w, 0.059, 0.017), 0.002)
+    b.box("rail", (0, 0.039, 0.178), (0.105, 0.030, 0.003))
+    b.box("socket", (0, 0.039, 0.180), (0.089, 0.021, 0.001))
+    return b
+
+
+def instrument_transit_case() -> Builder:
+    """Closed protective instrument container with reinforced ribs, latches, and handle."""
+    b = Builder()
+    b.rounded_box("panel", (0, 0.073, -0.011), (0.51, 0.146, 0.342), 0.024, axis="y")
+    b.rounded_box("rubber", (0, 0.144, -0.011), (0.514, 0.008, 0.346), 0.025, axis="y")
+    b.rounded_box("dark_blue", (0, 0.180, -0.011), (0.514, 0.067, 0.346), 0.025, axis="y")
+    for x in (-0.198, -0.148, 0.148, 0.198):
+        b.rounded_box("panel", (x, 0.213, -0.011), (0.023, 0.013, 0.28), 0.007, axis="y")
+    for x in (-0.178, 0.178):
+        b.rounded_box("frame", (x, 0.139, 0.164), (0.058, 0.067, 0.031), 0.007)
+        b.rounded_box("accent", (x, 0.145, 0.181), (0.041, 0.022, 0.006), 0.003)
+        b.cylinder("frame", (x, 0.141, -0.186), 0.013, 0.06, axis="x", segments=14)
+    for x in (-0.060, 0.060):
+        b.box("frame", (x, 0.097, 0.176), (0.026, 0.024, 0.040))
+    b.rounded_box("rubber", (0, 0.097, 0.198), (0.145, 0.025, 0.022), 0.010)
+    b.cylinder("panel", (0.106, 0.088, 0.163), 0.012, 0.006, axis="z", segments=14)
+    return b
+
+
+def ventilated_equipment_locker() -> Builder:
+    """Six individual steel compartments with recessed latches and vent slots."""
+    b = Builder()
+    b.box("frame", (0, 0.0375, 0), (0.86, 0.075, 0.425))
+    b.beveled_box("light_grey", (0, 0.9575, 0), (0.90, 1.765, 0.455), 0.005)
+    b.box("cavity", (0, 0.962, 0.230), (0.868, 1.719, 0.010))
+    for cx in (-0.286, 0, 0.286):
+        for cy in (0.532, 1.391):
+            b.beveled_box("dark_blue", (cx, cy, 0.239), (0.278, 0.849, 0.015), 0.003)
+            for vent in range(5):
+                y = cy + 0.245 + vent * 0.025
+                b.rounded_box("cavity", (cx, y, 0.2467), (0.159, 0.010, 0.001), 0.004, corner_segs=3)
+            b.box("steel", (cx, cy + 0.163, 0.247), (0.102, 0.037, 0.002))
+            b.box("socket", (cx, cy + 0.163, 0.2483), (0.089, 0.025, 0.001))
+            b.rounded_box("frame", (cx + 0.092, cy, 0.248), (0.047, 0.106, 0.006), 0.006)
+            b.box("rail", (cx + 0.092, cy + 0.016, 0.252), (0.021, 0.036, 0.005))
+            b.cylinder("chrome", (cx + 0.092, cy - 0.024, 0.252), 0.009, 0.005, axis="z", segments=10)
+    return b
+
+
 @dataclass(frozen=True)
 class ReferenceModel:
     key: str
@@ -2806,6 +2990,21 @@ REFERENCE_MODELS: tuple[ReferenceModel, ...] = (
     ReferenceModel("pcb-assembly-holder", "Reference · PCB assembly holder", pcb_assembly_holder),
     ReferenceModel("differential-probe", "Reference · Active differential probe", differential_probe),
     # Lab furniture components
+    ReferenceModel("open-frame-rack-12u", "Reference · 12U open-frame rack", open_frame_rack_12u),
+    ReferenceModel("esd-assembly-table", "Reference · ESD assembly table", esd_assembly_table),
+    ReferenceModel(
+        "two-tier-instrument-bench",
+        "Reference · Two-tier instrument bench",
+        two_tier_instrument_bench,
+        surface=_ASSEMBLY_TABLE_SIZE[2] / _TIERED_BENCH_HEIGHT,
+    ),
+    ReferenceModel("sit-stand-engineering-desk", "Reference · Sit–stand engineering desk", sit_stand_engineering_desk),
+    ReferenceModel("vibration-isolation-table", "Reference · Vibration isolation table", vibration_isolation_table),
+    ReferenceModel("esd-parts-bin", "Reference · ESD parts bin", esd_parts_bin),
+    ReferenceModel("instrument-transit-case", "Reference · Instrument transit case", instrument_transit_case),
+    ReferenceModel(
+        "ventilated-equipment-locker", "Reference · Ventilated equipment locker", ventilated_equipment_locker
+    ),
     ReferenceModel(
         "esd-corner-bench", "Reference · ESD L-shaped workstation", esd_corner_bench, surface=round(0.904 / 1.658, 3)
     ),

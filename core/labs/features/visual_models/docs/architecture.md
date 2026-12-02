@@ -65,7 +65,7 @@ are rejected. CAD conversion happens before upload. No third-party assets are bu
 
 ## Reference models
 
-`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 45 original GLB models
+`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 53 original GLB models
 in code (no third-party content, no binary files in the repository):
 - **Core lab & IT**: server rack 42U, lab workbench, storage cabinet, storage shelving, 6.5-digit benchtop
   multimeter (`benchtop-instrument`), desktop computer, monitor.
@@ -81,7 +81,9 @@ in code (no third-party content, no binary files in the repository):
 - **Embedded bench accessories**: USB CAN FD interface, BLE development kit, current profiler,
   industrial seven-port USB hub, PCB assembly holder, active differential probe.
 - **Lab furniture**: ESD L-shaped workstation, mobile instrument cart, lab fume hood, flammable safety
-  cabinet, ESD ergonomic lab stool, ESD component drawer cabinet, overhead cable & power gantry.
+  cabinet, ESD ergonomic lab stool, ESD component drawer cabinet, overhead cable & power gantry,
+  12U open-frame rack, two-tier instrument bench, ESD assembly table, sit–stand engineering desk,
+  vibration isolation table, ESD parts bin, instrument transit case, ventilated equipment locker.
 
 ### Embedded bench accessory references
 
@@ -96,6 +98,28 @@ Use the equipment record's measured dimensions for placement when available.
 | `industrial-usb-hub` | Seven ports, metal enclosure, flanges and DC terminal block | [StarTech industrial USB hub datasheet](https://media.startech.com/cms/pdfs/hb30a7ame_datasheet.pdf) |
 | `pcb-assembly-holder` | Sliding jaws and pivot knobs supporting a board | [Adjustable PCB holder](https://www.adafruit.com/product/3791) |
 | `differential-probe` | Compact probe head with paired inputs and output strain relief | [Tektronix TDP0500 and TDP1000 datasheet](https://www.tek.com/en/datasheet/1-ghz-and-500-mhz-high-voltage-differential-probes) |
+
+### Lab furniture references
+
+The dimensions are representative. Assign the model in **Spaces → 3D models** and use the real
+station dimensions for a measured room plan.
+
+| Model key | Features used for visual identification | Reference |
+|---|---|---|
+| `open-frame-rack-12u` | Four exposed posts and marked mounting rails | [StarTech 12U open-frame rack](https://media.startech.com/cms/pdfs/4postrack12u_datasheet.pdf) |
+| `two-tier-instrument-bench` | Rear uprights, two instrument shelves and a power rail | [Treston ESD instrument shelf](https://www.treston.com/accessories/shelves/shelf-alh-esd-1500x310) |
+| `esd-assembly-table` | Open four-leg frame and clear ESD worktop | [Treston TP workbench](https://www.treston.com/workbenches/tp-workbench) |
+| `sit-stand-engineering-desk` | Telescoping columns and height control, shown at standing height | [LINAK lifting column](https://www.linak.com/products/lifting-columns/dl21) and [desk control](https://www.linak.com/products/controls/dpa) |
+| `vibration-isolation-table` | Thick precision deck supported by four isolators | [Thorlabs vibration isolation workstations](https://www.thorlabs.com/images/Brochures/Thorlabs_Workstations_Brochure.pdf) |
+| `esd-parts-bin` | Open pick front, stacking rim and label pocket | [Akro-Mils ESD bin](https://akro-mils.com/product/esd-bin-30230/) |
+| `instrument-transit-case` | Reinforced shell, carrying handle and paired latches | [Pelican 1510 case](https://www.pelican.com/us/en/product/cases/1510) |
+| `ventilated-equipment-locker` | Six doors with vent slots and individual latches | [Strong Hold ventilated locker](https://shop.strong-hold.com/products/66-18-1tsl) |
+
+For the two-tier instrument bench, the GLB has a 1600 × 750 mm worktop at 900 mm. Each rear shelf deck
+sits 2 mm below its configured placement height (1200 or 1500 mm), with a 2 mm inset around the
+placement area. These offsets keep the model and the placement surface from sharing faces.
+A bench configured with those worktop dimensions and two shelves exposes both levels in Bench Inspect.
+For 12U placements, configure the station's rack capacity as 12U.
 
 The bytes are deterministic, so the sha256 identifies them.
 

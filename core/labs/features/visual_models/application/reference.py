@@ -27,6 +27,20 @@ STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"chamber", "climatic", "thermal", "environmental", "oven"}), "thermal-chamber"),
     (frozenset({"fume", "hood", "extraction", "exhaust"}), "fume-hood"),
     (frozenset({"flammable", "hazard", "safety", "battery"}), "safety-cabinet"),
+    (
+        frozenset({"12u open frame", "open frame rack 12u", "12u network rack", "12u server rack", "12u rack"}),
+        "open-frame-rack-12u",
+    ),
+    (frozenset({"two tier instrument bench", "2 tier instrument bench"}), "two-tier-instrument-bench"),
+    (frozenset({"esd assembly table", "esd assembly bench"}), "esd-assembly-table"),
+    (frozenset({"sit stand desk", "sit stand engineering desk"}), "sit-stand-engineering-desk"),
+    (frozenset({"anti vibration table", "vibration isolation table"}), "vibration-isolation-table"),
+    (
+        frozenset(
+            {"ventilated locker", "ventilated equipment locker", "six compartment locker", "6 compartment locker"}
+        ),
+        "ventilated-equipment-locker",
+    ),
     (frozenset({"drawer", "drawers", "parts", "smd", "component"}), "component-drawer-cabinet"),
     (frozenset({"cart", "trolley", "mobile", "rolling"}), "mobile-lab-cart"),
     (frozenset({"gantry", "bridge", "overhead", "cableway"}), "cable-tray-overhead"),
@@ -38,6 +52,8 @@ STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"shelf", "shelves", "shelving"}), "storage-shelving"),
 )
 CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
+    (frozenset({"esd parts bin", "stackable parts bin", "esd storage bin"}), "esd-parts-bin"),
+    (frozenset({"instrument transit case", "instrument transport case"}), "instrument-transit-case"),
     (frozenset({"oscilloscope", "scope", "mso", "dso"}), "oscilloscope"),
     (frozenset({"spectrum", "rf", "vna", "signal", "antenna"}), "rf-signal-analyzer"),
     (frozenset({"waveform", "generator", "awg", "function"}), "waveform-generator"),

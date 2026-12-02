@@ -47,6 +47,10 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("hil-test-rack", 0.983),
         ("embedded-test-rack", 0.908),
         ("cable-tray-overhead", 0.900),
+        ("esd-assembly-table", 0.900),
+        ("two-tier-instrument-bench", 0.900),
+        ("sit-stand-engineering-desk", 1.080),
+        ("vibration-isolation-table", 0.860),
     ],
 )
 def test_work_surface_models_align_with_their_deck_height(key, expected_surface_m):
@@ -55,15 +59,39 @@ def test_work_surface_models_align_with_their_deck_height(key, expected_surface_
     assert model.surface * (high[1] - low[1]) == pytest.approx(expected_surface_m, abs=0.015)
 
 
+def test_instrument_bench_shelves_match_layout_presets():
+    model = next(item for item in REFERENCE_MODELS if item.key == "two-tier-instrument-bench")
+    steelwork = model.build().meshes["light_grey"]
+    surfaces = {
+        tuple(round(value * 1000) for value in point)
+        for point, normal in zip(steelwork.positions, steelwork.normals, strict=True)
+        if normal == (0, 1, 0)
+    }
+    # Each deck sits 2 mm below its placement plane and 2 mm inside its edge.
+    for height in (1198, 1498):
+        assert {(x, height, z) for x in (-798, 798) for z in (-373, -115)} <= surfaces
+
+
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
         ("Server rack", "server-rack"),
+        ("12U Open-frame rack", "open-frame-rack-12u"),
+        ("Open-frame rack 12U", "open-frame-rack-12u"),
+        ("12U server rack", "open-frame-rack-12u"),
+        ("42U open-frame rack", "server-rack"),
         ("Embedded test rack", "embedded-test-rack"),
         ("Workbench", "lab-workbench"),
         ("ESD work table", "lab-workbench"),
+        ("ESD assembly table", "esd-assembly-table"),
+        ("Two-tier instrument bench", "two-tier-instrument-bench"),
+        ("Sit–stand engineering desk", "sit-stand-engineering-desk"),
+        ("Anti-vibration table", "vibration-isolation-table"),
         ("ESD corner bench", "esd-corner-bench"),
         ("Chemical cabinet", "storage-cabinet"),
+        ("Locker", "storage-cabinet"),
+        ("Ventilated equipment locker", "ventilated-equipment-locker"),
+        ("Flammable ventilated locker", "safety-cabinet"),
         ("Flammable safety cabinet", "safety-cabinet"),
         ("SMD component drawer cabinet", "component-drawer-cabinet"),
         ("Wall shelving", "storage-shelving"),
@@ -133,6 +161,8 @@ def test_product_model_names_match_reference_models(name, expected):
         ("Networking", "network-switch"),
         ("Power", "dc-power-supply"),
         ("Furniture", "lab-chair"),
+        ("ESD parts bin", "esd-parts-bin"),
+        ("Instrument transport case", "instrument-transit-case"),
         ("Instrument", "benchtop-instrument"),
         ("Oscilloscope", "oscilloscope"),
         ("RF spectrum analyzer", "rf-signal-analyzer"),
