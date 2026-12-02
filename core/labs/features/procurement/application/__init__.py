@@ -1,5 +1,6 @@
 """Procurement application command facade."""
 
+from .channels import POLICIES, ChannelPolicy, allowed_transitions, channel_policy
 from .commands import (
     CreateDraftLineInput,
     CreatePurchaseInput,
@@ -22,8 +23,48 @@ from .commands import (
     update_draft_line,
     update_purchase_draft,
 )
+from .receiving import (
+    ALLOWED_TRANSITIONS,
+    LinePriceInput,
+    ReceiptLineInput,
+    RecordGoodsReceiptInput,
+    RevisePurchasePricingInput,
+    TransitionPurchaseStatusInput,
+    UpdatePurchaseReferencesInput,
+    UploadPurchaseDocumentInput,
+    VoidGoodsReceiptInput,
+    VoidPurchaseDocumentInput,
+    record_goods_receipt,
+    revise_purchase_pricing,
+    transition_purchase_status,
+    update_purchase_references,
+    upload_purchase_document,
+    void_goods_receipt,
+    void_purchase_document,
+)
 
 __all__ = [
+    "POLICIES",
+    "ChannelPolicy",
+    "allowed_transitions",
+    "channel_policy",
+    "ALLOWED_TRANSITIONS",
+    "LinePriceInput",
+    "ReceiptLineInput",
+    "RecordGoodsReceiptInput",
+    "RevisePurchasePricingInput",
+    "TransitionPurchaseStatusInput",
+    "UpdatePurchaseReferencesInput",
+    "UploadPurchaseDocumentInput",
+    "VoidGoodsReceiptInput",
+    "VoidPurchaseDocumentInput",
+    "record_goods_receipt",
+    "revise_purchase_pricing",
+    "transition_purchase_status",
+    "update_purchase_references",
+    "upload_purchase_document",
+    "void_goods_receipt",
+    "void_purchase_document",
     "CreateDraftLineInput",
     "CreatePurchaseInput",
     "CreatePurchaseItemInput",

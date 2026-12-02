@@ -28740,6 +28740,745 @@
         "summary": "Get Purchases by Purchase ID"
       }
     },
+    "/api/labs/purchases/{purchase_id}/actions/change-status": {
+      "post": {
+        "operationId": "labs_purchases_actions_change_status_create_by_purchase_id",
+        "description": "Move a purchase through its lifecycle: draft -> ordered, or cancel with a reason.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseStatusTransitionInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseStatusTransitionInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseStatusTransitionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDetailSerializersPurchaseDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Change Status Purchases by Purchase ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/actions/revise-prices": {
+      "post": {
+        "operationId": "labs_purchases_actions_revise_prices_create_by_purchase_id",
+        "description": "Record prices that became known after ordering (e.g. from the invoice); a reason is mandatory.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchasePriceRevisionInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchasePriceRevisionInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchasePriceRevisionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDetailSerializersPurchaseDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Revise Prices Purchases by Purchase ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/actions/update-references": {
+      "post": {
+        "operationId": "labs_purchases_actions_update_references_create_by_purchase_id",
+        "description": "Record company-side references (request/ticket number, PO number, vendor) once the request was sent.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReferencesInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReferencesInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReferencesInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDetailSerializersPurchaseDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update References Purchases by Purchase ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/audit-events": {
+      "get": {
+        "operationId": "labs_purchases_audit_events_retrieve_by_purchase_id",
+        "description": "Hash-chained audit trail of every change to the purchase, oldest first.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseAuditEventListSerializersPurchaseAuditEventListResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Purchases Audit Events by Purchase ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/audit-integrity": {
+      "get": {
+        "operationId": "labs_purchases_audit_integrity_retrieve_by_purchase_id",
+        "description": "Recompute the audit hash chain and report whether any event was altered, removed or inserted.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseAuditIntegritySerializersPurchaseAuditIntegrityDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Purchases Audit Integrity by Purchase ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/documents": {
+      "get": {
+        "operationId": "labs_purchases_documents_retrieve_by_purchase_id",
+        "description": "List (including voided) and upload evidence documents of a purchase.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDocumentListSerializersPurchaseDocumentListResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Purchases Documents by Purchase ID"
+      },
+      "post": {
+        "operationId": "labs_purchases_documents_create_by_purchase_id",
+        "description": "List (including voided) and upload evidence documents of a purchase.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseDocumentUpload"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseDocumentUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDocumentSerializersPurchaseDocumentDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Purchases Documents by Purchase ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/documents/{document_id}/actions/void": {
+      "post": {
+        "operationId": "labs_purchases_documents_actions_void_create_by_purchase_id_document_id",
+        "description": "Void (never delete) a document recorded by mistake; a reason is mandatory.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVoidInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVoidInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVoidInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDocumentSerializersPurchaseDocumentDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Void Purchases Documents by Purchase ID Document ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/documents/{document_id}/download": {
+      "get": {
+        "operationId": "labs_purchases_documents_download_retrieve_by_purchase_id_document_id",
+        "description": "Download an evidence document (voided documents stay downloadable for audit).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": "Original document binary, verified against its SHA-256"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The stored binary is missing or does not match its recorded fingerprint"
+          }
+        },
+        "summary": "Get Purchases Documents Download by Purchase ID Document ID"
+      }
+    },
     "/api/labs/purchases/{purchase_id}/draft": {
       "patch": {
         "operationId": "labs_purchases_draft_partial_update_by_purchase_id",
@@ -29389,6 +30128,470 @@
           }
         },
         "summary": "Create Purchases Items Draft by Purchase ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/receipts": {
+      "get": {
+        "operationId": "labs_purchases_receipts_retrieve_by_purchase_id",
+        "description": "List goods receipts (GRN) and record a delivery against the purchase order.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseReceiptListSerializersPurchaseReceiptListResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Purchases Receipts by Purchase ID"
+      },
+      "post": {
+        "operationId": "labs_purchases_receipts_create_by_purchase_id",
+        "description": "List goods receipts (GRN) and record a delivery against the purchase order.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReceiptInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReceiptInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReceiptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseReceiptSerializersPurchaseReceiptDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Purchases Receipts by Purchase ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}": {
+      "get": {
+        "operationId": "labs_purchases_receipts_retrieve_by_purchase_id_receipt_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "receipt_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseReceiptSerializersPurchaseReceiptDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Purchases Receipts by Purchase ID Receipt ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}/actions/void": {
+      "post": {
+        "operationId": "labs_purchases_receipts_actions_void_create_by_purchase_id_receipt_id",
+        "description": "Reverse a goods receipt recorded by mistake (a reason is mandatory; the receipt stays on record).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "receipt_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVoidInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVoidInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVoidInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseReceiptSerializersPurchaseReceiptDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Void Purchases Receipts by Purchase ID Receipt ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}/record": {
+      "get": {
+        "operationId": "labs_purchases_receipts_record_retrieve_by_purchase_id_receipt_id",
+        "description": "Printable goods-receipt record (PDF) for the delivering and receiving parties to sign.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "receipt_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": "Bilingual goods-receipt record for signature; every page shows the record fingerprint"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Purchases Receipts Record by Purchase ID Receipt ID"
+      }
+    },
+    "/api/labs/purchases/{purchase_id}/request-form": {
+      "get": {
+        "operationId": "labs_purchases_request_form_retrieve_by_purchase_id",
+        "description": "Printable purchase request (phiếu đề nghị mua hàng) the lab sends to the company's procurement.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": "Bilingual purchase request form to send to company procurement"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Purchases Request Form by Purchase ID"
       }
     },
     "/api/labs/purchases/{purchase_id}/transactions": {
@@ -55400,6 +56603,19 @@
         ],
         "x-protocol-spec": "docs/agent-platform/routing-sync.md"
       },
+      "DiscrepancyEnum": {
+        "enum": [
+          "none",
+          "substitute",
+          "spec_mismatch",
+          "damaged",
+          "wrong_item",
+          "over_delivery",
+          "other"
+        ],
+        "type": "string",
+        "description": "* `none` - As ordered\n* `substitute` - Substitute (different brand/model)\n* `spec_mismatch` - Specification differs\n* `damaged` - Damaged\n* `wrong_item` - Wrong item\n* `over_delivery` - Delivered more than ordered\n* `other` - Other deviation"
+      },
       "DisplayResolutionCatalogCreate": {
         "type": "object",
         "properties": {
@@ -55679,6 +56895,31 @@
         "required": [
           "pagination"
         ]
+      },
+      "DocumentTypeEnum": {
+        "enum": [
+          "quotation",
+          "purchase_order",
+          "order_confirmation",
+          "contract",
+          "packing_list",
+          "delivery_note",
+          "goods_receipt",
+          "handover_record",
+          "inspection_report",
+          "photo",
+          "invoice",
+          "payment_proof",
+          "warranty",
+          "certificate",
+          "donation_agreement",
+          "transfer_record",
+          "loan_agreement",
+          "correction",
+          "other"
+        ],
+        "type": "string",
+        "description": "* `quotation` - Quotation\n* `purchase_order` - Purchase order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `other` - Other"
       },
       "Downtime": {
         "type": "object",
@@ -69700,6 +70941,19 @@
             "type": "string",
             "maxLength": 255
           },
+          "needed_by_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "sourcing_channel": {
+            "$ref": "#/components/schemas/SourcingChannelEnum"
+          },
+          "loan_return_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
           "purchase_date": {
             "type": "string",
             "format": "date"
@@ -70622,15 +71876,51 @@
           },
           "supplier": {
             "type": "string",
+            "description": "Suggested supplier (optional); the company chooses the vendor.",
             "maxLength": 255
           },
           "purchase_order_number": {
             "type": "string",
-            "maxLength": 100
+            "readOnly": true,
+            "description": "PO number issued by the company to the vendor."
+          },
+          "company_request_number": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Reference of this request in the company procurement system (PR / ticket number)."
           },
           "purchase_date": {
             "type": "string",
             "format": "date"
+          },
+          "needed_by_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Date the lab needs the goods."
+          },
+          "sourcing_channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourcingChannelEnum"
+              }
+            ],
+            "writeOnly": true,
+            "description": "How the goods reach the lab (default company_procurement); read back as `channel`.\n\n* `company_procurement` - Company procurement\n* `direct_purchase` - Direct purchase by the lab\n* `donation` - Donation / sponsorship\n* `internal_transfer` - Internal transfer\n* `loan` - Loan / rental"
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "loan_return_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Loan channel: date the equipment must be returned to the lender."
           },
           "status": {
             "type": "object",
@@ -70640,10 +71930,34 @@
             "readOnly": true
           },
           "total": {
-            "$ref": "#/components/schemas/Money"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "description": "Agreed total. Omit (or send 0.00) when the price is not yet known; revise it later."
           },
           "item_count": {
             "type": "integer",
+            "readOnly": true
+          },
+          "lines_total": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "description": "Purchase currency code."
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": false,
             "readOnly": true
           },
           "notes": {
@@ -70668,14 +71982,179 @@
           }
         },
         "required": [
+          "channel",
+          "company_request_number",
           "created_at",
           "id",
           "item_count",
+          "lines_total",
           "purchase_date",
+          "purchase_order_number",
           "status",
-          "supplier",
-          "total",
           "updated_at"
+        ]
+      },
+      "PurchaseAuditEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "entity_type": {
+            "type": "string",
+            "readOnly": true
+          },
+          "entity_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "item_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "actor": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "readOnly": true
+          },
+          "actor_ref": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Immutable actor label captured at the time of the event (survives account removal)."
+          },
+          "request_id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "reason": {
+            "type": "string",
+            "readOnly": true
+          },
+          "before": {
+            "readOnly": true,
+            "nullable": true
+          },
+          "after": {
+            "readOnly": true,
+            "nullable": true
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "prev_hash": {
+            "type": "string",
+            "readOnly": true
+          },
+          "event_hash": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "actor_ref",
+          "after",
+          "before",
+          "entity_id",
+          "entity_type",
+          "event_hash",
+          "id",
+          "item_id",
+          "occurred_at",
+          "prev_hash",
+          "reason",
+          "request_id"
+        ]
+      },
+      "PurchaseAuditEventListSerializersPurchaseAuditEventListResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseAuditEvent"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "PurchaseAuditIntegrity": {
+        "type": "object",
+        "properties": {
+          "is_valid": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "event_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "hashed_event_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "legacy_event_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_broken_event_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "head_hash": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "event_count",
+          "first_broken_event_id",
+          "hashed_event_count",
+          "head_hash",
+          "is_valid",
+          "legacy_event_count"
+        ]
+      },
+      "PurchaseAuditIntegritySerializersPurchaseAuditIntegrityDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PurchaseAuditIntegrity"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "PurchaseDetail": {
@@ -70687,16 +72166,37 @@
           },
           "supplier": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "description": "Suggested supplier in the request; the vendor the company bought from once known."
           },
           "purchase_order_number": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "description": "PO number issued by the company to the vendor."
+          },
+          "company_request_number": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Reference of this request in the company procurement system (PR / ticket number)."
           },
           "purchase_date": {
             "type": "string",
             "format": "date",
             "readOnly": true
+          },
+          "needed_by_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Date the lab needs the goods."
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "When the request was sent to the company."
           },
           "total": {
             "allOf": [
@@ -70749,6 +72249,55 @@
             "type": "integer",
             "readOnly": true
           },
+          "receiving": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReceivingSummary"
+              }
+            ],
+            "readOnly": true
+          },
+          "allowed_transitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "readOnly": true
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "lifecycle": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "readOnly": true
+          },
+          "counterparty_label": {
+            "type": "string",
+            "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+            "readOnly": true
+          },
+          "commit_evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "readOnly": true
+          },
+          "loan_return_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Loan channel: date the equipment must be returned to the lender."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -70761,14 +72310,24 @@
           }
         },
         "required": [
+          "allowed_transitions",
+          "channel",
+          "commit_evidence",
+          "company_request_number",
+          "counterparty_label",
           "created_at",
           "id",
           "item_count",
+          "lifecycle",
           "lines_total",
+          "loan_return_date",
+          "needed_by_date",
           "notes",
           "purchase_date",
           "purchase_order_number",
+          "receiving",
           "status",
+          "submitted_at",
           "supplier",
           "total",
           "unpriced_line_count",
@@ -70788,6 +72347,212 @@
           "data"
         ]
       },
+      "PurchaseDocument": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "document_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "reference_number": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Number printed on the document (invoice no., delivery note no., ...)."
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true,
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "readOnly": true
+          },
+          "original_filename": {
+            "type": "string",
+            "readOnly": true
+          },
+          "content_type": {
+            "type": "string",
+            "readOnly": true
+          },
+          "size": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "sha256": {
+            "type": "string",
+            "readOnly": true
+          },
+          "receipt": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "readOnly": true
+          },
+          "uploaded_by": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "readOnly": true
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "is_voided": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "voided_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "voided_by": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "readOnly": true
+          },
+          "void_reason": {
+            "type": "string",
+            "readOnly": true
+          },
+          "download_url": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "content_type",
+          "description",
+          "document_date",
+          "document_type",
+          "download_url",
+          "id",
+          "is_voided",
+          "original_filename",
+          "receipt",
+          "reference_number",
+          "sha256",
+          "size",
+          "uploaded_at",
+          "uploaded_by",
+          "void_reason",
+          "voided_at",
+          "voided_by"
+        ]
+      },
+      "PurchaseDocumentListSerializersPurchaseDocumentListResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseDocument"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "PurchaseDocumentSerializersPurchaseDocumentDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PurchaseDocument"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "PurchaseDocumentUpload": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "uri",
+            "description": "PDF, image, Office or text document; at most 25 MB."
+          },
+          "document_type": {
+            "$ref": "#/components/schemas/DocumentTypeEnum"
+          },
+          "reference_number": {
+            "type": "string",
+            "default": "",
+            "maxLength": 100
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "default": "",
+            "maxLength": 500
+          },
+          "receipt_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Attach to an active goods receipt, e.g. the signed receipt record scanned after printing."
+          }
+        },
+        "required": [
+          "document_type",
+          "file"
+        ]
+      },
       "PurchaseDraftHeaderOutput": {
         "type": "object",
         "properties": {
@@ -70797,16 +72562,30 @@
           },
           "supplier": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "description": "Suggested supplier in the request; the vendor the company bought from once known."
           },
           "purchase_order_number": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "description": "PO number issued by the company to the vendor."
+          },
+          "company_request_number": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Reference of this request in the company procurement system (PR / ticket number)."
           },
           "purchase_date": {
             "type": "string",
             "format": "date",
             "readOnly": true
+          },
+          "needed_by_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Date the lab needs the goods."
           },
           "total": {
             "allOf": [
@@ -70824,6 +72603,21 @@
             ],
             "readOnly": true
           },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "loan_return_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Loan channel: date the equipment must be returned to the lender."
+          },
           "notes": {
             "type": "string",
             "readOnly": true
@@ -70834,7 +72628,11 @@
           }
         },
         "required": [
+          "channel",
+          "company_request_number",
           "id",
+          "loan_return_date",
+          "needed_by_date",
           "notes",
           "purchase_date",
           "purchase_order_number",
@@ -70976,7 +72774,8 @@
           },
           "unit": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "unit_price": {
             "allOf": [
@@ -71022,10 +72821,23 @@
           },
           "purpose": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "notes": {
             "type": "string",
+            "readOnly": true
+          },
+          "quantity_accepted": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "quantity_rejected": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "allocated_count": {
+            "type": "integer",
             "readOnly": true
           },
           "created_at": {
@@ -71039,6 +72851,7 @@
           }
         },
         "required": [
+          "allocated_count",
           "created_at",
           "description",
           "id",
@@ -71048,6 +72861,8 @@
           "purchase",
           "purpose",
           "quantity",
+          "quantity_accepted",
+          "quantity_rejected",
           "unit",
           "unit_price",
           "version"
@@ -71138,7 +72953,8 @@
           },
           "unit": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "unit_price": {
             "allOf": [
@@ -71184,10 +73000,23 @@
           },
           "purpose": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "notes": {
             "type": "string",
+            "readOnly": true
+          },
+          "quantity_accepted": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "quantity_rejected": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "allocated_count": {
+            "type": "integer",
             "readOnly": true
           },
           "created_at": {
@@ -71197,6 +73026,7 @@
           }
         },
         "required": [
+          "allocated_count",
           "created_at",
           "description",
           "id",
@@ -71206,6 +73036,8 @@
           "purchase",
           "purpose",
           "quantity",
+          "quantity_accepted",
+          "quantity_rejected",
           "unit",
           "unit_price"
         ]
@@ -71417,6 +73249,22 @@
           "data"
         ]
       },
+      "PurchaseLinePriceInput": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unit_price": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "item_id",
+          "unit_price"
+        ]
+      },
       "PurchaseListSerializersPurchasePaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -71479,6 +73327,28 @@
           "pagination"
         ]
       },
+      "PurchasePriceRevisionInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseLinePriceInput"
+            }
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "PurchasePriorityOption": {
         "type": "object",
         "properties": {
@@ -71516,6 +73386,365 @@
           "data"
         ]
       },
+      "PurchaseReceipt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "receipt_number": {
+            "type": "string",
+            "readOnly": true
+          },
+          "sequence": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Receipt number within the purchase (1, 2, ...)."
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When the goods physically arrived."
+          },
+          "received_by_name": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Person who physically took delivery, if not the recording user."
+          },
+          "carrier": {
+            "type": "string",
+            "readOnly": true
+          },
+          "delivery_note_number": {
+            "type": "string",
+            "readOnly": true
+          },
+          "notes": {
+            "type": "string",
+            "readOnly": true
+          },
+          "recorded_by": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "readOnly": true
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "is_voided": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "voided_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "voided_by": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "readOnly": true
+          },
+          "void_reason": {
+            "type": "string",
+            "readOnly": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReceiptLine"
+            },
+            "readOnly": true
+          },
+          "document_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "readOnly": true
+          },
+          "record_fingerprint": {
+            "type": "string",
+            "description": "SHA-256 of the printed receipt record; printed on every page of the PDF.",
+            "readOnly": true
+          },
+          "signed_record_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "record_url": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "carrier",
+          "delivery_note_number",
+          "document_ids",
+          "id",
+          "is_voided",
+          "lines",
+          "notes",
+          "receipt_number",
+          "received_at",
+          "received_by_name",
+          "record_fingerprint",
+          "record_url",
+          "recorded_at",
+          "recorded_by",
+          "sequence",
+          "signed_record_count",
+          "void_reason",
+          "voided_at",
+          "voided_by"
+        ]
+      },
+      "PurchaseReceiptInput": {
+        "type": "object",
+        "properties": {
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_by_name": {
+            "type": "string",
+            "default": "",
+            "maxLength": 255
+          },
+          "carrier": {
+            "type": "string",
+            "default": "",
+            "maxLength": 255
+          },
+          "delivery_note_number": {
+            "type": "string",
+            "default": "",
+            "maxLength": 100
+          },
+          "notes": {
+            "type": "string",
+            "default": "",
+            "maxLength": 2000
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReceiptLineInput"
+            }
+          },
+          "document_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Documents uploaded to this purchase beforehand; at least one must prove delivery.",
+            "maxItems": 50,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "document_ids",
+          "lines",
+          "received_at"
+        ]
+      },
+      "PurchaseReceiptLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "item": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "readOnly": true
+          },
+          "quantity_accepted": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "quantity_rejected": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "serial_numbers": {
+            "readOnly": true
+          },
+          "condition_notes": {
+            "type": "string",
+            "readOnly": true
+          },
+          "discrepancy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "received_description": {
+            "type": "string",
+            "readOnly": true,
+            "description": "What actually arrived (brand, model, specification) when it differs from the ordered line."
+          }
+        },
+        "required": [
+          "condition_notes",
+          "discrepancy",
+          "id",
+          "item",
+          "quantity_accepted",
+          "quantity_rejected",
+          "received_description",
+          "serial_numbers"
+        ],
+        "x-embedded-resource": true
+      },
+      "PurchaseReceiptLineInput": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quantity_accepted": {
+            "type": "integer",
+            "maximum": 1000000,
+            "minimum": 0
+          },
+          "quantity_rejected": {
+            "type": "integer",
+            "maximum": 1000000,
+            "minimum": 0,
+            "default": 0
+          },
+          "serial_numbers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "maxItems": 1000
+          },
+          "condition_notes": {
+            "type": "string",
+            "default": "",
+            "maxLength": 2000
+          },
+          "discrepancy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscrepancyEnum"
+              }
+            ],
+            "default": "none",
+            "description": "How the delivered goods differ from the ordered line; the ordered line itself is not changed.\n\n* `none` - As ordered\n* `substitute` - Substitute (different brand/model)\n* `spec_mismatch` - Specification differs\n* `damaged` - Damaged\n* `wrong_item` - Wrong item\n* `over_delivery` - Delivered more than ordered\n* `other` - Other deviation"
+          },
+          "received_description": {
+            "type": "string",
+            "default": "",
+            "description": "What actually arrived (brand, model, specification). Required with a deviation unless notes say it.",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "item_id",
+          "quantity_accepted"
+        ]
+      },
+      "PurchaseReceiptListSerializersPurchaseReceiptListResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReceipt"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "PurchaseReceiptSerializersPurchaseReceiptDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PurchaseReceipt"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "PurchaseReferencesInput": {
+        "type": "object",
+        "properties": {
+          "company_request_number": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "purchase_order_number": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "supplier": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "reason": {
+            "type": "string",
+            "default": "",
+            "description": "Required when an already recorded reference is corrected.",
+            "maxLength": 2000
+          }
+        }
+      },
       "PurchaseSerializersPurchaseDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -71526,6 +73755,38 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "PurchaseStatusTransitionInput": {
+        "type": "object",
+        "properties": {
+          "to_status": {
+            "$ref": "#/components/schemas/ToStatusEnum"
+          },
+          "reason": {
+            "type": "string",
+            "default": "",
+            "description": "Required to return a request to draft or to cancel it.",
+            "maxLength": 2000
+          },
+          "company_request_number": {
+            "type": "string",
+            "description": "Request / ticket number in the company system.",
+            "maxLength": 100
+          },
+          "purchase_order_number": {
+            "type": "string",
+            "description": "PO number the company issued to the vendor.",
+            "maxLength": 100
+          },
+          "supplier": {
+            "type": "string",
+            "description": "Vendor the company bought from.",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "to_status"
         ]
       },
       "PurchaseTransaction": {
@@ -71703,6 +73964,19 @@
           "settled_at",
           "total",
           "transaction_type"
+        ]
+      },
+      "PurchaseVoidInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "QueueStats": {
@@ -71941,6 +74215,62 @@
         ],
         "type": "string",
         "description": "* `maintenance` - Maintenance\n* `fault` - Fault\n* `calibration` - Calibration\n* `safety_hold` - Safety hold\n* `renovation` - Renovation\n* `other` - Other"
+      },
+      "ReceivingSummary": {
+        "type": "object",
+        "properties": {
+          "ordered_quantity": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "accepted_quantity": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "rejected_quantity": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "outstanding_quantity": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "allocated_quantity": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "active_receipt_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "voided_receipt_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "active_document_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "pricing_status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "accepted_quantity",
+          "active_document_count",
+          "active_receipt_count",
+          "allocated_quantity",
+          "ordered_quantity",
+          "outstanding_quantity",
+          "pricing_status",
+          "rejected_quantity",
+          "voided_receipt_count"
+        ]
       },
       "RecordResourceAuditRequest": {
         "type": "object",
@@ -75138,6 +77468,17 @@
         ],
         "type": "string",
         "description": "* `web` - Web\n* `email` - Email\n* `phone` - Phone\n* `walk_in` - Walk In\n* `api` - Api"
+      },
+      "SourcingChannelEnum": {
+        "enum": [
+          "company_procurement",
+          "direct_purchase",
+          "donation",
+          "internal_transfer",
+          "loan"
+        ],
+        "type": "string",
+        "description": "* `company_procurement` - Company procurement\n* `direct_purchase` - Direct purchase by the lab\n* `donation` - Donation / sponsorship\n* `internal_transfer` - Internal transfer\n* `loan` - Loan / rental"
       },
       "SpecRequirement": {
         "type": "object",
@@ -80254,6 +82595,16 @@
         "required": [
           "data"
         ]
+      },
+      "ToStatusEnum": {
+        "enum": [
+          "submitted",
+          "ordered",
+          "draft",
+          "cancelled"
+        ],
+        "type": "string",
+        "description": "* `submitted` - submitted\n* `ordered` - ordered\n* `draft` - draft\n* `cancelled` - cancelled"
       },
       "TransactionTypeEnum": {
         "enum": [

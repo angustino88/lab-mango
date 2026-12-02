@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
@@ -7,7 +8,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
-from django.conf import settings
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from model_utils.models import TimeStampedModel
 
@@ -28,10 +29,24 @@ PURCHASE_RESOURCE_MODELS = {
 
 
 class PurchaseStatus(models.TextChoices):
+    """Lab-side lifecycle of a purchase request; the company's procurement system buys from the vendor."""
+
     DRAFT = "draft", _("Draft")
-    ORDERED = "ordered", _("Ordered")
+    SUBMITTED = "submitted", _("Sent to company")
+    ORDERED = "ordered", _("Ordered by company")
     RECEIVED = "received", _("Received")
     CANCELLED = "cancelled", _("Cancelled")
+
+
+class SourcingChannel(models.TextChoices):
+    """How the goods reach the lab. Each channel has its own commitment step and required evidence
+    (see ``core/labs/features/procurement/application/channels.py``); receiving and evidence rules are shared."""
+
+    COMPANY_PROCUREMENT = "company_procurement", _("Company procurement")
+    DIRECT_PURCHASE = "direct_purchase", _("Direct purchase by the lab")
+    DONATION = "donation", _("Donation / sponsorship")
+    INTERNAL_TRANSFER = "internal_transfer", _("Internal transfer")
+    LOAN = "loan", _("Loan / rental")
 
 
 class PurchasePriority(models.Model):
@@ -55,10 +70,37 @@ class PurchasePriority(models.Model):
 
 
 class Purchase(TimeStampedModel, UserStampedModel):
-    """A commercial purchase that may cover multiple equipment items."""
+    """A lab purchase request (requisition) that the company's procurement buys and the lab receives.
 
-    supplier = models.CharField(max_length=255)
-    purchase_order_number = models.CharField(max_length=100, blank=True, default="")
+    Lab Mango is the requesting and receiving side only: it drafts the request, sends it to the company,
+    records the company's references (request/ticket and PO numbers) and confirms receipt with evidence.
+    """
+
+    supplier = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text=_("Suggested supplier in the request; the vendor the company bought from once known."),
+    )
+    purchase_order_number = models.CharField(
+        max_length=100, blank=True, default="", help_text=_("PO number issued by the company to the vendor.")
+    )
+    company_request_number = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text=_("Reference of this request in the company procurement system (PR / ticket number)."),
+    )
+    sourcing_channel = models.CharField(
+        max_length=32,
+        choices=SourcingChannel.choices,
+        default=SourcingChannel.COMPANY_PROCUREMENT,
+        help_text=_("How the goods reach the lab; fixed once the request leaves draft."),
+    )
+    loan_return_date = models.DateField(
+        null=True, blank=True, help_text=_("Loan channel: date the equipment must be returned to the lender.")
+    )
+    needed_by_date = models.DateField(null=True, blank=True, help_text=_("Date the lab needs the goods."))
+    submitted_at = models.DateTimeField(null=True, blank=True, help_text=_("When the request was sent to the company."))
     purchase_date = models.DateField()
     currency = models.CharField(
         max_length=3,
@@ -274,12 +316,32 @@ class PurchaseIdempotencyRecord(models.Model):
         indexes = [models.Index(fields=("expires_at",), name="purchase_idempotency_exp_idx")]
 
 
+class PurchaseAuditAction(models.TextChoices):
+    CREATE = "create", _("Create")
+    UPDATE = "update", _("Update")
+    DELETE = "delete", _("Delete")
+    TRANSITION = "transition", _("Status transition")
+    RECEIVE = "receive", _("Goods received")
+    ATTACH = "attach", _("Document attached")
+    VOID = "void", _("Voided")
+    REPRICE = "reprice", _("Price revision")
+    ALLOCATE = "allocate", _("Resource allocated")
+    TRANSACTION = "transaction", _("Payment or refund")
+
+
 class PurchaseAuditEvent(models.Model):
-    """Append-only, attributable record of each new draft mutation."""
+    """Append-only, attributable, tamper-evident record of each purchase mutation.
+
+    Rows are never updated or deleted (a PostgreSQL trigger rejects it, except clearing ``actor`` when the
+    user account is removed). Each row stores ``event_hash = sha256(prev_hash + canonical payload)`` so a
+    modified or removed row breaks the per-purchase chain (``verify_purchase_audit_chain``).
+    """
 
     purchase = models.ForeignKey(Purchase, related_name="audit_events", on_delete=models.PROTECT)
     item_id = models.PositiveBigIntegerField(null=True, blank=True)
-    action = models.CharField(max_length=8, choices=(("create", "Create"), ("update", "Update"), ("delete", "Delete")))
+    action = models.CharField(max_length=16, choices=PurchaseAuditAction.choices)
+    entity_type = models.CharField(max_length=32, blank=True, default="")
+    entity_id = models.PositiveBigIntegerField(null=True, blank=True)
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         related_name="purchase_audit_events",
@@ -287,11 +349,21 @@ class PurchaseAuditEvent(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
     )
+    actor_ref = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("Immutable actor label captured at the time of the event (survives account removal)."),
+    )
     credential_ref = models.CharField(max_length=128, null=True, blank=True)
     request_id = models.CharField(max_length=128)
+    reason = models.TextField(blank=True, default="")
     before = models.JSONField(null=True, blank=True)
     after = models.JSONField(null=True, blank=True)
-    occurred_at = models.DateTimeField(auto_now_add=True)
+    # Set by the command before hashing (not auto_now_add) so the stored instant is part of the hash.
+    occurred_at = models.DateTimeField(default=timezone.now, editable=False)
+    prev_hash = models.CharField(max_length=64, blank=True, default="")
+    event_hash = models.CharField(max_length=64, blank=True, default="")
 
     class Meta:
         app_label = "labs"
