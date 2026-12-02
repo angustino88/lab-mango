@@ -54,35 +54,24 @@ computing profiles for the `.rdp` file clean-up). It never writes them directly.
 Side effect outside the database: creating a computing unit writes its `.rdp` file. When a run rolls back (a check,
 or an apply with errors), the importer deletes the files it wrote.
 
-## 3. Template v2 (changes against the v1 data-collection template)
+## 3. Template v2
+
+Only files made from the v2 template import; sheet and column names must match it (a trailing `*` and case are
+ignored). Sheets and columns the importer does not know are listed in the report as unknown.
 
 | Area | v2 | Reason |
 |---|---|---|
-| Status columns | `Lifecycle`, `Access`, `Condition` replace the one `Status` | The system keeps these separately (resource-status design). Condition opens a downtime from now |
+| Status columns | `Lifecycle`, `Access`, `Condition` | The system keeps these separately (resource-status design). Condition opens a downtime from now |
 | Room/station lifecycle | In service or Retired | Rooms and stations are created in service; *planned* has no create path |
 | Equipment lifecycle | Planned (on order) or In service | `create_equipment` accepts only these; Transferred, Lost and Borrowed are recorded in the app afterwards |
-| Equipment placement | `Storage Room` on Equipment, or a row in **Bench Placements** (v1: Equipment Assignments) | One active placement per unit. Placements start now; history dates are not imported |
-| Detail sheets | Asset tag plus category fields only | v1 auto columns (Name, Manufacturer, Product Model) are read and ignored |
+| Equipment placement | `Storage Room` on Equipment, or a row in **Bench Placements** | One active placement per unit. Placements start now |
+| Detail sheets | Asset tag plus category fields only | |
 | Computing | Hostname, MAC address, Technical User | The operating system is reported by the agent |
-| Station Types | Its own sheet | v1 Lookups > Station Types is still read |
+| Station Types | Its own sheet | |
 | Equipment Types / Product Models | Optional Category / Kind columns | Make repeated names unambiguous |
-| Benches | No Department column | The department comes from the group (v1 column is checked against it) |
-| Equipment | No Remarks; requisition and calibration columns removed | Not writable yet; v1 columns are reported as not imported |
+| Benches | No Department column | The department comes from the group |
 | Users, Equipment Categories | Read-only, filled from the system | Users come from URS; categories are provisioned |
-| Data Check / Summary / Field Map | Removed | The Check endpoint is the data check |
 | Hidden sheets | `Lists` (choices for the dropdowns), `_Meta` (template version) | |
-
-The importer recognizes supported v1 sheet and column aliases. On Rooms, Stations, and Benches, a populated
-`Status` column is reported as ignored. Use `Lifecycle` and `Condition` on those sheets and `Access` on
-Rooms and Stations. Equipment still recognizes the following v1 `Status` values.
-
-| Equipment status in v1 | Imported state |
-|---|---|
-| Available, In-use, In-storage | In service. An in-use asset without a bench placement produces a warning. |
-| Maintenance | In-maintenance condition |
-| Planned, On Order | Planned |
-| Broken | Out-of-service condition |
-| Borrowed, Transferred, Lost | Import error. Record the change in the app. |
 
 ## 4. Sheets in slice 1
 
@@ -92,9 +81,8 @@ characteristics, technical users), Equipment Kinds, Equipment Types, Manufacture
 Spaces: Rooms (with Grid Rows × Grid Columns the room slots `R1C1 …` are created), Stations, Station Slots, Benches.
 Equipment: Equipment, the eight detail sheets, Bench Placements.
 
-Not yet imported (sheets with these names are reported as `sheet_not_imported`, never silently dropped):
-Room Slots by hand, Specification Names, Specifications, Licenses, License Assignments, Requisitions, Requisition Items,
-Costs, and the equipment requisition and calibration columns. Each is a later slice through its owner's command.
+Not imported yet (each is a later slice through its owner's command): room slots by hand, specifications,
+licenses and their assignments, requisitions, costs.
 
 ## 5. Findings from the owner's v1 file (dry run, 2026-11-16, empty database)
 
@@ -110,7 +98,7 @@ Costs, and the equipment requisition and calibration columns. Each is a later sl
 ## 6. Tests
 
 `core/labs/features/workbook_import/tests/`: check vs apply, the full happy path through every sheet type, matching
-existing references, all-or-nothing with error paths, create-only, v1 headers, ignored space status and equipment status mapping, administrator
+existing references, all-or-nothing with error paths, create-only, unknown sheets and columns reported, administrator
 access, a non-xlsx upload, the template round trip (download → check is valid with 0 created), and cell parsing
 (numbers, decimals with a comma, Yes/No, `YYYY-Qn`, utilities, choices, the formula guard on export).
 `test_upsert_export.py`: create mode names an existing tag (`already_exists`), an unchanged re-import in upsert

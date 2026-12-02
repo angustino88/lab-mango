@@ -91,10 +91,6 @@ def _detail_fields(run: ImportRun, catalog: Catalog, row: Row) -> tuple[dict[str
             computing["technical_user"] = catalog.instance(
                 TechnicalUser, catalog.one(row, "technical_user", TechnicalUser, "username", row.get("technical_user"))
             )
-        if row.get("os_name") is not None:
-            run.row_warning(
-                row, "The operating system is reported by the computer agent; not imported.", key="os_name"
-            )
     if row.get("mac_address") is not None:
         fields["mac_address"] = row.get("mac_address")
     lookups: tuple[tuple[str, type[Model], str], ...] = (
@@ -220,22 +216,12 @@ def import_equipment(run: ImportRun) -> None:
             if detail.failed:
                 raise run.fail(row, f"Fix the details in {detail.sheet.name} row {detail.number} first.", key="sku")
             values.update(typed)
-        if row.get("remark") is not None:
-            run.row_warning(row, "Equipment has no remarks field; put the note in Details.", key="remark")
         if existing is not None:
             technical_user = computing.pop("technical_user", None)
             if computing:
                 values["computing"] = computing
             explicit_condition = row.get("condition")
-            if (
-                explicit_condition is None
-                and row.get("legacy_status") is not None
-                and row.get("lifecycle_state") is None
-            ):
-                explicit_condition = condition or "operational"
             explicit_lifecycle = row.get("lifecycle_state")
-            if explicit_lifecycle is None and row.get("legacy_status") is not None:
-                explicit_lifecycle = lifecycle
             return _update_unit(
                 existing,
                 row,
@@ -380,10 +366,6 @@ def import_equipment(run: ImportRun) -> None:
 
     def placement(row: Row) -> str:
         sku = row.get("equipment")
-        for key in ("assigned_on", "unassigned_on", "monitor"):
-            if row.get(key) is not None:
-                run.row_warning(row, "Placements start now; dates and the monitored flag are not imported.", key=key)
-                break
         if sku.casefold() in storage:
             raise run.fail(
                 row,

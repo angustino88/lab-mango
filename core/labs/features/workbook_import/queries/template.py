@@ -28,7 +28,7 @@ from core.labs.models.resource.equipment.display import DisplayResolution, Displ
 from core.labs.models.resource.equipment.networking import NetworkingProtocol
 from core.labs.models.resource.equipment.sample import SampleCharacteristic, SampleCustomer
 
-from .sheets import MAX_DATA_ROWS, SHEETS, TEMPLATE_VERSION, Column, Sheet, template_columns
+from .sheets import MAX_DATA_ROWS, SHEETS, TEMPLATE_VERSION, Column, Sheet
 
 _DETAIL_SHEET_BY_CATEGORY = {sheet.detail_category: sheet.name for sheet in SHEETS if sheet.detail_category}
 
@@ -55,7 +55,7 @@ def _lookups() -> list[tuple[Any, ...]]:
 
 
 def template_rows() -> dict[str, list[tuple[Any, ...]]]:
-    """Reference rows per sheet key, in the column order of ``template_columns``. Spaces and equipment stay empty."""
+    """Reference rows per sheet key, in the column order of ``Sheet.columns``. Spaces and equipment stay empty."""
     users = get_user_model().objects.filter(is_active=True).order_by("username")
     rows: dict[str, list[tuple[Any, ...]]] = {
         "users": _limit(
@@ -119,7 +119,7 @@ def template_sheets(
     Reference sheets hold the current reference data; ``data`` (the export) fills the other sheets.
     """
     rows = {**template_rows(), **(data or {})}
-    return [(sheet, template_columns(sheet), rows.get(sheet.key, [])) for sheet in SHEETS]
+    return [(sheet, sheet.columns, rows.get(sheet.key, [])) for sheet in SHEETS]
 
 
 README_ROWS: tuple[tuple[str, str], ...] = (
