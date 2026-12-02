@@ -780,7 +780,7 @@ def test_purchase_request_form_pdf_is_downloadable_and_fingerprinted(client):
     draft = client.get(f"{BASE}/{purchase_id}/request-form")
     assert draft.status_code == 200, draft.content
     assert draft.content.startswith(b"%PDF-")
-    assert draft["Content-Disposition"].endswith(f'LM-PR-{purchase_id:05d}.pdf"')
+    assert draft["Content-Disposition"].endswith(f'REQ-{purchase_id:06d}.pdf"')
     fingerprint = draft["X-Record-Fingerprint"]
 
     assert _change(client, purchase_id, "submitted").status_code == 200
