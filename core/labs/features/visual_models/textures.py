@@ -1195,3 +1195,28 @@ def tex_embedded_badge(title: str, subtitle: str) -> bytes:
     draw.text((27, 23), title, font=ImageFont.load_default(size=29), fill=(235, 243, 249))
     draw.text((28, 79), subtitle, font=ImageFont.load_default(size=20), fill=(164, 199, 211))
     return _to_png(badge)
+
+
+def tex_thermal_preview() -> bytes:
+    """An illustrative heat map of a circuit board, drawn without imported imagery."""
+    image = Image.new("RGB", (192, 136), (23, 20, 50))
+    palette = ((32, 20, 70), (94, 32, 134), (202, 60, 90), (253, 153, 44), (255, 240, 152))
+    for y in range(16, 126):
+        for x in range(9, 180):
+            board = 0.18 if 20 < x < 167 and 27 < y < 114 else 0
+            chip = 0.72 * math.exp(-(((x - 103) / 34) ** 2 + ((y - 69) / 25) ** 2))
+            regulator = 0.48 * math.exp(-(((x - 50) / 18) ** 2 + ((y - 91) / 16) ** 2))
+            shade = min(3.999, (board + chip + regulator) * 4)
+            index = int(shade)
+            fraction = shade - index
+            image.putpixel(
+                (x, y),
+                tuple(round(a + (b - a) * fraction) for a, b in zip(palette[index], palette[index + 1], strict=True)),
+            )
+    draw = ImageDraw.Draw(image)
+    draw.text((10, 2), "THERMAL   SAMPLE", font=ImageFont.load_default(size=10), fill=(241, 241, 247))
+    for index, colour in enumerate(reversed(palette)):
+        draw.rectangle((182, 18 + index * 21, 187, 38 + index * 21), fill=colour)
+    draw.line((97, 69, 109, 69), fill=(250, 250, 250))
+    draw.line((103, 63, 103, 75), fill=(250, 250, 250))
+    return _to_png(image)

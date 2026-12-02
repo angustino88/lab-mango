@@ -51,6 +51,8 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("two-tier-instrument-bench", 0.900),
         ("sit-stand-engineering-desk", 1.080),
         ("vibration-isolation-table", 0.860),
+        ("perforated-cleanroom-table", 0.900),
+        ("mobile-tool-drawer-cabinet", 0.839),
     ],
 )
 def test_work_surface_models_align_with_their_deck_height(key, expected_surface_m):
@@ -72,6 +74,14 @@ def test_instrument_bench_shelves_match_layout_presets():
         assert {(x, height, z) for x in (-798, 798) for z in (-373, -115)} <= surfaces
 
 
+def test_dry_cabinet_glazing_preserves_visibility_of_shelves():
+    model = next(item for item in REFERENCE_MODELS if item.key == "electronics-dry-cabinet")
+    data, _low, _high = _bounds(build_glb(model))
+    glazing = next(material for material in data["materials"] if material["name"] == "cabinet_glazing")
+    assert glazing["alphaMode"] == "BLEND"
+    assert 0 < glazing["pbrMetallicRoughness"]["baseColorFactor"][3] < 0.5
+
+
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
@@ -84,6 +94,9 @@ def test_instrument_bench_shelves_match_layout_presets():
         ("Workbench", "lab-workbench"),
         ("ESD work table", "lab-workbench"),
         ("ESD assembly table", "esd-assembly-table"),
+        ("Perforated cleanroom table", "perforated-cleanroom-table"),
+        ("Mobile tool drawer cabinet", "mobile-tool-drawer-cabinet"),
+        ("Electronics dry cabinet", "electronics-dry-cabinet"),
         ("Two-tier instrument bench", "two-tier-instrument-bench"),
         ("Sit–stand engineering desk", "sit-stand-engineering-desk"),
         ("Anti-vibration table", "vibration-isolation-table"),
@@ -114,6 +127,14 @@ def test_station_type_names_match_reference_models(name, expected):
     ("name", "expected"),
     [
         ("Vector VN1630A", "vector-vn1630a"),
+        ("Vector VN1640", "vector-vn1630a"),
+        ("Vector VN1640A", "vector-vn1640a"),
+        ("Vector VN7640", "vector-vn7640"),
+        ("Vector VN 4610", "vector-vn4610"),
+        ("Vector VN8914 + VN8970", "vector-vn8914"),
+        ("Keithley Model 2450", "source-measure-unit"),
+        ("Rohde & Schwarz TS7124M", "rf-shielded-test-box"),
+        ("FLIR E8 Pro", "handheld-thermal-camera"),
         ("Vector CANcaseXL", "vector-vn1630a"),
         ("Vector VN5620", "vector-vn5620"),
         ("Vector VT8012A HIL Chassis", "vector-vt-system"),
@@ -166,6 +187,9 @@ def test_product_model_names_match_reference_models(name, expected):
         ("Instrument", "benchtop-instrument"),
         ("Oscilloscope", "oscilloscope"),
         ("RF spectrum analyzer", "rf-signal-analyzer"),
+        ("RF shielded test box", "rf-shielded-test-box"),
+        ("Source-measure unit", "source-measure-unit"),
+        ("Thermal imaging camera", "handheld-thermal-camera"),
         ("Soldering rework", "soldering-rework-station"),
         ("Rack UPS", "rack-ups-pdu"),
         ("ECU dev board", "embedded-dev-kit"),

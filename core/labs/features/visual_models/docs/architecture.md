@@ -65,7 +65,7 @@ are rejected. CAD conversion happens before upload. No third-party assets are bu
 
 ## Reference models
 
-`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 53 original GLB models
+`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 63 original GLB models
 in code (no third-party content, no binary files in the repository):
 - **Core lab & IT**: server rack 42U, lab workbench, storage cabinet, storage shelving, 6.5-digit benchtop
   multimeter (`benchtop-instrument`), desktop computer, monitor.
@@ -120,6 +120,25 @@ sits 2 mm below its configured placement height (1200 or 1500 mm), with a 2 mm i
 placement area. These offsets keep the model and the placement surface from sharing faces.
 A bench configured with those worktop dimensions and two shelves exposes both levels in Bench Inspect.
 For 12U placements, configure the station's rack capacity as 12U.
+
+### Additional Vector, measurement, and furniture models
+
+These are original visual references. The enclosures use representative dimensions and omit cables.
+Use measured station or equipment dimensions for layout. The VN8914 shows a representative plug-in
+configuration. The thermal image illustrates the display using synthetic data.
+
+| Model key | Visual features | Reference |
+|---|---|---|
+| `vector-vn1640a` | Four individual D-sub bus ports and USB host port | [Vector VN1600 family](https://www.vector.com/en/product/vn1600/) |
+| `vector-vn7640` | Four bus ports, rear I/O, host Ethernet and paired power/sync connectors | [Vector VN7640](https://www.vector.com/en/product/vn7640/) |
+| `vector-vn4610` | Three antenna jacks, two CAN ports and rear host connections | [Vector VN4610](https://www.vector.com/en/product/vn4610/) |
+| `vector-vn8914` | Plug-in module, measurement buttons, host ports and cooling fins | [Vector VN8900 family](https://www.vector.com/en/product/vn8900/) |
+| `source-measure-unit` | Touch display, four binding posts and front USB port | [Keithley 2450 datasheet](https://download.tek.com/datasheet/2450-Datasheet_1KW-60904-0.pdf) |
+| `rf-shielded-test-box` | Closed drawer, handle, latch and rear feedthrough panel | [Rohde & Schwarz shielded test box](https://www.rohde-schwarz.com/us/products/test-and-measurement/antenna-test-systems-and-ota-chambers/rs-ts7124-rf-shielded-box_63493-204033.html) |
+| `handheld-thermal-camera` | Lens housing, trigger, hand grip and thermal display | [FLIR E8 Pro](https://www.flir.com/products/e8-pro) |
+| `perforated-cleanroom-table` | Perforated stainless deck, open front and levelling feet | [Metro cleanroom work tables](https://metro.com/shop/work-tables/) |
+| `mobile-tool-drawer-cabinet` | Six drawers, casters, push handle and recessed utility top | [LISTA mobile drawer cabinets](https://www.lista.com/en/products/drawer-cabinets/stationary-and-mobile/) |
+| `electronics-dry-cabinet` | See-through doors, interior shelves and humidity display | [Totech electronics dry cabinet](https://www.totechglobal.com/products/Stainless-steel-dry-cabinet-SUS-702-02_163692.html) |
 
 The bytes are deterministic, so the sha256 identifies them.
 
