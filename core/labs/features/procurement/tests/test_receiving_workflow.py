@@ -151,7 +151,7 @@ def test_full_intake_flow_receives_goods_with_evidence_and_locks_the_purchase(cl
         client, purchase_id, [{"item_id": item_id, "quantity_accepted": 1, "serial_numbers": ["SN-1"]}], [document_id]
     )
     assert partial.status_code == 201, partial.content
-    assert partial.json()["data"]["receipt_number"].startswith("GRN-")
+    assert partial.json()["data"]["receipt_number"] == f"GRN-{purchase_id:06d}-01"
     _, data = _etag(client, purchase_id)
     assert data["status"]["value"] == "ordered"
     assert data["receiving"]["outstanding_quantity"] == 1
@@ -780,7 +780,7 @@ def test_purchase_request_form_pdf_is_downloadable_and_fingerprinted(client):
     draft = client.get(f"{BASE}/{purchase_id}/request-form")
     assert draft.status_code == 200, draft.content
     assert draft.content.startswith(b"%PDF-")
-    assert draft["Content-Disposition"].endswith(f'REQ-{purchase_id:06d}.pdf"')
+    assert draft["Content-Disposition"].endswith(f'RQN-{purchase_id:06d}.pdf"')
     fingerprint = draft["X-Record-Fingerprint"]
 
     assert _change(client, purchase_id, "submitted").status_code == 200

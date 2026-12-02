@@ -171,8 +171,8 @@ def _document(buffer: BytesIO, *, title: str, subject: str) -> SimpleDocTemplate
 
 
 def request_number(purchase: Any) -> str:
-    """Display number of a purchase request (``REQ-000042``). Not part of any record fingerprint."""
-    return f"REQ-{purchase.pk:06d}"
+    """Requisition number of a purchase request (``RQN-000042``). Not part of any record fingerprint."""
+    return f"RQN-{purchase.pk:06d}"
 
 
 def render_goods_receipt_pdf(*, receipt: Any, fingerprint: str, signed_count: int, generated_by: Any) -> bytes:

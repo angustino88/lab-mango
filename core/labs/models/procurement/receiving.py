@@ -104,7 +104,8 @@ class PurchaseReceipt(models.Model):
 
     @property
     def receipt_number(self) -> str:
-        return f"GRN-{self.purchase_id:05d}-{self.sequence:02d}"
+        """Receipt number: the requisition's digits and the receipt's sequence (``GRN-000042-01``)."""
+        return f"GRN-{self.purchase_id:06d}-{self.sequence:02d}"
 
     @property
     def is_voided(self) -> bool:
