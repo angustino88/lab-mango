@@ -228,6 +228,7 @@ TICKET_FILTERS = FilterSpec(
         "updated_at": "updated_at",
         "last_activity_at": "last_activity_at",
         "resolution_due_at": "resolution_due_at",
+        "due_date": "due_date",
         "number": "number",
         "id": "id",
     },
