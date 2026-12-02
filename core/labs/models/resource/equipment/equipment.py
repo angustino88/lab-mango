@@ -27,6 +27,7 @@ class EquipmentLifecycleState(models.TextChoices):
 # Whether an in-service unit works: computed from ResourceDowntime windows, never stored (RS2).
 EquipmentCondition = ResourceCondition
 
+
 class EquipmentDisplayStatus(models.TextChoices):
     """One read-only label computed from the stored facts; never written (redesign, display status)."""
 
@@ -110,7 +111,7 @@ class Equipment(ResourceModel):
         max_length=255,
         blank=True,
         default="",
-        verbose_name="previous / legacy label",
+        verbose_name="LOG label",
         help_text="Label that already existed on the asset before it was registered.",
     )
     licenses = models.ManyToManyField(
@@ -253,7 +254,8 @@ class Equipment(ResourceModel):
         verbose_name_plural = "equipment"
         constraints = [
             models.UniqueConstraint(
-                fields=("sku",), condition=models.Q(deleted_at__isnull=True),
+                fields=("sku",),
+                condition=models.Q(deleted_at__isnull=True),
                 name="equipment_active_sku_unique",
             ),
             models.CheckConstraint(
@@ -302,7 +304,9 @@ class EquipmentEvent(models.Model):
         app_label = "labs"
         ordering = ("occurred_at", "id")
         constraints = [
-            models.CheckConstraint(condition=~models.Q(from_value=models.F("to_value")), name="equipment_event_changes"),
+            models.CheckConstraint(
+                condition=~models.Q(from_value=models.F("to_value")), name="equipment_event_changes"
+            ),
             models.CheckConstraint(
                 condition=models.Q(axis="lifecycle", to_value__in=EquipmentLifecycleState.values),
                 name="equipment_event_value_valid",

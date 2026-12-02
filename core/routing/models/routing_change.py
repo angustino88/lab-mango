@@ -3,9 +3,6 @@ from django.db.models import Q
 from django.utils import timezone
 
 ENTITY_TYPE_CHOICES = (
-    # Retained temporarily for compatibility with the already-applied R0 schema.
-    ("equipment", "Equipment"),
-    ("agent_keys", "Agent keys"),
     ("users", "Users"),
     ("agents", "Agents"),
 )
@@ -32,7 +29,7 @@ class RoutingChange(models.Model):
         ordering = ("entity_type", "version")
         constraints = [
             models.CheckConstraint(
-                condition=Q(entity_type__in=("equipment", "agent_keys", "users", "agents")),
+                condition=Q(entity_type__in=("users", "agents")),
                 name="routing_change_stream_valid",
             ),
             models.CheckConstraint(

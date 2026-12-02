@@ -58152,7 +58152,6 @@
           },
           "log_label": {
             "type": "string",
-            "title": "Previous / legacy label",
             "description": "Label that already existed on the asset before it was registered.",
             "maxLength": 255
           },
@@ -58378,7 +58377,6 @@
           "log_label": {
             "type": "string",
             "readOnly": true,
-            "title": "Previous / legacy label",
             "description": "Label that already existed on the asset before it was registered."
           },
           "owner": {
@@ -59386,7 +59384,6 @@
           "log_label": {
             "type": "string",
             "readOnly": true,
-            "title": "Previous / legacy label",
             "description": "Label that already existed on the asset before it was registered."
           },
           "owner": {
@@ -62189,7 +62186,6 @@
           },
           "log_label": {
             "type": "string",
-            "title": "Previous / legacy label",
             "description": "Label that already existed on the asset before it was registered.",
             "maxLength": 255
           },
@@ -71294,7 +71290,6 @@
           },
           "log_label": {
             "type": "string",
-            "title": "Previous / legacy label",
             "description": "Label that already existed on the asset before it was registered.",
             "maxLength": 255
           },

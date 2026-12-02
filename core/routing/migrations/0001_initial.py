@@ -26,8 +26,6 @@ class Migration(migrations.Migration):
                     "entity_type",
                     models.CharField(
                         choices=[
-                            ("equipment", "Equipment"),
-                            ("agent_keys", "Agent keys"),
                             ("users", "Users"),
                             ("agents", "Agents"),
                         ],
@@ -65,7 +63,7 @@ class Migration(migrations.Migration):
                         condition=models.Q(
                             (
                                 "entity_type__in",
-                                ("equipment", "agent_keys", "users", "agents"),
+                                ("users", "agents"),
                             )
                         ),
                         name="routing_change_stream_valid",
@@ -115,8 +113,6 @@ class Migration(migrations.Migration):
                     "entity_type",
                     models.CharField(
                         choices=[
-                            ("equipment", "Equipment"),
-                            ("agent_keys", "Agent keys"),
                             ("users", "Users"),
                             ("agents", "Agents"),
                         ],
@@ -137,7 +133,7 @@ class Migration(migrations.Migration):
                         condition=models.Q(
                             (
                                 "entity_type__in",
-                                ("equipment", "agent_keys", "users", "agents"),
+                                ("users", "agents"),
                             )
                         ),
                         name="routing_entity_stream_valid",
@@ -174,8 +170,6 @@ class Migration(migrations.Migration):
                     "entity_type",
                     models.CharField(
                         choices=[
-                            ("equipment", "Equipment"),
-                            ("agent_keys", "Agent keys"),
                             ("users", "Users"),
                             ("agents", "Agents"),
                         ],
@@ -197,7 +191,7 @@ class Migration(migrations.Migration):
                         condition=models.Q(
                             (
                                 "entity_type__in",
-                                ("equipment", "agent_keys", "users", "agents"),
+                                ("users", "agents"),
                             )
                         ),
                         name="routing_sync_stream_valid",

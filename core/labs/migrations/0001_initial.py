@@ -910,7 +910,7 @@ class Migration(migrations.Migration):
                         default="",
                         help_text="Label that already existed on the asset before it was registered.",
                         max_length=255,
-                        verbose_name="previous / legacy label",
+                        verbose_name="LOG label",
                     ),
                 ),
                 ("details", models.TextField(blank=True, default="")),

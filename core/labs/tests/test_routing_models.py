@@ -17,29 +17,30 @@ def test_sync_state_uses_stream_key_version_and_epoch():
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("entity_type", ["users", "agents", "equipment", "agent_keys"])
-def test_sync_state_accepts_active_and_legacy_stream_labels(entity_type):
+@pytest.mark.parametrize("entity_type", ["users", "agents"])
+def test_sync_state_accepts_the_stream_labels(entity_type):
     state = SyncState.objects.create(entity_type=entity_type)
 
     assert state.pk == entity_type
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("label", ["unknown", "equipment", "agent_keys"])
 @pytest.mark.parametrize("model", [SyncState, RoutingChange, RoutingEntity])
-def test_routing_models_reject_unknown_stream_labels(model):
+def test_routing_models_reject_unknown_stream_labels(model, label):
     with pytest.raises(IntegrityError), transaction.atomic():
         if model is SyncState:
-            model.objects.create(entity_type="unknown")
+            model.objects.create(entity_type=label)
         elif model is RoutingChange:
             model.objects.create(
-                entity_type="unknown",
+                entity_type=label,
                 version=1,
                 key=str(uuid.uuid4()),
                 op=RoutingChange.Operation.DELETE,
             )
         else:
             model.objects.create(
-                entity_type="unknown",
+                entity_type=label,
                 key=str(uuid.uuid4()),
                 version=1,
                 deleted_at=timezone.now(),
@@ -49,7 +50,7 @@ def test_routing_models_reject_unknown_stream_labels(model):
 @pytest.mark.django_db
 def test_routing_change_rejects_duplicate_stream_version():
     RoutingChange.objects.create(
-        entity_type="equipment",
+        entity_type="agents",
         version=1,
         key=str(uuid.uuid4()),
         op=RoutingChange.Operation.UPSERT,
@@ -60,7 +61,7 @@ def test_routing_change_rejects_duplicate_stream_version():
 
     with pytest.raises(IntegrityError), transaction.atomic():
         RoutingChange.objects.create(
-            entity_type="equipment",
+            entity_type="agents",
             version=1,
             key=str(uuid.uuid4()),
             op=RoutingChange.Operation.DELETE,
@@ -68,8 +69,8 @@ def test_routing_change_rejects_duplicate_stream_version():
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("entity_type", ["users", "agents", "equipment", "agent_keys"])
-def test_routing_change_accepts_target_and_legacy_stream_labels(entity_type):
+@pytest.mark.parametrize("entity_type", ["users", "agents"])
+def test_routing_change_accepts_the_stream_labels(entity_type):
     change = RoutingChange.objects.create(
         entity_type=entity_type,
         version=1,
@@ -87,7 +88,7 @@ def test_routing_change_accepts_target_and_legacy_stream_labels(entity_type):
 def test_routing_change_enforces_payload_shape_for_operation():
     with pytest.raises(IntegrityError), transaction.atomic():
         RoutingChange.objects.create(
-            entity_type="equipment",
+            entity_type="agents",
             version=1,
             key=str(uuid.uuid4()),
             op=RoutingChange.Operation.UPSERT,
@@ -95,7 +96,7 @@ def test_routing_change_enforces_payload_shape_for_operation():
 
     with pytest.raises(IntegrityError), transaction.atomic():
         RoutingChange.objects.create(
-            entity_type="equipment",
+            entity_type="agents",
             version=2,
             key=str(uuid.uuid4()),
             op=RoutingChange.Operation.DELETE,
@@ -122,7 +123,7 @@ def test_routing_change_accepts_payload_free_tombstone(entity_type):
 def test_routing_entity_rejects_duplicate_stream_key():
     key = str(uuid.uuid4())
     RoutingEntity.objects.create(
-        entity_type="equipment",
+        entity_type="agents",
         key=key,
         version=1,
         state="active",
@@ -132,7 +133,7 @@ def test_routing_entity_rejects_duplicate_stream_key():
 
     with pytest.raises(IntegrityError), transaction.atomic():
         RoutingEntity.objects.create(
-            entity_type="equipment",
+            entity_type="agents",
             key=key,
             version=2,
             state="active",
@@ -142,8 +143,8 @@ def test_routing_entity_rejects_duplicate_stream_key():
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("entity_type", ["users", "agents", "equipment", "agent_keys"])
-def test_routing_entity_accepts_target_and_legacy_stream_labels(entity_type):
+@pytest.mark.parametrize("entity_type", ["users", "agents"])
+def test_routing_entity_accepts_the_stream_labels(entity_type):
     entity = RoutingEntity.objects.create(
         entity_type=entity_type,
         key=str(uuid.uuid4()),
@@ -160,13 +161,13 @@ def test_routing_entity_accepts_target_and_legacy_stream_labels(entity_type):
 def test_routing_entity_enforces_live_and_tombstone_payload_shape():
     with pytest.raises(IntegrityError), transaction.atomic():
         RoutingEntity.objects.create(
-            entity_type="equipment",
+            entity_type="agents",
             key=str(uuid.uuid4()),
             version=1,
         )
 
     tombstone = RoutingEntity.objects.create(
-        entity_type="equipment",
+        entity_type="agents",
         key=str(uuid.uuid4()),
         version=1,
         deleted_at=timezone.now(),

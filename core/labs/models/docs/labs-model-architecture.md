@@ -228,10 +228,8 @@ existence in source does not establish that the migration was applied in any dat
 - This bounded producer coverage does not establish a complete writer inventory or backfill/reconciliation; R1 user
   stream readiness remains blocked until external/direct ORM/SQL paths are covered and population is reconciled. No API
   endpoint is mounted.
-- Schema compatibility: the routing tables are created by the squashed initial migrations (2026-11-12); the stream
-  constraint allows `users` and `agents` and temporarily the legacy `equipment` and `agent_keys` labels.
-  Legacy labels are not enabled streams and must not be seeded or written; a future contraction requires verified zero
-  legacy rows and no remaining writers.
+- Schema: the routing tables are created by the initial migrations (ADR 010); the stream constraint allows only
+  `users` and `agents`.
 - `RoutingChange` must retain immutable upsert payload/hash so compacted deltas do not accidentally serialize a newer
   projection value for an older event. Per-stream `SyncState` locking serializes version assignment before projection
   row lookup/insertion. Detailed hash, pagination, retention, and security gates are in

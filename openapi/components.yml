@@ -7741,7 +7741,6 @@ components:
           maxLength: 255
         log_label:
           type: string
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
           maxLength: 255
         details:
@@ -7912,7 +7911,6 @@ components:
         log_label:
           type: string
           readOnly: true
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
         owner:
           allOf:
@@ -8630,7 +8628,6 @@ components:
         log_label:
           type: string
           readOnly: true
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
         owner:
           allOf:
@@ -10677,7 +10674,6 @@ components:
           maxLength: 255
         log_label:
           type: string
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
           maxLength: 255
         details:
@@ -17314,7 +17310,6 @@ components:
           maxLength: 255
         log_label:
           type: string
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
           maxLength: 255
         details:
