@@ -7,7 +7,10 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.common.api.api_views import AppListAPIView
+from core.common.api.pagination import PageNumberQuerySerializer
 from core.labs.features.base import DASHBOARD_ACCESS, FeatureAPIView
+from core.labs.features.base.serializers import NamedReferenceSerializer
+from core.labs.features.locations.public import list_rooms
 
 from ..queries import (
     get_dashboard_bench_detail,
@@ -45,6 +48,24 @@ class DashboardOverviewAPIView(FeatureAPIView, AppListAPIView):
         }
         queryset = list_dashboard_benches(actor=request.user, **filters)
         return self.list_response_sync(queryset)
+
+
+class DashboardRoomListAPIView(FeatureAPIView, AppListAPIView):
+    """Room names for navigating the interactive dashboard."""
+
+    permission_classes = DASHBOARD_ACCESS
+    schema_tags = ("Dashboard",)
+    get_contract = OperationContract(
+        query=PageNumberQuerySerializer,
+        success=ResponseContract.paginated("DashboardRoomList", NamedReferenceSerializer),
+        bad_request=ResponseContract.bad_request(),
+    )
+
+    def handle_get(self, request: Request, *args, **kwargs) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self.list_response_sync(list_rooms().order_by("pk").values("id", "name"))
 
 
 class DashboardSummaryAPIView(FeatureAPIView):

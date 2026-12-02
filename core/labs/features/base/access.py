@@ -29,6 +29,9 @@ LAB_OPERATIONS_ACCESS: PermissionClasses = [
     HasAPIKeyAccess
     | LabsAccessPolicy.of("LabOperationsAccess", read=_P.LAB_OPERATIONS_MANAGE, write=_P.LAB_OPERATIONS_MANAGE)
 ]
+BENCH_LAYOUT_ACCESS: PermissionClasses = [
+    HasAPIKeyAccess | LabsAccessPolicy.of("BenchLayoutAccess", read=_P.DASHBOARD_READ, write=_P.LAB_OPERATIONS_MANAGE)
+]
 DASHBOARD_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("DashboardAccess", read=_P.DASHBOARD_READ, write=None)
 ]
@@ -64,6 +67,7 @@ def can_import_lab_reference_data(actor: Any) -> bool:
 __all__ = [
     "BENCH_BOOKING_ACCESS",
     "BENCH_BOOKING_DECISION_ACCESS",
+    "BENCH_LAYOUT_ACCESS",
     "DASHBOARD_ACCESS",
     "FINANCE_ACCESS",
     "LAB_OPERATIONS_ACCESS",

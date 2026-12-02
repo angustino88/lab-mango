@@ -79,6 +79,10 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
         help_text="Display order of this equipment assignment within the bench; lower values appear first.",
     )
     monitor = models.BooleanField(default=False)
+    layout_x_mm = models.IntegerField(null=True, blank=True)
+    layout_y_mm = models.IntegerField(null=True, blank=True)
+    layout_level = models.SmallIntegerField(null=True, blank=True)
+    layout_rotation_deg = models.SmallIntegerField(default=0, db_default=0)
     # Rack-mounted equipment at a station: lowest occupied unit (1 = bottom), height in units, mounting face.
     rack_unit = models.PositiveSmallIntegerField(null=True, blank=True)
     rack_unit_height = models.PositiveSmallIntegerField(null=True, blank=True)
@@ -136,6 +140,29 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
             models.CheckConstraint(
                 condition=(Q(bench__isnull=False) | Q(role="default", position=0, monitor=False)),
                 name="equipment_placement_bench_fields",
+            ),
+            models.CheckConstraint(
+                condition=Q(layout_x_mm__isnull=True) | Q(bench__isnull=False, unassigned_at__isnull=True),
+                name="equipment_placement_layout_bench_only",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        layout_x_mm__isnull=True,
+                        layout_y_mm__isnull=True,
+                        layout_level__isnull=True,
+                        layout_rotation_deg=0,
+                    )
+                    | Q(layout_x_mm__isnull=False, layout_y_mm__isnull=False, layout_level__isnull=False)
+                ),
+                name="equipment_placement_layout_complete",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(layout_x_mm__range=(0, 10000), layout_y_mm__range=(0, 10000), layout_level__range=(0, 4))
+                    & Q(layout_rotation_deg__range=(0, 359))
+                ),
+                name="equipment_placement_layout_range",
             ),
             # Rack position: all three fields or none, only for station placements, within 1..60 U.
             models.CheckConstraint(

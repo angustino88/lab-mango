@@ -96,6 +96,7 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
 **Models:** `Bench`, `BenchGroup`, `BenchType`, `BenchFavorite`.
 
 - `Bench` is a resource with optional protected group/type and setup-location station/slot references; it does not inherit the physical-location hierarchy. Its station-slot FK is one-to-one and protected. Placement/capacity compatibility rules are checked in model/feature validation and application commands.
+- `surface_width_mm` and `surface_depth_mm` are a nullable pair (100–10000 mm). A missing pair uses the docked slot dimensions when available, otherwise the default work surface. A bench has zero to four shelves and a `layout_version` for changes to saved device positions.
 - `BenchGroup` and `BenchType` have unique names. `BenchFavorite` joins a user and bench, uniquely per pair, cascading when either parent is removed.
 - Feature commands use row locking for contested placement operations; this is application behavior, not a general property of the model.
 
@@ -108,6 +109,7 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
   `value_number` is a stored PostgreSQL generated column: the value cast to `numeric(38, 12)` when it is a plain decimal
   (optional sign, point or comma, at most 24 integer digits), else null. No code writes it, so it cannot drift from
   `value`. Indexed with `definition` for `POST /api/labs/equipment/actions/match` (migration `labs.0007`).
+- An active bench assignment can store the device centre (`layout_x_mm`, `layout_y_mm`), surface level and clockwise rotation. Database checks enforce complete geometry, ranges and active bench membership. Automatic positions have null coordinates and zero rotation. Closing the placement clears all four fields in one write.
 - `EquipmentAssignment` connects equipment to a bench over an interval. Both FKs are protected. A conditional unique constraint permits at most one active bench assignment per equipment; a check enforces `unassigned_at >= assigned_at` when ended. There is no reciprocal active-capacity constraint per bench in this model.
 - Equipment lifecycle/status history, bench assignment, and equipment booking are distinct. Consult category model source for exact fields and deletion semantics.
 

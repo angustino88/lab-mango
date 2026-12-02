@@ -170,6 +170,8 @@ paths:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1{bench_id}~1equipment
   /api/labs/benches/{bench_id}/image:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1{bench_id}~1image
+  /api/labs/benches/{bench_id}/layout:
+    $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1{bench_id}~1layout
   /api/labs/benches/booking-choices:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1booking-choices
   /api/labs/benches/filters:
@@ -238,6 +240,8 @@ paths:
     $ref: ./labs-visual-models.yml#/paths/~1api~1labs~1visual-model-selections~1stations
   /api/labs/benches/{resource_id}/mapping:
     $ref: ./labs-resource-mappings.yml#/paths/~1api~1labs~1benches~1{resource_id}~1mapping
+  /api/labs/dashboard/rooms/{resource_id}/layout:
+    $ref: ./labs-resource-mappings.yml#/paths/~1api~1labs~1dashboard~1rooms~1{resource_id}~1layout
   /api/labs/equipment/{resource_id}/mapping:
     $ref: ./labs-resource-mappings.yml#/paths/~1api~1labs~1equipment~1{resource_id}~1mapping
   /api/labs/resource-mappings:
@@ -340,6 +344,8 @@ paths:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard
   /api/labs/dashboard/benches/{bench_id}:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1benches~1{bench_id}
+  /api/labs/dashboard/rooms:
+    $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1rooms
   /api/labs/dashboard/summary:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1summary
   /api/labs/departments:

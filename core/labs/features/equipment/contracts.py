@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,4 +29,17 @@ class DeviceEquipmentMatch:
     status: str
 
 
-__all__ = ("ActiveEquipmentBenchAssignment", "InactiveEquipmentSnapshot", "DeviceEquipmentMatch")
+@dataclass(frozen=True, slots=True)
+class SaveBenchLayoutInput:
+    bench_id: int
+    version: int
+    revision: str
+    items: tuple[dict[str, Any], ...]
+
+
+__all__ = (
+    "SaveBenchLayoutInput",
+    "ActiveEquipmentBenchAssignment",
+    "InactiveEquipmentSnapshot",
+    "DeviceEquipmentMatch",
+)

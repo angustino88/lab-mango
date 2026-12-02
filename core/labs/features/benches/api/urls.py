@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from .layout import BenchLayoutAPIView
 from .reference_data import urlpatterns as reference_urlpatterns
 from .views import BenchStatusSummaryAPIView
 
@@ -12,6 +13,7 @@ urlpatterns = [
     path("benches/booking-choices", views.BookingBenchChoicesAPIView.as_view(), name="bench-booking-choices"),
     path("benches/reference-data", views.BenchReferenceDataAPIView.as_view(), name="bench-reference-data"),
     path("benches/<int:bench_id>", views.BenchDetailAPIView.as_view(), name="bench-detail"),
+    path("benches/<int:bench_id>/layout", BenchLayoutAPIView.as_view(), name="bench-layout"),
     path("benches/<int:bench_id>/image", views.BenchImageAPIView.as_view(), name="bench-image"),
     path("benches/<int:bench_id>/equipment", views.BenchEquipmentListAPIView.as_view(), name="bench-equipment-list"),
     path("benches/<int:bench_id>/actions/place", views.BenchPlaceAPIView.as_view(), name="bench-action-place"),

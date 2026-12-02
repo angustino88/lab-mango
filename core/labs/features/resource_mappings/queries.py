@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, cast
 
+from django.conf import settings
 from django.core import signing
 from django.db.models import Case, IntegerField, Q, QuerySet, Value, When
 
@@ -15,9 +16,11 @@ from core.labs.features.benches.public import (
     get_bench_for_mapping,
 )
 from core.labs.features.equipment.public import (
+    equipment_footprint,
     equipment_mapping_rows,
     get_equipment_for_mapping,
     rack_mounted_rows,
+    resolve_surfaces,
     station_installed_totals,
 )
 from core.labs.features.licenses.public import active_license_assignment_mapping_rows, license_mapping_rows
@@ -241,6 +244,7 @@ def get_resource_mapping(
     resource_id: int,
     page_size: int = DEFAULT_PAGE_SIZE,
     cursors: dict[str, str | None] | None = None,
+    floorplan_only: bool = False,
 ) -> dict[str, Any] | None:
     """Return one flat, independently cursor-paginated graphic placement projection."""
     root = _root_resource(resource_type, resource_id)
@@ -249,7 +253,10 @@ def get_resource_mapping(
     sources, ids = _scope_querysets(root_type=resource_type, root=root)
     data: dict[str, list[dict[str, Any]]] = {}
     pagination: dict[str, dict[str, Any]] = {}
-    for collection in COLLECTIONS:
+    collections = (
+        ("rooms", "room_slots", "stations", "station_slots", "benches", "equipment") if floorplan_only else COLLECTIONS
+    )
+    for collection in collections:
         rows, page_meta = _materialize(
             sources[collection],
             collection,
@@ -261,6 +268,8 @@ def get_resource_mapping(
         data[collection] = [_shape_row(collection, row) for row in rows]
         pagination[collection] = page_meta
     _attach_visual_models(data)
+    if not floorplan_only:
+        _attach_dcim(data)
 
     return {"data": data, "meta": {"pagination": pagination}}
 
@@ -297,7 +306,20 @@ def list_bench_mappings(
     if page > 1 and offset >= count:
         raise MappingPageNotFound(f"Page {page} is beyond the last page.")
     benches = list(
-        scoped.values("id", "uid", "sku", "name", "setup_location_id", "station_slot_id")[offset : offset + page_size]
+        scoped.values(
+            "id",
+            "uid",
+            "sku",
+            "name",
+            "setup_location_id",
+            "station_slot_id",
+            "surface_width_mm",
+            "surface_depth_mm",
+            "shelf_count",
+            "layout_version",
+            "station_slot__width_mm",
+            "station_slot__depth_mm",
+        )[offset : offset + page_size]
     )
     bench_ids = [bench["id"] for bench in benches]
     station_ids = sorted({bench["setup_location_id"] for bench in benches if bench["setup_location_id"]})
@@ -323,6 +345,7 @@ def list_bench_mappings(
     }
     data = {collection: [_shape_row(collection, row) for row in rows[collection]] for collection in COLLECTIONS}
     _attach_visual_models(data)
+    _attach_dcim(data)
     return {"data": data, "count": count, "summary": summary}
 
 
@@ -332,7 +355,6 @@ def _attach_visual_models(data: dict[str, list[dict[str, Any]]]) -> None:
         shown = effective_visual_models(collection, [row["id"] for row in data[collection]])
         for row in data[collection]:
             row["visual_model_id"] = shown.get(row["id"])
-    _attach_dcim(data)
 
 
 def _conditions(value) -> dict[str, Any] | None:
@@ -426,7 +448,20 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
     if collection == "station_slots":
         return {key: row[key] for key in ("id", "station_id", "position_index", "slot_code", "label", "width_mm")}
     if collection == "benches":
-        return {key: row[key] for key in ("id", "uid", "sku", "name", "setup_location_id", "station_slot_id")}
+        return {
+            **{
+                key: row[key]
+                for key in ("id", "uid", "sku", "name", "setup_location_id", "station_slot_id", "layout_version")
+            },
+            "surfaces": resolve_surfaces(
+                row["surface_width_mm"],
+                row["surface_depth_mm"],
+                row["shelf_count"],
+                row["station_slot__width_mm"],
+                row["station_slot__depth_mm"],
+                default_mm=settings.BENCH_SURFACE_DEFAULT_MM,
+            ),
+        }
     if collection == "equipment":
         return {
             "id": row["id"],
@@ -440,10 +475,12 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
                 ]))}
                 if row["product_model_id"] is not None else None
             ),
+            "footprint_mm": equipment_footprint(row["dimensions"]),
             "bench_id": row["mapping_bench_id"],
             "bench_assignment": (
                 {
                     "id": row["mapping_assignment_id"],
+                    "layout": row["mapping_layout"],
                     "role": row["mapping_role"],
                     "position": row["mapping_position"],
                     "is_monitored": row["mapping_monitor"],

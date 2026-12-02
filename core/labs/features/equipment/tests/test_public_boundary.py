@@ -37,6 +37,7 @@ def test_contracts_are_a_neutral_type_only_boundary():
     contracts = FEATURE_ROOT / "contracts.py"
     assert set(_exports(contracts)) == {
         "InactiveEquipmentSnapshot",
+        "SaveBenchLayoutInput",
         "ActiveEquipmentBenchAssignment",
         "DeviceEquipmentMatch",
     }
@@ -66,6 +67,10 @@ def test_public_module_exports_supported_queries_and_commands():
     public = FEATURE_ROOT / "public.py"
     assert set(_exports(public)) == {
         "lock_monitoring_computing",
+        "get_bench_layout",
+        "save_bench_layout",
+        "resolve_surfaces",
+        "equipment_footprint",
         "lookup_equipment",
         "MatchEquipmentInput",
         "SpecRequirement",

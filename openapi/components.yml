@@ -1941,6 +1941,20 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        surface_width_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        shelf_count:
+          type: integer
+          readOnly: true
+        layout_version:
+          type: integer
+          readOnly: true
         room:
           allOf:
           - $ref: '#/components/schemas/LabsBenchRoomReference'
@@ -2023,6 +2037,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - layout_version
       - lifecycle_status
       - name
       - owner
@@ -2034,8 +2049,11 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - shelf_count
       - sku
       - station_slot
+      - surface_depth_mm
+      - surface_width_mm
       - type
       - uid
       - updated_at
@@ -2662,6 +2680,20 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        surface_width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        shelf_count:
+          type: integer
+          maximum: 4
+          minimum: 0
         criticality:
           type: string
           maxLength: 32
@@ -3011,6 +3043,207 @@ components:
           $ref: '#/components/schemas/BenchGroup'
       required:
       - data
+    BenchLayout:
+      type: object
+      properties:
+        bench_id:
+          type: integer
+        version:
+          type: integer
+        revision:
+          type: string
+        surfaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutSurface'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutItem'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutWarning'
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_by:
+          allOf:
+          - $ref: '#/components/schemas/BenchLayoutActor'
+          nullable: true
+        can_edit:
+          type: boolean
+      required:
+      - bench_id
+      - can_edit
+      - items
+      - revision
+      - surfaces
+      - updated_at
+      - updated_by
+      - version
+      - warnings
+    BenchLayoutActor:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    BenchLayoutFootprint:
+      type: object
+      properties:
+        width:
+          type: number
+          format: double
+        depth:
+          type: number
+          format: double
+      required:
+      - depth
+      - width
+    BenchLayoutItem:
+      type: object
+      properties:
+        equipment_id:
+          type: integer
+          minimum: 1
+        assignment_id:
+          type: integer
+          minimum: 1
+        position:
+          allOf:
+          - $ref: '#/components/schemas/BenchLayoutPosition'
+          nullable: true
+        footprint_mm:
+          $ref: '#/components/schemas/BenchLayoutFootprint'
+        is_out_of_bounds:
+          type: boolean
+      required:
+      - assignment_id
+      - equipment_id
+      - footprint_mm
+      - is_out_of_bounds
+      - position
+    BenchLayoutPlacement:
+      type: object
+      properties:
+        equipment_id:
+          type: integer
+          minimum: 1
+        assignment_id:
+          type: integer
+          minimum: 1
+        position:
+          allOf:
+          - $ref: '#/components/schemas/BenchLayoutPosition'
+          nullable: true
+      required:
+      - assignment_id
+      - equipment_id
+      - position
+    BenchLayoutPosition:
+      type: object
+      properties:
+        x_mm:
+          type: integer
+          maximum: 10000
+          minimum: 0
+        y_mm:
+          type: integer
+          maximum: 10000
+          minimum: 0
+        level:
+          type: integer
+          maximum: 4
+          minimum: 0
+        rotation_deg:
+          type: integer
+          maximum: 359
+          minimum: 0
+      required:
+      - level
+      - rotation_deg
+      - x_mm
+      - y_mm
+    BenchLayoutReadLayoutBenchLayoutDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchLayout'
+      required:
+      - data
+    BenchLayoutSaveLayoutBenchLayoutDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchLayout'
+      required:
+      - data
+    BenchLayoutSurface:
+      type: object
+      properties:
+        level:
+          type: integer
+        name:
+          type: string
+        width_mm:
+          type: integer
+        depth_mm:
+          type: integer
+        origin_x_mm:
+          type: integer
+        origin_y_mm:
+          type: integer
+        height_mm:
+          type: integer
+        source:
+          type: string
+      required:
+      - depth_mm
+      - height_mm
+      - level
+      - name
+      - origin_x_mm
+      - origin_y_mm
+      - source
+      - width_mm
+    BenchLayoutWarning:
+      type: object
+      properties:
+        code:
+          type: string
+        equipment_ids:
+          type: array
+          items:
+            type: integer
+      required:
+      - code
+      - equipment_ids
+    BenchLayoutWrite:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        revision:
+          type: string
+          maxLength: 64
+          minLength: 1
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutPlacement'
+      required:
+      - items
+      - revision
+      - version
     BenchLifecycleChangeSerializersBenchDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -3342,6 +3575,20 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        surface_width_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        shelf_count:
+          type: integer
+          readOnly: true
+        layout_version:
+          type: integer
+          readOnly: true
         room:
           allOf:
           - $ref: '#/components/schemas/LabsBenchRoomReference'
@@ -3424,6 +3671,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - layout_version
       - lifecycle_status
       - name
       - owner
@@ -3435,8 +3683,11 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - shelf_count
       - sku
       - station_slot
+      - surface_depth_mm
+      - surface_width_mm
       - type
       - uid
       - updated_at
@@ -3886,6 +4137,20 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        surface_width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        shelf_count:
+          type: integer
+          maximum: 4
+          minimum: 0
         criticality:
           type: string
           maxLength: 32
@@ -5678,6 +5943,50 @@ components:
       required:
       - data
       - meta
+    DashboardRoomListSerializersNamedReferencePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsNamedReference'
+      required:
+      - data
+      - meta
+    DashboardRoomListSerializersNamedReferencePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    DashboardRoomListSerializersNamedReferencePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePagination'
+      required:
+      - pagination
     DashboardUnpaginatedResponse:
       type: object
       description: Unpaginated envelope for dashboard laboratory listings.
@@ -8305,6 +8614,18 @@ components:
           $ref: '#/components/schemas/FilterMetadata'
       required:
       - data
+    EquipmentFootprint:
+      type: object
+      properties:
+        width:
+          type: number
+          format: double
+        depth:
+          type: number
+          format: double
+      required:
+      - depth
+      - width
     EquipmentForceDelete:
       type: object
       description: Reject unsupported keys and return a stable error when SKU is supplied
@@ -11827,6 +12148,79 @@ components:
       - expense_type
       - paid
       - pending
+    FloorplanData:
+      type: object
+      properties:
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingRoom'
+        room_slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingRoomSlot'
+        stations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingStation'
+        station_slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingStationSlot'
+        benches:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingBench'
+        equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingEquipment'
+      required:
+      - benches
+      - equipment
+      - room_slots
+      - rooms
+      - station_slots
+      - stations
+    FloorplanMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FloorplanPagination'
+      required:
+      - pagination
+    FloorplanPagination:
+      type: object
+      properties:
+        rooms:
+          $ref: '#/components/schemas/MappingPagination'
+        room_slots:
+          $ref: '#/components/schemas/MappingPagination'
+        stations:
+          $ref: '#/components/schemas/MappingPagination'
+        station_slots:
+          $ref: '#/components/schemas/MappingPagination'
+        benches:
+          $ref: '#/components/schemas/MappingPagination'
+        equipment:
+          $ref: '#/components/schemas/MappingPagination'
+      required:
+      - benches
+      - equipment
+      - room_slots
+      - rooms
+      - station_slots
+      - stations
+    FloorplanResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FloorplanData'
+        meta:
+          $ref: '#/components/schemas/FloorplanMeta'
+      required:
+      - data
+      - meta
     FramingEnum:
       enum:
       - mbap
@@ -15312,12 +15706,20 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        surfaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/Surface'
+        layout_version:
+          type: integer
       required:
       - id
+      - layout_version
       - name
       - setup_location_id
       - sku
       - station_slot_id
+      - surfaces
       - uid
       x-embedded-resource: true
     MappingConditions:
@@ -15384,10 +15786,13 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        footprint_mm:
+          $ref: '#/components/schemas/EquipmentFootprint'
       required:
       - bench_assignment
       - bench_id
       - category
+      - footprint_mm
       - id
       - name
       - sku
@@ -15407,10 +15812,15 @@ components:
         assigned_at:
           type: string
           format: date-time
+        layout:
+          allOf:
+          - $ref: '#/components/schemas/SurfacePosition'
+          nullable: true
       required:
       - assigned_at
       - id
       - is_monitored
+      - layout
       - position
       - role
       x-embedded-resource: true
@@ -16782,6 +17192,20 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        surface_width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        shelf_count:
+          type: integer
+          maximum: 4
+          minimum: 0
         criticality:
           type: string
           maxLength: 32
@@ -23757,6 +24181,50 @@ components:
       - is_csat_enabled
       - is_sla_enabled
       - updated_at
+    Surface:
+      type: object
+      properties:
+        level:
+          type: integer
+        name:
+          type: string
+        width_mm:
+          type: integer
+        depth_mm:
+          type: integer
+        height_mm:
+          type: integer
+        origin_x_mm:
+          type: integer
+        origin_y_mm:
+          type: integer
+        source:
+          type: string
+      required:
+      - depth_mm
+      - height_mm
+      - level
+      - name
+      - origin_x_mm
+      - origin_y_mm
+      - source
+      - width_mm
+    SurfacePosition:
+      type: object
+      properties:
+        x_mm:
+          type: integer
+        y_mm:
+          type: integer
+        level:
+          type: integer
+        rotation_deg:
+          type: integer
+      required:
+      - level
+      - rotation_deg
+      - x_mm
+      - y_mm
     SyncInfoResponse:
       type: object
       properties:

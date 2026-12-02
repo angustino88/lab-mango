@@ -125,6 +125,7 @@ def test_mapping_endpoints_return_flat_placement_closure(client, placement, reso
     assert equipment_row["id"] == placement["equipment"].pk
     assert equipment_row["bench_id"] == placement["bench"].pk
     assert equipment_row["bench_assignment"] == {
+        "layout": None,
         "id": placement["equipment_assignment"].pk,
         "role": "host",
         "position": 4,
