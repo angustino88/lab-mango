@@ -34993,6 +34993,13 @@
                       "description": "(max nesting depth reached)"
                     }
                   },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
                   "licenses": {
                     "type": "array",
                     "items": {
@@ -35062,6 +35069,9 @@
                 {}
               ],
               "equipment": [
+                {}
+              ],
+              "visual_models": [
                 {}
               ],
               "licenses": [
@@ -38084,6 +38094,13 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     }
+                  },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
                   }
                 },
                 "required": [
@@ -38138,6 +38155,9 @@
                 {}
               ],
               "equipment": [
+                {}
+              ],
+              "visual_models": [
                 {}
               ]
             },
@@ -76172,6 +76192,13 @@
                       "description": "(max nesting depth reached)"
                     }
                   },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
                   "licenses": {
                     "type": "array",
                     "items": {
@@ -76241,6 +76268,9 @@
                 {}
               ],
               "equipment": [
+                {}
+              ],
+              "visual_models": [
                 {}
               ],
               "licenses": [
@@ -110295,6 +110325,13 @@
                       "description": "(max nesting depth reached)"
                     }
                   },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
                   "licenses": {
                     "type": "array",
                     "items": {
@@ -110376,6 +110413,9 @@
                 {}
               ],
               "equipment": [
+                {}
+              ],
+              "visual_models": [
                 {}
               ],
               "licenses": [
@@ -115138,6 +115178,13 @@
                       "description": "(max nesting depth reached)"
                     }
                   },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
                   "licenses": {
                     "type": "array",
                     "items": {
@@ -115207,6 +115254,9 @@
                 {}
               ],
               "equipment": [
+                {}
+              ],
+              "visual_models": [
                 {}
               ],
               "licenses": [
@@ -126030,6 +126080,13 @@
                       "description": "(max nesting depth reached)"
                     }
                   },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
                   "licenses": {
                     "type": "array",
                     "items": {
@@ -126099,6 +126156,9 @@
                 {}
               ],
               "equipment": [
+                {}
+              ],
+              "visual_models": [
                 {}
               ],
               "licenses": [

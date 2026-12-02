@@ -57,7 +57,7 @@ class ResourceMappingAPIView(AppAPIView):
             return self.respond_problem("bad_request", code="invalid_query", detail="The mapping query is invalid.")
         if result is None:
             return self.respond_problem("not_found", code="not_found", detail="Resource not found.")
-        return Response(self.response_serializer(result).data)
+        return Response(self.response_serializer(result, context={"request": request}).data)
 
     def _validated_mapping_query(self):
         serializer = self.query_serializer(data=self.request.query_params)

@@ -613,6 +613,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MappingEquipment'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingVisualModel'
       required:
       - benches
       - equipment
@@ -659,6 +663,19 @@ components:
       required:
       - data
       - meta
+    LabsNamedReference:
+      type: object
+      description: Compact `{id, name}` object representation of a related entity.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     MappingBench:
       type: object
       properties:
@@ -1018,6 +1035,10 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        type:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          nullable: true
         layout:
           $ref: '#/components/schemas/MappingStationLayout'
         capacity:
@@ -1121,6 +1142,29 @@ components:
       - slot_code
       - station_id
       x-embedded-resource: true
+    MappingVisualModel:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+          readOnly: true
+        sha256:
+          type: string
+        rotation:
+          type: number
+          format: double
+        surface:
+          type: number
+          format: double
+      required:
+      - id
+      - rotation
+      - sha256
+      - surface
+      - url
+      x-embedded-resource: true
     ProblemDetail:
       type: object
       properties:
@@ -1175,6 +1219,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MappingEquipment'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingVisualModel'
         licenses:
           type: array
           items:

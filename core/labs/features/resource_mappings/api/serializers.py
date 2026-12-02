@@ -6,6 +6,7 @@ References between collections use the id form (REL-16): the client joins them i
 from rest_framework import serializers
 
 from core.common.api.summary_serializers import embedded_resource
+from core.labs.features.base.serializers import NamedReferenceSerializer
 
 
 class FloorplanQuerySerializer(serializers.Serializer):
@@ -104,6 +105,7 @@ class MappingStationSerializer(serializers.Serializer):
     visual_model_id = serializers.IntegerField(
         allow_null=True, required=False, help_text="3D library model shown for this resource, after catalog defaults."
     )
+    type = NamedReferenceSerializer(allow_null=True, required=False)
     layout = MappingStationLayoutSerializer(required=False)
     capacity = MappingStationCapacitySerializer(required=False)
     conditions = MappingConditionsSerializer(allow_null=True, required=False)
@@ -243,6 +245,19 @@ class ResourceMappingMetaSerializer(serializers.Serializer):
     pagination = ResourceMappingPaginationSerializer()
 
 
+@embedded_resource
+class MappingVisualModelSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    url = serializers.SerializerMethodField()
+    sha256 = serializers.CharField()
+    rotation = serializers.FloatField()
+    surface = serializers.FloatField()
+
+    def get_url(self, asset) -> str:
+        request = self.context.get("request")
+        return request.build_absolute_uri(asset["url"]) if request else asset["url"]
+
+
 class FloorplanDataSerializer(serializers.Serializer):
     rooms = MappingRoomSerializer(many=True)
     room_slots = MappingRoomSlotSerializer(many=True)
@@ -250,6 +265,7 @@ class FloorplanDataSerializer(serializers.Serializer):
     station_slots = MappingStationSlotSerializer(many=True)
     benches = MappingBenchSerializer(many=True)
     equipment = MappingEquipmentSerializer(many=True)
+    visual_models = MappingVisualModelSerializer(many=True, required=False)
 
 
 class ResourceMappingDataSerializer(FloorplanDataSerializer):

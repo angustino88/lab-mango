@@ -33,7 +33,7 @@ from core.labs.features.locations.public import (
     station_slot_mapping_rows,
 )
 from core.labs.features.telemetry.public import current_conditions
-from core.labs.features.visual_models.public import effective_visual_models
+from core.labs.features.visual_models.public import effective_visual_models, visual_render_assets
 
 COLLECTIONS = (
     "rooms",
@@ -267,7 +267,9 @@ def get_resource_mapping(
         )
         data[collection] = [_shape_row(collection, row) for row in rows]
         pagination[collection] = page_meta
-    _attach_visual_models(data)
+    model_ids = _attach_visual_models(data)
+    if resource_type == "rooms":
+        data["visual_models"] = [dict(asset) for asset in visual_render_assets(model_ids)]
     if not floorplan_only:
         _attach_dcim(data)
 
@@ -349,12 +351,17 @@ def list_bench_mappings(
     return {"data": data, "count": count, "summary": summary}
 
 
-def _attach_visual_models(data: dict[str, list[dict[str, Any]]]) -> None:
-    """Add the 3D model each resource shows, after inheriting catalog defaults; one query per collection."""
+def _attach_visual_models(data: dict[str, list[dict[str, Any]]]) -> set[int]:
+    """Add the effective model ID and collect the assets used by this page."""
+    model_ids: set[int] = set()
     for collection in ("stations", "benches", "equipment"):
         shown = effective_visual_models(collection, [row["id"] for row in data[collection]])
         for row in data[collection]:
-            row["visual_model_id"] = shown.get(row["id"])
+            asset_id = shown.get(row["id"])
+            row["visual_model_id"] = asset_id
+            if asset_id is not None:
+                model_ids.add(asset_id)
+    return model_ids
 
 
 def _conditions(value) -> dict[str, Any] | None:
@@ -434,6 +441,7 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
         }
     if collection == "stations":
         shaped = {key: row[key] for key in ("id", "uid", "sku", "name", "room_id", "slot_id")}
+        shaped["type"] = {"id": row["type_id"], "name": row["type__name"]} if row["type_id"] is not None else None
         shaped["layout"] = {
             key: row[key] for key in ("width_mm", "depth_mm", "height_mm", "orientation_degrees")
         }

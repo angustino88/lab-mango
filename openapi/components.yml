@@ -12175,6 +12175,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MappingEquipment'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingVisualModel'
       required:
       - benches
       - equipment
@@ -16043,6 +16047,10 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        type:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          nullable: true
         layout:
           $ref: '#/components/schemas/MappingStationLayout'
         capacity:
@@ -16145,6 +16153,29 @@ components:
       - position_index
       - slot_code
       - station_id
+      x-embedded-resource: true
+    MappingVisualModel:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+          readOnly: true
+        sha256:
+          type: string
+        rotation:
+          type: number
+          format: double
+        surface:
+          type: number
+          format: double
+      required:
+      - id
+      - rotation
+      - sha256
+      - surface
+      - url
       x-embedded-resource: true
     MarkAllRead:
       type: object
@@ -20557,6 +20588,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MappingEquipment'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingVisualModel'
         licenses:
           type: array
           items:
