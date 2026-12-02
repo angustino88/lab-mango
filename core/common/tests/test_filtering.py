@@ -147,9 +147,7 @@ def test_distinct_only_for_supplied_filter(values, expected):
         queryset.filter.assert_not_called()
 
 
-@pytest.mark.parametrize(
-    "values,expected", [({}, False), ({"q": "x"}, True)]
-)
+@pytest.mark.parametrize("values,expected", [({}, False), ({"q": "x"}, True)])
 def test_search_distinct_only_for_nonempty_search(values, expected):
     spec = FilterSpec([], search_fields=("name",), search_distinct=True)
     queryset = Mock()
@@ -171,7 +169,7 @@ class _PlainBooleanQuery(serializers.Serializer):
 )
 def test_strict_boolean_absent_query_param_stays_absent(raw, expected):
     # Regression: an absent boolean in a QueryDict became False and was rejected,
-    # which made GET /api/support/tickets fail with 400 when called without filters.
+    # which made GET /api/service-desk/tickets fail with 400 when called without filters.
     serializer = _PlainBooleanQuery(data=QueryDict(raw))
     assert serializer.is_valid(), serializer.errors
     assert serializer.validated_data == expected

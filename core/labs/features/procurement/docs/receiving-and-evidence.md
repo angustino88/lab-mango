@@ -157,7 +157,7 @@ Cairo/Pango system libraries in the image).
 
 * No endpoint to remove a resource allocation, so a GRN with registered resources cannot be voided until such a
   correction command exists (it must itself be audited).
-* Antivirus scanning is not wired (the support-desk scanner lives in another app); integrity is re-verified on
+* Antivirus scanning is not wired (the service-desk scanner lives in another app); integrity is re-verified on
   download. Recommended: ClamAV / object-store malware scanning and S3 Object Lock (WORM) for the documents bucket.
 * A PostgreSQL superuser can bypass triggers; the hash chain then still detects the change. For stronger
   guarantees, periodically anchor `head_hash` outside the database (e.g. signed export, RFC 3161 timestamp).

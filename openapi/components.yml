@@ -284,20 +284,20 @@ components:
           $ref: '#/components/schemas/Priority'
       required:
       - data
-    AdminSettingsDetailSerializersSupportSettingsDetailResponse:
+    AdminSettingsDetailSerializersServiceDeskSettingsDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         data:
-          $ref: '#/components/schemas/SupportSettings'
+          $ref: '#/components/schemas/ServiceDeskSettings'
       required:
       - data
-    AdminSettingsUpdateSerializersSupportSettingsDetailResponse:
+    AdminSettingsUpdateSerializersServiceDeskSettingsDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         data:
-          $ref: '#/components/schemas/SupportSettings'
+          $ref: '#/components/schemas/ServiceDeskSettings'
       required:
       - data
     AdminStatusCreate:
@@ -18217,8 +18217,8 @@ components:
       description: '* `modbus` - Modbus'
     QueueStats:
       type: object
-      description: Aggregate statistics and SLA metrics for the agent support queue
-        dashboard.
+      description: Aggregate statistics and SLA metrics for the agent service desk
+        queue dashboard.
       properties:
         window_days:
           type: integer
@@ -18327,7 +18327,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/Relation'
           readOnly: true
-          description: The support priority (REL-14).
+          description: The ticket priority (REL-14).
         rank:
           type: integer
           description: Rank of the priority for ordering.
@@ -18366,7 +18366,7 @@ components:
           - $ref: '#/components/schemas/Relation'
           nullable: true
           readOnly: true
-          description: The support team, or null if unassigned (REL-14).
+          description: The service desk team, or null if unassigned (REL-14).
         count:
           type: integer
           description: Number of open tickets assigned to this team.
@@ -21759,6 +21759,83 @@ components:
         * `rs485` - RS485
 
         * `rs232` - RS232'
+    ServiceDeskQueueStatsSerializersQueueStatsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/QueueStats'
+      required:
+      - data
+    ServiceDeskSettings:
+      type: object
+      properties:
+        reopen_window_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Days after resolution during which a requester may reopen a
+            ticket.
+        auto_close_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Days after resolution before auto-closing a ticket (0 to disable).
+        max_attachment_size_bytes:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: Maximum allowed attachment size in bytes (default 25 MB).
+        allowed_attachment_extensions:
+          description: List of permitted file extensions with dots, e.g. ['.png',
+            '.pdf'].
+        max_attachments_per_ticket:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Maximum number of attachments allowed on a single ticket.
+        comment_edit_window_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Minutes after creation during which an author may edit/delete
+            their comment.
+        can_requesters_set_priority:
+          type: boolean
+          readOnly: true
+        is_sla_enabled:
+          type: boolean
+          readOnly: true
+        sla_at_risk_percent:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: A ticket is 'at risk' once this percentage of its SLA window
+            has elapsed.
+        is_csat_enabled:
+          type: boolean
+          readOnly: true
+        csat_window_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Days after resolution during which the requester can submit
+            a satisfaction rating.
+        default_ticket_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - can_requesters_set_priority
+      - default_ticket_type
+      - is_csat_enabled
+      - is_sla_enabled
+      - updated_at
     SessionLogBooking:
       type: object
       description: 'The verified booking a session ran under: its schedule and project,
@@ -23846,83 +23923,6 @@ components:
       required:
       - resource_count
       - status
-    SupportQueueStatsSerializersQueueStatsDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/QueueStats'
-      required:
-      - data
-    SupportSettings:
-      type: object
-      properties:
-        reopen_window_days:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Days after resolution during which a requester may reopen a
-            ticket.
-        auto_close_days:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Days after resolution before auto-closing a ticket (0 to disable).
-        max_attachment_size_bytes:
-          type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
-          description: Maximum allowed attachment size in bytes (default 25 MB).
-        allowed_attachment_extensions:
-          description: List of permitted file extensions with dots, e.g. ['.png',
-            '.pdf'].
-        max_attachments_per_ticket:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Maximum number of attachments allowed on a single ticket.
-        comment_edit_window_minutes:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Minutes after creation during which an author may edit/delete
-            their comment.
-        can_requesters_set_priority:
-          type: boolean
-          readOnly: true
-        is_sla_enabled:
-          type: boolean
-          readOnly: true
-        sla_at_risk_percent:
-          type: integer
-          maximum: 32767
-          minimum: 0
-          description: A ticket is 'at risk' once this percentage of its SLA window
-            has elapsed.
-        is_csat_enabled:
-          type: boolean
-          readOnly: true
-        csat_window_days:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Days after resolution during which the requester can submit
-            a satisfaction rating.
-        default_ticket_type:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - can_requesters_set_priority
-      - default_ticket_type
-      - is_csat_enabled
-      - is_sla_enabled
-      - updated_at
     SyncInfoResponse:
       type: object
       properties:
@@ -24977,8 +24977,8 @@ components:
           format: int64
         is_restricted:
           type: boolean
-          description: Restricted attachments are visible only to support agents and
-            administrators.
+          description: Restricted attachments are visible only to service desk agents
+            and administrators.
         scan_status:
           allOf:
           - $ref: '#/components/schemas/Choice'

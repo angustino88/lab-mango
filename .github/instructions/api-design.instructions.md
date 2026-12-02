@@ -45,7 +45,7 @@ Do not restate those rules elsewhere; cite them by rule ID.
   `Idempotency-Key` with RW-6 semantics: replay → original status and body + `Idempotency-Replayed: true`;
   same key, different body → `422 idempotency_key_reuse`; still running → `409 request_in_progress`.
   Implementation: `write-safety.instructions.md` section 3. The existing body-field `idempotency_key` in
-  `support_desk` tickets is drift (header required, no body hash, no scope).
+  `service_desk` tickets is drift (header required, no body hash, no scope).
 - Records edited by more than one user use a strong `ETag` from a version counter and require `If-Match` on
   `PUT`/`PATCH`/`DELETE`: missing → `428`, stale → `412` (RW-5, request standard WRT-9). Never derive the ETag
   from `updated_at` (STR-9).

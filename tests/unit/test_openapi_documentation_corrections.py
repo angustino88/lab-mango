@@ -22,7 +22,7 @@ if __name__ == "__main__":
             "core.agents",
             "core.routing",
             "core.labs",
-            "core.support_desk",
+            "core.service_desk",
         ],
         AUTH_USER_MODEL="users.User",
         ALLOWED_HOSTS=["testserver"],
@@ -68,7 +68,7 @@ from rest_framework.views import APIView
 from core.common.api.options import OptionsAPIView, OptionsQueryMixin, SizeClass
 from core.common.api.reference_views import reference_urlpatterns
 from core.labs.features.procurement.api import serializers as procurement
-from core.support_desk.features.tickets.api import serializers as tickets
+from core.service_desk.features.tickets.api import serializers as tickets
 
 
 def serializer_schema(serializer_class, direction="response"):

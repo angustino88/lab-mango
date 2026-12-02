@@ -223,7 +223,7 @@ seat. Assigning beyond `seats` is now `409` (it used to succeed).
 Persona, lab and export rows were sent unserialized, so `last_remote` was still on the wire. They are now
 serialized: the key is `last_remote_at`, as documented.
 
-### Support Desk tickets
+### Service Desk tickets
 
 | Field | Before | After |
 | --- | --- | --- |
@@ -269,9 +269,9 @@ no longer in the schema and a request that sends it is rejected as an invalid qu
 
 | Before | After |
 | --- | --- |
-| `POST /api/support/tickets/{key}/assign` | `POST /api/support/tickets/{key}/actions/assign` |
-| `POST /api/support/tickets/{key}/transitions` | `POST /api/support/tickets/{key}/actions/transition` |
-| `POST /api/support/tickets/{key}/csat` | `POST /api/support/tickets/{key}/actions/submit-csat` |
+| `POST /api/service-desk/tickets/{key}/assign` | `POST /api/service-desk/tickets/{key}/actions/assign` |
+| `POST /api/service-desk/tickets/{key}/transitions` | `POST /api/service-desk/tickets/{key}/actions/transition` |
+| `POST /api/service-desk/tickets/{key}/csat` | `POST /api/service-desk/tickets/{key}/actions/submit-csat` |
 | `POST /api/labs/equipment/{id}/assignment` (sets the assignment) | `PUT /api/labs/equipment/{id}/assignment` |
 | `POST /api/labs/benches/{bench_id}/actions/unfavorite` | `DELETE /api/labs/benches/{bench_id}/actions/favorite` |
 | `POST /api/labs/licenses/{license_id}/actions/unassign` | `DELETE /api/labs/licenses/{license_id}/actions/assign` |

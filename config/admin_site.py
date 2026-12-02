@@ -157,9 +157,9 @@ ADMIN_SECTIONS: tuple[AdminSection, ...] = (
         ),
     ),
     AdminSection(
-        "support-desk",
-        "Support Desk",
-        ("support_desk.SupportCategory", "support_desk.SupportPriority", "support_desk.SupportStatus"),
+        "service-desk",
+        "Service Desk",
+        ("service_desk.TicketCategory", "service_desk.TicketPriority", "service_desk.TicketStatus"),
     ),
     AdminSection(
         "scheduled-tasks",

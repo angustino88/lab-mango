@@ -227,7 +227,9 @@ def derive_operation_summary(method: str, path: str, op_id: str) -> str:
     if "_by_" in op_id:
         base_op, param_part = op_id.rsplit("_by_", 1)
         params = param_part.split("_")
-        param_names = [p.upper() if p.lower() in ("id", "sku", "uid", "otp", "aad") else p.capitalize() for p in params]
+        param_names = [
+            p.upper() if p.lower() in ("id", "sku", "uid", "otp", "aad") else p.capitalize() for p in params
+        ]
         param_text = " by " + " ".join(param_names)
         op_id = base_op
 
@@ -264,9 +266,9 @@ def derive_operation_summary(method: str, path: str, op_id: str) -> str:
             action = " ".join(p.capitalize() for p in sub_actions)
 
     # Strip domain namespaces if multiple tokens remain
-    if len(parts) > 1 and parts[0] in ("labs", "support_desk", "websocket"):
+    if len(parts) > 1 and parts[0] in ("labs", "service_desk", "websocket"):
         parts = parts[1:]
-    elif len(parts) > 1 and parts[0] in ("users", "support") and parts[1] not in ("me", "avatar"):
+    elif len(parts) > 1 and parts[0] in ("users", "service-desk") and parts[1] not in ("me", "avatar"):
         parts = parts[1:]
 
     words = []

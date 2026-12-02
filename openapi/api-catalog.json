@@ -147147,13 +147147,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/canned-responses",
+      "endpoint": "/api/service-desk/admin/canned-responses",
       "method": "GET",
-      "operation_id": "support_admin_canned_responses_retrieve",
-      "summary": "Get Admin Canned Responses",
+      "operation_id": "service_desk_admin_canned_responses_retrieve",
+      "summary": "Get Service Desk Admin Canned Responses",
       "description": "List all canned responses or create a new one.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -147397,13 +147397,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/canned-responses",
+      "endpoint": "/api/service-desk/admin/canned-responses",
       "method": "POST",
-      "operation_id": "support_admin_canned_responses_create",
-      "summary": "Create Admin Canned Responses",
+      "operation_id": "service_desk_admin_canned_responses_create",
+      "summary": "Create Service Desk Admin Canned Responses",
       "description": "List all canned responses or create a new one.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -147787,13 +147787,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/canned-responses/{response_id}",
+      "endpoint": "/api/service-desk/admin/canned-responses/{response_id}",
       "method": "PATCH",
-      "operation_id": "support_admin_canned_responses_partial_update_by_response_id",
-      "summary": "Update Admin Canned Responses by Response ID",
+      "operation_id": "service_desk_admin_canned_responses_partial_update_by_response_id",
+      "summary": "Update Service Desk Admin Canned Responses by Response ID",
       "description": "Update or delete a canned response.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -148185,13 +148185,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/canned-responses/{response_id}",
+      "endpoint": "/api/service-desk/admin/canned-responses/{response_id}",
       "method": "DELETE",
-      "operation_id": "support_admin_canned_responses_destroy_by_response_id",
-      "summary": "Delete Admin Canned Responses by Response ID",
+      "operation_id": "service_desk_admin_canned_responses_destroy_by_response_id",
+      "summary": "Delete Service Desk Admin Canned Responses by Response ID",
       "description": "Update or delete a canned response.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -148374,13 +148374,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/settings",
+      "endpoint": "/api/service-desk/admin/settings",
       "method": "GET",
-      "operation_id": "support_admin_settings_retrieve",
-      "summary": "Get Admin Settings",
-      "description": "View and update global Support Desk configuration settings.",
+      "operation_id": "service_desk_admin_settings_retrieve",
+      "summary": "Get Service Desk Admin Settings",
+      "description": "View and update global Service Desk configuration settings.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -148661,13 +148661,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/settings",
+      "endpoint": "/api/service-desk/admin/settings",
       "method": "PATCH",
-      "operation_id": "support_admin_settings_partial_update",
-      "summary": "Update Admin Settings",
-      "description": "View and update global Support Desk configuration settings.",
+      "operation_id": "service_desk_admin_settings_partial_update",
+      "summary": "Update Service Desk Admin Settings",
+      "description": "View and update global Service Desk configuration settings.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -149137,13 +149137,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/transitions",
+      "endpoint": "/api/service-desk/admin/transitions",
       "method": "GET",
-      "operation_id": "support_admin_transitions_retrieve",
-      "summary": "Get Admin Transitions",
+      "operation_id": "service_desk_admin_transitions_retrieve",
+      "summary": "Get Service Desk Admin Transitions",
       "description": "List all status transitions or define a new allowed transition.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -149402,13 +149402,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/transitions",
+      "endpoint": "/api/service-desk/admin/transitions",
       "method": "POST",
-      "operation_id": "support_admin_transitions_create",
-      "summary": "Create Admin Transitions",
+      "operation_id": "service_desk_admin_transitions_create",
+      "summary": "Create Service Desk Admin Transitions",
       "description": "List all status transitions or define a new allowed transition.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -149815,13 +149815,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/transitions/{transition_id}",
+      "endpoint": "/api/service-desk/admin/transitions/{transition_id}",
       "method": "PATCH",
-      "operation_id": "support_admin_transitions_partial_update_by_transition_id",
-      "summary": "Update Admin Transitions by Transition ID",
+      "operation_id": "service_desk_admin_transitions_partial_update_by_transition_id",
+      "summary": "Update Service Desk Admin Transitions by Transition ID",
       "description": "Update or remove a status transition.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -150224,13 +150224,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/transitions/{transition_id}",
+      "endpoint": "/api/service-desk/admin/transitions/{transition_id}",
       "method": "DELETE",
-      "operation_id": "support_admin_transitions_destroy_by_transition_id",
-      "summary": "Delete Admin Transitions by Transition ID",
+      "operation_id": "service_desk_admin_transitions_destroy_by_transition_id",
+      "summary": "Delete Service Desk Admin Transitions by Transition ID",
       "description": "Update or remove a status transition.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -150413,13 +150413,13 @@
       }
     },
     {
-      "endpoint": "/api/support/attachments/{attachment_id}/download",
+      "endpoint": "/api/service-desk/attachments/{attachment_id}/download",
       "method": "GET",
-      "operation_id": "support_attachments_download_retrieve_by_attachment_id",
-      "summary": "Get Attachments Download by Attachment ID",
+      "operation_id": "service_desk_attachments_download_retrieve_by_attachment_id",
+      "summary": "Get Service Desk Attachments Download by Attachment ID",
       "description": "Download an attachment file with security verification.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -150497,7 +150497,7 @@
           }
         },
         "403": {
-          "description": "Restricted attachment requires support staff",
+          "description": "Restricted attachment requires service desk staff",
           "content_type": "application/json",
           "schema": {
             "type": "object",
@@ -150711,13 +150711,13 @@
       }
     },
     {
-      "endpoint": "/api/support/canned-responses",
+      "endpoint": "/api/service-desk/canned-responses",
       "method": "GET",
-      "operation_id": "support_canned_responses_retrieve",
-      "summary": "Get Canned Responses",
+      "operation_id": "service_desk_canned_responses_retrieve",
+      "summary": "Get Service Desk Canned Responses",
       "description": "Canned responses the calling agent may use; ``?ticket=KEY`` renders the placeholders.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [],
       "request_body": null,
@@ -150961,13 +150961,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories",
+      "endpoint": "/api/service-desk/categories",
       "method": "GET",
-      "operation_id": "support_categories_retrieve",
-      "summary": "Get Categories",
+      "operation_id": "service_desk_categories_retrieve",
+      "summary": "Get Service Desk Categories",
       "description": "List all categories or create a new category.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -151222,13 +151222,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories",
+      "endpoint": "/api/service-desk/categories",
       "method": "POST",
-      "operation_id": "support_categories_create",
-      "summary": "Create Categories",
+      "operation_id": "service_desk_categories_create",
+      "summary": "Create Service Desk Categories",
       "description": "List all categories or create a new category.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -151644,13 +151644,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories/options",
+      "endpoint": "/api/service-desk/categories/options",
       "method": "GET",
-      "operation_id": "support_categories_options_retrieve",
-      "summary": "Get Categories Options",
+      "operation_id": "service_desk_categories_options_retrieve",
+      "summary": "Get Service Desk Categories Options",
       "description": "Options selector endpoint for active categories.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -151847,13 +151847,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories/{category_id}",
+      "endpoint": "/api/service-desk/categories/{category_id}",
       "method": "PATCH",
-      "operation_id": "support_categories_partial_update_by_category_id",
-      "summary": "Update Categories by Category ID",
+      "operation_id": "service_desk_categories_partial_update_by_category_id",
+      "summary": "Update Service Desk Categories by Category ID",
       "description": "Update or delete a category.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -152275,13 +152275,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories/{category_id}",
+      "endpoint": "/api/service-desk/categories/{category_id}",
       "method": "DELETE",
-      "operation_id": "support_categories_destroy_by_category_id",
-      "summary": "Delete Categories by Category ID",
+      "operation_id": "service_desk_categories_destroy_by_category_id",
+      "summary": "Delete Service Desk Categories by Category ID",
       "description": "Update or delete a category.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -152464,13 +152464,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels",
+      "endpoint": "/api/service-desk/labels",
       "method": "GET",
-      "operation_id": "support_labels_retrieve",
-      "summary": "Get Labels",
+      "operation_id": "service_desk_labels_retrieve",
+      "summary": "Get Service Desk Labels",
       "description": "List all labels or create a new label.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -152684,13 +152684,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels",
+      "endpoint": "/api/service-desk/labels",
       "method": "POST",
-      "operation_id": "support_labels_create",
-      "summary": "Create Labels",
+      "operation_id": "service_desk_labels_create",
+      "summary": "Create Service Desk Labels",
       "description": "List all labels or create a new label.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -153043,13 +153043,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels/options",
+      "endpoint": "/api/service-desk/labels/options",
       "method": "GET",
-      "operation_id": "support_labels_options_retrieve",
-      "summary": "Get Labels Options",
+      "operation_id": "service_desk_labels_options_retrieve",
+      "summary": "Get Service Desk Labels Options",
       "description": "Options selector endpoint for labels.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -153246,13 +153246,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels/{label_id}",
+      "endpoint": "/api/service-desk/labels/{label_id}",
       "method": "PATCH",
-      "operation_id": "support_labels_partial_update_by_label_id",
-      "summary": "Update Labels by Label ID",
+      "operation_id": "service_desk_labels_partial_update_by_label_id",
+      "summary": "Update Service Desk Labels by Label ID",
       "description": "Rename, recolour or delete a label.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -153611,13 +153611,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels/{label_id}",
+      "endpoint": "/api/service-desk/labels/{label_id}",
       "method": "DELETE",
-      "operation_id": "support_labels_destroy_by_label_id",
-      "summary": "Delete Labels by Label ID",
+      "operation_id": "service_desk_labels_destroy_by_label_id",
+      "summary": "Delete Service Desk Labels by Label ID",
       "description": "Rename, recolour or delete a label.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -153800,13 +153800,13 @@
       }
     },
     {
-      "endpoint": "/api/support/people/options",
+      "endpoint": "/api/service-desk/people/options",
       "method": "GET",
-      "operation_id": "support_people_options_retrieve",
-      "summary": "Get People Options",
-      "description": "Find active people for assignment and watcher selection in Support Desk.",
+      "operation_id": "service_desk_people_options_retrieve",
+      "summary": "Get Service Desk People Options",
+      "description": "Find active people for assignment and watcher selection in Service Desk.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -154013,13 +154013,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities",
+      "endpoint": "/api/service-desk/priorities",
       "method": "GET",
-      "operation_id": "support_priorities_retrieve",
-      "summary": "Get Priorities",
+      "operation_id": "service_desk_priorities_retrieve",
+      "summary": "Get Service Desk Priorities",
       "description": "List all priorities or create a new priority.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -154286,13 +154286,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities",
+      "endpoint": "/api/service-desk/priorities",
       "method": "POST",
-      "operation_id": "support_priorities_create",
-      "summary": "Create Priorities",
+      "operation_id": "service_desk_priorities_create",
+      "summary": "Create Service Desk Priorities",
       "description": "List all priorities or create a new priority.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -154742,13 +154742,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities/options",
+      "endpoint": "/api/service-desk/priorities/options",
       "method": "GET",
-      "operation_id": "support_priorities_options_retrieve",
-      "summary": "Get Priorities Options",
+      "operation_id": "service_desk_priorities_options_retrieve",
+      "summary": "Get Service Desk Priorities Options",
       "description": "Options selector endpoint for active priorities.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -154945,13 +154945,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities/{priority_id}",
+      "endpoint": "/api/service-desk/priorities/{priority_id}",
       "method": "PATCH",
-      "operation_id": "support_priorities_partial_update_by_priority_id",
-      "summary": "Update Priorities by Priority ID",
+      "operation_id": "service_desk_priorities_partial_update_by_priority_id",
+      "summary": "Update Service Desk Priorities by Priority ID",
       "description": "Update or delete a priority.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -155409,13 +155409,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities/{priority_id}",
+      "endpoint": "/api/service-desk/priorities/{priority_id}",
       "method": "DELETE",
-      "operation_id": "support_priorities_destroy_by_priority_id",
-      "summary": "Delete Priorities by Priority ID",
+      "operation_id": "service_desk_priorities_destroy_by_priority_id",
+      "summary": "Delete Service Desk Priorities by Priority ID",
       "description": "Update or delete a priority.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -155598,13 +155598,13 @@
       }
     },
     {
-      "endpoint": "/api/support/resources/{resource_type}/{resource_id}/tickets",
+      "endpoint": "/api/service-desk/resources/{resource_type}/{resource_id}/tickets",
       "method": "GET",
-      "operation_id": "support_resources_tickets_retrieve_by_resource_type_resource_id",
-      "summary": "Get Resources Tickets by Resource Type Resource ID",
+      "operation_id": "service_desk_resources_tickets_retrieve_by_resource_type_resource_id",
+      "summary": "Get Service Desk Resources Tickets by Resource Type Resource ID",
       "description": "Retrieve full incident history and open/total counts for a traceable lab resource.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -155835,13 +155835,13 @@
       }
     },
     {
-      "endpoint": "/api/support/statuses",
+      "endpoint": "/api/service-desk/statuses",
       "method": "GET",
-      "operation_id": "support_statuses_retrieve",
-      "summary": "Get Statuses",
+      "operation_id": "service_desk_statuses_retrieve",
+      "summary": "Get Service Desk Statuses",
       "description": "List all workflow statuses or create a new status.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -156098,13 +156098,13 @@
       }
     },
     {
-      "endpoint": "/api/support/statuses",
+      "endpoint": "/api/service-desk/statuses",
       "method": "POST",
-      "operation_id": "support_statuses_create",
-      "summary": "Create Statuses",
+      "operation_id": "service_desk_statuses_create",
+      "summary": "Create Service Desk Statuses",
       "description": "List all workflow statuses or create a new status.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -156537,13 +156537,13 @@
       }
     },
     {
-      "endpoint": "/api/support/statuses/options",
+      "endpoint": "/api/service-desk/statuses/options",
       "method": "GET",
-      "operation_id": "support_statuses_options_retrieve",
-      "summary": "Get Statuses Options",
+      "operation_id": "service_desk_statuses_options_retrieve",
+      "summary": "Get Service Desk Statuses Options",
       "description": "Options selector endpoint for active statuses.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -156756,13 +156756,13 @@
       }
     },
     {
-      "endpoint": "/api/support/statuses/{status_id}",
+      "endpoint": "/api/service-desk/statuses/{status_id}",
       "method": "PATCH",
-      "operation_id": "support_statuses_partial_update_by_status_id",
-      "summary": "Update Statuses by Status ID",
+      "operation_id": "service_desk_statuses_partial_update_by_status_id",
+      "summary": "Update Service Desk Statuses by Status ID",
       "description": "Update a workflow status.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -157195,13 +157195,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams",
+      "endpoint": "/api/service-desk/teams",
       "method": "GET",
-      "operation_id": "support_teams_retrieve",
-      "summary": "Get Teams",
-      "description": "List all support teams or create a new team.",
+      "operation_id": "service_desk_teams_retrieve",
+      "summary": "Get Service Desk Teams",
+      "description": "List all service desk teams or create a new team.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -157456,13 +157456,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams",
+      "endpoint": "/api/service-desk/teams",
       "method": "POST",
-      "operation_id": "support_teams_create",
-      "summary": "Create Teams",
-      "description": "List all support teams or create a new team.",
+      "operation_id": "service_desk_teams_create",
+      "summary": "Create Service Desk Teams",
+      "description": "List all service desk teams or create a new team.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -157881,13 +157881,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams/options",
+      "endpoint": "/api/service-desk/teams/options",
       "method": "GET",
-      "operation_id": "support_teams_options_retrieve",
-      "summary": "Get Teams Options",
+      "operation_id": "service_desk_teams_options_retrieve",
+      "summary": "Get Service Desk Teams Options",
       "description": "Options selector endpoint for active teams.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -158084,13 +158084,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams/{team_id}",
+      "endpoint": "/api/service-desk/teams/{team_id}",
       "method": "PATCH",
-      "operation_id": "support_teams_partial_update_by_team_id",
-      "summary": "Update Teams by Team ID",
-      "description": "Update or delete a support team.",
+      "operation_id": "service_desk_teams_partial_update_by_team_id",
+      "summary": "Update Service Desk Teams by Team ID",
+      "description": "Update or delete a service desk team.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -158508,13 +158508,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams/{team_id}",
+      "endpoint": "/api/service-desk/teams/{team_id}",
       "method": "DELETE",
-      "operation_id": "support_teams_destroy_by_team_id",
-      "summary": "Delete Teams by Team ID",
-      "description": "Update or delete a support team.",
+      "operation_id": "service_desk_teams_destroy_by_team_id",
+      "summary": "Delete Service Desk Teams by Team ID",
+      "description": "Update or delete a service desk team.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -158697,13 +158697,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets",
+      "endpoint": "/api/service-desk/tickets",
       "method": "GET",
-      "operation_id": "support_tickets_retrieve",
-      "summary": "Get Tickets",
-      "description": "List support tickets with rich filtering, or create a new support ticket.",
+      "operation_id": "service_desk_tickets_retrieve",
+      "summary": "Get Service Desk Tickets",
+      "description": "List service desk tickets with rich filtering, or create a new service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -159545,13 +159545,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets",
+      "endpoint": "/api/service-desk/tickets",
       "method": "POST",
-      "operation_id": "support_tickets_create",
-      "summary": "Create Tickets",
-      "description": "List support tickets with rich filtering, or create a new support ticket.",
+      "operation_id": "service_desk_tickets_create",
+      "summary": "Create Service Desk Tickets",
+      "description": "List service desk tickets with rich filtering, or create a new service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [],
       "request_body": {
@@ -160513,13 +160513,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/stats",
+      "endpoint": "/api/service-desk/tickets/stats",
       "method": "GET",
-      "operation_id": "support_tickets_stats_retrieve",
-      "summary": "Get Tickets Stats",
+      "operation_id": "service_desk_tickets_stats_retrieve",
+      "summary": "Get Service Desk Tickets Stats",
       "description": "Agent dashboard: open workload, SLA health, throughput, CSAT.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -160546,7 +160546,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "Aggregate statistics and SLA metrics for the agent support queue dashboard.",
+                "description": "Aggregate statistics and SLA metrics for the agent service desk queue dashboard.",
                 "properties": {
                   "window_days": {
                     "type": "integer",
@@ -160914,13 +160914,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}",
+      "endpoint": "/api/service-desk/tickets/{key}",
       "method": "GET",
-      "operation_id": "support_tickets_retrieve_by_key",
-      "summary": "Get Tickets by Key",
+      "operation_id": "service_desk_tickets_retrieve_by_key",
+      "summary": "Get Service Desk Tickets by Key",
       "description": "Retrieve full ticket projection or update mutable fields.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -161573,13 +161573,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}",
+      "endpoint": "/api/service-desk/tickets/{key}",
       "method": "PATCH",
-      "operation_id": "support_tickets_partial_update_by_key",
-      "summary": "Update Tickets by Key",
+      "operation_id": "service_desk_tickets_partial_update_by_key",
+      "summary": "Update Service Desk Tickets by Key",
       "description": "Retrieve full ticket projection or update mutable fields.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -162460,13 +162460,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/actions/assign",
+      "endpoint": "/api/service-desk/tickets/{key}/actions/assign",
       "method": "POST",
-      "operation_id": "support_tickets_actions_assign_create_by_key",
-      "summary": "Assign Tickets by Key",
-      "description": "Assign or reassign a support ticket to an agent.",
+      "operation_id": "service_desk_tickets_actions_assign_create_by_key",
+      "summary": "Assign Service Desk Tickets by Key",
+      "description": "Assign or reassign a service desk ticket to an agent.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -163254,13 +163254,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/actions/submit-csat",
+      "endpoint": "/api/service-desk/tickets/{key}/actions/submit-csat",
       "method": "POST",
-      "operation_id": "support_tickets_actions_submit_csat_create_by_key",
-      "summary": "Submit Csat Tickets by Key",
+      "operation_id": "service_desk_tickets_actions_submit_csat_create_by_key",
+      "summary": "Submit Csat Service Desk Tickets by Key",
       "description": "Requester satisfaction rating (1-5) for a resolved ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -164049,13 +164049,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/actions/transition",
+      "endpoint": "/api/service-desk/tickets/{key}/actions/transition",
       "method": "POST",
-      "operation_id": "support_tickets_actions_transition_create_by_key",
-      "summary": "Transition Tickets by Key",
+      "operation_id": "service_desk_tickets_actions_transition_create_by_key",
+      "summary": "Transition Service Desk Tickets by Key",
       "description": "Execute a validated lifecycle status transition on a ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -164887,13 +164887,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/activity",
+      "endpoint": "/api/service-desk/tickets/{key}/activity",
       "method": "GET",
-      "operation_id": "support_tickets_activity_retrieve_by_key",
-      "summary": "Get Tickets Activity by Key",
-      "description": "Read the immutable audit trail of a support ticket.",
+      "operation_id": "service_desk_tickets_activity_retrieve_by_key",
+      "summary": "Get Service Desk Tickets Activity by Key",
+      "description": "Read the immutable audit trail of a service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -165138,13 +165138,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/attachments",
+      "endpoint": "/api/service-desk/tickets/{key}/attachments",
       "method": "POST",
-      "operation_id": "support_tickets_attachments_create_by_key",
-      "summary": "Create Tickets Attachments by Key",
+      "operation_id": "service_desk_tickets_attachments_create_by_key",
+      "summary": "Create Service Desk Tickets Attachments by Key",
       "description": "Upload a file attachment to a ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -165222,7 +165222,7 @@
                   },
                   "is_restricted": {
                     "type": "boolean",
-                    "description": "Restricted attachments are visible only to support agents and administrators."
+                    "description": "Restricted attachments are visible only to service desk agents and administrators."
                   },
                   "scan_status": {
                     "allOf": [
@@ -165551,13 +165551,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/attachments/{attachment_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/attachments/{attachment_id}",
       "method": "DELETE",
-      "operation_id": "support_tickets_attachments_destroy_by_key_attachment_id",
-      "summary": "Delete Tickets Attachments by Key Attachment ID",
+      "operation_id": "service_desk_tickets_attachments_destroy_by_key_attachment_id",
+      "summary": "Delete Service Desk Tickets Attachments by Key Attachment ID",
       "description": "Soft-delete an attachment from a ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -165749,13 +165749,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/comments",
+      "endpoint": "/api/service-desk/tickets/{key}/comments",
       "method": "GET",
-      "operation_id": "support_tickets_comments_retrieve_by_key",
-      "summary": "Get Tickets Comments by Key",
+      "operation_id": "service_desk_tickets_comments_retrieve_by_key",
+      "summary": "Get Service Desk Tickets Comments by Key",
       "description": "List comments visible to current actor, or post a new comment.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -166008,13 +166008,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/comments",
+      "endpoint": "/api/service-desk/tickets/{key}/comments",
       "method": "POST",
-      "operation_id": "support_tickets_comments_create_by_key",
-      "summary": "Create Tickets Comments by Key",
+      "operation_id": "service_desk_tickets_comments_create_by_key",
+      "summary": "Create Service Desk Tickets Comments by Key",
       "description": "List comments visible to current actor, or post a new comment.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -166405,13 +166405,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/comments/{comment_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/comments/{comment_id}",
       "method": "PATCH",
-      "operation_id": "support_tickets_comments_partial_update_by_key_comment_id",
-      "summary": "Update Tickets Comments by Key Comment ID",
+      "operation_id": "service_desk_tickets_comments_partial_update_by_key_comment_id",
+      "summary": "Update Service Desk Tickets Comments by Key Comment ID",
       "description": "Edit or soft-delete a comment within the allowed edit window.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -166794,13 +166794,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/comments/{comment_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/comments/{comment_id}",
       "method": "DELETE",
-      "operation_id": "support_tickets_comments_destroy_by_key_comment_id",
-      "summary": "Delete Tickets Comments by Key Comment ID",
+      "operation_id": "service_desk_tickets_comments_destroy_by_key_comment_id",
+      "summary": "Delete Service Desk Tickets Comments by Key Comment ID",
       "description": "Edit or soft-delete a comment within the allowed edit window.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -166992,13 +166992,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/links",
+      "endpoint": "/api/service-desk/tickets/{key}/links",
       "method": "GET",
-      "operation_id": "support_tickets_links_retrieve_by_key",
-      "summary": "Get Tickets Links by Key",
+      "operation_id": "service_desk_tickets_links_retrieve_by_key",
+      "summary": "Get Service Desk Tickets Links by Key",
       "description": "Link this ticket to another (relates to / duplicates / blocks / caused by).",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -167253,13 +167253,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/links",
+      "endpoint": "/api/service-desk/tickets/{key}/links",
       "method": "POST",
-      "operation_id": "support_tickets_links_create_by_key",
-      "summary": "Create Tickets Links by Key",
+      "operation_id": "service_desk_tickets_links_create_by_key",
+      "summary": "Create Service Desk Tickets Links by Key",
       "description": "Link this ticket to another (relates to / duplicates / blocks / caused by).",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -167651,13 +167651,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/links/{link_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/links/{link_id}",
       "method": "DELETE",
-      "operation_id": "support_tickets_links_destroy_by_key_link_id",
-      "summary": "Delete Tickets Links by Key Link ID",
+      "operation_id": "service_desk_tickets_links_destroy_by_key_link_id",
+      "summary": "Delete Service Desk Tickets Links by Key Link ID",
       "description": "Remove a ticket link.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -167849,13 +167849,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/resources",
+      "endpoint": "/api/service-desk/tickets/{key}/resources",
       "method": "POST",
-      "operation_id": "support_tickets_resources_create_by_key",
-      "summary": "Create Tickets Resources by Key",
-      "description": "Link or unlink a Lab Mango resource on a support ticket.",
+      "operation_id": "service_desk_tickets_resources_create_by_key",
+      "summary": "Create Service Desk Tickets Resources by Key",
+      "description": "Link or unlink a Lab Mango resource on a service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -168275,13 +168275,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/resources",
+      "endpoint": "/api/service-desk/tickets/{key}/resources",
       "method": "DELETE",
-      "operation_id": "support_tickets_resources_destroy_by_key",
-      "summary": "Delete Tickets Resources by Key",
-      "description": "Link or unlink a Lab Mango resource on a support ticket.",
+      "operation_id": "service_desk_tickets_resources_destroy_by_key",
+      "summary": "Delete Service Desk Tickets Resources by Key",
+      "description": "Link or unlink a Lab Mango resource on a service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -168570,13 +168570,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/watchers",
+      "endpoint": "/api/service-desk/tickets/{key}/watchers",
       "method": "POST",
-      "operation_id": "support_tickets_watchers_create_by_key",
-      "summary": "Create Tickets Watchers by Key",
+      "operation_id": "service_desk_tickets_watchers_create_by_key",
+      "summary": "Create Service Desk Tickets Watchers by Key",
       "description": "Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -168923,13 +168923,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/watchers",
+      "endpoint": "/api/service-desk/tickets/{key}/watchers",
       "method": "DELETE",
-      "operation_id": "support_tickets_watchers_destroy_by_key",
-      "summary": "Delete Tickets Watchers by Key",
+      "operation_id": "service_desk_tickets_watchers_destroy_by_key",
+      "summary": "Delete Service Desk Tickets Watchers by Key",
       "description": "Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -169218,13 +169218,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs",
       "method": "GET",
-      "operation_id": "support_tickets_work_logs_retrieve_by_key",
-      "summary": "Get Tickets Work Logs by Key",
+      "operation_id": "service_desk_tickets_work_logs_retrieve_by_key",
+      "summary": "Get Service Desk Tickets Work Logs by Key",
       "description": "List or log effort on a ticket visible to the caller.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -169595,13 +169595,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs",
       "method": "POST",
-      "operation_id": "support_tickets_work_logs_create_by_key",
-      "summary": "Create Tickets Work Logs by Key",
+      "operation_id": "service_desk_tickets_work_logs_create_by_key",
+      "summary": "Create Service Desk Tickets Work Logs by Key",
       "description": "List or log effort on a ticket visible to the caller.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -170016,13 +170016,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs/{work_log_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs/{work_log_id}",
       "method": "GET",
-      "operation_id": "support_tickets_work_logs_retrieve_by_key_work_log_id",
-      "summary": "Get Tickets Work Logs by Key Work Log ID",
-      "description": "Retrieve an entry, or allow its author or support staff to change it.",
+      "operation_id": "service_desk_tickets_work_logs_retrieve_by_key_work_log_id",
+      "summary": "Get Service Desk Tickets Work Logs by Key Work Log ID",
+      "description": "Retrieve an entry, or allow its author or service desk staff to change it.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -170297,13 +170297,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs/{work_log_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs/{work_log_id}",
       "method": "PATCH",
-      "operation_id": "support_tickets_work_logs_partial_update_by_key_work_log_id",
-      "summary": "Update Tickets Work Logs by Key Work Log ID",
-      "description": "Retrieve an entry, or allow its author or support staff to change it.",
+      "operation_id": "service_desk_tickets_work_logs_partial_update_by_key_work_log_id",
+      "summary": "Update Service Desk Tickets Work Logs by Key Work Log ID",
+      "description": "Retrieve an entry, or allow its author or service desk staff to change it.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -170777,13 +170777,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs/{work_log_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs/{work_log_id}",
       "method": "DELETE",
-      "operation_id": "support_tickets_work_logs_destroy_by_key_work_log_id",
-      "summary": "Delete Tickets Work Logs by Key Work Log ID",
-      "description": "Retrieve an entry, or allow its author or support staff to change it.",
+      "operation_id": "service_desk_tickets_work_logs_destroy_by_key_work_log_id",
+      "summary": "Delete Service Desk Tickets Work Logs by Key Work Log ID",
+      "description": "Retrieve an entry, or allow its author or service desk staff to change it.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -171037,13 +171037,13 @@
       }
     },
     {
-      "endpoint": "/api/support/work-logs",
+      "endpoint": "/api/service-desk/work-logs",
       "method": "GET",
-      "operation_id": "support_work_logs_retrieve",
-      "summary": "Get Work Logs",
+      "operation_id": "service_desk_work_logs_retrieve",
+      "summary": "Get Service Desk Work Logs",
       "description": "Paginated work log entries matching the report scope and filters.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -171483,13 +171483,13 @@
       }
     },
     {
-      "endpoint": "/api/support/work-logs/contributors",
+      "endpoint": "/api/service-desk/work-logs/contributors",
       "method": "GET",
-      "operation_id": "support_work_logs_contributors_retrieve",
-      "summary": "Get Work Logs Contributors",
+      "operation_id": "service_desk_work_logs_contributors_retrieve",
+      "summary": "Get Service Desk Work Logs Contributors",
       "description": "Paginated totals by contributor, ordered by effort.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -171887,13 +171887,13 @@
       }
     },
     {
-      "endpoint": "/api/support/work-logs/summary",
+      "endpoint": "/api/service-desk/work-logs/summary",
       "method": "GET",
-      "operation_id": "support_work_logs_summary_retrieve",
-      "summary": "Get Work Logs Summary",
+      "operation_id": "service_desk_work_logs_summary_retrieve",
+      "summary": "Get Service Desk Work Logs Summary",
       "description": "Totals for all entries in a report, independent of pagination.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {

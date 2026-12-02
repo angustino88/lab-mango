@@ -77,11 +77,11 @@ Accepted constraints are recorded in [ADR 004](architecture/decisions/004-agent-
 | Leaderboard | `core/labs/features/leaderboard` | [spec](../core/labs/features/leaderboard/docs/spec.md) · [architecture](../core/labs/features/leaderboard/docs/architecture.md) |
 | Dashboard | `core/labs/features/dashboard` | [spec](../core/labs/features/dashboard/docs/spec.md) · [architecture](../core/labs/features/dashboard/docs/architecture.md) |
 
-### Support Desk, Users, WebSocket
+### Service Desk, Users, WebSocket
 
 | Feature | Package | Documents |
 | --- | --- | --- |
-| Support tickets | `core/support_desk/features/tickets` | [spec](../core/support_desk/features/tickets/docs/spec.md) |
+| Service desk tickets | `core/service_desk/features/tickets` | [spec](../core/service_desk/features/tickets/docs/spec.md) |
 | Authentication | `core/users/features/auth` | [spec](../core/users/features/auth/docs/spec.md) |
 | Profile | `core/users/features/profile` | [spec](../core/users/features/profile/docs/spec.md) |
 | Groups | `core/users/features/groups` | [spec](../core/users/features/groups/docs/spec.md) |

@@ -37,18 +37,18 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     "ModeEnum": ["delta", "reset"],
     "RequisitionStatusEnum": "core.labs.models.procurement.requisition.RequisitionStatus",
     "ResourceAuditResultEnum": "core.labs.models.auditing.resource_audit.ResourceAudit.Result",
-    "ResourceTypeEnum": "core.support_desk.contracts.ResourceType.choices",
+    "ResourceTypeEnum": "core.service_desk.contracts.ResourceType.choices",
     # Routing sync change ``op`` (core/routing): pinned so the equipment match ``op`` does not rename it.
     "OpEnum": ["upsert", "delete"],
     # Equipment match requirement ``op``.
     "SpecRequirementOpEnum": "core.labs.features.equipment.api.matching.SPEC_REQUIREMENT_OPS",
-    "SourceEnum": "core.support_desk.contracts.TicketSource.choices",
+    "SourceEnum": "core.service_desk.contracts.TicketSource.choices",
     # Agent identity state is distinct from downtime state.
     "StateEnum": "core.agents.models.agent_identity.AgentIdentity.State",
     "StationSlotStatusEnum": "core.labs.models.resource.location.station_slot.StationSlotStatus",
-    "SystemStateEnum": "core.support_desk.contracts.SystemState.choices",
-    "TicketTypeEnum": "core.support_desk.contracts.TicketType.choices",
-    "UrgencyEnum": "core.support_desk.contracts.Urgency.choices",
+    "SystemStateEnum": "core.service_desk.contracts.SystemState.choices",
+    "TicketTypeEnum": "core.service_desk.contracts.TicketType.choices",
+    "UrgencyEnum": "core.service_desk.contracts.Urgency.choices",
     # Workbook import upload ``mode`` (workbook_import/contracts.py MODES): pinned so it does not take the
     # routing-sync ``ModeEnum`` name.
     "WorkbookImportModeEnum": "core.labs.features.workbook_import.contracts.MODE_CHOICES",
