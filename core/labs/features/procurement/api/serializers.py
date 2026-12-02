@@ -333,6 +333,7 @@ class PurchaseSerializer(AppModelSerializer):
         help_text="How the goods reach the lab (default company_procurement); read back as `channel`.",
     )
     channel = serializers.SerializerMethodField(read_only=True)
+    lines_total = serializers.SerializerMethodField(read_only=True)
     total = MoneyField(
         amount="total_amount",
         currency="currency",
@@ -357,6 +358,7 @@ class PurchaseSerializer(AppModelSerializer):
             "status",
             "total",
             "item_count",
+            "lines_total",
             "notes",
             "created_at",
             "updated_at",
@@ -384,6 +386,11 @@ class PurchaseSerializer(AppModelSerializer):
             if item.pop("currency", currency) != currency:
                 raise serializers.ValidationError({f"items[{index}].unit_price": f"Use the purchase currency, {currency}."})
         return attrs
+
+    @extend_schema_field(_MONEY_SCHEMA)
+    def get_lines_total(self, obj) -> dict[str, str]:
+        """Sum of quantity × estimated unit price; uses the list's prefetched lines (no extra query)."""
+        return {"amount": format(obj.items_total, ".2f"), "currency": obj.currency}
 
     def get_item_count(self, obj) -> int:
         if hasattr(obj, "item_count"):

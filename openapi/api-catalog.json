@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 576,
-  "generated_at": "2026-11-30",
+  "generated_at": "2026-12-02",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -97120,6 +97120,19 @@
                       "type": "integer",
                       "readOnly": true
                     },
+                    "lines_total": {
+                      "type": "object",
+                      "properties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "required": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "additionalProperties": false,
+                      "readOnly": true
+                    },
                     "notes": {
                       "type": "string"
                     },
@@ -97148,6 +97161,7 @@
                     "created_at",
                     "id",
                     "item_count",
+                    "lines_total",
                     "purchase_date",
                     "purchase_order_number",
                     "status",
@@ -97182,6 +97196,10 @@
                 "status": {},
                 "total": {},
                 "item_count": 1,
+                "lines_total": {
+                  "type": null,
+                  "description": null
+                },
                 "notes": "string",
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z",
@@ -97466,6 +97484,25 @@
               "type": "integer",
               "readOnly": true
             },
+            "lines_total": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "currency": {
+                  "type": "string",
+                  "description": "Purchase currency code."
+                }
+              },
+              "required": [
+                "amount",
+                "currency"
+              ],
+              "additionalProperties": false,
+              "readOnly": true
+            },
             "notes": {
               "type": "string"
             },
@@ -97547,6 +97584,7 @@
             "created_at",
             "id",
             "item_count",
+            "lines_total",
             "purchase_date",
             "purchase_order_number",
             "status",
@@ -97572,6 +97610,10 @@
             "currency": "string"
           },
           "item_count": 1,
+          "lines_total": {
+            "amount": "string",
+            "currency": "string"
+          },
           "notes": "string",
           "created_at": "2026-10-20T12:00:00Z",
           "updated_at": "2026-10-20T12:00:00Z",
@@ -97676,6 +97718,31 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "lines_total": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "currency": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    },
+                    "required": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "additionalProperties": false,
+                    "readOnly": true
+                  },
                   "notes": {
                     "type": "string"
                   },
@@ -97704,6 +97771,7 @@
                   "created_at",
                   "id",
                   "item_count",
+                  "lines_total",
                   "purchase_date",
                   "purchase_order_number",
                   "status",
@@ -97729,6 +97797,10 @@
               "status": {},
               "total": {},
               "item_count": 1,
+              "lines_total": {
+                "amount": {},
+                "currency": {}
+              },
               "notes": "string",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",

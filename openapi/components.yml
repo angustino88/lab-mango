@@ -17376,6 +17376,20 @@ components:
         item_count:
           type: integer
           readOnly: true
+        lines_total:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Purchase currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
         notes:
           type: string
         created_at:
@@ -17397,6 +17411,7 @@ components:
       - created_at
       - id
       - item_count
+      - lines_total
       - purchase_date
       - purchase_order_number
       - status
