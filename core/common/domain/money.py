@@ -1,4 +1,4 @@
-"""Domain rule shared by money that belongs to a parent record (an expense, a purchase)."""
+"""Domain rule shared by money that belongs to a parent record (an expense, a requisition)."""
 
 from django.core.exceptions import ValidationError
 

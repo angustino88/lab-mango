@@ -291,8 +291,8 @@ def test_overlap_warns_only_for_same_level_and_publishes_after_commit(
 def test_layout_migration_preserves_preexisting_bench_and_supports_reverse():
     from django.db.migrations.executor import MigrationExecutor
 
-    old = ("labs", "0012_purchase_sourcing_channel")
-    new = ("labs", "0014_validate_bench_surface_layout")
+    old = ("labs", "0001_initial")
+    new = ("labs", "0003_validate_bench_surface_layout")
     executor = MigrationExecutor(connection)
     leaf_nodes = executor.loader.graph.leaf_nodes()
     try:

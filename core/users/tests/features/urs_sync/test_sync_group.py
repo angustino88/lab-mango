@@ -97,7 +97,7 @@ def test_sync_urs_group_deactivates_users_with_no_groups(db):
 
 @pytest.mark.django_db(transaction=True)
 def test_urs_active_flip_publishes_user_routing_tombstone(db, settings):
-    from core.labs.models import RoutingEntity
+    from core.routing.models import RoutingEntity
     from core.users.features.urs_sync.sync_group.service import sync_urs_group
     from core.users.models import URSGroup
     from core.users.tests.factories import GroupFactory, URSGroupFactory, UserFactory
@@ -125,7 +125,7 @@ def test_urs_active_flip_publishes_user_routing_tombstone(db, settings):
 
 @pytest.mark.django_db(transaction=True)
 def test_urs_activation_publishes_user_routing_upsert(db, settings):
-    from core.labs.models import RoutingChange, RoutingEntity
+    from core.routing.models import RoutingChange, RoutingEntity
     from core.users.features.urs_sync.sync_group.service import sync_urs_group
     from core.users.models import EntraIdentity, URSGroup
     from core.users.tests.factories import GroupFactory, URSGroupFactory, UserFactory

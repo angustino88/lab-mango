@@ -83,7 +83,7 @@ LOCAL_APPS = [
     "core.reference_data.apps.ReferenceDataConfig",
     "core.labs",
     "core.websocket",
-    "core.support_desk",
+    "core.service_desk",
     "core.agents",
     "core.routing",
 ]
@@ -214,7 +214,7 @@ STATICFILES_FINDERS = [
 
 # REFERENCE DATA
 # ------------------------------------------------------------------------------
-# Provision registered baseline rows (equipment categories, the support desk workflow, ...) at the
+# Provision registered baseline rows (equipment categories, the service desk workflow, ...) at the
 # end of every `migrate`. `provision_reference_data` remains available for an explicit run.
 REFERENCE_DATA_AUTO_PROVISION = env.bool("REFERENCE_DATA_AUTO_PROVISION", default=True)
 

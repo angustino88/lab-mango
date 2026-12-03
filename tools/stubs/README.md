@@ -82,7 +82,7 @@ uv run python -m tools.stubs lab list
 uv run python -m tools.stubs scenario book --as @alice --bench bench-1 --minutes 60   # prints booking_code
 
 # Agents
-uv run python -m tools.stubs agent provision --equipment pc-1 --profile pc-1          # as carol
+uv run python -m tools.stubs agent --profile pc-1 provision --equipment pc-1          # as carol
 uv run python -m tools.stubs agent --profile pc-1 heartbeat --every 60 --count 10
 uv run python -m tools.stubs agent --profile pc-1 activity --status active --remote-user @alice
 uv run python -m tools.stubs agent --profile pc-1 booking validate --code <code>     # check-in | extend --by 30m | complete

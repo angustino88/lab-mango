@@ -11,7 +11,7 @@ from core.users.models import URSGroup
 pytestmark = pytest.mark.django_db
 
 _URS_SEQUENCE = itertools.count(1000)
-_PURCHASES_URL = "/api/labs/purchases"
+_REQUISITIONS_URL = "/api/labs/requisitions"
 _PATCH_APIKEY = "rest_framework_api_key.permissions.HasAPIKey.has_permission"
 
 
@@ -28,20 +28,20 @@ def _client_with_role(api_client, user, role):
 
 
 class TestProcurementAccess:
-    def test_admin_can_read_purchases(self, api_client, user):
+    def test_admin_can_read_requisitions(self, api_client, user):
         client = _client_with_role(api_client, user, "admin")
-        assert client.get(_PURCHASES_URL).status_code == 200
+        assert client.get(_REQUISITIONS_URL).status_code == 200
 
-    def test_coordinator_can_read_purchases(self, api_client, user):
+    def test_coordinator_can_read_requisitions(self, api_client, user):
         client = _client_with_role(api_client, user, "coord")
-        assert client.get(_PURCHASES_URL).status_code == 200
+        assert client.get(_REQUISITIONS_URL).status_code == 200
 
-    def test_plain_user_cannot_create_purchase(self, api_client, user):
+    def test_plain_user_cannot_create_requisition(self, api_client, user):
         api_client.force_authenticate(user=user)
-        response = api_client.post(_PURCHASES_URL, {}, format="json")
+        response = api_client.post(_REQUISITIONS_URL, {}, format="json")
         assert response.status_code == 403
 
-    def test_api_key_can_read_purchases(self, api_client):
+    def test_api_key_can_read_requisitions(self, api_client):
         with patch(_PATCH_APIKEY, return_value=True):
-            response = api_client.get(_PURCHASES_URL)
+            response = api_client.get(_REQUISITIONS_URL)
         assert response.status_code == 200, response.content

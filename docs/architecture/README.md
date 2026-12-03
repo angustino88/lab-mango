@@ -7,7 +7,7 @@
 The backend is a Django and Django REST Framework application with PostgreSQL. Top-level packages under `core/` are:
 
 - `core/labs/`: laboratory domain (resources, bookings, licenses, finance, procurement, monitoring, analytics).
-- `core/support_desk/`: support tickets with resource traceability.
+- `core/service_desk/`: service desk tickets with resource traceability.
 - `core/users/`, `core/websocket/`: identity/access and real-time notifications.
 - `core/agents/`, `core/routing/`: device agent enrollment and routing projection ([agent platform](../agent-platform/)).
 - `core/reference_data/`: baseline reference rows ([reference data](reference-data.md)).

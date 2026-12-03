@@ -22,13 +22,8 @@ from core.agents.application import (
 from core.agents.contracts import CreateEnrollmentGrantInput
 from core.agents.exceptions import AgentEnrollmentConflict, EnrollmentGrantInvalid
 from core.agents.models import AgentIdentity, EnrollmentGrant
-from core.labs.models import (
-    EquipmentCategory,
-    EquipmentKind,
-    RoutingChange,
-    RoutingEntity,
-    SyncState,
-)
+from core.labs.models import EquipmentCategory, EquipmentKind
+from core.routing.models import RoutingChange, RoutingEntity, SyncState
 from tests.factories import create_computing_equipment
 
 

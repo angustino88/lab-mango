@@ -3,7 +3,7 @@ import logging
 from django.conf import settings
 
 from core.infrastructure.email.service import send_email
-from core.infrastructure.teams.service import send_ms_teams_notification
+from core.infrastructure.teams.service import TeamsProxyPolicy, post_teams_json
 
 logger = logging.getLogger(__name__)
 
@@ -26,10 +26,11 @@ def send_otp(*, username: str, otp: str) -> None:
         receivers=[f"{username}@bosch.com"],
     )
 
-    ms_teams_sent = send_ms_teams_notification(
-        url=settings.OTP_PA_API,
-        payload={"username": username, "otp": otp},
-    )
+    ms_teams_sent = post_teams_json(
+        settings.OTP_PA_API,
+        {"username": username, "otp": otp},
+        proxy_policy=TeamsProxyPolicy.EXPLICIT,
+    ).sent
 
     if not email_sent and not ms_teams_sent:
         logger.error("OTP delivery failed for user '%s' on all channels.", username)

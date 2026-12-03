@@ -96,17 +96,19 @@ def _routing_write_violations(tree, relative_path, model_names, write_methods):
             for alias in node.names:
                 if alias.name in model_names and node.module in {
                     "core.labs.models",
-                    "core.labs.models.routing",
                     "core.routing.models",
                 }:
                     model_aliases.add(alias.asname or alias.name)
-                elif alias.name == "routing" and node.module and (node.module.startswith("core.labs.models") or node.module.startswith("core.routing")):
+                elif (
+                    alias.name == "routing"
+                    and node.module
+                    and (node.module.startswith("core.labs.models") or node.module.startswith("core.routing"))
+                ):
                     module_aliases.add(alias.asname or alias.name)
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 if (
                     alias.name == "core.labs.models"
-                    or alias.name.startswith("core.labs.models.routing")
                     or alias.name == "core.routing.models"
                     or alias.name.startswith("core.routing.models")
                 ):
@@ -155,18 +157,21 @@ def test_routing_writer_guard_detects_common_orm_write_shapes():
     """Keep the static guard sensitive to regular ORM operations and import aliases."""
     source_examples = (
         (
-            "from core.labs.models.routing import RoutingEntity; RoutingEntity.objects.filter(pk=1).update(state='active')",
+            "from core.routing.models import RoutingEntity; RoutingEntity.objects.filter(pk=1).update(state='active')",
             "update",
         ),
         (
-            "from core.labs.models.routing import RoutingEntity as RE; RE.objects.get(pk=1).delete()",
+            "from core.routing.models import RoutingEntity as RE; RE.objects.get(pk=1).delete()",
             "delete",
         ),
-        ("from core.labs.models import routing as models; models.RoutingEntity.objects.create()", "create"),
-        ("from core.labs.models.routing import RoutingEntity; entity = RoutingEntity(); entity.save()", "save"),
-        ("from core.labs.models import RoutingEntity as Route; Route.objects.create()", "create"),
-        ("from core.labs.models import RoutingEntity; RoutingEntity.objects.filter(pk=1).update()", "update"),
-        ("import core.labs.models.routing as route_models; route_models.RoutingEntity.objects.create()", "create"),
+        ("import core.routing.models as models; models.RoutingEntity.objects.create()", "create"),
+        ("from core.routing.models import RoutingEntity; entity = RoutingEntity(); entity.save()", "save"),
+        ("from core.routing.models import RoutingEntity as Route; Route.objects.create()", "create"),
+        ("from core.routing.models import RoutingEntity; RoutingEntity.objects.filter(pk=1).update()", "update"),
+        (
+            "import core.routing.models.routing_entity as route_models; route_models.RoutingEntity.objects.create()",
+            "create",
+        ),
     )
     for source, expected_method in source_examples:
         tree = ast.parse(source)
@@ -186,7 +191,7 @@ def test_routing_writer_guard_detects_common_orm_write_shapes():
         )
         assert detected[0].endswith(f":{write_call.lineno} writes a routing model outside the publisher")
 
-    harmless_construction = ast.parse("from core.labs.models.routing import RoutingEntity; entity = RoutingEntity()")
+    harmless_construction = ast.parse("from core.routing.models import RoutingEntity; entity = RoutingEntity()")
     assert not _routing_write_violations(
         harmless_construction,
         Path("fixture.py"),

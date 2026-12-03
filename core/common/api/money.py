@@ -45,7 +45,7 @@ class MoneyField(serializers.Field):
     callable ``(obj, field) -> str`` for rows whose currency belongs to the document (a report's currency).
     On write the field yields ``{amount_key: Decimal, currency_key: str}`` for the serializer's validated data;
     ``currency_key`` defaults to ``currency`` when that is a plain attribute name, else to ``"currency"``. A
-    command whose currency is fixed by a parent (an expense, a purchase) compares the submitted currency with it.
+    command whose currency is fixed by a parent (an expense, a requisition) compares the submitted currency with it.
     """
 
     default_error_messages = {

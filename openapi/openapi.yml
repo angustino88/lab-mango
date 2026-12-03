@@ -560,6 +560,52 @@ paths:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses
   /api/labs/rooms/{room_id}/expenses/report:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses~1report
+  /api/labs/goods-receipts:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1goods-receipts
+  /api/labs/requisition-items/{requisition_item_id}/resources:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisition-items~1{requisition_item_id}~1resources
+  /api/labs/requisition-priorities:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisition-priorities
+  /api/labs/requisitions:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions
+  /api/labs/requisitions/{requisition_id}:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}
+  /api/labs/requisitions/{requisition_id}/actions/change-status:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1change-status
+  /api/labs/requisitions/{requisition_id}/actions/revise-prices:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1revise-prices
+  /api/labs/requisitions/{requisition_id}/actions/update-references:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1update-references
+  /api/labs/requisitions/{requisition_id}/audit-events:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1audit-events
+  /api/labs/requisitions/{requisition_id}/audit-integrity:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1audit-integrity
+  /api/labs/requisitions/{requisition_id}/documents:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1documents
+  /api/labs/requisitions/{requisition_id}/documents/{document_id}/actions/void:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1documents~1{document_id}~1actions~1void
+  /api/labs/requisitions/{requisition_id}/documents/{document_id}/download:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1documents~1{document_id}~1download
+  /api/labs/requisitions/{requisition_id}/draft:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1draft
+  /api/labs/requisitions/{requisition_id}/items:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items
+  /api/labs/requisitions/{requisition_id}/items/{item_id}:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items~1{item_id}
+  /api/labs/requisitions/{requisition_id}/items/draft:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items~1draft
+  /api/labs/requisitions/{requisition_id}/receipts:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1receipts
+  /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1receipts~1{receipt_id}
+  /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/actions/void:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1receipts~1{receipt_id}~1actions~1void
+  /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/record:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1receipts~1{receipt_id}~1record
+  /api/labs/requisitions/{requisition_id}/request-form:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1request-form
+  /api/labs/requisitions/{requisition_id}/transactions:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1transactions
   /api/labs/lab-sessions:
     $ref: ./labs-lab-sessions.yml#/paths/~1api~1labs~1lab-sessions
   /api/labs/license-categories:
@@ -640,50 +686,6 @@ paths:
     $ref: ./labs-license-checks.yml#/paths/~1api~1labs~1license-checks~1presets
   /api/labs/license-observations:
     $ref: ./labs-license-checks.yml#/paths/~1api~1labs~1license-observations
-  /api/labs/purchase-items/{purchase_item_id}/resources:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchase-items~1{purchase_item_id}~1resources
-  /api/labs/purchase-priorities:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchase-priorities
-  /api/labs/purchases:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases
-  /api/labs/purchases/{purchase_id}:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}
-  /api/labs/purchases/{purchase_id}/actions/change-status:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1change-status
-  /api/labs/purchases/{purchase_id}/actions/revise-prices:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1revise-prices
-  /api/labs/purchases/{purchase_id}/actions/update-references:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1update-references
-  /api/labs/purchases/{purchase_id}/audit-events:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1audit-events
-  /api/labs/purchases/{purchase_id}/audit-integrity:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1audit-integrity
-  /api/labs/purchases/{purchase_id}/documents:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1documents
-  /api/labs/purchases/{purchase_id}/documents/{document_id}/actions/void:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1documents~1{document_id}~1actions~1void
-  /api/labs/purchases/{purchase_id}/documents/{document_id}/download:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1documents~1{document_id}~1download
-  /api/labs/purchases/{purchase_id}/draft:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1draft
-  /api/labs/purchases/{purchase_id}/items:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1items
-  /api/labs/purchases/{purchase_id}/items/{item_id}:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1items~1{item_id}
-  /api/labs/purchases/{purchase_id}/items/draft:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1items~1draft
-  /api/labs/purchases/{purchase_id}/receipts:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts
-  /api/labs/purchases/{purchase_id}/receipts/{receipt_id}:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}
-  /api/labs/purchases/{purchase_id}/receipts/{receipt_id}/actions/void:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}~1actions~1void
-  /api/labs/purchases/{purchase_id}/receipts/{receipt_id}/record:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1receipts~1{receipt_id}~1record
-  /api/labs/purchases/{purchase_id}/request-form:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1request-form
-  /api/labs/purchases/{purchase_id}/transactions:
-    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1transactions
   /api/labs/resources/lookup:
     $ref: ./labs-resource-lookup.yml#/paths/~1api~1labs~1resources~1lookup
   /api/labs/telemetry/channels/{channel_id}:
@@ -750,94 +752,94 @@ paths:
     $ref: ./features-schema.yml#/paths/~1api~1schema~1
   /api/send-otp:
     $ref: ./users-auth-send-otp.yml#/paths/~1api~1send-otp
-  /api/support/admin/canned-responses:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1admin~1canned-responses
-  /api/support/admin/canned-responses/{response_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1admin~1canned-responses~1{response_id}
-  /api/support/admin/settings:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1admin~1settings
-  /api/support/admin/transitions:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1admin~1transitions
-  /api/support/admin/transitions/{transition_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1admin~1transitions~1{transition_id}
-  /api/support/attachments/{attachment_id}/download:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1attachments~1{attachment_id}~1download
-  /api/support/canned-responses:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1canned-responses
-  /api/support/categories:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1categories
-  /api/support/categories/{category_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1categories~1{category_id}
-  /api/support/categories/options:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1categories~1options
-  /api/support/labels:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1labels
-  /api/support/labels/{label_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1labels~1{label_id}
-  /api/support/labels/options:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1labels~1options
-  /api/support/people/options:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1people~1options
-  /api/support/priorities:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1priorities
-  /api/support/priorities/{priority_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1priorities~1{priority_id}
-  /api/support/priorities/options:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1priorities~1options
-  /api/support/resources/{resource_type}/{resource_id}/tickets:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1resources~1{resource_type}~1{resource_id}~1tickets
-  /api/support/statuses:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1statuses
-  /api/support/statuses/{status_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1statuses~1{status_id}
-  /api/support/statuses/options:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1statuses~1options
-  /api/support/teams:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1teams
-  /api/support/teams/{team_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1teams~1{team_id}
-  /api/support/teams/options:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1teams~1options
-  /api/support/tickets:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets
-  /api/support/tickets/{key}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}
-  /api/support/tickets/{key}/actions/assign:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1actions~1assign
-  /api/support/tickets/{key}/actions/submit-csat:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1actions~1submit-csat
-  /api/support/tickets/{key}/actions/transition:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1actions~1transition
-  /api/support/tickets/{key}/activity:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1activity
-  /api/support/tickets/{key}/attachments:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1attachments
-  /api/support/tickets/{key}/attachments/{attachment_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1attachments~1{attachment_id}
-  /api/support/tickets/{key}/comments:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1comments
-  /api/support/tickets/{key}/comments/{comment_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1comments~1{comment_id}
-  /api/support/tickets/{key}/links:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1links
-  /api/support/tickets/{key}/links/{link_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1links~1{link_id}
-  /api/support/tickets/{key}/resources:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1resources
-  /api/support/tickets/{key}/watchers:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1watchers
-  /api/support/tickets/{key}/work-logs:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1work-logs
-  /api/support/tickets/{key}/work-logs/{work_log_id}:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1{key}~1work-logs~1{work_log_id}
-  /api/support/tickets/stats:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1tickets~1stats
-  /api/support/work-logs:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1work-logs
-  /api/support/work-logs/contributors:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1work-logs~1contributors
-  /api/support/work-logs/summary:
-    $ref: ./support-desk-tickets.yml#/paths/~1api~1support~1work-logs~1summary
+  /api/service-desk/admin/canned-responses:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1admin~1canned-responses
+  /api/service-desk/admin/canned-responses/{response_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1admin~1canned-responses~1{response_id}
+  /api/service-desk/admin/settings:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1admin~1settings
+  /api/service-desk/admin/transitions:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1admin~1transitions
+  /api/service-desk/admin/transitions/{transition_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1admin~1transitions~1{transition_id}
+  /api/service-desk/attachments/{attachment_id}/download:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1attachments~1{attachment_id}~1download
+  /api/service-desk/canned-responses:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1canned-responses
+  /api/service-desk/categories:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1categories
+  /api/service-desk/categories/{category_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1categories~1{category_id}
+  /api/service-desk/categories/options:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1categories~1options
+  /api/service-desk/labels:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1labels
+  /api/service-desk/labels/{label_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1labels~1{label_id}
+  /api/service-desk/labels/options:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1labels~1options
+  /api/service-desk/people/options:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1people~1options
+  /api/service-desk/priorities:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1priorities
+  /api/service-desk/priorities/{priority_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1priorities~1{priority_id}
+  /api/service-desk/priorities/options:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1priorities~1options
+  /api/service-desk/resources/{resource_type}/{resource_id}/tickets:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1resources~1{resource_type}~1{resource_id}~1tickets
+  /api/service-desk/statuses:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1statuses
+  /api/service-desk/statuses/{status_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1statuses~1{status_id}
+  /api/service-desk/statuses/options:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1statuses~1options
+  /api/service-desk/teams:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1teams
+  /api/service-desk/teams/{team_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1teams~1{team_id}
+  /api/service-desk/teams/options:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1teams~1options
+  /api/service-desk/tickets:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets
+  /api/service-desk/tickets/{key}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}
+  /api/service-desk/tickets/{key}/actions/assign:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1assign
+  /api/service-desk/tickets/{key}/actions/submit-csat:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1submit-csat
+  /api/service-desk/tickets/{key}/actions/transition:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1transition
+  /api/service-desk/tickets/{key}/activity:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1activity
+  /api/service-desk/tickets/{key}/attachments:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1attachments
+  /api/service-desk/tickets/{key}/attachments/{attachment_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1attachments~1{attachment_id}
+  /api/service-desk/tickets/{key}/comments:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1comments
+  /api/service-desk/tickets/{key}/comments/{comment_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1comments~1{comment_id}
+  /api/service-desk/tickets/{key}/links:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1links
+  /api/service-desk/tickets/{key}/links/{link_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1links~1{link_id}
+  /api/service-desk/tickets/{key}/resources:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1resources
+  /api/service-desk/tickets/{key}/watchers:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1watchers
+  /api/service-desk/tickets/{key}/work-logs:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1work-logs
+  /api/service-desk/tickets/{key}/work-logs/{work_log_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1work-logs~1{work_log_id}
+  /api/service-desk/tickets/stats:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1stats
+  /api/service-desk/work-logs:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1work-logs
+  /api/service-desk/work-logs/contributors:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1work-logs~1contributors
+  /api/service-desk/work-logs/summary:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1work-logs~1summary
   /api/user-groups:
     $ref: ./users-groups-list-groups.yml#/paths/~1api~1user-groups
   /api/user-groups/{group_id}/users:
@@ -908,12 +910,12 @@ tags:
   description: Routing Sync endpoints
 - name: Schema
   description: Schema endpoints
+- name: Service Desk
+  description: Service Desk endpoints
+- name: Service Desk Administration
+  description: Service Desk Administration endpoints
 - name: Stations
   description: Stations endpoints
-- name: Support Desk
-  description: Support Desk endpoints
-- name: Support Desk Administration
-  description: Support Desk Administration endpoints
 - name: Telemetry
   description: Telemetry endpoints
 - name: User Authentication

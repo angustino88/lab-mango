@@ -1,4 +1,4 @@
-"""Atomic purchase and acquisition-cost allocation commands."""
+"""Atomic requisition and acquisition-cost allocation commands."""
 
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
@@ -9,35 +9,35 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 
 from core.common.domain.money import check_currency
-from core.labs.features.procurement.application.audit import record_purchase_audit
+from core.labs.features.procurement.application.audit import record_requisition_audit
 from core.labs.features.procurement.exceptions import (
-    PurchaseAllocationConflict,
-    PurchaseDraftConflict,
-    PurchaseDraftValidationFailed,
-    PurchaseETagRequired,
-    PurchaseLocked,
-    PurchaseNotFound,
-    PurchasePreconditionFailed,
+    RequisitionAllocationConflict,
+    RequisitionDraftConflict,
+    RequisitionDraftValidationFailed,
+    RequisitionETagRequired,
+    RequisitionLocked,
+    RequisitionNotFound,
+    RequisitionPreconditionFailed,
 )
 from core.labs.models import (
-    Purchase,
-    PurchaseAuditAction,
-    PurchaseItem,
-    PurchaseItemResource,
-    PurchasePriority,
-    PurchaseReceiptLine,
-    PurchaseTransaction,
+    GoodsReceiptLine,
+    Requisition,
+    RequisitionAuditAction,
+    RequisitionItem,
+    RequisitionItemResource,
+    RequisitionPriority,
+    RequisitionTransaction,
 )
-from core.labs.models.procurement.purchase import PURCHASE_RESOURCE_MODELS, PurchaseStatus, SourcingChannel
+from core.labs.models.procurement.requisition import REQUISITION_RESOURCE_MODELS, RequisitionStatus, SourcingChannel
 
 
 def _save_actor_stamped(instance, actor):
-    """Persist a model carrying legacy stamps through the actor-aware base."""
+    """Save through the actor-aware base so created_by / modified_by are stamped."""
     instance.save(actor=actor)
 
 
 @dataclass(frozen=True)
-class PurchaseLineInput:
+class RequisitionLineInput:
     description: str
     quantity: int = 1
     unit_price: Decimal = Decimal("0.00")
@@ -48,13 +48,13 @@ class PurchaseLineInput:
 
 
 @dataclass(frozen=True)
-class CreatePurchaseItemInput:
-    purchase_id: int
+class CreateRequisitionItemInput:
+    requisition_id: int
     description: str
     quantity: int = 1
     unit_price: Decimal = Decimal("0.00")
     notes: str = ""
-    currency: str | None = None  # the submitted unit price's currency; must be the purchase's (FMT-2)
+    currency: str | None = None  # the submitted unit price's currency; must be the requisition's (FMT-2)
     purpose: str | None = None
     priority_id: int | None = None
     unit: str | None = None
@@ -62,15 +62,15 @@ class CreatePurchaseItemInput:
 
 
 @dataclass(frozen=True)
-class CreatePurchaseInput:
-    purchase_date: date  # request date
+class CreateRequisitionInput:
+    request_date: date  # request date
     supplier: str = ""  # suggested supplier; the company chooses the vendor
     total_amount: Decimal = Decimal("0.00")  # 0.00 = price not yet known (M5)
     purchase_order_number: str = ""
     currency: str = "EUR"
     status: str = "draft"
     notes: str = ""
-    items: tuple[PurchaseLineInput, ...] = field(default_factory=tuple)
+    items: tuple[RequisitionLineInput, ...] = field(default_factory=tuple)
     needed_by_date: date | None = None
     sourcing_channel: str = "company_procurement"
     loan_return_date: date | None = None
@@ -78,24 +78,24 @@ class CreatePurchaseInput:
 
 
 @dataclass(frozen=True)
-class CreatePurchaseItemResourceInput:
-    purchase_item_id: int
+class CreateRequisitionItemResourceInput:
+    requisition_item_id: int
     resource_type_id: int
     resource_id: int
     acquisition_price: Decimal
-    currency: str | None = None  # must be the purchase's (FMT-2)
+    currency: str | None = None  # must be the requisition's (FMT-2)
     request_id: str = ""
 
 
 @dataclass(frozen=True)
-class CreatePurchaseTransactionInput:
-    purchase_id: int
+class CreateRequisitionTransactionInput:
+    requisition_id: int
     transaction_type: str
     amount: Decimal
     settled_at: datetime
     reference: str = ""
     notes: str = ""
-    currency: str | None = None  # must be the purchase's (FMT-2)
+    currency: str | None = None  # must be the requisition's (FMT-2)
     request_id: str = ""
 
 
@@ -108,12 +108,12 @@ class DraftLineInput:
     purpose: str | None = None
     priority_id: int | None = None
     unit: str | None = None
-    currency: str | None = None  # must be the purchase's (FMT-2)
+    currency: str | None = None  # must be the requisition's (FMT-2)
 
 
 @dataclass(frozen=True)
-class UpdatePurchaseDraftInput:
-    purchase_id: int
+class UpdateRequisitionDraftInput:
+    requisition_id: int
     if_match: str | None
     changes: dict[str, object]
     request_id: str
@@ -121,7 +121,7 @@ class UpdatePurchaseDraftInput:
 
 @dataclass(frozen=True)
 class CreateDraftLineInput:
-    purchase_id: int
+    requisition_id: int
     if_match: str | None
     line: DraftLineInput
     request_id: str
@@ -129,7 +129,7 @@ class CreateDraftLineInput:
 
 @dataclass(frozen=True)
 class UpdateDraftLineInput:
-    purchase_id: int
+    requisition_id: int
     item_id: int
     if_match: str | None
     changes: dict[str, object]
@@ -138,29 +138,29 @@ class UpdateDraftLineInput:
 
 @dataclass(frozen=True)
 class DeleteDraftLineInput:
-    purchase_id: int
+    requisition_id: int
     item_id: int
     if_match: str | None
     request_id: str
 
 
-def purchase_etag(purchase: Purchase) -> str:
-    return f'"purchase-{purchase.pk}-v{purchase.version}"'
+def requisition_etag(requisition: Requisition) -> str:
+    return f'"requisition-{requisition.pk}-v{requisition.version}"'
 
 
-def item_etag(item: PurchaseItem) -> str:
+def item_etag(item: RequisitionItem) -> str:
     return f'"item-{item.pk}-v{item.version}"'
 
 
 def _require_match(if_match: str | None, current: str) -> None:
     if if_match is None:
-        raise PurchaseETagRequired("If-Match is required for this operation.")
+        raise RequisitionETagRequired("If-Match is required for this operation.")
     tags = _parse_if_match(if_match)
     if tags == "*":
         return
     if current in tags:
         return
-    raise PurchasePreconditionFailed("The purchase draft has changed; reload and retry.")
+    raise RequisitionPreconditionFailed("The requisition draft has changed; reload and retry.")
 
 
 def _parse_if_match(value: str) -> list[str] | str:
@@ -177,35 +177,35 @@ def _parse_if_match(value: str) -> list[str] | str:
             while index < length and value[index] in " \t":
                 index += 1
             if index != length or tags:
-                raise PurchaseDraftValidationFailed("If-Match must contain valid entity tags.")
+                raise RequisitionDraftValidationFailed("If-Match must contain valid entity tags.")
             return "*"
         start = index
         if value.startswith("W/", index):
             index += 2
         if index >= length or value[index] != '"':
-            raise PurchaseDraftValidationFailed("If-Match must contain quoted entity tags.")
+            raise RequisitionDraftValidationFailed("If-Match must contain quoted entity tags.")
         index += 1
         while index < length and value[index] != '"':
             if value[index] in "\r\n":
-                raise PurchaseDraftValidationFailed("If-Match contains an invalid entity tag.")
+                raise RequisitionDraftValidationFailed("If-Match contains an invalid entity tag.")
             index += 1
         if index == length:
-            raise PurchaseDraftValidationFailed("If-Match contains an unterminated entity tag.")
+            raise RequisitionDraftValidationFailed("If-Match contains an unterminated entity tag.")
         index += 1
         tag = value[start:index]
         if tag.startswith("W/"):
-            raise PurchasePreconditionFailed("The purchase draft has changed; reload and retry.")
+            raise RequisitionPreconditionFailed("The requisition draft has changed; reload and retry.")
         tags.append(tag)
         while index < length and value[index] in " \t":
             index += 1
         if index < length:
             if value[index] != ",":
-                raise PurchaseDraftValidationFailed("If-Match must separate entity tags with commas.")
+                raise RequisitionDraftValidationFailed("If-Match must separate entity tags with commas.")
             index += 1
             if index == length:
-                raise PurchaseDraftValidationFailed("If-Match must end with an entity tag.")
+                raise RequisitionDraftValidationFailed("If-Match must end with an entity tag.")
     if not tags:
-        raise PurchaseDraftValidationFailed("If-Match must contain at least one entity tag.")
+        raise RequisitionDraftValidationFailed("If-Match must contain at least one entity tag.")
     return tags
 
 
@@ -215,10 +215,12 @@ def _set_lock_timeout() -> None:
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL lock_timeout = '3s'")
         except DatabaseError as exc:
-            raise PurchaseDraftConflict("Purchase is busy; retry the request.") from exc
+            raise RequisitionDraftConflict("Requisition is busy; retry the request.") from exc
 
 
-def _validate_draft_line(line: DraftLineInput, *, existing_priority_id: int | None = None) -> PurchasePriority | None:
+def _validate_draft_line(
+    line: DraftLineInput, *, existing_priority_id: int | None = None
+) -> RequisitionPriority | None:
     errors: dict[str, str] = {}
     if not line.description.strip() or len(line.description) > 255:
         errors["description"] = "Enter a description of at most 255 characters."
@@ -244,26 +246,26 @@ def _validate_draft_line(line: DraftLineInput, *, existing_priority_id: int | No
         errors["unit"] = "Unit must be at most 32 characters."
     priority = None
     if line.priority_id is not None:
-        priority = PurchasePriority.objects.filter(pk=line.priority_id).first()
+        priority = RequisitionPriority.objects.filter(pk=line.priority_id).first()
         if priority is None or (not priority.is_active and line.priority_id != existing_priority_id):
-            errors["priority_id"] = "Select an active purchase priority."
+            errors["priority_id"] = "Select an active requisition priority."
     if errors:
-        raise PurchaseDraftValidationFailed("Purchase line validation failed.", details=errors)
+        raise RequisitionDraftValidationFailed("Requisition line validation failed.", details=errors)
     return priority
 
 
-def _audit_snapshot(purchase: Purchase, item: PurchaseItem | None = None) -> dict[str, object]:
+def _audit_snapshot(requisition: Requisition, item: RequisitionItem | None = None) -> dict[str, object]:
     result: dict[str, object] = {
-        "supplier": purchase.supplier,
-        "purchase_date": purchase.purchase_date.isoformat() if purchase.purchase_date else None,
-        "purchase_order_number": purchase.purchase_order_number,
-        "currency": purchase.currency,
-        "total_amount": format(purchase.total_amount, ".2f"),
-        "notes": purchase.notes,
-        "needed_by_date": purchase.needed_by_date.isoformat() if purchase.needed_by_date else None,
-        "company_request_number": purchase.company_request_number,
-        "sourcing_channel": purchase.sourcing_channel,
-        "loan_return_date": purchase.loan_return_date.isoformat() if purchase.loan_return_date else None,
+        "supplier": requisition.supplier,
+        "request_date": requisition.request_date.isoformat() if requisition.request_date else None,
+        "purchase_order_number": requisition.purchase_order_number,
+        "currency": requisition.currency,
+        "total_amount": format(requisition.total_amount, ".2f"),
+        "notes": requisition.notes,
+        "needed_by_date": requisition.needed_by_date.isoformat() if requisition.needed_by_date else None,
+        "company_request_number": requisition.company_request_number,
+        "sourcing_channel": requisition.sourcing_channel,
+        "loan_return_date": requisition.loan_return_date.isoformat() if requisition.loan_return_date else None,
     }
     if item is not None:
         result.update(
@@ -283,8 +285,8 @@ def _audit_snapshot(purchase: Purchase, item: PurchaseItem | None = None) -> dic
 
 def _record_audit(
     *,
-    purchase: Purchase,
-    item: PurchaseItem | None,
+    requisition: Requisition,
+    item: RequisitionItem | None,
     item_id: int | None = None,
     action: str,
     actor,
@@ -292,11 +294,11 @@ def _record_audit(
     before,
     after,
 ) -> None:
-    record_purchase_audit(
-        purchase=purchase,
+    record_requisition_audit(
+        requisition=requisition,
         item_id=item.pk if item else item_id,
-        entity_type="purchase_item" if (item or item_id) else "purchase",
-        entity_id=item.pk if item else (item_id or purchase.pk),
+        entity_type="requisition_item" if (item or item_id) else "requisition",
+        entity_id=item.pk if item else (item_id or requisition.pk),
         action=action,
         actor=actor,
         request_id=request_id,
@@ -305,76 +307,97 @@ def _record_audit(
     )
 
 
-def _locked_draft(purchase_id: int) -> Purchase:
+def _locked_draft(requisition_id: int) -> Requisition:
     _set_lock_timeout()
     try:
-        purchase = Purchase.objects.select_for_update().filter(pk=purchase_id).first()
+        requisition = Requisition.objects.select_for_update().filter(pk=requisition_id).first()
     except DatabaseError as exc:
         if "lock timeout" in str(exc).lower() or getattr(exc.__cause__, "pgcode", None) == "55P03":
-            raise PurchaseDraftConflict("Purchase is busy; retry the request.") from exc
+            raise RequisitionDraftConflict("Requisition is busy; retry the request.") from exc
         raise
-    if purchase is None:
-        raise PurchaseNotFound("Purchase not found.")
-    if purchase.status != PurchaseStatus.DRAFT:
-        raise PurchaseDraftConflict("Only draft purchases can be edited.")
-    return purchase
+    if requisition is None:
+        raise RequisitionNotFound("Requisition not found.")
+    if requisition.status != RequisitionStatus.DRAFT:
+        raise RequisitionDraftConflict("Only draft requisitions can be edited.")
+    return requisition
 
 
 @transaction.atomic
-def update_purchase_draft(command: UpdatePurchaseDraftInput, *, actor) -> Purchase:
-    purchase = _locked_draft(command.purchase_id)
-    _require_match(command.if_match, purchase_etag(purchase))
+def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> Requisition:
+    requisition = _locked_draft(command.requisition_id)
+    _require_match(command.if_match, requisition_etag(requisition))
     allowed = {
-        "supplier", "purchase_date", "purchase_order_number", "currency", "total_amount", "notes", "needed_by_date",
-        "sourcing_channel", "loan_return_date",
+        "supplier",
+        "request_date",
+        "purchase_order_number",
+        "currency",
+        "total_amount",
+        "notes",
+        "needed_by_date",
+        "sourcing_channel",
+        "loan_return_date",
     }
     if set(command.changes) - allowed:
-        raise PurchaseDraftValidationFailed("Unsupported purchase fields.")
-    before = _audit_snapshot(purchase)
+        raise RequisitionDraftValidationFailed("Unsupported requisition fields.")
+    before = _audit_snapshot(requisition)
     if "currency" in command.changes:
         if not isinstance(command.changes["currency"], str):
-            raise PurchaseDraftValidationFailed("Currency must be a valid ISO 4217 code.", details={"currency": "Invalid currency."})
+            raise RequisitionDraftValidationFailed(
+                "Currency must be a valid ISO 4217 code.", details={"currency": "Invalid currency."}
+            )
         try:
-            Purchase._meta.get_field("currency").run_validators(command.changes["currency"])
+            Requisition._meta.get_field("currency").run_validators(command.changes["currency"])
         except ValidationError as exc:
-            raise PurchaseDraftValidationFailed("Currency must be a valid ISO 4217 code.", details={"currency": "Invalid currency."}) from exc
-    currency = command.changes.get("currency", purchase.currency)
-    if currency != purchase.currency and (
-        purchase.items.filter(resource_allocations__isnull=False).exists()
-        or purchase.transactions.exists()
+            raise RequisitionDraftValidationFailed(
+                "Currency must be a valid ISO 4217 code.", details={"currency": "Invalid currency."}
+            ) from exc
+    currency = command.changes.get("currency", requisition.currency)
+    if currency != requisition.currency and (
+        requisition.items.filter(resource_allocations__isnull=False).exists() or requisition.transactions.exists()
     ):
-        raise PurchaseDraftConflict("Currency cannot change after allocation or transaction activity.")
+        raise RequisitionDraftConflict("Currency cannot change after allocation or transaction activity.")
     if "total_amount" in command.changes:
         try:
             total_amount = Decimal(command.changes["total_amount"])
         except (TypeError, ValueError, ArithmeticError) as exc:
-            raise PurchaseDraftValidationFailed("Purchase total must be a decimal amount.", details={"total_amount": "Invalid decimal."}) from exc
+            raise RequisitionDraftValidationFailed(
+                "Requisition total must be a decimal amount.", details={"total_amount": "Invalid decimal."}
+            ) from exc
         if not total_amount.is_finite() or total_amount < 0 or total_amount.as_tuple().exponent < -2:
-            raise PurchaseDraftValidationFailed("Purchase total must be non-negative with at most two decimal places.", details={"total_amount": "Invalid amount."})
+            raise RequisitionDraftValidationFailed(
+                "Requisition total must be non-negative with at most two decimal places.",
+                details={"total_amount": "Invalid amount."},
+            )
         command.changes["total_amount"] = total_amount
     if "supplier" in command.changes and len(str(command.changes["supplier"])) > 255:
-        raise PurchaseDraftValidationFailed("Supplier is too long.", details={"supplier": "At most 255 characters."})
+        raise RequisitionDraftValidationFailed(
+            "Supplier is too long.", details={"supplier": "At most 255 characters."}
+        )
     if "sourcing_channel" in command.changes and command.changes["sourcing_channel"] not in SourcingChannel.values:
-        raise PurchaseDraftValidationFailed(
+        raise RequisitionDraftValidationFailed(
             "Select a valid sourcing channel.", details={"sourcing_channel": "Invalid choice."}
         )
     if "purchase_order_number" in command.changes and len(str(command.changes["purchase_order_number"])) > 100:
-        raise PurchaseDraftValidationFailed("Purchase order number is too long.", details={"purchase_order_number": "At most 100 characters."})
+        raise RequisitionDraftValidationFailed(
+            "Purchase order number is too long.", details={"purchase_order_number": "At most 100 characters."}
+        )
     if "notes" in command.changes and len(str(command.changes["notes"])) > 2_000:
-        raise PurchaseDraftValidationFailed("Notes must be at most 2,000 characters.", details={"notes": "Too long."})
-    purchase.last_modified_by = actor
+        raise RequisitionDraftValidationFailed(
+            "Notes must be at most 2,000 characters.", details={"notes": "Too long."}
+        )
+    requisition.last_modified_by = actor
     changed = False
     for field_name, value in command.changes.items():
-        if getattr(purchase, field_name) != value:
-            setattr(purchase, field_name, value)
+        if getattr(requisition, field_name) != value:
+            setattr(requisition, field_name, value)
             changed = True
     if changed:
-        purchase.version += 1
+        requisition.version += 1
         update_fields = set(command.changes) | {"version", "last_modified_by", "modified"}
-        purchase.save(actor=actor, update_fields=update_fields)
-        after = _audit_snapshot(purchase)
+        requisition.save(actor=actor, update_fields=update_fields)
+        after = _audit_snapshot(requisition)
         _record_audit(
-            purchase=purchase,
+            requisition=requisition,
             item=None,
             action="update",
             actor=actor,
@@ -382,18 +405,20 @@ def update_purchase_draft(command: UpdatePurchaseDraftInput, *, actor) -> Purcha
             before=before,
             after=after,
         )
-    return purchase
+    return requisition
 
 
 @transaction.atomic
-def create_draft_line(command: CreateDraftLineInput, *, actor) -> PurchaseItem:
-    purchase = _locked_draft(command.purchase_id)
-    check_currency(command.line.currency, purchase.currency, field="unit_price")
-    if purchase.items.count() >= 500:
-        raise PurchaseDraftValidationFailed("A purchase cannot have more than 500 lines.", details={"items": "Line limit exceeded."})
+def create_draft_line(command: CreateDraftLineInput, *, actor) -> RequisitionItem:
+    requisition = _locked_draft(command.requisition_id)
+    check_currency(command.line.currency, requisition.currency, field="unit_price")
+    if requisition.items.count() >= 500:
+        raise RequisitionDraftValidationFailed(
+            "A requisition cannot have more than 500 lines.", details={"items": "Line limit exceeded."}
+        )
     priority = _validate_draft_line(command.line)
-    item = PurchaseItem(
-        purchase=purchase,
+    item = RequisitionItem(
+        requisition=requisition,
         description=command.line.description.strip(),
         quantity=command.line.quantity,
         unit_price=command.line.unit_price,
@@ -406,29 +431,39 @@ def create_draft_line(command: CreateDraftLineInput, *, actor) -> PurchaseItem:
     )
     item.full_clean()
     item.save(actor=actor)
-    purchase.version += 1
-    purchase.last_modified_by = actor
-    purchase.save(actor=actor)
-    _record_audit(purchase=purchase, item=item, action="create", actor=actor, request_id=command.request_id, before=None, after=_audit_snapshot(purchase, item))
+    requisition.version += 1
+    requisition.last_modified_by = actor
+    requisition.save(actor=actor)
+    _record_audit(
+        requisition=requisition,
+        item=item,
+        action="create",
+        actor=actor,
+        request_id=command.request_id,
+        before=None,
+        after=_audit_snapshot(requisition, item),
+    )
     return item
 
 
 @transaction.atomic
-def update_draft_line(command: UpdateDraftLineInput, *, actor) -> PurchaseItem:
-    purchase = _locked_draft(command.purchase_id)
+def update_draft_line(command: UpdateDraftLineInput, *, actor) -> RequisitionItem:
+    requisition = _locked_draft(command.requisition_id)
     changes = dict(command.changes)
-    check_currency(changes.pop("currency", None), purchase.currency, field="unit_price")
+    check_currency(changes.pop("currency", None), requisition.currency, field="unit_price")
     command = replace(command, changes=changes)
-    item = PurchaseItem.objects.select_for_update().filter(pk=command.item_id, purchase_id=purchase.pk).first()
+    item = (
+        RequisitionItem.objects.select_for_update().filter(pk=command.item_id, requisition_id=requisition.pk).first()
+    )
     if item is None:
-        raise PurchaseNotFound("Purchase line not found.")
+        raise RequisitionNotFound("Requisition line not found.")
     _require_match(command.if_match, item_etag(item))
     if item.resource_allocations.exists():
-        raise PurchaseDraftConflict("Allocated purchase lines cannot be edited.")
+        raise RequisitionDraftConflict("Allocated requisition lines cannot be edited.")
     allowed = {"description", "quantity", "unit_price", "notes", "purpose", "priority_id", "unit"}
     if set(command.changes) - allowed:
-        raise PurchaseDraftValidationFailed("Unsupported purchase line fields.")
-    before = _audit_snapshot(purchase, item)
+        raise RequisitionDraftValidationFailed("Unsupported requisition line fields.")
+    before = _audit_snapshot(requisition, item)
     values = {
         "description": item.description,
         "quantity": item.quantity,
@@ -462,12 +497,12 @@ def update_draft_line(command: UpdateDraftLineInput, *, actor) -> PurchaseItem:
         item_update_fields.update({"version", "last_modified_by", "modified"})
         item.full_clean()
         item.save(actor=actor, update_fields=item_update_fields)
-        purchase.version += 1
-        purchase.last_modified_by = actor
-        purchase.save(actor=actor)
-        after = _audit_snapshot(purchase, item)
+        requisition.version += 1
+        requisition.last_modified_by = actor
+        requisition.save(actor=actor)
+        after = _audit_snapshot(requisition, item)
         _record_audit(
-            purchase=purchase,
+            requisition=requisition,
             item=item,
             action="update",
             actor=actor,
@@ -480,21 +515,23 @@ def update_draft_line(command: UpdateDraftLineInput, *, actor) -> PurchaseItem:
 
 @transaction.atomic
 def delete_draft_line(command: DeleteDraftLineInput, *, actor) -> None:
-    purchase = _locked_draft(command.purchase_id)
-    item = PurchaseItem.objects.select_for_update().filter(pk=command.item_id, purchase_id=purchase.pk).first()
+    requisition = _locked_draft(command.requisition_id)
+    item = (
+        RequisitionItem.objects.select_for_update().filter(pk=command.item_id, requisition_id=requisition.pk).first()
+    )
     if item is None:
-        raise PurchaseNotFound("Purchase line not found.")
+        raise RequisitionNotFound("Requisition line not found.")
     _require_match(command.if_match, item_etag(item))
     if item.resource_allocations.exists():
-        raise PurchaseDraftConflict("Allocated purchase lines cannot be removed.")
-    before = _audit_snapshot(purchase, item)
+        raise RequisitionDraftConflict("Allocated requisition lines cannot be removed.")
+    before = _audit_snapshot(requisition, item)
     item_id = item.pk
     item.delete()
-    purchase.version += 1
-    purchase.last_modified_by = actor
-    purchase.save(actor=actor)
+    requisition.version += 1
+    requisition.last_modified_by = actor
+    requisition.save(actor=actor)
     _record_audit(
-        purchase=purchase,
+        requisition=requisition,
         item=None,
         item_id=item_id,
         action="delete",
@@ -506,26 +543,26 @@ def delete_draft_line(command: DeleteDraftLineInput, *, actor) -> None:
 
 
 @transaction.atomic
-def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
+def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition:
     if command.total_amount < 0:
-        raise ValidationError({"total_amount": "Purchase total must be non-negative."})
+        raise ValidationError({"total_amount": "Requisition total must be non-negative."})
     if len(command.currency) != 3:
         raise ValidationError({"currency": "Currency must be an ISO 4217 three-letter code."})
-    if command.status not in PurchaseStatus.values:
-        raise ValidationError({"status": "Select a valid purchase status."})
+    if command.status not in RequisitionStatus.values:
+        raise ValidationError({"status": "Select a valid requisition status."})
     if command.sourcing_channel not in SourcingChannel.values:
         raise ValidationError({"sourcing_channel": "Select a valid sourcing channel."})
-    if command.status != PurchaseStatus.DRAFT:
+    if command.status != RequisitionStatus.DRAFT:
         # A request is sent to the company, ordered by the company and received with evidence through the
         # lifecycle commands; creating it directly in a later state would bypass those records.
-        raise ValidationError({"status": "A purchase request starts as a draft; send it to the company when ready."})
-    purchase = Purchase(
+        raise ValidationError({"status": "A requisition starts as a draft; send it to the company when ready."})
+    requisition = Requisition(
         supplier=command.supplier.strip(),
         needed_by_date=command.needed_by_date,
         sourcing_channel=command.sourcing_channel,
         loan_return_date=command.loan_return_date,
         purchase_order_number=command.purchase_order_number,
-        purchase_date=command.purchase_date,
+        request_date=command.request_date,
         currency=command.currency,
         total_amount=command.total_amount,
         status=command.status,
@@ -533,10 +570,10 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
         creator=actor,
         last_modified_by=actor,
     )
-    _save_actor_stamped(purchase, actor)
+    _save_actor_stamped(requisition, actor)
     for item_input in command.items:
         if not item_input.description.strip() or item_input.quantity < 1 or item_input.unit_price < 0:
-            raise ValidationError({"items": "Purchase item descriptions, quantities, and prices are invalid."})
+            raise ValidationError({"items": "Requisition item descriptions, quantities, and prices are invalid."})
         priority = _validate_draft_line(
             DraftLineInput(
                 description=item_input.description,
@@ -548,8 +585,8 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
                 unit=item_input.unit,
             )
         )
-        item = PurchaseItem(
-            purchase=purchase,
+        item = RequisitionItem(
+            requisition=requisition,
             description=item_input.description,
             quantity=item_input.quantity,
             unit_price=item_input.unit_price,
@@ -561,16 +598,16 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
             last_modified_by=actor,
         )
         _save_actor_stamped(item, actor)
-    record_purchase_audit(
-        purchase=purchase,
-        action=PurchaseAuditAction.CREATE,
-        entity_type="purchase",
-        entity_id=purchase.pk,
+    record_requisition_audit(
+        requisition=requisition,
+        action=RequisitionAuditAction.CREATE,
+        entity_type="requisition",
+        entity_id=requisition.pk,
         actor=actor,
         request_id=command.request_id,
         after={
-            **_audit_snapshot(purchase),
-            "status": purchase.status,
+            **_audit_snapshot(requisition),
+            "status": requisition.status,
             "lines": [
                 {
                     "description": line.description,
@@ -582,17 +619,19 @@ def create_purchase(command: CreatePurchaseInput, *, actor) -> Purchase:
             ],
         },
     )
-    return purchase
+    return requisition
 
 
 @transaction.atomic
-def create_purchase_item(command: CreatePurchaseItemInput, *, actor) -> PurchaseItem:
-    purchase = Purchase.objects.select_for_update().get(pk=command.purchase_id)
-    check_currency(command.currency, purchase.currency, field="unit_price")
-    if purchase.status != PurchaseStatus.DRAFT:
-        raise PurchaseLocked("Lines can only be added to a draft purchase; an ordered purchase is a commitment.")
+def create_requisition_item(command: CreateRequisitionItemInput, *, actor) -> RequisitionItem:
+    requisition = Requisition.objects.select_for_update().get(pk=command.requisition_id)
+    check_currency(command.currency, requisition.currency, field="unit_price")
+    if requisition.status != RequisitionStatus.DRAFT:
+        raise RequisitionLocked(
+            "Lines can only be added to a draft requisition; an ordered requisition is a commitment."
+        )
     if not command.description.strip() or command.quantity < 1 or command.unit_price < 0:
-        raise ValidationError({"items": "Purchase item descriptions, quantities, and prices are invalid."})
+        raise ValidationError({"items": "Requisition item descriptions, quantities, and prices are invalid."})
     # The route's serializer accepts the draft metadata; validate it with the same rules as draft lines.
     priority = _validate_draft_line(
         DraftLineInput(
@@ -605,8 +644,8 @@ def create_purchase_item(command: CreatePurchaseItemInput, *, actor) -> Purchase
             unit=command.unit,
         )
     )
-    item = PurchaseItem(
-        purchase=purchase,
+    item = RequisitionItem(
+        requisition=requisition,
         description=command.description,
         quantity=command.quantity,
         unit_price=command.unit_price,
@@ -619,46 +658,55 @@ def create_purchase_item(command: CreatePurchaseItemInput, *, actor) -> Purchase
     )
     item.full_clean()
     _save_actor_stamped(item, actor)
-    purchase.version += 1
-    purchase.save(actor=actor, update_fields={"version", "modified"})
+    requisition.version += 1
+    requisition.save(actor=actor, update_fields={"version", "modified"})
     _record_audit(
-        purchase=purchase, item=item, action=PurchaseAuditAction.CREATE, actor=actor,
-        request_id=command.request_id, before=None, after=_audit_snapshot(purchase, item),
+        requisition=requisition,
+        item=item,
+        action=RequisitionAuditAction.CREATE,
+        actor=actor,
+        request_id=command.request_id,
+        before=None,
+        after=_audit_snapshot(requisition, item),
     )
     return item
 
 
 @transaction.atomic
-def create_purchase_item_resource(
-    command: CreatePurchaseItemResourceInput,
+def create_requisition_item_resource(
+    command: CreateRequisitionItemResourceInput,
     *,
     actor,
-) -> PurchaseItemResource:
-    # All purchase writers acquire the aggregate root before its lines. Fetch the
+) -> RequisitionItemResource:
+    # All requisition writers acquire the aggregate root before its lines. Fetch the
     # parent id without a lock, then lock parent and line in the shared order.
-    item_purchase_id = PurchaseItem.objects.values_list("purchase_id", flat=True).get(pk=command.purchase_item_id)
-    purchase = Purchase.objects.select_for_update().get(pk=item_purchase_id)
-    check_currency(command.currency, purchase.currency, field="acquisition_price")
-    item = PurchaseItem.objects.select_for_update().get(pk=command.purchase_item_id, purchase_id=purchase.pk)
-    if purchase.status == PurchaseStatus.CANCELLED:
-        raise PurchaseLocked("Resources cannot be allocated to a cancelled purchase.")
-    # Traceability: a resource is registered against a purchase line only for units that were received and
+    item_requisition_id = RequisitionItem.objects.values_list("requisition_id", flat=True).get(
+        pk=command.requisition_item_id
+    )
+    requisition = Requisition.objects.select_for_update().get(pk=item_requisition_id)
+    check_currency(command.currency, requisition.currency, field="acquisition_price")
+    item = RequisitionItem.objects.select_for_update().get(
+        pk=command.requisition_item_id, requisition_id=requisition.pk
+    )
+    if requisition.status == RequisitionStatus.CANCELLED:
+        raise RequisitionLocked("Resources cannot be allocated to a cancelled requisition.")
+    # Traceability: a resource is registered against a requisition line only for units that were received and
     # accepted on an active goods receipt (backed by evidence documents).
     accepted = sum(
-        PurchaseReceiptLine.objects.filter(purchase_item=item, receipt__voided_at__isnull=True).values_list(
+        GoodsReceiptLine.objects.filter(requisition_item=item, receipt__voided_at__isnull=True).values_list(
             "quantity_accepted", flat=True
         )
     )
     if item.resource_allocations.count() >= accepted:
-        raise PurchaseAllocationConflict(
+        raise RequisitionAllocationConflict(
             "Record a goods receipt for this line before allocating resources "
             f"({accepted} unit(s) accepted, all already allocated)."
         )
     resource_type = ContentType.objects.get(pk=command.resource_type_id)
-    if (resource_type.app_label, resource_type.model) not in PURCHASE_RESOURCE_MODELS:
-        raise ValidationError({"resource_type": "This resource type cannot be allocated to a purchase item."})
-    allocation = PurchaseItemResource(
-        purchase_item=item,
+    if (resource_type.app_label, resource_type.model) not in REQUISITION_RESOURCE_MODELS:
+        raise ValidationError({"resource_type": "This resource type cannot be allocated to a requisition item."})
+    allocation = RequisitionItemResource(
+        requisition_item=item,
         resource_type=resource_type,
         resource_id=command.resource_id,
         acquisition_price=command.acquisition_price,
@@ -673,14 +721,14 @@ def create_purchase_item_resource(
         # Only the named uniqueness guard represents a duplicate-resource race.
         cause = exc.__cause__
         constraint_name = getattr(getattr(cause, "diag", None), "constraint_name", None)
-        if constraint_name != "purchase_resource_unique":
+        if constraint_name != "requisition_resource_unique":
             raise
-        raise PurchaseAllocationConflict("The resource is already allocated to a purchase.") from exc
-    record_purchase_audit(
-        purchase=purchase,
+        raise RequisitionAllocationConflict("The resource is already allocated to a requisition.") from exc
+    record_requisition_audit(
+        requisition=requisition,
         item_id=item.pk,
-        action=PurchaseAuditAction.ALLOCATE,
-        entity_type="purchase_item_resource",
+        action=RequisitionAuditAction.ALLOCATE,
+        entity_type="requisition_item_resource",
         entity_id=allocation.pk,
         actor=actor,
         request_id=command.request_id,
@@ -694,15 +742,15 @@ def create_purchase_item_resource(
 
 
 @transaction.atomic
-def create_purchase_transaction(
-    command: CreatePurchaseTransactionInput,
+def create_requisition_transaction(
+    command: CreateRequisitionTransactionInput,
     *,
     actor,
-) -> PurchaseTransaction:
-    purchase = Purchase.objects.select_for_update().get(pk=command.purchase_id)
-    check_currency(command.currency, purchase.currency, field="total")
-    record = PurchaseTransaction(
-        purchase=purchase,
+) -> RequisitionTransaction:
+    requisition = Requisition.objects.select_for_update().get(pk=command.requisition_id)
+    check_currency(command.currency, requisition.currency, field="total")
+    record = RequisitionTransaction(
+        requisition=requisition,
         transaction_type=command.transaction_type,
         amount=command.amount,
         settled_at=command.settled_at,
@@ -713,10 +761,10 @@ def create_purchase_transaction(
     )
     record.full_clean()
     _save_actor_stamped(record, actor)
-    record_purchase_audit(
-        purchase=purchase,
-        action=PurchaseAuditAction.TRANSACTION,
-        entity_type="purchase_transaction",
+    record_requisition_audit(
+        requisition=requisition,
+        action=RequisitionAuditAction.TRANSACTION,
+        entity_type="requisition_transaction",
         entity_id=record.pk,
         actor=actor,
         request_id=command.request_id,
@@ -731,9 +779,24 @@ def create_purchase_transaction(
 
 
 __all__ = [
-    "CreateDraftLineInput", "CreatePurchaseInput", "CreatePurchaseItemInput", "CreatePurchaseItemResourceInput",
-    "CreatePurchaseTransactionInput", "DeleteDraftLineInput", "DraftLineInput", "PurchaseLineInput",
-    "UpdateDraftLineInput", "UpdatePurchaseDraftInput", "create_draft_line", "create_purchase",
-    "create_purchase_item", "create_purchase_item_resource", "create_purchase_transaction", "delete_draft_line",
-    "item_etag", "purchase_etag", "update_draft_line", "update_purchase_draft",
+    "CreateDraftLineInput",
+    "CreateRequisitionInput",
+    "CreateRequisitionItemInput",
+    "CreateRequisitionItemResourceInput",
+    "CreateRequisitionTransactionInput",
+    "DeleteDraftLineInput",
+    "DraftLineInput",
+    "RequisitionLineInput",
+    "UpdateDraftLineInput",
+    "UpdateRequisitionDraftInput",
+    "create_draft_line",
+    "create_requisition",
+    "create_requisition_item",
+    "create_requisition_item_resource",
+    "create_requisition_transaction",
+    "delete_draft_line",
+    "item_etag",
+    "requisition_etag",
+    "update_draft_line",
+    "update_requisition_draft",
 ]

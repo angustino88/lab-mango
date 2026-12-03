@@ -1,4 +1,4 @@
-"""Billing building blocks shared by expenses, license agreements and purchases."""
+"""Billing building blocks shared by expenses, license agreements and requisitions."""
 
 from decimal import Decimal
 

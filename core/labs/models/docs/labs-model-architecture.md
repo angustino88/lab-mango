@@ -28,7 +28,7 @@ batch identity lookup without imposing serial uniqueness.
 
 Labs models persist physical resources and their operational relationships: locations, benches, equipment, licenses, bookings, procurement, expenses, audit history, analytics, monitoring, and remote-session activity. The model package is the authoritative source for exact fields, constraints, and deletion behavior; this document records the domain shape and material integrity properties.
 
-Keep these concepts separate: a resource's soft-delete/lifecycle state, its status history, booking workflow, equipment/license assignment intervals, and live computing activity are not interchangeable. Purchase/expense/license agreement amounts also differ from actual transaction/payment records.
+Keep these concepts separate: a resource's soft-delete/lifecycle state, its status history, booking workflow, equipment/license assignment intervals, and live computing activity are not interchangeable. Requisition/expense/license agreement amounts also differ from actual transaction/payment records.
 
 **Scope limits:** applied production schema, migration/deployment parity, production query plans, and all external readers/writers are not verified. This worktree contains Labs migrations `0001` through `0011`; migrations `0008`–`0011` are local and their deployment status is unverified. This document makes no claim that they match any deployed schema or establish production constraint coverage.
 
@@ -57,9 +57,9 @@ erDiagram
   EQUIPMENT ||--o{ LICENSE_ASSIGNMENT : licensed
   LICENSE ||--o{ LICENSE_AGREEMENT : covered_by
   LICENSE_AGREEMENT ||--o{ LICENSE_PAYMENT : paid_by
-  PURCHASE ||--o{ PURCHASE_ITEM : contains
-  PURCHASE_ITEM ||--o{ PURCHASE_ITEM_RESOURCE : allocates
-  PURCHASE ||--o{ PURCHASE_TRANSACTION : records
+  REQUISITION ||--o{ REQUISITION_ITEM : contains
+  REQUISITION_ITEM ||--o{ REQUISITION_ITEM_RESOURCE : allocates
+  REQUISITION ||--o{ REQUISITION_TRANSACTION : records
   EXPENSE ||--o{ EXPENSE_PAYMENT : paid_by
   EQUIPMENT ||--o| COMPUTING_PROFILE : computing
   EQUIPMENT ||--o| COMPUTING_ACTIVITY : reports
@@ -67,7 +67,7 @@ erDiagram
   EQUIPMENT o|--o{ LAB_SESSION_LOG : records
 ```
 
-Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE` is one-to-one with `EQUIPMENT` and uses the equipment id as its primary key; it exists for units of a `monitored` category. The diagram omits abstract bases and non-relational identifiers. `RESOURCE` and `BOOKING` are abstract concepts, while purchase allocations use generic content-type links; these are not ordinary FK-backed relationships. Analytics frequently retains identifiers rather than foreign keys. The optional one-to-one `STATION_SLOT`–`BENCH` relationship is modeled as one slot having zero or one bench and one bench having zero or one slot. See each section below for actual relation behavior.
+Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE` is one-to-one with `EQUIPMENT` and uses the equipment id as its primary key; it exists for units of a `monitored` category. The diagram omits abstract bases and non-relational identifiers. `RESOURCE` and `BOOKING` are abstract concepts, while requisition allocations use generic content-type links; these are not ordinary FK-backed relationships. Analytics frequently retains identifiers rather than foreign keys. The optional one-to-one `STATION_SLOT`–`BENCH` relationship is modeled as one slot having zero or one bench and one bench having zero or one slot. See each section below for actual relation behavior.
 
 ## Models
 
@@ -141,13 +141,13 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
 
 ### Procurement and expenses
 
-**Procurement models:** `Purchase`, `PurchaseItem`, `PurchaseItemResource`, `PurchaseTransaction`; choices `PurchaseStatus` and the shared `PaymentTransactionType`.
+**Procurement models:** `Requisition`, `RequisitionItem`, `RequisitionItemResource`, `RequisitionTransaction`; choices `RequisitionStatus` and the shared `PaymentTransactionType`.
 
-- Purchase items and transactions reference `Purchase` with `PROTECT`. Quantity and amount checks are defined on purchase/item/transaction models. `PurchaseItemResource` uses `ContentType` plus object ID for a generic resource association, so the target has no normal FK protection.
+- Requisition items and transactions reference `Requisition` with `PROTECT`. Quantity and amount checks are defined on requisition/item/transaction models. `RequisitionItemResource` uses `ContentType` plus object ID for a generic resource association, so the target has no normal FK protection.
 - A unique resource content-type/object-id pair prevents duplicate allocation of the same resource. `clean()` checks resource allowlist/existence and aggregate quantity/value rules; aggregate invariants are application-enforced and may race unless writes are serialized.
-- `PurchaseTransaction` represents payment/refund activity rather than the purchase commitment.
-- Receiving (`models/procurement/receiving.py`): `PurchaseReceipt` (goods receipt note, unique `(purchase, sequence)`), `PurchaseReceiptLine` (accepted/rejected units, serial numbers, and the deviation from the ordered line: `discrepancy`, `received_description`; checks require a described deviation and forbid accepting wrong or surplus items), `PurchaseDocument` (evidence file with SHA-256, size and type; partial unique active SHA-256 per purchase). All three use `PROTECT` and are never deleted: PostgreSQL triggers allow only the void fields (`voided_at`, `voided_by`, `void_reason`) to change, forbid un-voiding and re-linking documents, and make receipt lines immutable. Void consistency (reason required once voided) is a check constraint.
-- `PurchaseAuditEvent` is append-only (trigger; only `actor` may be cleared by user removal) and hash-chained per purchase (`prev_hash`, `event_hash`, immutable `actor_ref`, `reason`, `occurred_at` set before hashing).
+- `RequisitionTransaction` represents payment/refund activity rather than the requisition commitment.
+- Receiving (`models/procurement/receiving.py`): `GoodsReceipt` (goods receipt note, unique `(requisition, sequence)`), `GoodsReceiptLine` (accepted/rejected units, serial numbers, and the deviation from the ordered line: `discrepancy`, `received_description`; checks require a described deviation and forbid accepting wrong or surplus items), `RequisitionDocument` (evidence file with SHA-256, size and type; partial unique active SHA-256 per requisition). All three use `PROTECT` and are never deleted: PostgreSQL triggers allow only the void fields (`voided_at`, `voided_by`, `void_reason`) to change, forbid un-voiding and re-linking documents, and make receipt lines immutable. Void consistency (reason required once voided) is a check constraint.
+- `RequisitionAuditEvent` is append-only (trigger; only `actor` may be cleared by user removal) and hash-chained per requisition (`prev_hash`, `event_hash`, immutable `actor_ref`, `reason`, `occurred_at` set before hashing).
 
 **Finance models:** `Expense`, `ExpensePayment`; choices `ExpenseType`, the shared `BillingPeriod`, and `PaymentTransactionType`.
 
@@ -230,10 +230,8 @@ existence in source does not establish that the migration was applied in any dat
 - This bounded producer coverage does not establish a complete writer inventory or backfill/reconciliation; R1 user
   stream readiness remains blocked until external/direct ORM/SQL paths are covered and population is reconciled. No API
   endpoint is mounted.
-- Schema compatibility: the routing tables are created by the squashed initial migrations (2026-11-12); the stream
-  constraint allows `users` and `agents` and temporarily the legacy `equipment` and `agent_keys` labels.
-  Legacy labels are not enabled streams and must not be seeded or written; a future contraction requires verified zero
-  legacy rows and no remaining writers.
+- Schema: the routing tables are created by the initial migrations (ADR 010); the stream constraint allows only
+  `users` and `agents`.
 - `RoutingChange` must retain immutable upsert payload/hash so compacted deltas do not accidentally serialize a newer
   projection value for an older event. Per-stream `SyncState` locking serializes version assignment before projection
   row lookup/insertion. Detailed hash, pagination, retention, and security gates are in
@@ -294,7 +292,7 @@ Verified feature packages with `public.py` facades: locations, benches, equipmen
 
 1. Confirm accountable owners and public write interfaces for booking, finance/expense, auditing, analytics, monitoring, live activity, and session records.
 2. Decide reservation overlap semantics and a PostgreSQL/transaction strategy that prevents concurrent conflicting bookings.
-3. Confirm whether cross-parent slot consistency, purchase allocation aggregates, and used-storage-versus-quota must be concurrency-safe invariants.
+3. Confirm whether cross-parent slot consistency, requisition allocation aggregates, and used-storage-versus-quota must be concurrency-safe invariants.
 4. Confirm generic-reference allowlists, orphan handling, retention, and audit immutability policy.
 5. Migrations were squashed into one initial migration per app on 2026-11-12, before any production deploy; every existing database must be recreated from them.
 6. Proposed enforcement: add an architecture test that fails when a class under `core/labs/models/` is absent from this document's inventory, so the coverage claim cannot drift silently.

@@ -68,7 +68,7 @@ Accepted constraints are recorded in [ADR 004](architecture/decisions/004-agent-
 | Bench bookings | `core/labs/features/bench_bookings` | [spec](../core/labs/features/bench_bookings/docs/spec.md) · [architecture](../core/labs/features/bench_bookings/docs/architecture.md) · [notifications](../core/labs/features/bench_bookings/docs/notifications.md) |
 | Locations | `core/labs/features/locations` | [spec](../core/labs/features/locations/docs/spec.md) · [architecture](../core/labs/features/locations/docs/architecture.md) |
 | Licenses | `core/labs/features/licenses` | [spec](../core/labs/features/licenses/docs/spec.md) |
-| Procurement | `core/labs/features/procurement` | [spec](../core/labs/features/procurement/docs/spec.md) · [architecture](../core/labs/features/procurement/docs/architecture.md) · [purchase plan design](../core/labs/features/procurement/docs/purchase-plan-design.md) |
+| Procurement | `core/labs/features/procurement` | [spec](../core/labs/features/procurement/docs/spec.md) · [architecture](../core/labs/features/procurement/docs/architecture.md) · [requisition plan design](../core/labs/features/procurement/docs/requisition-plan-design.md) |
 | Expense | `core/labs/features/expense` | [spec](../core/labs/features/expense/docs/spec.md) · [architecture](../core/labs/features/expense/docs/architecture.md) |
 | Resource mappings | `core/labs/features/resource_mappings` | [spec](../core/labs/features/resource_mappings/docs/spec.md) · [architecture](../core/labs/features/resource_mappings/docs/architecture.md) |
 | Resource audit | `core/labs/features/resource_audit` | [spec](../core/labs/features/resource_audit/docs/spec.md) · [architecture](../core/labs/features/resource_audit/docs/architecture.md) |
@@ -77,11 +77,11 @@ Accepted constraints are recorded in [ADR 004](architecture/decisions/004-agent-
 | Leaderboard | `core/labs/features/leaderboard` | [spec](../core/labs/features/leaderboard/docs/spec.md) · [architecture](../core/labs/features/leaderboard/docs/architecture.md) |
 | Dashboard | `core/labs/features/dashboard` | [spec](../core/labs/features/dashboard/docs/spec.md) · [architecture](../core/labs/features/dashboard/docs/architecture.md) |
 
-### Support Desk, Users, WebSocket
+### Service Desk, Users, WebSocket
 
 | Feature | Package | Documents |
 | --- | --- | --- |
-| Support tickets | `core/support_desk/features/tickets` | [spec](../core/support_desk/features/tickets/docs/spec.md) |
+| Service desk tickets | `core/service_desk/features/tickets` | [spec](../core/service_desk/features/tickets/docs/spec.md) |
 | Authentication | `core/users/features/auth` | [spec](../core/users/features/auth/docs/spec.md) |
 | Profile | `core/users/features/profile` | [spec](../core/users/features/profile/docs/spec.md) |
 | Groups | `core/users/features/groups` | [spec](../core/users/features/groups/docs/spec.md) |

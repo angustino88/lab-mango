@@ -142,7 +142,7 @@ def test_explicit_include_ids_annotation_is_not_rewritten_by_csv_hook(monkeypatc
 
     monkeypatch.setattr(ProjectAutoSchema, "get_override_parameters", with_explicit_parameter)
     schema = SchemaGenerator().get_schema(request=None, public=True)
-    parameters = _query_parameters(schema["paths"]["/api/support/categories/options"]["get"])
+    parameters = _query_parameters(schema["paths"]["/api/service-desk/categories/options"]["get"])
     include_ids = [parameter for parameter in parameters if parameter["name"] == "include_ids"]
 
     assert len(include_ids) == 1
@@ -179,8 +179,8 @@ def test_dashboard_query_contract_documents_filters_and_optional_booleans():
 @pytest.mark.parametrize(
     ("path", "expected"),
     [
-        ("/api/support/categories/options", {"include_ids", "q"}),
-        ("/api/support/tickets", {"q", "status", "no_team", "ordering", "watcher_id"}),
+        ("/api/service-desk/categories/options", {"include_ids", "q"}),
+        ("/api/service-desk/tickets", {"q", "status", "no_team", "ordering", "watcher_id"}),
         ("/api/user-groups", {"page", "page_size"}),
         ("/api/user-groups/{group_id}/users", {"page", "page_size"}),
         ("/api/users", {"username"}),
@@ -218,10 +218,10 @@ def test_query_generation_preserves_explicit_override_and_other_operation_metada
     assert profile["tags"]
     assert any(parameter["name"] == "id" and parameter["in"] == "path" for parameter in profile["parameters"])
 
-    options = paths["/api/support/categories/options"]["get"]
+    options = paths["/api/service-desk/categories/options"]["get"]
     assert options["x-owner"]
     assert options["responses"]["200"]
-    tickets = paths["/api/support/tickets"]
+    tickets = paths["/api/service-desk/tickets"]
     assert tickets["get"]["security"]
     assert tickets["get"]["tags"] == tickets["post"]["tags"]
     assert tickets["post"]["requestBody"]["content"]["application/json"]["schema"]
@@ -292,8 +292,7 @@ def test_spectacular_modules_writes_master_schema_with_all_paths(tmp_path):
     assert "schemas" in full_json.get("components", {})
     assert "tags" in full_json and isinstance(full_json["tags"], list)
     assert not any(
-        isinstance(v, dict) and "$ref" in v and v["$ref"].startswith("./")
-        for v in full_json["paths"].values()
+        isinstance(v, dict) and "$ref" in v and v["$ref"].startswith("./") for v in full_json["paths"].values()
     )
 
 
@@ -390,11 +389,7 @@ def test_modules_prune_unreferenced_components(monkeypatch):
                 "get": {
                     "responses": {
                         "200": {
-                            "content": {
-                                "application/json": {
-                                    "schema": {"$ref": "#/components/schemas/UsedSchema"}
-                                }
-                            }
+                            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UsedSchema"}}}
                         }
                     },
                     "security": [{"jwtAuth": []}],
@@ -405,9 +400,7 @@ def test_modules_prune_unreferenced_components(monkeypatch):
             "schemas": {
                 "UsedSchema": {
                     "type": "object",
-                    "properties": {
-                        "nested": {"$ref": "#/components/schemas/NestedSchema"}
-                    },
+                    "properties": {"nested": {"$ref": "#/components/schemas/NestedSchema"}},
                 },
                 "NestedSchema": {"type": "string"},
                 "UnrelatedSchema": {"type": "string"},

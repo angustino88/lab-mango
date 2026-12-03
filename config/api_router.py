@@ -12,5 +12,5 @@ urlpatterns = router.urls + [
     path("", include("core.users.api_urls")),
     path("", include("core.labs.api_urls")),
     path("", include("core.websocket.urls")),
-    path("", include("core.support_desk.api_urls")),
+    path("", include("core.service_desk.api_urls")),
 ]

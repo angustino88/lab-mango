@@ -43,7 +43,6 @@ from ..queries.sheets import (
     HEADER_ROW,
     LISTS_SHEET,
     MAX_DATA_ROWS,
-    NOT_YET_IMPORTED,
     SHEETS,
     TEMPLATE_VERSION,
 )
@@ -53,7 +52,7 @@ MAX_WORKBOOK_BYTES = 10 * 1024 * 1024
 META_SHEET = "_Meta"
 _ZIP_MAGIC = b"PK\x03\x04"
 _READ_SHEETS = (
-    tuple(name for sheet in SHEETS for name in (sheet.name, *sheet.aliases)) + NOT_YET_IMPORTED + (META_SHEET,)
+    tuple(sheet.name for sheet in SHEETS) + (META_SHEET,)
 )
 
 

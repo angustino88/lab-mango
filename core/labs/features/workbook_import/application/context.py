@@ -14,17 +14,13 @@ from core.common.domain.errors import DomainError
 
 from ..contracts import ERROR, MODE_CREATE, MODE_UPSERT, WARNING, ImportProblem, ImportReport, SheetOutcome, SheetRows
 from ..queries.sheets import (
-    NOT_YET_IMPORTED,
     TEMPLATE_ONLY,
-    TEMPLATE_ONLY_COLUMNS,
     Column,
     Sheet,
     find_sheet,
     normalize_header,
 )
 from .cells import CellError, parse, text
-
-_SKIPPED_HEADERS = frozenset(normalize_header(name) for name in TEMPLATE_ONLY_COLUMNS)
 
 # Model field names that differ from the column key that carries them.
 _FIELD_ALIASES = {
@@ -242,20 +238,10 @@ class ImportRun:
     def bind(self, uploaded: tuple[SheetRows, ...], order: tuple[Sheet, ...]) -> None:
         by_key: dict[str, SheetRows] = {}
         ignored = {normalize_header(name) for name in (*TEMPLATE_ONLY,)}
-        later = {normalize_header(name) for name in NOT_YET_IMPORTED}
         for data in uploaded:
             spec = find_sheet(data.name)
             if spec is None:
-                normalized = normalize_header(data.name)
-                if normalized in later:
-                    if data.rows:
-                        self.problem(
-                            data.name,
-                            "This sheet is not imported yet; its rows were not read.",
-                            code="sheet_not_imported",
-                            severity=WARNING,
-                        )
-                elif normalized not in ignored:
+                if normalize_header(data.name) not in ignored:
                     self.report.unknown_sheets.append(data.name)
                 continue
             if spec.key in by_key:
@@ -286,7 +272,7 @@ class ImportRun:
                 (
                     column
                     for column in spec.columns
-                    if wanted in {normalize_header(column.header), *(normalize_header(a) for a in column.aliases)}
+                    if wanted == normalize_header(column.header)
                 ),
                 None,
             )
@@ -309,7 +295,7 @@ class ImportRun:
                 column = columns[index] if index < len(columns) else None
                 if column is None:
                     header = data.headers[index] if index < len(data.headers) else None
-                    if header and normalize_header(header) not in _SKIPPED_HEADERS and text(cell):
+                    if header and text(cell):
                         unknown_with_data.add(header)
                     continue
                 try:

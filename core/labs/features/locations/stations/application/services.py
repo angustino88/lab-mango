@@ -43,19 +43,57 @@ FORCE_DELETE_REASON_MIN_LENGTH = 3
 FORCE_DELETE_REASON_MAX_LENGTH = 500
 
 STATION_WRITE_FIELDS = (
-    "sku", "name", "department_id", "group_id", "owner_id", "remark", "label", "type_id", "room_id", "slot_id",
-    "position", "height_mm", "width_mm", "depth_mm", "orientation_degrees", "max_load_kg",
-    "bench_capacity", "rack_units", "max_concurrent_users", "usable_surface_mm2", "power_capacity_w",
-    "power_reserved_w", "cooling_capacity_w", "network_port_capacity", "utilities",
+    "sku",
+    "name",
+    "department_id",
+    "group_id",
+    "owner_id",
+    "remark",
+    "label",
+    "type_id",
+    "room_id",
+    "slot_id",
+    "position",
+    "height_mm",
+    "width_mm",
+    "depth_mm",
+    "orientation_degrees",
+    "max_load_kg",
+    "bench_capacity",
+    "rack_units",
+    "max_concurrent_users",
+    "usable_surface_mm2",
+    "power_capacity_w",
+    "power_reserved_w",
+    "cooling_capacity_w",
+    "network_port_capacity",
+    "utilities",
     "safety_classification",
 )
 PLACEMENT_FIELDS = ("room_id", "slot_id", "position", "orientation_degrees")
 SLOT_WRITE_FIELDS = (
-    "position_index", "slot_code", "label", "status", "width_mm", "depth_mm",
-    "height_mm", "max_load_kg", "power_capacity_w", "network_port_count", "utilities",
+    "position_index",
+    "slot_code",
+    "label",
+    "status",
+    "width_mm",
+    "depth_mm",
+    "height_mm",
+    "max_load_kg",
+    "power_capacity_w",
+    "network_port_count",
+    "utilities",
 )
 
-_atomic_command = atomic_command(LocationConflict)
+_atomic_command = atomic_command(
+    LocationConflict,
+    constraints=(
+        "labs_station_active_sku_uniq",
+        "station_slot_uniq",
+        "uniq_station_slot_position",
+        "uniq_station_slot_code",
+    ),
+)
 _apply = apply_fields
 
 
@@ -79,14 +117,18 @@ def _lock_station_with_rooms(station_id, data):
 def _check_station_unique(station):
     if Station.objects.filter(sku=station.sku.strip()).exclude(pk=station.pk).exists():
         raise LocationConflict("An active station already uses this SKU.")
-    if station.slot_id is not None and Station.all_objects.filter(slot_id=station.slot_id).exclude(pk=station.pk).exists():
+    if (
+        station.slot_id is not None
+        and Station.all_objects.filter(slot_id=station.slot_id).exclude(pk=station.pk).exists()
+    ):
         raise LocationConflict("The room slot is already assigned.")
 
 
 def _validate_station(station):
     # Reading bench rows is safe under the agreed station-first mutation lock.
     validate_station_capacity(
-        station, list(Bench.objects.filter(setup_location_id=station.pk)) if station.pk else [],
+        station,
+        list(Bench.objects.filter(setup_location_id=station.pk)) if station.pk else [],
         list(StationSlot.objects.filter(station_id=station.pk)) if station.pk else [],
     )
     _check_station_unique(station)
@@ -189,11 +231,16 @@ def delete_station(*, station_id, actor):
     benches_qs = Bench.objects.filter(setup_location_id=station.pk)
     benches_total = benches_qs.count()
     bench_labels = (
-        [_resource_label(sku, name, pk) for sku, name, pk in benches_qs.order_by("pk").values_list("sku", "name", "pk")[:5]]
+        [
+            _resource_label(sku, name, pk)
+            for sku, name, pk in benches_qs.order_by("pk").values_list("sku", "name", "pk")[:5]
+        ]
         if benches_total
         else []
     )
-    equipment_total, equipment_labels, equipment_categories = summarize_active_placements(station_id=station.pk, limit=5)
+    equipment_total, equipment_labels, equipment_categories = summarize_active_placements(
+        station_id=station.pk, limit=5
+    )
 
     if benches_total or equipment_total:
         details: dict[str, object] = {}
@@ -205,7 +252,9 @@ def delete_station(*, station_id, actor):
             details["equipment"] = equipment_labels
             details["equipment_categories"] = equipment_categories
         if benches_total and equipment_total:
-            message = "Move or detach configured benches and move the equipment kept at this station before deleting it."
+            message = (
+                "Move or detach configured benches and move the equipment kept at this station before deleting it."
+            )
         elif benches_total:
             message = "Move or detach configured benches before deleting the station."
         else:
@@ -231,9 +280,7 @@ def force_delete_station(*, station_id, reason, confirm=True, actor):
         raise ValidationError({"confirm": "Explicit confirmation is required to force-delete a station."})
     cleaned_reason = (reason or "").strip()
     if len(cleaned_reason) < FORCE_DELETE_REASON_MIN_LENGTH:
-        raise ValidationError(
-            {"reason": f"Provide a reason of at least {FORCE_DELETE_REASON_MIN_LENGTH} characters."}
-        )
+        raise ValidationError({"reason": f"Provide a reason of at least {FORCE_DELETE_REASON_MIN_LENGTH} characters."})
     if len(cleaned_reason) > FORCE_DELETE_REASON_MAX_LENGTH:
         raise ValidationError({"reason": f"Use at most {FORCE_DELETE_REASON_MAX_LENGTH} characters."})
     return _force_delete_station_tx(station_id=station_id, reason=cleaned_reason, actor=actor)
@@ -275,7 +322,10 @@ def _force_delete_station_tx(*, station_id, reason: str, actor):
 
 def _slot_unique(slot):
     others = StationSlot.objects.filter(station_id=slot.station_id).exclude(pk=slot.pk)
-    if others.filter(position_index=slot.position_index).exists() or others.filter(slot_code=slot.slot_code.strip().upper()).exists():
+    if (
+        others.filter(position_index=slot.position_index).exists()
+        or others.filter(slot_code=slot.slot_code.strip().upper()).exists()
+    ):
         raise LocationConflict("The station already has this slot code or position.")
 
 
@@ -329,9 +379,11 @@ def delete_station_slot(*, station_id, slot_id, actor):
 
 def _has_active_benches(station) -> bool:
     # Read under the station lock; bench commands lock stations before benches.
-    return Bench.objects.filter(setup_location_id=station.pk).exclude(
-        lifecycle_status=ResourceLifecycleStatus.RETIRED
-    ).exists()
+    return (
+        Bench.objects.filter(setup_location_id=station.pk)
+        .exclude(lifecycle_status=ResourceLifecycleStatus.RETIRED)
+        .exists()
+    )
 
 
 @_atomic_command
@@ -339,8 +391,13 @@ def change_station_lifecycle(*, station_id, actor, lifecycle_status=None, access
     """Set ``lifecycle_status`` and/or ``access_policy``; returns the station. Race guard: the station row lock."""
     station = Station.objects.select_for_update().get(pk=station_id)
     apply_lifecycle(
-        station, record_model=StationStatusRecord, record_field="station", actor=actor,
-        lifecycle_status=lifecycle_status, access_policy=access_policy, metadata=metadata,
+        station,
+        record_model=StationStatusRecord,
+        record_field="station",
+        actor=actor,
+        lifecycle_status=lifecycle_status,
+        access_policy=access_policy,
+        metadata=metadata,
         has_active_children=_has_active_benches(station),
     )
     return station
@@ -375,7 +432,16 @@ def delete_station_type(*, type_id, actor):
 
 
 __all__ = [
-    "change_station_lifecycle", "create_station", "create_station_slot", "create_station_type", "delete_station",
-    "delete_station_slot", "delete_station_type", "force_delete_station", "place_station",
-    "update_station", "update_station_slot", "update_station_type",
+    "change_station_lifecycle",
+    "create_station",
+    "create_station_slot",
+    "create_station_type",
+    "delete_station",
+    "delete_station_slot",
+    "delete_station_type",
+    "force_delete_station",
+    "place_station",
+    "update_station",
+    "update_station_slot",
+    "update_station_type",
 ]
