@@ -86,6 +86,79 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+  /api/labs/dashboard/rooms/{resource_id}/layout:
+    get:
+      operationId: labs_dashboard_rooms_layout_retrieve_by_resource_id
+      description: Equipment and geometry needed to open Inspect from the read-only
+        dashboard.
+      summary: Read the dashboard room floor plan
+      parameters:
+      - in: query
+        name: benches_cursor
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: equipment_cursor
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+      - in: path
+        name: resource_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: room_slots_cursor
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: rooms_cursor
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: station_slots_cursor
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: stations_cursor
+        schema:
+          type: string
+          minLength: 1
+      tags:
+      - Dashboard
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloorplanResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
   /api/labs/equipment/{resource_id}/mapping:
     get:
       operationId: labs_equipment_mapping_retrieve_by_resource_id
@@ -501,6 +574,108 @@ components:
       - fully_mapped
       - needs_equipment
       - needs_placement
+    EquipmentFootprint:
+      type: object
+      properties:
+        width:
+          type: number
+          format: double
+        depth:
+          type: number
+          format: double
+      required:
+      - depth
+      - width
+    FloorplanData:
+      type: object
+      properties:
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingRoom'
+        room_slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingRoomSlot'
+        stations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingStation'
+        station_slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingStationSlot'
+        benches:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingBench'
+        equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingEquipment'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingVisualModel'
+      required:
+      - benches
+      - equipment
+      - room_slots
+      - rooms
+      - station_slots
+      - stations
+    FloorplanMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FloorplanPagination'
+      required:
+      - pagination
+    FloorplanPagination:
+      type: object
+      properties:
+        rooms:
+          $ref: '#/components/schemas/MappingPagination'
+        room_slots:
+          $ref: '#/components/schemas/MappingPagination'
+        stations:
+          $ref: '#/components/schemas/MappingPagination'
+        station_slots:
+          $ref: '#/components/schemas/MappingPagination'
+        benches:
+          $ref: '#/components/schemas/MappingPagination'
+        equipment:
+          $ref: '#/components/schemas/MappingPagination'
+      required:
+      - benches
+      - equipment
+      - room_slots
+      - rooms
+      - station_slots
+      - stations
+    FloorplanResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FloorplanData'
+        meta:
+          $ref: '#/components/schemas/FloorplanMeta'
+      required:
+      - data
+      - meta
+    LabsNamedReference:
+      type: object
+      description: Compact `{id, name}` object representation of a related entity.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     MappingBench:
       type: object
       properties:
@@ -523,12 +698,20 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        surfaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/Surface'
+        layout_version:
+          type: integer
       required:
       - id
+      - layout_version
       - name
       - setup_location_id
       - sku
       - station_slot_id
+      - surfaces
       - uid
       x-embedded-resource: true
     MappingConditions:
@@ -595,10 +778,13 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        footprint_mm:
+          $ref: '#/components/schemas/EquipmentFootprint'
       required:
       - bench_assignment
       - bench_id
       - category
+      - footprint_mm
       - id
       - name
       - sku
@@ -618,10 +804,15 @@ components:
         assigned_at:
           type: string
           format: date-time
+        layout:
+          allOf:
+          - $ref: '#/components/schemas/SurfacePosition'
+          nullable: true
       required:
       - assigned_at
       - id
       - is_monitored
+      - layout
       - position
       - role
       x-embedded-resource: true
@@ -844,6 +1035,10 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        type:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          nullable: true
         layout:
           $ref: '#/components/schemas/MappingStationLayout'
         capacity:
@@ -947,6 +1142,29 @@ components:
       - slot_code
       - station_id
       x-embedded-resource: true
+    MappingVisualModel:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+          readOnly: true
+        sha256:
+          type: string
+        rotation:
+          type: number
+          format: double
+        surface:
+          type: number
+          format: double
+      required:
+      - id
+      - rotation
+      - sha256
+      - surface
+      - url
+      x-embedded-resource: true
     ProblemDetail:
       type: object
       properties:
@@ -1001,6 +1219,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MappingEquipment'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingVisualModel'
         licenses:
           type: array
           items:
@@ -1065,6 +1287,50 @@ components:
       required:
       - data
       - meta
+    Surface:
+      type: object
+      properties:
+        level:
+          type: integer
+        name:
+          type: string
+        width_mm:
+          type: integer
+        depth_mm:
+          type: integer
+        height_mm:
+          type: integer
+        origin_x_mm:
+          type: integer
+        origin_y_mm:
+          type: integer
+        source:
+          type: string
+      required:
+      - depth_mm
+      - height_mm
+      - level
+      - name
+      - origin_x_mm
+      - origin_y_mm
+      - source
+      - width_mm
+    SurfacePosition:
+      type: object
+      properties:
+        x_mm:
+          type: integer
+        y_mm:
+          type: integer
+        level:
+          type: integer
+        rotation_deg:
+          type: integer
+      required:
+      - level
+      - rotation_deg
+      - x_mm
+      - y_mm
   securitySchemes:
     cookieAuth:
       type: apiKey
@@ -1078,5 +1344,7 @@ servers:
 - url: ''
   description: Local Development Server
 tags:
+- name: Dashboard
+  description: Dashboard endpoints
 - name: Resource Mappings
   description: Resource Mappings endpoints

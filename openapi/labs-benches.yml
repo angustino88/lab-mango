@@ -1379,6 +1379,117 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Delete Benches Image by Bench ID
+  /api/labs/benches/{bench_id}/layout:
+    get:
+      operationId: labs_benches_layout_retrieve_by_bench_id
+      description: HTTP mapping for domain commands and selector projections.
+      parameters:
+      - in: path
+        name: bench_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Benches
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchLayoutReadLayoutBenchLayoutDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Benches Layout by Bench ID
+    put:
+      operationId: labs_benches_layout_update_by_bench_id
+      description: HTTP mapping for domain commands and selector projections.
+      parameters:
+      - in: path
+        name: bench_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Benches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BenchLayoutWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BenchLayoutWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BenchLayoutWrite'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchLayoutSaveLayoutBenchLayoutDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Benches Layout by Bench ID
   /api/labs/benches/booking-choices:
     get:
       operationId: labs_benches_booking_choices_retrieve
@@ -1970,6 +2081,20 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        surface_width_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        shelf_count:
+          type: integer
+          readOnly: true
+        layout_version:
+          type: integer
+          readOnly: true
         room:
           allOf:
           - $ref: '#/components/schemas/LabsBenchRoomReference'
@@ -2052,6 +2177,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - layout_version
       - lifecycle_status
       - name
       - owner
@@ -2063,8 +2189,11 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - shelf_count
       - sku
       - station_slot
+      - surface_depth_mm
+      - surface_width_mm
       - type
       - uid
       - updated_at
@@ -2140,6 +2269,20 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        surface_width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        shelf_count:
+          type: integer
+          maximum: 4
+          minimum: 0
         criticality:
           type: string
           maxLength: 32
@@ -2459,6 +2602,207 @@ components:
           $ref: '#/components/schemas/BenchGroup'
       required:
       - data
+    BenchLayout:
+      type: object
+      properties:
+        bench_id:
+          type: integer
+        version:
+          type: integer
+        revision:
+          type: string
+        surfaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutSurface'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutItem'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutWarning'
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_by:
+          allOf:
+          - $ref: '#/components/schemas/BenchLayoutActor'
+          nullable: true
+        can_edit:
+          type: boolean
+      required:
+      - bench_id
+      - can_edit
+      - items
+      - revision
+      - surfaces
+      - updated_at
+      - updated_by
+      - version
+      - warnings
+    BenchLayoutActor:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    BenchLayoutFootprint:
+      type: object
+      properties:
+        width:
+          type: number
+          format: double
+        depth:
+          type: number
+          format: double
+      required:
+      - depth
+      - width
+    BenchLayoutItem:
+      type: object
+      properties:
+        equipment_id:
+          type: integer
+          minimum: 1
+        assignment_id:
+          type: integer
+          minimum: 1
+        position:
+          allOf:
+          - $ref: '#/components/schemas/BenchLayoutPosition'
+          nullable: true
+        footprint_mm:
+          $ref: '#/components/schemas/BenchLayoutFootprint'
+        is_out_of_bounds:
+          type: boolean
+      required:
+      - assignment_id
+      - equipment_id
+      - footprint_mm
+      - is_out_of_bounds
+      - position
+    BenchLayoutPlacement:
+      type: object
+      properties:
+        equipment_id:
+          type: integer
+          minimum: 1
+        assignment_id:
+          type: integer
+          minimum: 1
+        position:
+          allOf:
+          - $ref: '#/components/schemas/BenchLayoutPosition'
+          nullable: true
+      required:
+      - assignment_id
+      - equipment_id
+      - position
+    BenchLayoutPosition:
+      type: object
+      properties:
+        x_mm:
+          type: integer
+          maximum: 10000
+          minimum: 0
+        y_mm:
+          type: integer
+          maximum: 10000
+          minimum: 0
+        level:
+          type: integer
+          maximum: 4
+          minimum: 0
+        rotation_deg:
+          type: integer
+          maximum: 359
+          minimum: 0
+      required:
+      - level
+      - rotation_deg
+      - x_mm
+      - y_mm
+    BenchLayoutReadLayoutBenchLayoutDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchLayout'
+      required:
+      - data
+    BenchLayoutSaveLayoutBenchLayoutDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchLayout'
+      required:
+      - data
+    BenchLayoutSurface:
+      type: object
+      properties:
+        level:
+          type: integer
+        name:
+          type: string
+        width_mm:
+          type: integer
+        depth_mm:
+          type: integer
+        origin_x_mm:
+          type: integer
+        origin_y_mm:
+          type: integer
+        height_mm:
+          type: integer
+        source:
+          type: string
+      required:
+      - depth_mm
+      - height_mm
+      - level
+      - name
+      - origin_x_mm
+      - origin_y_mm
+      - source
+      - width_mm
+    BenchLayoutWarning:
+      type: object
+      properties:
+        code:
+          type: string
+        equipment_ids:
+          type: array
+          items:
+            type: integer
+      required:
+      - code
+      - equipment_ids
+    BenchLayoutWrite:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        revision:
+          type: string
+          maxLength: 64
+          minLength: 1
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutPlacement'
+      required:
+      - items
+      - revision
+      - version
     BenchLifecycleChangeSerializersBenchDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -2716,6 +3060,20 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        surface_width_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        shelf_count:
+          type: integer
+          readOnly: true
+        layout_version:
+          type: integer
+          readOnly: true
         room:
           allOf:
           - $ref: '#/components/schemas/LabsBenchRoomReference'
@@ -2798,6 +3156,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - layout_version
       - lifecycle_status
       - name
       - owner
@@ -2809,8 +3168,11 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - shelf_count
       - sku
       - station_slot
+      - surface_depth_mm
+      - surface_width_mm
       - type
       - uid
       - updated_at
@@ -3099,6 +3461,20 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        surface_width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        shelf_count:
+          type: integer
+          maximum: 4
+          minimum: 0
         criticality:
           type: string
           maxLength: 32
@@ -3466,6 +3842,20 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        surface_width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        shelf_count:
+          type: integer
+          maximum: 4
+          minimum: 0
         criticality:
           type: string
           maxLength: 32

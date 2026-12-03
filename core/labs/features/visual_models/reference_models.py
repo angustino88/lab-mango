@@ -64,6 +64,8 @@ MATERIALS: dict[str, tuple[tuple[float, float, float, float], float, float, tupl
     "nucleo_white": ((0.90, 0.91, 0.92, 1), 0.06, 0.42, (0, 0, 0)),
     "phoenix_green": ((0.04, 0.38, 0.12, 1), 0.08, 0.48, (0, 0, 0)),
     "fakra_blue": ((0.03, 0.22, 0.64, 1), 0.08, 0.40, (0, 0, 0)),
+    "cabinet_glazing": ((0.37, 0.55, 0.62, 0.20), 0.0, 0.18, (0, 0, 0)),
+    "tool_cabinet_teal": ((0.045, 0.27, 0.30, 1), 0.26, 0.50, (0, 0, 0)),
 }
 
 Vec = tuple[float, float, float]
@@ -612,6 +614,7 @@ class Builder:
                         "roughnessFactor": roughness,
                     },
                     **({"emissiveFactor": list(emissive)} if any(emissive) else {}),
+                    **({"alphaMode": "BLEND"} if colour[3] < 1 else {}),
                 }
             )
             accessors = gltf["accessors"]
@@ -2553,6 +2556,705 @@ def automotive_ecu_dut() -> Builder:
     return b
 
 
+def _usb_receptacle(b: Builder, x: float, y: float, z: float, width: float, height: float, *, face: int = 1) -> None:
+    """Metal surround, dark insert, and tongue on the exposed face of a USB port."""
+    b.rounded_box("chrome", (x, y, z), (width, height, 0.004), 0.0012, corner_segs=3)
+    b.rounded_box(
+        "cavity", (x, y, z + face * 0.0021), (width - 0.0015, height - 0.0013, 0.0003), 0.0006, corner_segs=3
+    )
+    b.box("usb_blue", (x, y - height * 0.12, z + face * 0.0023), (width * 0.75, height * 0.24, 0.0005))
+
+
+def usb_can_fd_interface() -> Builder:
+    """Compact USB-to-CAN FD interface with a DB9 bus connector and activity indicators."""
+    b = Builder()
+    b.rounded_box("dark_blue", (0, 0.014, 0), (0.090, 0.022, 0.054), 0.005, axis="y")
+    for x in (-0.032, 0.032):
+        b.box("rubber", (x, 0.0015, 0), (0.009, 0.003, 0.035))
+    b.rounded_box("aluminum_brushed", (0, 0.013, 0.028), (0.040, 0.016, 0.004), 0.002)
+    b.rounded_collar("chrome", (0, 0.013, 0.032), (0.025, 0.012, 0.006), 0.0013, 0.002)
+    b.box("cavity", (0, 0.013, 0.030), (0.022, 0.009, 0.002))
+    for row, count in ((0.011, 4), (0.015, 5)):
+        for pin in range(count):
+            x = (pin - (count - 1) / 2) * 0.0034
+            b.cylinder("gold", (x, row, 0.033), 0.00052, 0.004, axis="z", segments=8)
+    for x in (-0.016, 0.016):
+        b.cylinder("chrome", (x, 0.013, 0.032), 0.0025, 0.006, axis="z", segments=6)
+    _usb_receptacle(b, 0, 0.014, -0.027, 0.010, 0.004, face=-1)
+    b.decal(
+        "can-top",
+        textures.tex_embedded_badge("CAN FD", "USB BUS INTERFACE"),
+        (0, 0.0251, -0.008),
+        0.065,
+        0.019,
+        face="+y",
+    )
+    for x, material in ((-0.016, "led_green"), (0.016, "led_amber")):
+        b.box(material, (x, 0.0253, 0.014), (0.004, 0.001, 0.003))
+    return b
+
+
+def ble_development_kit() -> Builder:
+    """BLE motherboard with a removable radio daughterboard, GPIO headers, and USB."""
+    b = Builder()
+    b.rounded_box("pcb_blue", (0, 0.0048, 0), (0.110, 0.0016, 0.069), 0.0025, axis="y")
+    for x in (-0.048, 0.048):
+        for z in (-0.028, 0.028):
+            b.cylinder("rubber", (x, 0.002, z), 0.0036, 0.004, segments=12)
+            b.cylinder("gold", (x, 0.0057, z), 0.0022, 0.0003, segments=12)
+            b.cylinder("cavity", (x, 0.0059, z), 0.0012, 0.0002, segments=10)
+        b.box("chip_black", (x, 0.0076, 0), (0.0048, 0.004, 0.040))
+        for pin in range(12):
+            b.box("gold", (x, 0.010, (pin - 5.5) * 0.0032), (0.0012, 0.0010, 0.0014))
+    for x in (-0.014, 0.014):
+        b.box("chip_black", (x, 0.0071, -0.007), (0.004, 0.003, 0.032))
+    b.rounded_box("pcb_green", (0, 0.0094, -0.007), (0.036, 0.0016, 0.037), 0.0015, axis="y")
+    b.beveled_box("aluminum_brushed", (0, 0.0117, -0.003), (0.026, 0.0030, 0.021), 0.0005)
+    # Visible printed antenna on the daughterboard's exposed back edge.
+    for index in range(8):
+        x = -0.0105 + index * 0.003
+        b.box("copper", (x, 0.0104, -0.020), (0.0008, 0.0003, 0.007))
+        if index < 7:
+            b.box("copper", (x + 0.0015, 0.0104, -0.020 + (-1) ** index * 0.0032), (0.0038, 0.0003, 0.0008))
+    _usb_receptacle(b, 0.025, 0.008, 0.034, 0.010, 0.004)
+    for x in (-0.026, -0.016):
+        b.box("steel", (x, 0.0068, 0.024), (0.0060, 0.0024, 0.0060))
+        b.cylinder("rubber", (x, 0.0087, 0.024), 0.0021, 0.0014, segments=12)
+    b.decal(
+        "ble-board",
+        textures.tex_embedded_badge("BLE DEV KIT", "RADIO EVALUATION"),
+        (0, 0.0057, 0.016),
+        0.045,
+        0.013,
+        face="+y",
+    )
+    return b
+
+
+def current_profiler() -> Builder:
+    """Open current-measurement board with two USB ports and DUT and logic headers."""
+    b = Builder()
+    b.rounded_box("pcb_green", (0, 0.005, 0), (0.087, 0.002, 0.056), 0.003, axis="y")
+    for x in (-0.037, 0.037):
+        for z in (-0.023, 0.023):
+            b.cylinder("rubber", (x, 0.002, z), 0.0034, 0.004, segments=12)
+            b.cylinder("gold", (x, 0.0062, z), 0.0022, 0.0004, segments=12)
+    for x in (-0.016, 0.016):
+        _usb_receptacle(b, x, 0.0088, -0.028, 0.010, 0.004, face=-1)
+    b.beveled_box("bezel_dark", (0.016, 0.0078, -0.007), (0.014, 0.0036, 0.013), 0.0006)
+    for pin in range(8):
+        x = 0.011 + pin * 0.0015
+        b.box("gold", (x, 0.0066, -0.014), (0.00065, 0.001, 0.0022))
+    for x, pins, material in ((-0.019, 4, "socket"), (0.014, 10, "bezel_dark")):
+        b.rounded_collar(
+            material,
+            (x, 0.0098, 0.021),
+            (pins * 0.0025 + 0.004, 0.0076, 0.008),
+            0.001,
+            0.0018,
+            axis="y",
+            corner_segs=3,
+        )
+        for pin in range(pins):
+            px = x + (pin - (pins - 1) / 2) * 0.0025
+            b.box("gold", (px, 0.0095, 0.021), (0.0007, 0.0068, 0.0007))
+    for offset in range(5):
+        b.box("steel", (-0.031 + offset * 0.005, 0.0071, -0.007), (0.0038, 0.0022, 0.006))
+    b.box("led_green", (0.033, 0.0068, -0.010), (0.0023, 0.0018, 0.0023))
+    b.decal(
+        "profiler-board",
+        textures.tex_embedded_badge("CURRENT PROFILER", "DUT / LOGIC"),
+        (0, 0.0062, 0.006),
+        0.064,
+        0.015,
+        face="+y",
+    )
+    return b
+
+
+def industrial_usb_hub() -> Builder:
+    """Seven-port metal bench hub with mounting flanges and a DC terminal block."""
+    b = Builder()
+    b.beveled_box("panel", (0, 0.0155, 0), (0.155, 0.027, 0.065), 0.0015)
+    for x in (-0.086, 0.086):
+        b.rounded_box("steel", (x, 0.0015, 0), (0.024, 0.003, 0.060), 0.003, axis="y")
+        for z in (-0.019, 0.019):
+            b.cylinder("cavity", (x, 0.0031, z), 0.003, 0.0004, segments=14)
+    for port in range(7):
+        x = (port - 3) * 0.020
+        _usb_receptacle(b, x, 0.012, 0.0325, 0.015, 0.006)
+        b.box("led_green", (x, 0.023, 0.033), (0.0022, 0.0015, 0.001))
+    for z in (-0.021, -0.014, -0.007, 0, 0.007, 0.014, 0.021):
+        b.box("frame", (0.058, 0.0294, z), (0.027, 0.001, 0.0026))
+    _usb_receptacle(b, -0.036, 0.015, -0.0325, 0.013, 0.011, face=-1)
+    b.rounded_box("green_terminal", (0.037, 0.014, -0.036), (0.021, 0.014, 0.012), 0.002)
+    for x in (0.032, 0.042):
+        b.cylinder("chrome", (x, 0.0212, -0.037), 0.0023, 0.0012, segments=12)
+        b.box("cavity", (x, 0.014, -0.0421), (0.0045, 0.0045, 0.0004))
+    b.decal(
+        "hub-top",
+        textures.tex_embedded_badge("USB HUB", "7 PORT / DC INPUT"),
+        (-0.016, 0.0292, 0),
+        0.096,
+        0.029,
+        face="+y",
+    )
+    return b
+
+
+def pcb_assembly_holder() -> Builder:
+    """Weighted bench holder with sliding jaws, pivot knobs, and an example PCB."""
+    b = Builder()
+    b.rounded_box("frame", (0, 0.007, 0), (0.252, 0.014, 0.152), 0.010, axis="y")
+    for z in (-0.057, 0.057):
+        b.box("rail", (0, 0.018, z), (0.222, 0.009, 0.009))
+    for x in (-0.084, 0.084):
+        b.beveled_box("panel", (x, 0.027, 0), (0.032, 0.027, 0.133), 0.003)
+        b.beveled_box("accent", (x, 0.052, 0), (0.021, 0.040, 0.039), 0.002)
+        side = -1 if x < 0 else 1
+        b.cylinder("chrome", (x + side * 0.014, 0.061, 0), 0.005, 0.011, axis="x", segments=12)
+        b.cylinder("rubber", (x + side * 0.022, 0.061, 0), 0.012, 0.010, axis="x", segments=16)
+        b.box("chip_black", (x - side * 0.009, 0.071, 0), (0.019, 0.006, 0.060))
+        b.box("chip_black", (x - side * 0.009, 0.079, 0), (0.019, 0.006, 0.036))
+    b.rounded_box("pcb_green", (0, 0.075, 0), (0.155, 0.0018, 0.089), 0.003, axis="y")
+    b.beveled_box("chip_black", (-0.017, 0.078, -0.008), (0.026, 0.005, 0.026), 0.001)
+    for x in (-0.048, 0.009, 0.047):
+        b.box("steel", (x, 0.080, 0.027), (0.013, 0.008, 0.011))
+    for offset in range(10):
+        x = -0.052 + offset * 0.0115
+        b.box("gold", (x, 0.0761, -0.035), (0.003, 0.0004, 0.009))
+    return b
+
+
+def differential_probe() -> Builder:
+    """Active probe head with paired inputs, range controls, and an output strain relief."""
+    b = Builder()
+    b.rounded_box("bezel_dark", (0, 0.0115, -0.006), (0.045, 0.019, 0.106), 0.006, axis="y")
+    b.rounded_box("yellow_safety", (0, 0.0125, 0.044), (0.043, 0.021, 0.025), 0.006, axis="y")
+    for x in (-0.013, 0.013):
+        b.box("rubber", (x, 0.001, -0.006), (0.008, 0.002, 0.050))
+    for x, material in ((-0.010, "red_safety"), (0.010, "frame")):
+        b.cylinder(material, (x, 0.012, 0.057), 0.0062, 0.0100, axis="z", segments=16)
+        b.cylinder("cavity", (x, 0.012, 0.0622), 0.0032, 0.0005, axis="z", segments=14)
+    for z in (-0.060, -0.064, -0.068, -0.072):
+        b.cylinder("rubber", (0, 0.012, z), 0.0053, 0.005, axis="z", segments=14)
+    b.cylinder("rubber", (0, 0.012, -0.074), 0.0028, 0.009, axis="z", segments=14)
+    b.decal(
+        "probe-top",
+        textures.tex_embedded_badge("DIFFERENTIAL", "ACTIVE PROBE"),
+        (0, 0.0212, -0.024),
+        0.036,
+        0.025,
+        face="+y",
+    )
+    b.rounded_box("steel", (0, 0.0215, 0.012), (0.014, 0.003, 0.008), 0.0013, axis="y")
+    b.box("rubber", (0.004, 0.024, 0.012), (0.005, 0.003, 0.005))
+    b.box("led_green", (-0.010, 0.0217, 0.025), (0.003, 0.0016, 0.003))
+    return b
+
+
+def open_frame_rack_12u() -> Builder:
+    """Compact four-post rack with floor feet, mounting marks, and open sides."""
+    b = Builder()
+    h, depth = 0.620, 0.660
+    bottom = h * 0.07
+    unit = h * 0.86 / 12
+    for side in (-1, 1):
+        x = side * 0.246
+        b.beveled_box("frame", (x, 0.027, 0), (0.108, 0.036, depth), 0.003)
+        b.box("panel", (x, h - 0.023, 0), (0.06, 0.046, depth - 0.018))
+        for end in (-1, 1):
+            z = end * 0.303
+            b.cylinder("rubber", (x, 0.0045, z), 0.024, 0.009, segments=16)
+            b.box("frame", (x, h / 2, z), (0.058, h - 0.076, 0.050))
+            b.box("rail", (x, h / 2, z + end * 0.026), (0.030, unit * 12, 0.006))
+            for index in range(12):
+                for pitch in (0.0064, 0.0222, 0.0381):
+                    y = bottom + index * unit + pitch
+                    b.box("cavity", (x, y, z + end * 0.0292), (0.009, 0.009, 0.0004))
+    for y in (0.027, h - 0.023):
+        for z in (-0.303, 0.303):
+            b.beveled_box("frame", (0, y, z), (0.49, 0.038, 0.054), 0.002)
+    b.box("panel", (0, 0.30, -0.309), (0.45, 0.035, 0.022))  # rear cable tie bar
+    for x in (-0.17, -0.085, 0, 0.085, 0.17):
+        b.box("cavity", (x, 0.30, -0.2978), (0.022, 0.010, 0.0004))
+    return b
+
+
+_ASSEMBLY_TABLE_SIZE = (1.600, 0.750, 0.900)  # width, depth, surface height in metres
+_TIERED_BENCH_HEIGHT = 1.54
+_STANDING_DESK_HEIGHT = 1.08
+_ISOLATION_TABLE_HEIGHT = 0.86
+
+
+def esd_assembly_table() -> Builder:
+    """Open laboratory assembly table with a grounded mat and a clear work area."""
+    b = Builder()
+    w, d, top = _ASSEMBLY_TABLE_SIZE
+    for x in (-0.72, 0.72):
+        for z in (-0.315, 0.315):
+            b.cylinder("rubber", (x, 0.014, z), 0.032, 0.028, segments=16)
+            b.box("light_grey", (x, 0.444, z), (0.054, 0.844, 0.054))
+            b.box("panel", (x, 0.084, z + 0.028), (0.032, 0.052, 0.004))
+        b.box("light_grey", (x, 0.24, 0), (0.042, 0.048, 0.630))
+    b.box("light_grey", (0, 0.24, -0.315), (1.44, 0.048, 0.042))
+    b.box("panel", (0, 0.818, -0.275), (1.43, 0.085, 0.036))  # rear apron
+    b.beveled_box("worktop", (0, top - 0.022, 0), (w, 0.036, d), 0.004)
+    b.rounded_box("esd_mat", (0, top - 0.002, 0.017), (w - 0.10, 0.004, d - 0.12), 0.014, axis="y")
+    b.cylinder("chrome", (w / 2 - 0.032, top - 0.002, -d / 2 + 0.08), 0.007, 0.004, segments=14)
+    b.box("accent", (w / 2 - 0.031, top - 0.003, -d / 2 + 0.105), (0.025, 0.002, 0.013))
+    return b
+
+
+def two_tier_instrument_bench() -> Builder:
+    """Assembly worktop with two full-width instrument shelves above the rear edge."""
+    b = esd_assembly_table()
+    w, d, top = _ASSEMBLY_TABLE_SIZE
+    shelf_depth = 0.262  # Bench layout uses 35% of the 750 mm worktop, rounded down to millimetres.
+    shelf_z = (shelf_depth - d) / 2
+    upright_height = _TIERED_BENCH_HEIGHT - top
+    for x in (-0.755, 0.755):
+        b.box("aluminum_brushed", (x, top + upright_height / 2, -0.351), (0.037, upright_height, 0.045))
+        for index in range(10):
+            b.box("cavity", (x, top + 0.070 + index * 0.052, -0.328), (0.009, 0.017, 0.001))
+    for rise in (0.30, 0.60):
+        y = top + rise
+        # Place the deck 2 mm inside the procedural overlay's top and perimeter.
+        b.box("light_grey", (0, y - 0.013, shelf_z), (w - 0.004, 0.022, shelf_depth - 0.004))
+        b.box("panel", (0, y - 0.033, shelf_z + shelf_depth / 2 - 0.02), (w - 0.06, 0.018, 0.034))
+        for x in (-0.71, 0.71):
+            b.box("steel", (x, y - 0.036, shelf_z - 0.012), (0.035, 0.025, shelf_depth - 0.04))
+    b.box("panel", (0, 1.00, -0.350), (1.42, 0.068, 0.042))
+    for x in (-0.55, -0.4, -0.25, 0.25, 0.4, 0.55):
+        b.box("socket", (x, 1.00, -0.327), (0.045, 0.039, 0.006))
+        for slot in (-0.009, 0.009):
+            b.box("cavity", (x + slot, 1.003, -0.3238), (0.004, 0.012, 0.0004))
+    return b
+
+
+def sit_stand_engineering_desk() -> Builder:
+    """Engineering desk in a standing position with telescoping columns and cable tray."""
+    b = Builder()
+    top = _STANDING_DESK_HEIGHT
+    for x in (-0.60, 0.60):
+        b.beveled_box("frame", (x, 0.0225, 0), (0.092, 0.036, 0.67), 0.005)
+        for z in (-0.289, 0.289):
+            b.cylinder("rubber", (x, 0.005, z), 0.027, 0.010, segments=14)
+        b.rounded_box("panel", (x, 0.25, -0.06), (0.083, 0.43, 0.12), 0.009, axis="y")
+        b.rounded_box("steel", (x, 0.60, -0.06), (0.064, 0.42, 0.094), 0.006, axis="y")
+        b.rounded_box("panel", (x, 0.89, -0.06), (0.049, 0.315, 0.071), 0.004, axis="y")
+        b.box("frame", (x, 1.027, -0.04), (0.13, 0.038, 0.55))
+    b.box("frame", (0, 1.02, -0.10), (1.20, 0.048, 0.07))
+    b.rounded_box("wood_top", (0, top - 0.016, 0), (1.50, 0.032, 0.75), 0.025, axis="y")
+    # Leave the rear cable channel open at both ends.
+    b.box("panel", (0, 0.94, -0.28), (1.07, 0.017, 0.136))
+    for z in (-0.343, -0.217):
+        b.box("panel", (0, 0.97, z), (1.07, 0.065, 0.010))
+    for x in (-0.52, 0.52):
+        b.cylinder("rubber", (x, top - 0.001, -0.275), 0.032, 0.002, segments=20)
+        b.box("cavity", (x, top + 0.00015, -0.275), (0.044, 0.0003, 0.009))
+    b.rounded_box("frame", (0.57, 1.029, 0.351), (0.145, 0.037, 0.038), 0.006)
+    b.box("screen", (0.531, 1.029, 0.3702), (0.034, 0.013, 0.0004))
+    for x in (0.572, 0.593, 0.614):
+        b.box("steel", (x, 1.029, 0.3708), (0.012, 0.012, 0.0014))
+    return b
+
+
+def vibration_isolation_table() -> Builder:
+    """Precision test table with a thick flat deck on four isolators."""
+    b = Builder()
+    for x in (-0.48, 0.48):
+        for z in (-0.29, 0.29):
+            b.cylinder("rubber", (x, 0.015, z), 0.058, 0.030, segments=16)
+            b.cylinder("rail", (x, 0.047, z), 0.026, 0.038, segments=12)
+            b.beveled_box("dark_blue", (x, 0.363, z), (0.112, 0.605, 0.112), 0.006)
+            b.cylinder("steel", (x, 0.677, z), 0.070, 0.025, segments=20)
+            b.cylinder("rubber", (x, 0.714, z), 0.060, 0.049, segments=20)
+            b.cylinder("steel", (x, 0.747, z), 0.067, 0.018, segments=20)
+        b.box("dark_blue", (x, 0.22, 0), (0.060, 0.072, 0.58))
+    b.box("dark_blue", (0, 0.22, -0.29), (0.96, 0.072, 0.06))
+    b.box("dark_blue", (0, 0.62, 0.29), (0.96, 0.090, 0.06))
+    b.beveled_box("cast_aluminum", (0, _ISOLATION_TABLE_HEIGHT - 0.052, 0), (1.18, 0.104, 0.76), 0.007)
+    b.box("panel", (0, 0.813, 0.381), (1.12, 0.073, 0.002))
+    b.box("aluminum_brushed", (-0.42, 0.812, 0.383), (0.13, 0.034, 0.002))
+    return b
+
+
+def esd_parts_bin() -> Builder:
+    """Hollow, stackable parts container with a low pick lip and front label pocket."""
+    b = Builder()
+    w, d, h = 0.230, 0.355, 0.146
+    b.beveled_box("panel", (0, 0.008, 0), (w - 0.01, 0.016, d - 0.008), 0.003)
+    for x in (-0.108, 0.108):
+        b.beveled_box("dark_blue", (x, 0.078, -0.048), (0.013, 0.125, 0.254), 0.002)
+        b.box("dark_blue", (x, 0.048, 0.122), (0.013, 0.064, 0.085))
+        b.box("panel", (x, h - 0.005, -0.046), (0.022, 0.010, 0.258))
+        for z in (-0.126, -0.062, 0.002, 0.064):
+            b.box("panel", (x, 0.065, z), (0.025, 0.087, 0.012))
+    b.beveled_box("dark_blue", (0, 0.079, -0.168), (w, 0.134, 0.015), 0.002)
+    b.beveled_box("dark_blue", (0, 0.039, 0.169), (w, 0.059, 0.017), 0.002)
+    b.box("rail", (0, 0.039, 0.178), (0.105, 0.030, 0.003))
+    b.box("socket", (0, 0.039, 0.180), (0.089, 0.021, 0.001))
+    return b
+
+
+def instrument_transit_case() -> Builder:
+    """Closed protective instrument container with reinforced ribs, latches, and handle."""
+    b = Builder()
+    b.rounded_box("panel", (0, 0.073, -0.011), (0.51, 0.146, 0.342), 0.024, axis="y")
+    b.rounded_box("rubber", (0, 0.144, -0.011), (0.514, 0.008, 0.346), 0.025, axis="y")
+    b.rounded_box("dark_blue", (0, 0.180, -0.011), (0.514, 0.067, 0.346), 0.025, axis="y")
+    for x in (-0.198, -0.148, 0.148, 0.198):
+        b.rounded_box("panel", (x, 0.213, -0.011), (0.023, 0.013, 0.28), 0.007, axis="y")
+    for x in (-0.178, 0.178):
+        b.rounded_box("frame", (x, 0.139, 0.164), (0.058, 0.067, 0.031), 0.007)
+        b.rounded_box("accent", (x, 0.145, 0.181), (0.041, 0.022, 0.006), 0.003)
+        b.cylinder("frame", (x, 0.141, -0.186), 0.013, 0.06, axis="x", segments=14)
+    for x in (-0.060, 0.060):
+        b.box("frame", (x, 0.097, 0.176), (0.026, 0.024, 0.040))
+    b.rounded_box("rubber", (0, 0.097, 0.198), (0.145, 0.025, 0.022), 0.010)
+    b.cylinder("panel", (0.106, 0.088, 0.163), 0.012, 0.006, axis="z", segments=14)
+    return b
+
+
+def ventilated_equipment_locker() -> Builder:
+    """Six individual steel compartments with recessed latches and vent slots."""
+    b = Builder()
+    b.box("frame", (0, 0.0375, 0), (0.86, 0.075, 0.425))
+    b.beveled_box("light_grey", (0, 0.9575, 0), (0.90, 1.765, 0.455), 0.005)
+    b.box("cavity", (0, 0.962, 0.230), (0.868, 1.719, 0.010))
+    for cx in (-0.286, 0, 0.286):
+        for cy in (0.532, 1.391):
+            b.beveled_box("dark_blue", (cx, cy, 0.239), (0.278, 0.849, 0.015), 0.003)
+            for vent in range(5):
+                y = cy + 0.245 + vent * 0.025
+                b.rounded_box("cavity", (cx, y, 0.2467), (0.159, 0.010, 0.001), 0.004, corner_segs=3)
+            b.box("steel", (cx, cy + 0.163, 0.247), (0.102, 0.037, 0.002))
+            b.box("socket", (cx, cy + 0.163, 0.2483), (0.089, 0.025, 0.001))
+            b.rounded_box("frame", (cx + 0.092, cy, 0.248), (0.047, 0.106, 0.006), 0.006)
+            b.box("rail", (cx + 0.092, cy + 0.016, 0.252), (0.021, 0.036, 0.005))
+            b.cylinder("chrome", (cx + 0.092, cy - 0.024, 0.252), 0.009, 0.005, axis="z", segments=10)
+    return b
+
+
+def source_measure_unit() -> Builder:
+    """Bench SMU with touchscreen, four front terminals, and rear host connections."""
+    b = Builder()
+    w, h, d = 0.255, 0.106, 0.425
+    b.rounded_box("light_grey", (0, 0.054, 0), (w - 0.014, 0.092, d - 0.014), 0.008)
+    for z in (-0.203, 0.203):
+        b.rounded_collar("rubber", (0, h / 2, z), (w, h, 0.017), 0.009, 0.012, corner_segs=5)
+    b.beveled_box("frame", (0, 0.054, 0.206), (0.228, 0.086, 0.010), 0.003)
+    b.rounded_box("cavity", (-0.048, 0.058, 0.212), (0.102, 0.058, 0.004), 0.004)
+    b.decal(
+        "smu-display",
+        textures.tex_embedded_badge("SOURCE MEASURE", "VOLTAGE / CURRENT"),
+        (-0.048, 0.058, 0.2142),
+        0.093,
+        0.046,
+        face="+z",
+        emissive=0.28,
+    )
+    for y in (0.046, 0.072):
+        for x, colour in ((0.066, "red_terminal"), (0.091, "bezel_dark")):
+            b.cylinder(colour, (x, y, 0.214), 0.0074, 0.008, axis="z", segments=14)
+            b.cylinder("cavity", (x, y, 0.2182), 0.0028, 0.001, axis="z", segments=12)
+    b.cylinder("rail", (0.025, 0.066, 0.213), 0.008, 0.006, axis="z", segments=18)
+    for y in (0.035, 0.047):
+        b.box("steel", (0.025, y, 0.213), (0.012, 0.006, 0.003))
+    _usb_receptacle(b, -0.081, 0.017, 0.212, 0.017, 0.007)
+    b.box("led_green", (-0.103, 0.018, 0.213), (0.008, 0.008, 0.003))
+    for index in range(14):
+        b.box("panel", (0.1206, 0.057, -0.115 + index * 0.012), (0.001, 0.031, 0.005))
+    b.box("panel", (0, 0.054, -0.206), (0.225, 0.086, 0.010))
+    for x, width, height in ((-0.086, 0.032, 0.024), (0.013, 0.017, 0.014), (0.05, 0.010, 0.010)):
+        b.box("cavity", (x, 0.045, -0.212), (width, height, 0.003))
+    for x in (0.047, 0.075, 0.103):
+        b.cylinder("chrome", (x, 0.076, -0.212), 0.006, 0.005, axis="z", segments=12)
+    return b
+
+
+def rf_shielded_test_box() -> Builder:
+    """Closed bench RF test box with drawer latch and a rear feedthrough plate."""
+    b = Builder()
+    b.beveled_box("light_grey", (0, 0.119, 0), (0.490, 0.212, 0.465), 0.008)
+    for x in (-0.208, 0.208):
+        for z in (-0.193, 0.193):
+            b.cylinder("rubber", (x, 0.008, z), 0.024, 0.016, segments=16)
+        b.box("panel", (x, 0.122, -0.231), (0.034, 0.161, 0.013))
+    b.rounded_box("rubber", (0, 0.119, 0.234), (0.449, 0.170, 0.012), 0.010)
+    b.beveled_box("aluminum_brushed", (0, 0.119, 0.243), (0.430, 0.151, 0.013), 0.006)
+    for x in (-0.072, 0.072):
+        b.box("panel", (x, 0.114, 0.260), (0.030, 0.029, 0.035))
+    b.rounded_box("frame", (0, 0.114, 0.279), (0.184, 0.028, 0.018), 0.006)
+    b.cylinder("chrome", (0.150, 0.116, 0.253), 0.012, 0.010, axis="z", segments=18)
+    b.box("frame", (0.152, 0.119, 0.260), (0.007, 0.019, 0.006))
+    b.decal(
+        "shield-box-panel",
+        textures.tex_embedded_badge("RF TEST BOX", "SHIELDED FIXTURE"),
+        (-0.127, 0.166, 0.2497),
+        0.111,
+        0.031,
+        face="+z",
+    )
+    b.box("panel", (0, 0.119, -0.235), (0.217, 0.090, 0.011))
+    for x in (-0.078, -0.049, -0.020, 0.009):
+        b.cylinder("gold", (x, 0.126, -0.245), 0.006, 0.014, axis="z", segments=12)
+        b.cylinder("cavity", (x, 0.126, -0.2522), 0.0024, 0.001, axis="z", segments=10)
+    _usb_receptacle(b, 0.046, 0.125, -0.242, 0.015, 0.006, face=-1)
+    b.box("cavity", (0.079, 0.126, -0.242), (0.017, 0.014, 0.003))
+    return b
+
+
+def handheld_thermal_camera() -> Builder:
+    """Thermal camera with a pistol grip, sensor stack, and illustrative rear display."""
+    b = Builder()
+    b.rounded_box("rubber", (0, 0.010, -0.014), (0.060, 0.020, 0.077), 0.009, axis="y")
+    b.rotated_box("bezel_dark", (0, 0.085, -0.011), (0.048, 0.143, 0.047), rx=-0.05)
+    for y in (0.040, 0.054, 0.068, 0.082, 0.096):
+        for x in (-0.024, 0.024):
+            b.box("rubber", (x, y, -0.013), (0.003, 0.006, 0.030))
+    b.rounded_box("panel", (0, 0.165, -0.005), (0.100, 0.108, 0.081), 0.016)
+    b.rounded_collar("bin_orange", (0, 0.165, 0.027), (0.104, 0.109, 0.016), 0.006, 0.016)
+    b.rounded_box("bezel_dark", (0, 0.164, 0.040), (0.081, 0.086, 0.016), 0.009)
+    b.cylinder("rubber", (0, 0.176, 0.053), 0.022, 0.013, axis="z", segments=22)
+    b.cylinder("rail", (0, 0.176, 0.060), 0.016, 0.004, axis="z", segments=22)
+    b.cylinder("glass", (0, 0.176, 0.0625), 0.011, 0.002, axis="z", segments=20)
+    b.cylinder("glass", (0, 0.141, 0.049), 0.006, 0.003, axis="z", segments=14)
+    b.box("accent", (0, 0.114, 0.015), (0.024, 0.018, 0.011))
+    b.rounded_box("rubber", (0, 0.175, -0.047), (0.085, 0.068, 0.012), 0.006)
+    b.decal(
+        "thermal-display",
+        textures.tex_thermal_preview(),
+        (0, 0.176, -0.0533),
+        0.073,
+        0.051,
+        face="-z",
+        emissive=0.38,
+    )
+    b.cylinder("rail", (0, 0.128, -0.047), 0.009, 0.005, axis="z", segments=16)
+    for x in (-0.022, 0.022):
+        b.box("steel", (x, 0.131, -0.047), (0.012, 0.007, 0.003))
+    return b
+
+
+def perforated_cleanroom_table() -> Builder:
+    """Stainless-steel work table with an open perforated deck and levelling feet."""
+    b = Builder()
+    for x in (-0.675, 0.675):
+        for z in (-0.305, 0.305):
+            b.cylinder("rubber", (x, 0.012, z), 0.035, 0.024, segments=16)
+            b.cylinder("chrome", (x, 0.028, z), 0.018, 0.024, segments=14)
+            b.rounded_box("aluminum_brushed", (x, 0.456, z), (0.048, 0.838, 0.048), 0.003, axis="y")
+        b.box("steel", (x, 0.203, 0), (0.037, 0.040, 0.610))
+        b.box("steel", (x, 0.883, 0), (0.150, 0.034, 0.750))
+    b.box("steel", (0, 0.203, -0.305), (1.350, 0.040, 0.037))
+    for z in (-0.34625, 0.34625):
+        b.box("steel", (0, 0.883, z), (1.200, 0.034, 0.0575))
+    # Solid strips and short crossbars leave the perforations open in the mesh.
+    for row in range(12):
+        z = (row - 5.5) * 0.055
+        b.box("steel", (0, 0.894, z), (1.200, 0.012, 0.030))
+    for row in range(11):
+        z = (row - 5) * 0.055
+        for column in range(20):
+            x = (column - 9.5) * 0.06
+            b.box("steel", (x, 0.894, z), (0.030, 0.012, 0.025))
+    return b
+
+
+def mobile_tool_drawer_cabinet() -> Builder:
+    """Low rolling tool cabinet with six full-width drawers and a recessed utility top."""
+    b = Builder()
+    b.beveled_box("tool_cabinet_teal", (0, 0.465, 0), (0.648, 0.684, 0.495), 0.008)
+    for x in (-0.265, 0.265):
+        for z in (-0.181, 0.181):
+            b.cylinder("rubber", (x, 0.044, z), 0.044, 0.036, axis="x", segments=18)
+            b.cylinder("rail", (x + 0.02, 0.044, z), 0.022, 0.006, axis="x", segments=16)
+            b.box("panel", (x, 0.100, z), (0.051, 0.045, 0.052))
+    b.beveled_box("rubber", (0, 0.823, 0), (0.660, 0.032, 0.510), 0.006)
+    for x in (-0.321, 0.321):
+        b.box("frame", (x, 0.848, 0), (0.018, 0.018, 0.510))
+    b.box("frame", (0, 0.848, -0.246), (0.624, 0.018, 0.018))
+    b.box("cavity", (0, 0.460, 0.248), (0.602, 0.627, 0.008))
+    bottom = 0.151
+    for height in (0.148, 0.123, 0.101, 0.082, 0.074, 0.070):
+        b.beveled_box("tool_cabinet_teal", (0, bottom + height / 2, 0.257), (0.590, height, 0.012), 0.003)
+        b.rounded_box("rail", (0, bottom + height - 0.019, 0.268), (0.523, 0.018, 0.016), 0.003)
+        bottom += height + 0.007
+    for z in (-0.150, 0.150):
+        b.box("panel", (0.337, 0.745, z), (0.041, 0.025, 0.029))
+    b.cylinder("rubber", (0.351, 0.746, 0), 0.014, 0.314, axis="z", segments=18)
+    b.cylinder("chrome", (0.280, 0.779, 0.263), 0.009, 0.008, axis="z", segments=14)
+    return b
+
+
+def electronics_dry_cabinet() -> Builder:
+    """Two glazed compartments with steel shelves and a humidity controller."""
+    b = Builder()
+    for x in (-0.414, 0.414):
+        for z in (-0.233, 0.233):
+            b.cylinder("rubber", (x, 0.026, z), 0.026, 0.022, axis="x", segments=16)
+            b.box("panel", (x, 0.062, z), (0.037, 0.031, 0.039))
+        b.box("light_grey", (x * 1.15, 0.925, 0), (0.026, 1.690, 0.600))
+    b.box("light_grey", (0, 0.925, -0.287), (0.930, 1.690, 0.025))
+    for y in (0.098, 0.899, 1.754):
+        b.box("light_grey", (0, y, 0), (0.930, 0.036, 0.592))
+    for y in (0.375, 0.655, 1.134, 1.402, 1.611):
+        b.beveled_box("steel", (0, y, -0.008), (0.924, 0.021, 0.530), 0.003)
+        b.box("rail", (0, y, 0.257), (0.922, 0.029, 0.010))
+    for y, height in ((0.491, 0.771), (1.303, 0.790)):
+        b.rounded_collar("panel", (0, y, 0.294), (0.927, height, 0.027), 0.034, 0.009)
+        b.box("cabinet_glazing", (0, y, 0.295), (0.864, height - 0.063, 0.002))
+        for hy in (y - 0.26, y + 0.26):
+            b.box("steel", (-0.461, hy, 0.311), (0.033, 0.056, 0.010))
+        for hy in (y - 0.074, y + 0.074):
+            b.box("panel", (0.425, hy, 0.318), (0.026, 0.021, 0.028))
+        b.rounded_box("panel", (0.425, y, 0.336), (0.022, 0.167, 0.019), 0.004, axis="y")
+    b.rounded_box("panel", (0.323, 1.742, 0.289), (0.232, 0.053, 0.022), 0.004)
+    b.decal(
+        "humidity-display",
+        textures.tex_embedded_badge("DRY STORAGE", "HUMIDITY CONTROL"),
+        (0.300, 1.742, 0.3002),
+        0.158,
+        0.039,
+        face="+z",
+        emissive=0.25,
+    )
+    for x in (0.388, 0.412):
+        b.box("steel", (x, 1.742, 0.301), (0.011, 0.011, 0.004))
+    return b
+
+
+def _network_interface_shell(key: str, label: str, width: float, height: float, depth: float) -> Builder:
+    """Protected aluminum enclosure for a compact automotive network interface."""
+    b = Builder()
+    b.rounded_box("bezel_dark", (0, height / 2, 0), (width - 0.004, height - 0.004, depth), 0.007)
+    for z in (-depth / 2 + 0.008, depth / 2 - 0.008):
+        b.rounded_collar("vector_red", (0, height / 2, z), (width, height, 0.009), 0.004, 0.008)
+    b.decal(
+        key,
+        textures.tex_embedded_badge(key.upper(), label),
+        (0, height - 0.0018, -depth * 0.08),
+        width - 0.023,
+        depth * 0.47,
+        face="+y",
+    )
+    for index in range(6):
+        x = (index - 2.5) * 0.012
+        b.box("steel", (x, height - 0.0018, depth * 0.29), (0.007, 0.0004, 0.006))
+        b.box("led_green" if index < 4 else "led_amber", (x, height - 0.0012, depth * 0.29), (0.004, 0.0012, 0.003))
+    return b
+
+
+def _interface_dsub9(b: Builder, x: float, y: float, z: float, *, face: int = 1) -> None:
+    """Compact D-sub outline with a recessed insert, pin field, and fasteners."""
+    b.beveled_box("aluminum_brushed", (x, y, z + face * 0.0015), (0.027, 0.013, 0.004), 0.001)
+    b.rounded_collar("chrome", (x, y, z + face * 0.004), (0.020, 0.009, 0.004), 0.0014, 0.0025, corner_segs=3)
+    b.box("cavity", (x, y, z + face * 0.0031), (0.017, 0.006, 0.001))
+    for row, count in ((-0.0014, 4), (0.0014, 5)):
+        for pin in range(count):
+            px = x + (pin - (count - 1) / 2) * 0.0027
+            b.cylinder("gold", (px, y + row, z + face * 0.004), 0.00048, 0.0018, axis="z", segments=7)
+    for dx in (-0.012, 0.012):
+        b.cylinder("rail", (x + dx, y, z + face * 0.004), 0.0017, 0.004, axis="z", segments=6)
+
+
+def _interface_coax(b: Builder, x: float, y: float, z: float, *, face: int = 1, material: str = "chrome") -> None:
+    b.cylinder("rail", (x, y, z + face * 0.0015), 0.0057, 0.005, axis="z", segments=6)
+    b.cylinder(material, (x, y, z + face * 0.0048), 0.0039, 0.005, axis="z", segments=14)
+    b.cylinder("cavity", (x, y, z + face * 0.0075), 0.0026, 0.001, axis="z", segments=12)
+
+
+def _interface_ethernet(b: Builder, x: float, y: float, z: float, *, face: int = 1) -> None:
+    b.rounded_collar(
+        "steel",
+        (x, y, z + face * 0.002),
+        (0.018, 0.015, 0.005),
+        0.002,
+        0.0025,
+        corner_segs=3,
+    )
+    b.box("cavity", (x, y, z + face * 0.001), (0.014, 0.011, 0.002))
+    for index in range(8):
+        b.box("gold", (x + (index - 3.5) * 0.0014, y + 0.003, z + face * 0.0024), (0.0006, 0.003, 0.001))
+    for dx in (-0.006, 0.006):
+        b.box("led_green", (x + dx, y + 0.006, z + face * 0.0045), (0.002, 0.002, 0.001))
+
+
+def vector_vn1640a() -> Builder:
+    """VN1640A network interface with four separate D-sub channels and rear USB."""
+    b = _network_interface_shell("vn1640a", "CAN FD / LIN", 0.111, 0.045, 0.115)
+    for x in (-0.025, 0.025):
+        for y in (0.014, 0.031):
+            _interface_dsub9(b, x, y, 0.0575)
+    _usb_receptacle(b, -0.023, 0.022, -0.0575, 0.013, 0.011, face=-1)
+    _interface_coax(b, 0.024, 0.022, -0.0575, face=-1)
+    return b
+
+
+def vector_vn7640() -> Builder:
+    """VN7640 multi-bus interface with four bus channels, DAIO, and paired power/sync ports."""
+    b = _network_interface_shell("vn7640", "CAN FD / FLEXRAY", 0.111, 0.045, 0.120)
+    for x in (-0.023, 0.023):
+        for y in (0.014, 0.031):
+            _interface_dsub9(b, x, y, 0.060)
+    _interface_dsub9(b, -0.022, 0.018, -0.060, face=-1)
+    _interface_ethernet(b, 0.013, 0.017, -0.060, face=-1)
+    _usb_receptacle(b, -0.019, 0.033, -0.060, 0.013, 0.009, face=-1)
+    for y in (0.014, 0.031):
+        _interface_coax(b, 0.038, y, -0.060, face=-1)
+    return b
+
+
+def vector_vn4610() -> Builder:
+    """VN4610 V2X interface with three antenna jacks and dual CAN ports."""
+    b = _network_interface_shell("vn4610", "V2X / GNSS", 0.111, 0.045, 0.151)
+    for x in (-0.037, -0.019, -0.001):
+        _interface_coax(b, x, 0.024, 0.0755, material="gold")
+    for y in (0.014, 0.031):
+        _interface_dsub9(b, 0.028, y, 0.0755)
+    _interface_dsub9(b, -0.023, 0.018, -0.0755, face=-1)
+    _interface_ethernet(b, 0.012, 0.017, -0.0755, face=-1)
+    _usb_receptacle(b, -0.019, 0.033, -0.0755, 0.013, 0.009, face=-1)
+    _interface_coax(b, 0.037, 0.023, -0.0755, face=-1)
+    return b
+
+
+def vector_vn8914() -> Builder:
+    """VN8914 real-time base with a representative VN8970 plug-in face."""
+    b = Builder()
+    b.rounded_box("bezel_dark", (0, 0.0285, 0), (0.164, 0.053, 0.180), 0.006)
+    for z in (-0.075, 0.075):
+        b.rounded_collar("vector_red", (0, 0.030, z), (0.170, 0.060, 0.010), 0.005, 0.008)
+    for x in (-0.044, -0.033, -0.022, -0.011, 0, 0.011, 0.022, 0.033, 0.044):
+        b.box("heatsink", (x, 0.0565, -0.031), (0.005, 0.003, 0.070))
+    b.decal(
+        "vn8914",
+        textures.tex_embedded_badge("VN8914", "REAL-TIME INTERFACE"),
+        (0, 0.0553, 0.035),
+        0.125,
+        0.046,
+        face="+y",
+    )
+    b.beveled_box("panel", (0, 0.036, 0.091), (0.153, 0.036, 0.006), 0.001)
+    for x in (-0.058, -0.029, 0, 0.029, 0.058):
+        _interface_dsub9(b, x, 0.043, 0.094)
+    for i in range(4):
+        x = -0.060 + i * 0.022
+        b.rounded_box("rail", (x, 0.013, 0.091), (0.016, 0.009, 0.005), 0.002)
+    for x in (0.031, 0.047, 0.063):
+        b.box("led_green", (x, 0.014, 0.093), (0.005, 0.004, 0.002))
+    for x in (-0.057, -0.034):
+        _interface_ethernet(b, x, 0.031, -0.090, face=-1)
+    for x in (-0.009, 0.010, 0.029):
+        _usb_receptacle(b, x, 0.019, -0.090, 0.014, 0.006, face=-1)
+    _usb_receptacle(b, 0.011, 0.039, -0.090, 0.013, 0.010, face=-1)
+    for x in (0.049, 0.066):
+        _interface_coax(b, x, 0.032, -0.090, face=-1)
+    return b
+
+
 @dataclass(frozen=True)
 class ReferenceModel:
     key: str
@@ -2601,7 +3303,44 @@ REFERENCE_MODELS: tuple[ReferenceModel, ...] = (
         embedded_test_rack,
         surface=round(0.908 / 1.90, 3),
     ),
+    # Embedded bench interfaces, fixtures, and measurement accessories.
+    ReferenceModel("usb-can-fd-interface", "Reference · USB CAN FD interface", usb_can_fd_interface),
+    ReferenceModel("ble-development-kit", "Reference · Bluetooth LE development kit", ble_development_kit),
+    ReferenceModel("current-profiler", "Reference · Embedded current profiler", current_profiler),
+    ReferenceModel("industrial-usb-hub", "Reference · Industrial seven-port USB hub", industrial_usb_hub),
+    ReferenceModel("pcb-assembly-holder", "Reference · PCB assembly holder", pcb_assembly_holder),
+    ReferenceModel("differential-probe", "Reference · Active differential probe", differential_probe),
+    ReferenceModel("vector-vn1640a", "Reference · Vector VN1640A CAN FD/LIN interface", vector_vn1640a),
+    ReferenceModel("vector-vn7640", "Reference · Vector VN7640 multi-bus interface", vector_vn7640),
+    ReferenceModel("vector-vn4610", "Reference · Vector VN4610 V2X interface", vector_vn4610),
+    ReferenceModel("vector-vn8914", "Reference · Vector VN8914 real-time interface", vector_vn8914),
+    ReferenceModel("source-measure-unit", "Reference · Benchtop source-measure unit", source_measure_unit),
+    ReferenceModel("rf-shielded-test-box", "Reference · RF shielded test box", rf_shielded_test_box),
+    ReferenceModel("handheld-thermal-camera", "Reference · Handheld thermal camera", handheld_thermal_camera),
     # Lab furniture components
+    ReferenceModel("perforated-cleanroom-table", "Reference · Perforated cleanroom table", perforated_cleanroom_table),
+    ReferenceModel(
+        "mobile-tool-drawer-cabinet",
+        "Reference · Mobile tool drawer cabinet",
+        mobile_tool_drawer_cabinet,
+        surface=0.839 / 0.857,
+    ),
+    ReferenceModel("electronics-dry-cabinet", "Reference · Electronics dry cabinet", electronics_dry_cabinet),
+    ReferenceModel("open-frame-rack-12u", "Reference · 12U open-frame rack", open_frame_rack_12u),
+    ReferenceModel("esd-assembly-table", "Reference · ESD assembly table", esd_assembly_table),
+    ReferenceModel(
+        "two-tier-instrument-bench",
+        "Reference · Two-tier instrument bench",
+        two_tier_instrument_bench,
+        surface=_ASSEMBLY_TABLE_SIZE[2] / _TIERED_BENCH_HEIGHT,
+    ),
+    ReferenceModel("sit-stand-engineering-desk", "Reference · Sit–stand engineering desk", sit_stand_engineering_desk),
+    ReferenceModel("vibration-isolation-table", "Reference · Vibration isolation table", vibration_isolation_table),
+    ReferenceModel("esd-parts-bin", "Reference · ESD parts bin", esd_parts_bin),
+    ReferenceModel("instrument-transit-case", "Reference · Instrument transit case", instrument_transit_case),
+    ReferenceModel(
+        "ventilated-equipment-locker", "Reference · Ventilated equipment locker", ventilated_equipment_locker
+    ),
     ReferenceModel(
         "esd-corner-bench", "Reference · ESD L-shaped workstation", esd_corner_bench, surface=round(0.904 / 1.658, 3)
     ),

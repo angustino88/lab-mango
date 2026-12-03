@@ -6,6 +6,7 @@ import logging
 
 from asgiref.sync import sync_to_async
 
+from core.users.public import LabsPermission, has_permission
 from core.websocket import pubsub
 from core.websocket.router import register_route
 
@@ -25,6 +26,14 @@ def _can_view_monitoring(user_id: int, bench_id: str | None, is_dashboard: bool)
         return Bench.objects.filter(pk=bench_id, deleted_at__isnull=True).exists()
     except Exception:
         return False
+
+
+@sync_to_async
+def _can_read_bench_layouts(user_id: int) -> bool:
+    from django.contrib.auth import get_user_model
+
+    user = get_user_model().objects.filter(pk=user_id, is_active=True).first()
+    return has_permission(user, LabsPermission.DASHBOARD_READ)
 
 
 async def monitoring_dashboard_handler(scope: dict, receive, send) -> None:
@@ -50,7 +59,7 @@ async def monitoring_dashboard_handler(scope: dict, receive, send) -> None:
 
     await send({"type": "websocket.accept"})
     channel = f"{CHANNEL_PREFIX}dashboard" if is_dashboard else f"{CHANNEL_PREFIX}{bench_id}"
-    listen_task = asyncio.create_task(_listen_redis(send, channel))
+    listen_task = asyncio.create_task(_listen_redis(send, channel, user_id))
 
     try:
         while True:
@@ -67,10 +76,12 @@ async def monitoring_dashboard_handler(scope: dict, receive, send) -> None:
             pass
 
 
-async def _listen_redis(send, channel: str) -> None:
+async def _listen_redis(send, channel: str, user_id: int) -> None:
     """Subscribe to Redis and forward monitoring updates to WS client."""
     try:
         async for data in pubsub.subscribe(channel):
+            if data.get("event_type") == "bench_layout_updated" and not await _can_read_bench_layouts(user_id):
+                continue
             await send({"type": "websocket.send", "text": json.dumps(data)})
     except asyncio.CancelledError:
         raise

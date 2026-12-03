@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from core.labs.models.resource.base.resource import ResourceModel
@@ -72,8 +73,19 @@ class Bench(ResourceModel):
     required_utilities = models.JSONField(default=dict, blank=True)
     commissioning_date = models.DateField(null=True, blank=True)
 
+    surface_width_mm = models.IntegerField(
+        null=True, blank=True, validators=[MinValueValidator(100), MaxValueValidator(10000)]
+    )
+    surface_depth_mm = models.IntegerField(
+        null=True, blank=True, validators=[MinValueValidator(100), MaxValueValidator(10000)]
+    )
+    shelf_count = models.PositiveSmallIntegerField(default=0, db_default=0, validators=[MaxValueValidator(4)])
+    layout_version = models.PositiveIntegerField(default=0, db_default=0, editable=False)
+
     def clean(self) -> None:
         super().clean()
+        if (self.surface_width_mm is None) != (self.surface_depth_mm is None):
+            raise ValidationError({"surface_width_mm": "Set both surface dimensions together or clear both."})
         self.criticality = self.criticality.strip()
         if self.station_slot_id is None:
             return
@@ -122,6 +134,19 @@ class Bench(ResourceModel):
         ordering = ("sku",)
         constraints = [
             *ResourceModel.Meta.constraints,
+            models.CheckConstraint(
+                condition=(
+                    models.Q(surface_width_mm__isnull=True, surface_depth_mm__isnull=True)
+                    | models.Q(
+                        surface_width_mm__isnull=False,
+                        surface_depth_mm__isnull=False,
+                        surface_width_mm__range=(100, 10000),
+                        surface_depth_mm__range=(100, 10000),
+                    )
+                ),
+                name="bench_surface_complete",
+            ),
+            models.CheckConstraint(condition=models.Q(shelf_count__range=(0, 4)), name="bench_shelf_count_valid"),
             models.CheckConstraint(
                 condition=models.Q(lifecycle_status__in=ResourceLifecycleStatus.values),
                 name="bench_lifecycle_valid",

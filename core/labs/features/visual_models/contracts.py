@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, TypedDict
 
 
 class ModelStorage(Protocol):
@@ -27,3 +27,13 @@ class ModelSelection:
     visual_model_id: int | None
     effective_visual_model_id: int | None
     origin: str | None  # "own", the catalog it is inherited from (e.g. "station_type"), or None when none applies
+
+
+class VisualRenderAsset(TypedDict):
+    """File and placement metadata needed to render a model on the floor plan."""
+
+    id: int
+    url: str
+    sha256: str
+    rotation: float
+    surface: float

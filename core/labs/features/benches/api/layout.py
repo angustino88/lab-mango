@@ -1,0 +1,131 @@
+"""Shared physical arrangement of the devices on one bench."""
+
+from drf_api_contracts import OperationContract, ResponseContract
+from rest_framework import serializers
+from rest_framework.response import Response
+
+from core.common.api.permissions import HasAPIKeyAccess, api_key_writes_enabled
+from core.common.cache import compute_strong_etag, etag_matches
+from core.common.domain.errors import InvalidQuery, ValidationFailed
+from core.labs.features.base import CommandAPIView, operation
+from core.labs.features.base.access import BENCH_LAYOUT_ACCESS
+from core.labs.features.equipment.contracts import SaveBenchLayoutInput
+from core.labs.features.equipment.public import get_bench_layout, save_bench_layout
+from core.users.public import LabsPermission, has_permission
+
+
+class BenchLayoutPositionSerializer(serializers.Serializer):
+    x_mm = serializers.IntegerField(min_value=0, max_value=10000)
+    y_mm = serializers.IntegerField(min_value=0, max_value=10000)
+    level = serializers.IntegerField(min_value=0, max_value=4)
+    rotation_deg = serializers.IntegerField(min_value=0, max_value=359)
+
+
+class BenchLayoutPlacementSerializer(serializers.Serializer):
+    equipment_id = serializers.IntegerField(min_value=1)
+    assignment_id = serializers.IntegerField(min_value=1)
+    position = BenchLayoutPositionSerializer(allow_null=True)
+
+
+class BenchLayoutWriteSerializer(serializers.Serializer):
+    version = serializers.IntegerField(min_value=0)
+    revision = serializers.CharField(min_length=1, max_length=64)
+    items: serializers.ListSerializer = serializers.ListSerializer(
+        child=BenchLayoutPlacementSerializer(), max_length=200
+    )
+
+
+class BenchLayoutFootprintSerializer(serializers.Serializer):
+    width = serializers.FloatField()
+    depth = serializers.FloatField()
+
+
+class BenchLayoutItemSerializer(BenchLayoutPlacementSerializer):
+    footprint_mm = BenchLayoutFootprintSerializer()
+    is_out_of_bounds = serializers.BooleanField()
+
+
+class BenchLayoutSurfaceSerializer(serializers.Serializer):
+    level = serializers.IntegerField()
+    name = serializers.CharField()
+    width_mm = serializers.IntegerField()
+    depth_mm = serializers.IntegerField()
+    origin_x_mm = serializers.IntegerField()
+    origin_y_mm = serializers.IntegerField()
+    height_mm = serializers.IntegerField()
+
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["source"] = serializers.CharField()
+        return fields
+
+
+class BenchLayoutWarningSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    equipment_ids = serializers.ListField(child=serializers.IntegerField())
+
+
+class BenchLayoutActorSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class BenchLayoutSerializer(serializers.Serializer):
+    bench_id = serializers.IntegerField()
+    version = serializers.IntegerField()
+    revision = serializers.CharField()
+    surfaces = BenchLayoutSurfaceSerializer(many=True)
+    items = BenchLayoutItemSerializer(many=True)
+    warnings = BenchLayoutWarningSerializer(many=True)
+    updated_at = serializers.DateTimeField(allow_null=True)
+    updated_by = BenchLayoutActorSerializer(allow_null=True)
+    can_edit = serializers.BooleanField()
+
+
+class BenchLayoutAPIView(CommandAPIView):
+    permission_classes = BENCH_LAYOUT_ACCESS
+    schema_tags = ("Benches",)
+    get_contract = OperationContract(
+        success=ResponseContract.success("BenchLayoutRead", BenchLayoutSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        validation_error=ResponseContract.problem(422),
+    )
+    put_contract = operation(
+        "BenchLayoutSave", BenchLayoutSerializer, request=BenchLayoutWriteSerializer, forbidden=True
+    )
+
+    def _layout_response(self, layout):
+        layout["can_edit"] = has_permission(self.request.user, LabsPermission.LAB_OPERATIONS_MANAGE) or (
+            api_key_writes_enabled() and HasAPIKeyAccess().has_permission(self.request, self)
+        )
+        response = self.respond(layout)
+        etag = compute_strong_etag(response.data)
+        if self.request.method == "GET" and etag_matches(self.request.headers.get("If-None-Match"), etag):
+            response = Response(status=304)
+        response["ETag"] = etag
+        response["Cache-Control"] = "private, no-cache"
+        return response
+
+    def handle_get(self, request, bench_id):
+        if request.query_params:
+            raise InvalidQuery("This endpoint accepts no query parameters.")
+        return self._layout_response(get_bench_layout(bench_id=bench_id))
+
+    def handle_put(self, request, bench_id):
+        if request.query_params:
+            raise InvalidQuery("This endpoint accepts no query parameters.")
+        if (
+            isinstance(request.data, dict)
+            and isinstance(request.data.get("items"), list)
+            and len(request.data["items"]) > 200
+        ):
+            raise ValidationFailed("At most 200 devices may be submitted.", code="max_items")
+        serializer, error = self.validate_request()
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        command = SaveBenchLayoutInput(bench_id, data["version"], data["revision"], tuple(data["items"]))
+        return self._layout_response(save_bench_layout(command, actor=self.acting_user))

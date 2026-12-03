@@ -46,6 +46,11 @@ if env.bool("DB_POOL_ENABLED", default=False):
     }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Work-surface size for benches without dimensions on either the bench or its station slot.
+BENCH_SURFACE_DEFAULT_MM = env.tuple("BENCH_SURFACE_DEFAULT_MM", cast=int, default=(1600, 800))
+if len(BENCH_SURFACE_DEFAULT_MM) != 2 or any(size < 100 or size > 10000 for size in BENCH_SURFACE_DEFAULT_MM):
+    raise ValueError("BENCH_SURFACE_DEFAULT_MM must be width,depth with each dimension between 100 and 10000 mm.")
+
 ROOT_URLCONF = "config.urls"
 ASGI_APPLICATION = "config.asgi.application"
 

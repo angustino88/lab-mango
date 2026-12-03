@@ -30,7 +30,11 @@ pytestmark = pytest.mark.django_db
 MEMBER_READ_FEATURES = ("dashboard", "leaderboard", "bench_bookings")
 MEMBER_WRITE_FEATURES = ("bench_bookings",)
 ADMIN_ONLY_FEATURES = ("workbook_import",)
-MEMBER_READ_ROUTES = ("api/labs/benches/booking-choices",)
+MEMBER_READ_ROUTES = (
+    "api/labs/benches/booking-choices",
+    "api/labs/benches/<int:bench_id>/layout",
+    "api/labs/dashboard/rooms/<int:resource_id>/layout",
+)
 _factory = APIRequestFactory()
 _URS_IDS = itertools.count(880000)
 

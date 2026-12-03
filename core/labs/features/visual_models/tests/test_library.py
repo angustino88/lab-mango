@@ -318,3 +318,41 @@ def test_source_url_is_optional_and_stored_blank(client, operator, tmp_path):
         cleared = client.put(url, {"name": "Rack"}, format="json", HTTP_IF_MATCH='"2"')
         assert cleared.status_code == 200, cleared.data
         assert cleared.data["data"]["source_url"] == ""
+
+
+@pytest.mark.django_db
+def test_dashboard_room_only_returns_models_referenced_by_visible_rows(operator, client, settings):
+    from core.labs.models import Room
+
+    settings.MINIO_ENABLED = False
+    room = Room.objects.create(sku="ROOM-MODELS", name="Electronics lab")
+    other_room = Room.objects.create(sku="ROOM-OTHER", name="Other lab")
+    workbench = _asset(operator, "Workbench")
+    outside = _asset(operator, "Outside model", extras={"n": 9})
+    hidden = _asset(operator, "Unassigned library model", extras={"n": 10})
+    station_type = StationType.objects.create(name="Workbench")
+    select_visual_model("station-types", station_type.pk, workbench.pk, actor=operator)
+    station = Station.objects.create(sku="ST-A", name="Station A", room=room, type=station_type, width_mm=1950)
+    Station.objects.create(sku="ST-B", name="Station B", room=other_room, visual_model=outside)
+    BenchFactory.create(setup_location=station, visual_model=workbench)
+
+    member = APIClient()
+    member.force_authenticate(grant_labs_role(UserFactory.create(), "member"))
+    url = f"/api/labs/dashboard/rooms/{room.pk}/layout"
+    response = member.get(url, {"page_size": 1})
+    assert response.status_code == 200, response.data
+    floorplan = response.json()["data"]
+    assert floorplan["stations"][0]["type"] == {"id": station_type.pk, "name": station_type.name}
+    assert floorplan["stations"][0]["layout"]["width_mm"] == 1950
+    [model] = floorplan["visual_models"]
+    assert model == {
+        "id": workbench.pk,
+        "url": f"http://testserver{workbench.file.url}",
+        "sha256": workbench.sha256,
+        "rotation": workbench.rotation,
+        "surface": workbench.surface,
+    }
+    assert model["id"] not in {outside.pk, hidden.pk}
+    assert member.get("/api/labs/visual-model-assets").status_code == 403
+    assert APIClient().get(url).status_code == 401
+    assert client.get(f"/api/labs/rooms/{room.pk}/mapping").json()["data"]["visual_models"] == [model]

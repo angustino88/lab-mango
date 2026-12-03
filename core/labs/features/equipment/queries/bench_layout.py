@@ -1,0 +1,121 @@
+"""The active physical layout and the edit token for one bench."""
+
+import hashlib
+import json
+from dataclasses import dataclass
+from typing import Any
+
+from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
+
+from core.common.domain.errors import NotFound, ValidationFailed
+from core.labs.models import Bench, EquipmentAssignment, ResourceChangeLog
+
+from ..surface_geometry import equipment_footprint, fits_surface, overlap_warnings, resolve_surfaces
+
+MAX_LAYOUT_ITEMS = 200
+POSITION_FIELDS = ("x_mm", "y_mm", "level", "rotation_deg")
+LAYOUT_COLUMNS = tuple(f"layout_{key}" for key in POSITION_FIELDS)
+
+
+@dataclass
+class LayoutState:
+    bench: Bench
+    surfaces: list
+    assignments: list[EquipmentAssignment]
+    items: list[dict[str, Any]]
+
+    def revision(self) -> str:
+        # A unit returning to this bench has a new assignment ID even when the version is unchanged.
+        state = [self.bench.pk, self.bench.layout_version, self.surfaces, self.items]
+        encoded = json.dumps(state, sort_keys=True, separators=(",", ":")).encode()
+        return hashlib.sha256(encoded).hexdigest()
+
+    def representation(self, change: ResourceChangeLog | None) -> dict:
+        creator = change.creator if change is not None else None
+        return {
+            "bench_id": self.bench.pk,
+            "version": self.bench.layout_version,
+            "revision": self.revision(),
+            "surfaces": self.surfaces,
+            "items": self.items,
+            "warnings": overlap_warnings(self.items),
+            "updated_at": change.created if change else None,
+            "updated_by": (
+                {"id": creator.pk, "name": creator.display_name or creator.name or creator.username}
+                if creator is not None
+                else None
+            ),
+        }
+
+
+def latest_layout_change(bench: Bench) -> ResourceChangeLog | None:
+    if bench.layout_version == 0:
+        return None
+    return (
+        ResourceChangeLog.objects.filter(
+            resource_content_type=ContentType.objects.get_for_model(bench),
+            resource_object_id=str(bench.pk),
+            field_name="layout",
+            metadata__version=bench.layout_version,
+        )
+        .select_related("creator")
+        .first()
+    )
+
+
+def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState:
+    benches = Bench.objects.select_related("station_slot")
+    assignments = EquipmentAssignment.objects.select_related("equipment").filter(
+        bench_id=bench_id,
+        unassigned_at__isnull=True,
+        equipment__deleted_at__isnull=True,
+    )
+    if for_update:
+        # Placement commands acquire Equipment before Bench. Never lock Equipment through the join.
+        benches = benches.select_for_update(of=("self",))
+        assignments = assignments.select_for_update(of=("self",))
+    bench = benches.filter(pk=bench_id, deleted_at__isnull=True).first()
+    if bench is None:
+        raise NotFound()
+    rows = list(assignments.order_by("pk")[: MAX_LAYOUT_ITEMS + 1])
+    if len(rows) > MAX_LAYOUT_ITEMS:
+        raise ValidationFailed("This bench exceeds the 200-device layout limit.", code="max_items")
+    slot = bench.station_slot
+    surfaces = resolve_surfaces(
+        bench.surface_width_mm,
+        bench.surface_depth_mm,
+        bench.shelf_count,
+        slot.width_mm if slot else None,
+        slot.depth_mm if slot else None,
+        default_mm=settings.BENCH_SURFACE_DEFAULT_MM,
+    )
+    rows.sort(key=lambda row: (row.position, row.equipment_id))
+    items = []
+    for row in rows:
+        footprint = equipment_footprint(row.equipment.dimensions)
+        position = (
+            {key: getattr(row, f"layout_{key}") for key in POSITION_FIELDS} if row.layout_x_mm is not None else None
+        )
+        out_of_bounds = bool(
+            position
+            and (
+                position["level"] >= len(surfaces)
+                or not fits_surface(surfaces[position["level"]], footprint, position)
+            )
+        )
+        items.append(
+            {
+                "equipment_id": row.equipment_id,
+                "assignment_id": row.pk,
+                "footprint_mm": footprint,
+                "position": position,
+                "is_out_of_bounds": out_of_bounds,
+            }
+        )
+    return LayoutState(bench, surfaces, rows, items)
+
+
+def get_bench_layout(*, bench_id: int) -> dict:
+    state = load_layout_state(bench_id)
+    return state.representation(latest_layout_change(state.bench))

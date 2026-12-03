@@ -73,7 +73,21 @@ def lock_room(room_id: int) -> Room:
 def close_placement(placement: EquipmentAssignment, *, actor) -> None:
     placement.unassigned_at = timezone.now()
     placement.last_modified_by = actor
-    placement.save(update_fields=("unassigned_at", "last_modified_by", "modified"))
+    placement.layout_x_mm = None
+    placement.layout_y_mm = None
+    placement.layout_level = None
+    placement.layout_rotation_deg = 0
+    placement.save(
+        update_fields=(
+            "unassigned_at",
+            "last_modified_by",
+            "modified",
+            "layout_x_mm",
+            "layout_y_mm",
+            "layout_level",
+            "layout_rotation_deg",
+        )
+    )
 
 
 def close_resting_placement(equipment: Equipment, *, actor) -> None:

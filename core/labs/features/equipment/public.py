@@ -59,6 +59,7 @@ from .application.reservations import (
     reserve_equipment_batch,
     update_reservation,
 )
+from .application.save_bench_layout import save_bench_layout
 from .application.unassign_equipment import UnassignEquipmentInput, unassign_equipment
 from .application.update_equipment import UpdateEquipmentInput, update_equipment
 from .categories.computing.application import SyncComputingActivityInput, sync_computing_activity
@@ -79,6 +80,7 @@ from .exceptions import (
     ReservationConflict,
     ReservationNotOpen,
 )
+from .queries.bench_layout import get_bench_layout
 from .queries.device_matching import (
     active_bench_assignments,
     equipment_ids_on_bench,
@@ -117,8 +119,13 @@ from .queries.summaries import (
     get_equipment_category_status_summary,
     get_equipment_status_summary,
 )
+from .surface_geometry import equipment_footprint, resolve_surfaces
 
 __all__ = (
+    "get_bench_layout",
+    "save_bench_layout",
+    "equipment_footprint",
+    "resolve_surfaces",
     "MatchEquipmentInput",
     "SpecRequirement",
     "match_equipment",

@@ -4,7 +4,7 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.db.models import Case, CharField, Exists, OuterRef, Prefetch, Q, QuerySet, Subquery, Value, When
-from django.db.models.functions import Cast, Now
+from django.db.models.functions import Cast, JSONObject, Now
 
 from core.labs.features.equipment.contracts import ActiveEquipmentBenchAssignment
 from core.labs.models import (
@@ -244,6 +244,18 @@ def equipment_mapping_rows(*, equipment_ids=(), bench_ids=(), station_ids=(), ro
             mapping_role=Subquery(active_assignments.values("role")[:1]),
             mapping_position=Subquery(active_assignments.values("position")[:1]),
             mapping_monitor=Subquery(active_assignments.values("monitor")[:1]),
+            mapping_layout=Subquery(
+                active_assignments.filter(layout_x_mm__isnull=False)
+                .annotate(
+                    layout=JSONObject(
+                        x_mm="layout_x_mm",
+                        y_mm="layout_y_mm",
+                        level="layout_level",
+                        rotation_deg="layout_rotation_deg",
+                    )
+                )
+                .values("layout")[:1]
+            ),
             mapping_assigned_at=Subquery(active_assignments.values("assigned_at")[:1]),
         )
     )
@@ -289,6 +301,8 @@ def equipment_mapping_rows(*, equipment_ids=(), bench_ids=(), station_ids=(), ro
             "mapping_position",
             "mapping_monitor",
             "mapping_assigned_at",
+            "dimensions",
+            "mapping_layout",
         )
     )
 
