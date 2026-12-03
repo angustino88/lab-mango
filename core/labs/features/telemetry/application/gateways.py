@@ -38,6 +38,13 @@ class BindGatewayScopeInput:
     target: TargetRef
 
 
+@dataclass(frozen=True, slots=True)
+class UpdateGatewayInput:
+    gateway_id: int
+    poll_interval_s: int | None = None
+    push_interval_s: int | None = None
+
+
 def gateway_uid(equipment_id: int) -> str:
     """Gateways are keyed by their equipment, which agent authentication already resolves."""
     return f"equipment-{equipment_id}"
@@ -99,4 +106,39 @@ def bind_gateway_scope(command: BindGatewayScopeInput, *, actor) -> GatewayScope
     return binding
 
 
-__all__ = ["BindGatewayScopeInput", "RegisterGatewayInput", "bind_gateway_scope", "gateway_uid", "register_gateway"]
+@transaction.atomic
+def update_gateway(command: UpdateGatewayInput, *, actor) -> TelemetryDevice:
+    """Change how often the gateway polls and pushes; a real change is a new configuration version."""
+    gateway = TelemetryDevice.objects.select_for_update().get(pk=command.gateway_id)
+    if gateway.role != TelemetryDeviceRole.GATEWAY or gateway.state == TelemetryDeviceState.RETIRED:
+        raise DeviceStateConflict()
+    errors = {
+        name: "Must be between 1 and 3600 seconds."
+        for name in ("poll_interval_s", "push_interval_s")
+        if getattr(command, name) is not None and not 1 <= getattr(command, name) <= 3600
+    }
+    if errors:
+        raise_invalid(errors)
+    changed = [
+        name
+        for name in ("poll_interval_s", "push_interval_s")
+        if getattr(command, name) is not None and getattr(command, name) != getattr(gateway, name)
+    ]
+    if not changed:
+        return gateway
+    for name in changed:
+        setattr(gateway, name, getattr(command, name))
+    gateway.config_version += 1
+    gateway.save(actor=actor, update_fields=[*changed, "config_version", "modified"])
+    return gateway
+
+
+__all__ = [
+    "BindGatewayScopeInput",
+    "RegisterGatewayInput",
+    "UpdateGatewayInput",
+    "bind_gateway_scope",
+    "gateway_uid",
+    "register_gateway",
+    "update_gateway",
+]

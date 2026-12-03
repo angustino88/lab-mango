@@ -4,11 +4,16 @@ Access: coordinators and admins (`LAB_OPERATIONS_ACCESS`, inherited); approving 
 needs the lab admin role, enforced in the command (`ProfileApprovalForbidden`, 403).
 """
 
+from drf_api_contracts import OperationContract, ResponseContract
+
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PAGE_QUERY_PARAMS, PageNumberQuerySerializer, with_page_query
 from core.labs.features.base import CommandAPIView, operation
 from core.labs.features.telemetry import application as commands
 from core.labs.features.telemetry import queries
+from core.labs.features.telemetry.queries import readings
+from core.labs.features.telemetry.queries.scene import room_scene
+from core.labs.models.telemetry import TelemetryThreshold
 
 from .serializers import (
     BindTargetSerializer,
@@ -22,12 +27,22 @@ from .serializers import (
     DeviceProfileSerializer,
     DeviceSerializer,
     GatewayCreateSerializer,
+    GatewayUpdateSerializer,
+    HistoryQuerySerializer,
+    HistorySerializer,
+    LatestQuerySerializer,
+    LatestReadingsSerializer,
     MetricSerializer,
+    SceneSerializer,
     ScopeBindingSerializer,
     SourceClaimSerializer,
     SourceCreateSerializer,
     SourceUpdateSerializer,
     TargetOverviewSerializer,
+    ThresholdCreateSerializer,
+    ThresholdListQuerySerializer,
+    ThresholdSerializer,
+    ThresholdUpdateSerializer,
     optional_target,
     required_target,
     target_reference,
@@ -166,6 +181,17 @@ class GatewayCreateAPIView(TelemetryAPIView):
             return error
         command = commands.RegisterGatewayInput(**values)
         return self._execute(lambda: commands.register_gateway(command, actor=self.acting_user), project=_device)
+
+
+class GatewayDetailAPIView(TelemetryAPIView):
+    patch_contract = operation("TelemetryGatewayUpdate", DeviceDetailSerializer, request=GatewayUpdateSerializer)
+
+    def handle_patch(self, request, device_id, **kwargs):
+        values, error = self.body(partial=True)
+        if error is not None:
+            return error
+        command = commands.UpdateGatewayInput(gateway_id=device_id, **values)
+        return self._execute(lambda: commands.update_gateway(command, actor=self.acting_user), project=_device)
 
 
 class GatewayScopeAPIView(TelemetryAPIView):
@@ -324,3 +350,123 @@ class TargetOverviewAPIView(TelemetryAPIView):
 
     def handle_get(self, request, target_type, resource_id, **kwargs):
         return self._execute(lambda: queries.target_overview(target_type=target_type, resource_id=resource_id))
+
+
+# ---- measurements (§7.2) -----------------------------------------------------------------------
+
+
+def _read_operation(name, payload, query) -> OperationContract:
+    """A single-object read with query parameters: 400 for unknown parameters, 422 for invalid or too large."""
+    return OperationContract(
+        query=query,
+        success=ResponseContract.success(name, payload),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
+        not_found=ResponseContract.not_found(),
+    )
+
+
+class TargetLatestAPIView(TelemetryAPIView):
+    """The newest reading of each channel about this room, station, bench or equipment item (≤ 200)."""
+
+    get_contract = _read_operation("TelemetryTargetLatest", LatestReadingsSerializer, LatestQuerySerializer)
+
+    def handle_get(self, request, target_type, resource_id, **kwargs):
+        values, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(
+            lambda: readings.latest(
+                target_type=target_type,
+                resource_id=resource_id,
+                metrics=values.get("metrics"),
+                include_descendants=values.get("include_descendants", False),
+            )
+        )
+
+
+class TargetHistoryAPIView(TelemetryAPIView):
+    """Series per target and metric; raw ≤ 24 h, 1m ≤ 30 d, 1h ≤ 2 y, ≤ 50 series, else 422."""
+
+    get_contract = _read_operation("TelemetryTargetHistory", HistorySerializer, HistoryQuerySerializer)
+
+    def handle_get(self, request, target_type, resource_id, **kwargs):
+        values, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(
+            lambda: readings.history(
+                target_type=target_type,
+                resource_id=resource_id,
+                start=values.get("from"),
+                end=values.get("to"),
+                resolution=values.get("resolution"),
+                metrics=values.get("metrics"),
+                include_descendants=values.get("include_descendants", False),
+            )
+        )
+
+
+# ---- thresholds and the room scene (§7.5) ------------------------------------------------------
+
+
+def _threshold(threshold):
+    return TelemetryThreshold.objects.select_related(
+        "metric", "target__room", "target__station", "target__bench", "target__equipment"
+    ).get(pk=threshold.pk)
+
+
+class ThresholdListCreateAPIView(TelemetryAPIView):
+    """Warning and critical bands: defaults per metric, and overrides per room, station, bench or item."""
+
+    get_contract = operation(
+        "TelemetryThresholdList", ThresholdSerializer, query=with_page_query(ThresholdListQuerySerializer), many=True
+    )
+    post_contract = operation(
+        "TelemetryThresholdCreate", ThresholdSerializer, request=ThresholdCreateSerializer, created=True
+    )
+
+    def handle_get(self, request, **kwargs):
+        filters, error = self.filters()
+        if error is not None:
+            return error
+        queryset = TelemetryThreshold.objects.select_related(
+            "metric", "target__room", "target__station", "target__bench", "target__equipment"
+        ).order_by("metric_id", "target_id", "pk")
+        if filters.get("metric_id"):
+            queryset = queryset.filter(metric_id=filters["metric_id"])
+        return self._execute(lambda: queryset)
+
+    def handle_post(self, request, **kwargs):
+        values, error = self.body()
+        if error is not None:
+            return error
+        target = optional_target(values, "target")
+        command = commands.CreateThresholdInput(metric=values.pop("metric_id"), target=target, **values)
+        return self._execute(lambda: commands.create_threshold(command, actor=self.acting_user), project=_threshold)
+
+
+class ThresholdDetailAPIView(TelemetryAPIView):
+    patch_contract = operation("TelemetryThresholdUpdate", ThresholdSerializer, request=ThresholdUpdateSerializer)
+    delete_contract = operation("TelemetryThresholdDelete", None, delete=True)
+
+    def handle_patch(self, request, threshold_id, **kwargs):
+        values, error = self.body(partial=True)
+        if error is not None:
+            return error
+        command = commands.UpdateThresholdInput(threshold_id=threshold_id, changes=values)
+        return self._execute(lambda: commands.update_threshold(command, actor=self.acting_user), project=_threshold)
+
+    def handle_delete(self, request, threshold_id, **kwargs):
+        return self._execute(lambda: commands.delete_threshold(threshold_id, actor=self.acting_user), delete=True)
+
+
+class RoomSceneAPIView(TelemetryAPIView):
+    """Current values and server-computed levels of a room and its stations for the 3D view (≤ 200 stations).
+    Layout stays on `/api/labs/rooms/{id}/mapping`; merge by station id. Refetch on reconnect and whenever
+    `thresholds_version` changes."""
+
+    get_contract = operation("TelemetryRoomScene", SceneSerializer)
+
+    def handle_get(self, request, room_id, **kwargs):
+        return self._execute(lambda: room_scene(room_id=room_id))

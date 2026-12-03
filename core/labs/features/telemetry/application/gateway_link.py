@@ -1,0 +1,233 @@
+"""What a gateway pulls and reports besides readings: its configuration and discovered devices (proposal §7.1).
+
+Configuration (`gateway_config`) is a pure read: the sources installed inside the gateway's scope, their enabled
+channels bound to targets inside the scope (the same rule ingest enforces), and the approved device profiles
+those channels use. It is versioned by `TelemetryDevice.config_version`, which every configuration change that
+affects a gateway increments (`targets.bump_gateways`, scope binding, interval change), so the HTTP layer can
+answer `If-None-Match` with 304.
+
+Discovery (`record_discoveries`) is an idempotent upsert keyed by the unique `device_uid`: an unknown UID becomes a
+`discovered` source; a discovered one refreshes its address and reporter; a claimed or retired one is only
+reported back as `known` and never changed or reassigned. Race guard: concurrent first reports of one UID meet
+the unique constraint and fall back to the existing row.
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from core.labs.features.telemetry.exceptions import GatewayHasNoScope, GatewayNotRegistered
+from core.labs.models.telemetry import (
+    SOURCE_KINDS,
+    GatewayScopeBinding,
+    TelemetryChannel,
+    TelemetryDevice,
+    TelemetryDeviceRole,
+    TelemetryDeviceState,
+    TelemetryTargetType,
+)
+
+from ..queries.devices import channel_queryset, list_devices
+from ..queries.placement import resolve_placement
+from .gateways import gateway_uid
+from .sources import normalize_device_uid
+
+MAX_DISCOVERIES = 200
+
+
+def authenticated_gateway(equipment_id: int) -> TelemetryDevice:
+    """The claimed gateway of the agent's computer, or `GatewayNotRegistered` (403)."""
+    gateway = TelemetryDevice.objects.filter(
+        device_uid=gateway_uid(equipment_id),
+        role=TelemetryDeviceRole.GATEWAY,
+        state=TelemetryDeviceState.CLAIMED,
+    ).first()
+    if gateway is None:
+        raise GatewayNotRegistered()
+    return gateway
+
+
+def current_scope(gateway: TelemetryDevice, now: datetime | None = None) -> GatewayScopeBinding:
+    now = now or timezone.now()
+    scope = (
+        GatewayScopeBinding.objects.select_related("target")
+        .filter(gateway=gateway, valid_from__lte=now)
+        .filter(Q(valid_to__isnull=True) | Q(valid_to__gt=now))
+        .first()
+    )
+    if scope is None:
+        raise GatewayHasNoScope()
+    return scope
+
+
+def placement_within_scope(scope: GatewayScopeBinding, target_id: int, placement) -> bool:
+    scope_target = scope.target
+    if scope_target.target_type == TelemetryTargetType.ROOM:
+        return placement.room_id == scope_target.room_id
+    if scope_target.target_type == TelemetryTargetType.STATION:
+        return placement.station_id == scope_target.station_id
+    return target_id == scope_target.pk
+
+
+def config_version(equipment_id: int) -> int:
+    """The version a gateway's configuration is at; cheap, for conditional requests."""
+    return authenticated_gateway(equipment_id).config_version
+
+
+def _modbus_settings(device: TelemetryDevice) -> dict[str, Any]:
+    settings = getattr(device, "modbus_settings", None)
+    if settings is None:
+        return {}
+    return {
+        "host": settings.network_host,
+        "port": settings.port,
+        "framing": settings.framing,
+        "serial_interface": settings.serial_interface or None,
+        "baud_rate": settings.baud_rate,
+        "parity": settings.parity or None,
+        "data_bits": settings.data_bits,
+        "stop_bits": settings.stop_bits,
+        "request_timeout_ms": settings.request_timeout_ms,
+        "has_shared_bus": settings.serialize_requests,
+    }
+
+
+def _resource_name(target) -> str:
+    resource = getattr(target, target.target_type, None)
+    return (getattr(resource, "name", "") or getattr(resource, "sku", "") or str(resource)) if resource else ""
+
+
+def gateway_config(equipment_id: int) -> dict[str, Any]:
+    """The configuration document of the agent's gateway (proposal §7.1, Part B §13.4)."""
+    gateway = authenticated_gateway(equipment_id)
+    scope = current_scope(gateway)
+    scope_target = scope.target
+    sources = list_devices(role=TelemetryDeviceRole.SOURCE, state=TelemetryDeviceState.CLAIMED)
+    if scope_target.target_type == TelemetryTargetType.ROOM:
+        sources = sources.filter(installed_room_id=scope_target.room_id)
+    elif scope_target.target_type == TelemetryTargetType.STATION:
+        sources = sources.filter(installed_station_id=scope_target.station_id)
+    else:
+        sources = sources.filter(installed_at=scope_target)
+    sources = list(sources)
+    channels: list[TelemetryChannel] = list(
+        channel_queryset().filter(source__in=[source.pk for source in sources], is_enabled=True)
+    )
+    bound = {channel.pk: channel.open_bindings[0].target_id for channel in channels if channel.open_bindings}
+    placements = resolve_placement(target_ids=set(bound.values()))
+    by_source: dict[int, list[dict]] = {}
+    profiles: dict[str, dict] = {}
+    for channel in channels:
+        target_id = bound.get(channel.pk)
+        placement = placements.get(target_id) if target_id is not None else None
+        if placement is None or not placement_within_scope(scope, target_id, placement):
+            continue
+        settings = getattr(channel, "modbus_settings", None)
+        profile = settings.profile if settings is not None else None
+        entry: dict[str, Any] = {"channel_id": channel.pk, "metric": channel.metric_id}
+        if settings is not None:
+            entry["address"] = {"unit_id": settings.unit_id}
+        if profile is not None:
+            entry["profile"] = profile.reference
+            profiles[profile.reference] = {"protocol": profile.protocol, "read_map": profile.read_map}
+        by_source.setdefault(channel.source_id, []).append(entry)
+    return {
+        "config_version": gateway.config_version,
+        "scope": {
+            "id": scope_target.resource_id,
+            "name": _resource_name(scope_target),
+            "type": scope_target.target_type,
+        },
+        "poll_interval_s": gateway.poll_interval_s,
+        "push_interval_s": gateway.push_interval_s,
+        "sources": [
+            {
+                "device_uid": source.device_uid,
+                "kind": source.kind,
+                "settings": _modbus_settings(source),
+                "channels": by_source.get(source.pk, []),
+            }
+            for source in sources
+        ],
+        "profiles": profiles,
+    }
+
+
+@dataclass(frozen=True, slots=True)
+class DiscoveredDevice:
+    kind: str
+    device_uid: str
+    address: str = ""
+    manufacturer: str = ""
+    model: str = ""
+
+
+@dataclass(slots=True)
+class DiscoveryResult:
+    device_uid: str
+    status: str  # discovered | refreshed | known | rejected
+    errors: list[dict] = field(default_factory=list)
+
+
+def record_discoveries(*, gateway_equipment_id: int, devices: list[DiscoveredDevice]) -> list[DiscoveryResult]:
+    """Upsert devices a gateway found on its network as `discovered` sources (claimed ones are never changed)."""
+    if len(devices) > MAX_DISCOVERIES:
+        raise ValueError(f"At most {MAX_DISCOVERIES} devices per report.")
+    gateway = authenticated_gateway(gateway_equipment_id)
+    current_scope(gateway)
+    now = timezone.now()
+    results: list[DiscoveryResult] = []
+    for device in devices:
+        uid = normalize_device_uid(device.device_uid)
+        if device.kind not in SOURCE_KINDS or not uid:
+            results.append(DiscoveryResult(uid or device.device_uid, "rejected", [{"code": "unsupported_kind"}]))
+            continue
+        results.append(_upsert(gateway=gateway, uid=uid, device=device, now=now))
+    TelemetryDevice.objects.filter(pk=gateway.pk).update(last_seen_at=now)
+    return results
+
+
+def _upsert(*, gateway: TelemetryDevice, uid: str, device: DiscoveredDevice, now: datetime) -> DiscoveryResult:
+    with transaction.atomic():
+        existing = TelemetryDevice.objects.select_for_update().filter(device_uid=uid).first()
+        if existing is None:
+            try:
+                with transaction.atomic():
+                    TelemetryDevice.objects.create(
+                        role=TelemetryDeviceRole.SOURCE,
+                        kind=device.kind,
+                        device_uid=uid,
+                        state=TelemetryDeviceState.DISCOVERED,
+                        manufacturer=device.manufacturer[:120],
+                        model=device.model[:120],
+                        reported_by=gateway,
+                        last_seen_address=device.address[:255],
+                        first_seen_at=now,
+                    )
+                return DiscoveryResult(uid, "discovered")
+            except IntegrityError:
+                existing = TelemetryDevice.objects.select_for_update().get(device_uid=uid)
+        if existing.state != TelemetryDeviceState.DISCOVERED or existing.role != TelemetryDeviceRole.SOURCE:
+            return DiscoveryResult(uid, "known")
+        existing.reported_by = gateway
+        existing.last_seen_address = device.address[:255]
+        existing.manufacturer = existing.manufacturer or device.manufacturer[:120]
+        existing.model = existing.model or device.model[:120]
+        existing.save(update_fields=["reported_by", "last_seen_address", "manufacturer", "model", "modified"])
+        return DiscoveryResult(uid, "refreshed")
+
+
+__all__ = [
+    "DiscoveredDevice",
+    "DiscoveryResult",
+    "authenticated_gateway",
+    "config_version",
+    "current_scope",
+    "gateway_config",
+    "placement_within_scope",
+    "record_discoveries",
+]

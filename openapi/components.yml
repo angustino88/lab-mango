@@ -970,6 +970,22 @@ components:
           $ref: '#/components/schemas/AgentSessionLogData'
       required:
       - data
+    AgentTelemetryConfigTelemetryGatewayConfigDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/GatewayConfig'
+      required:
+      - data
+    AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/DiscoveryReportResult'
+      required:
+      - data
     AgentTelemetryIngestTelemetryTelemetryIngestResultDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -5471,6 +5487,16 @@ components:
           readOnly: true
           nullable: true
           description: 'Gateways: last config version the gateway reported using.'
+        poll_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it polls its sources (seconds); sent in
+            its configuration.'
+        push_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it sends readings (seconds); sent in its
+            configuration.'
         reported_by:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -5522,6 +5548,8 @@ components:
       - manufacturer
       - modbus
       - model
+      - poll_interval_s
+      - push_interval_s
       - reported_by
       - role
       - room
@@ -5874,6 +5902,16 @@ components:
           readOnly: true
           nullable: true
           description: 'Gateways: last config version the gateway reported using.'
+        poll_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it polls its sources (seconds); sent in
+            its configuration.'
+        push_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it sends readings (seconds); sent in its
+            configuration.'
         reported_by:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -5931,6 +5969,8 @@ components:
       - manufacturer
       - modbus
       - model
+      - poll_interval_s
+      - push_interval_s
       - reported_by
       - role
       - room
@@ -6154,6 +6194,66 @@ components:
       - epoch
       - version
       x-protocol-spec: docs/agent-platform/routing-sync.md
+    DiscoveredDevice:
+      type: object
+      properties:
+        kind:
+          type: string
+          description: Source kind, e.g. modbus_tcp.
+          maxLength: 32
+        device_uid:
+          type: string
+          description: MAC address or serial number.
+          maxLength: 64
+        address:
+          type: string
+          default: ''
+          maxLength: 255
+        manufacturer:
+          type: string
+          default: ''
+          maxLength: 120
+        model:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - device_uid
+      - kind
+    DiscoveryReport:
+      type: object
+      properties:
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscoveredDevice'
+      required:
+      - devices
+    DiscoveryReportResult:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscoveryResult'
+      required:
+      - results
+    DiscoveryResult:
+      type: object
+      properties:
+        device_uid:
+          type: string
+        status:
+          type: string
+          description: discovered, refreshed, known (already claimed) or rejected.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetryOperationError'
+      required:
+      - device_uid
+      - errors
+      - status
     DisplayResolutionCatalogCreate:
       type: object
       properties:
@@ -11300,6 +11400,98 @@ components:
       description: '* `mbap` - Modbus TCP (MBAP header)
 
         * `rtu_over_tcp` - Modbus RTU frames over a TCP socket'
+    GatewayConfig:
+      type: object
+      properties:
+        config_version:
+          type: integer
+          description: Report it with every sample operation.
+        scope:
+          $ref: '#/components/schemas/GatewayConfigScope'
+        poll_interval_s:
+          type: integer
+        push_interval_s:
+          type: integer
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/GatewayConfigSource'
+        profiles:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/GatewayConfigProfile'
+          description: Keyed by profile reference.
+      required:
+      - config_version
+      - poll_interval_s
+      - profiles
+      - push_interval_s
+      - scope
+      - sources
+    GatewayConfigChannel:
+      type: object
+      properties:
+        channel_id:
+          type: integer
+        metric:
+          type: string
+          description: Metric key, e.g. power_w.
+        address:
+          type: object
+          additionalProperties: {}
+          description: Protocol-specific, e.g. {unit_id} for Modbus.
+        profile:
+          type: string
+          description: Device profile reference `<key>@<version>`.
+      required:
+      - channel_id
+      - metric
+    GatewayConfigProfile:
+      type: object
+      properties:
+        protocol:
+          type: string
+        read_map:
+          type: object
+          additionalProperties: {}
+      required:
+      - protocol
+      - read_map
+    GatewayConfigScope:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          description: room, station or equipment.
+      required:
+      - id
+      - name
+      - type
+    GatewayConfigSource:
+      type: object
+      properties:
+        device_uid:
+          type: string
+        kind:
+          type: string
+          description: Source kind, e.g. modbus_tcp.
+        settings:
+          type: object
+          additionalProperties: {}
+          description: Kind-specific connection settings.
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/GatewayConfigChannel'
+      required:
+      - channels
+      - device_uid
+      - kind
+      - settings
     GatewayCreate:
       type: object
       properties:
@@ -11536,6 +11728,61 @@ components:
       - kind
       - value
       additionalProperties: false
+    HistoryPoint:
+      type: object
+      properties:
+        observed_at:
+          type: string
+          format: date-time
+          description: Bucket start, or the reading time when raw.
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          description: 'Mean (counters: increase).'
+        min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - max
+      - min
+      - observed_at
+      - value
+    HistorySeries:
+      type: object
+      properties:
+        target:
+          allOf:
+          - $ref: '#/components/schemas/TelemetryTarget'
+          readOnly: true
+        metric:
+          type: object
+          additionalProperties: {}
+          description: Relation `{id, name}`; `id` is the metric key.
+          readOnly: true
+        unit:
+          type: string
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          nullable: true
+          readOnly: true
+          description: 'Raw series only: the channel; otherwise channels combined.'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryPoint'
+      required:
+      - channel
+      - metric
+      - points
+      - target
+      - unit
     ImportProblem:
       type: object
       properties:
@@ -12337,6 +12584,48 @@ components:
       - id
       - name
       - uid
+    LatestReading:
+      type: object
+      properties:
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        target:
+          allOf:
+          - $ref: '#/components/schemas/TelemetryTarget'
+          readOnly: true
+        metric:
+          type: object
+          additionalProperties: {}
+          description: Relation `{id, name}`; `id` is the metric key.
+          readOnly: true
+        unit:
+          type: string
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        observed_at:
+          type: string
+          format: date-time
+        is_stale:
+          type: boolean
+          description: Older than the gateway's expected reporting interval.
+      required:
+      - channel
+      - is_stale
+      - metric
+      - observed_at
+      - status
+      - target
+      - unit
+      - value
     LeaderboardAssessment:
       type: object
       description: KPI assessment of a user or bench. Lab coordinators and administrators
@@ -15472,6 +15761,40 @@ components:
       - unit
       - value_max
       - value_min
+    MetricState:
+      type: object
+      properties:
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          nullable: true
+        observed_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_stale:
+          type: boolean
+          description: No reading within the gateway's expected interval.
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        capacity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          nullable: true
+          description: Power capacity the bands are relative to.
+        channel_count:
+          type: integer
+      required:
+      - capacity
+      - channel_count
+      - is_stale
+      - level
+      - observed_at
+      - value
     ModeEnum:
       enum:
       - delta
@@ -16532,6 +16855,17 @@ components:
           type: array
           items:
             type: integer
+    PatchedGatewayUpdate:
+      type: object
+      properties:
+        poll_interval_s:
+          type: integer
+          maximum: 3600
+          minimum: 1
+        push_interval_s:
+          type: integer
+          maximum: 3600
+          minimum: 1
     PatchedLicenseCheckWrite:
       type: object
       description: 'Create (from scratch or a preset) or change a check. Admin-only:
@@ -16999,6 +17333,47 @@ components:
         safety_classification:
           type: string
           maxLength: 64
+    PatchedThresholdUpdate:
+      type: object
+      properties:
+        relative_to:
+          description: 'Empty: absolute.
+
+
+            * `` - Absolute (metric unit)
+
+            * `power_capacity` - Percent of the target''s power capacity'
+          oneOf:
+          - $ref: '#/components/schemas/RelativeToEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        critical_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        warning_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        warning_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        critical_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
     PatchedTicketUpdateRequest:
       type: object
       properties:
@@ -18364,6 +18739,13 @@ components:
       required:
       - id
       - name
+    RelativeToEnum:
+      enum:
+      - power_capacity
+      type: string
+      description: '* `` - Absolute (metric unit)
+
+        * `power_capacity` - Percent of the target''s power capacity'
     ReportPeriod:
       type: object
       description: NAM-9 ``period`` group read from the row's ``period_start`` / ``period_end``.
@@ -20208,6 +20590,44 @@ components:
           $ref: '#/components/schemas/SampleCustomerReferenceListSerializersSampleCustomerCatalogRecordPagination'
       required:
       - pagination
+    SceneChildren:
+      type: object
+      properties:
+        benches_with_telemetry:
+          type: integer
+        equipment_with_telemetry:
+          type: integer
+        worst_level:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+      required:
+      - benches_with_telemetry
+      - equipment_with_telemetry
+      - worst_level
+    SceneRoom:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        metrics:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/MetricState'
+          description: Keyed by metric key.
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Worst level of the metrics; unknown without fresh data.
+      required:
+      - id
+      - level
+      - metrics
+      - name
+      x-embedded-resource: true
     Selection:
       type: object
       properties:
@@ -22976,6 +23396,16 @@ components:
           readOnly: true
           nullable: true
           description: 'Gateways: last config version the gateway reported using.'
+        poll_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it polls its sources (seconds); sent in
+            its configuration.'
+        push_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it sends readings (seconds); sent in its
+            configuration.'
         reported_by:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -23027,6 +23457,8 @@ components:
       - manufacturer
       - modbus
       - model
+      - poll_interval_s
+      - push_interval_s
       - reported_by
       - role
       - room
@@ -23050,6 +23482,39 @@ components:
           $ref: '#/components/schemas/DeviceDetail'
       required:
       - data
+    TelemetryGatewayUpdateSerializersDeviceDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/DeviceDetail'
+      required:
+      - data
+    TelemetryHistory:
+      type: object
+      properties:
+        target:
+          $ref: '#/components/schemas/TelemetryTarget'
+        resolution:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistorySeries'
+      required:
+      - ends_at
+      - resolution
+      - series
+      - starts_at
+      - target
     TelemetryIngestResult:
       type: object
       properties:
@@ -23063,6 +23528,18 @@ components:
       required:
       - config_version
       - results
+    TelemetryLatestReadings:
+      type: object
+      properties:
+        target:
+          $ref: '#/components/schemas/TelemetryTarget'
+        readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/LatestReading'
+      required:
+      - readings
+      - target
     TelemetryMetricListSerializersMetricPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -23258,6 +23735,14 @@ components:
         * `no_response` - no_response
 
         * `error` - error'
+    TelemetryRoomSceneSerializersSceneDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TelemetryScene'
+      required:
+      - data
     TelemetrySample:
       type: object
       properties:
@@ -23283,6 +23768,62 @@ components:
       - observed_at
       - readings
       - sample_id
+    TelemetryScene:
+      type: object
+      properties:
+        room:
+          $ref: '#/components/schemas/SceneRoom'
+        stations:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetrySceneStation'
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetryEmbeddedDevice'
+          description: Sources installed in the room, with connectivity.
+        gateway:
+          allOf:
+          - $ref: '#/components/schemas/TelemetryEmbeddedDevice'
+          nullable: true
+          description: The room's gateway, if any.
+        thresholds_version:
+          type: integer
+          description: Changes when thresholds change; refetch then.
+      required:
+      - devices
+      - gateway
+      - room
+      - stations
+      - thresholds_version
+    TelemetrySceneStation:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        metrics:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/MetricState'
+          description: Keyed by metric key.
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Worst level of the metrics; unknown without fresh data.
+        children:
+          allOf:
+          - $ref: '#/components/schemas/SceneChildren'
+          description: Benches and equipment inside with their own measurements.
+      required:
+      - children
+      - id
+      - level
+      - metrics
+      - name
+      x-embedded-resource: true
     TelemetryScopeBinding:
       type: object
       properties:
@@ -23388,6 +23929,22 @@ components:
       - id
       - name
       - type
+    TelemetryTargetHistorySerializersHistoryDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TelemetryHistory'
+      required:
+      - data
+    TelemetryTargetLatestSerializersLatestReadingsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TelemetryLatestReadings'
+      required:
+      - data
     TelemetryTargetOverview:
       type: object
       properties:
@@ -23415,6 +23972,196 @@ components:
           $ref: '#/components/schemas/TelemetryTargetOverview'
       required:
       - data
+    TelemetryThresholdCreateSerializersThresholdDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Threshold'
+      required:
+      - data
+    TelemetryThresholdListSerializersThresholdPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/TelemetryThresholdListSerializersThresholdPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Threshold'
+      required:
+      - data
+      - meta
+    TelemetryThresholdListSerializersThresholdPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TelemetryThresholdListSerializersThresholdPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TelemetryThresholdListSerializersThresholdPagination'
+      required:
+      - pagination
+    TelemetryThresholdUpdateSerializersThresholdDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Threshold'
+      required:
+      - data
+    Threshold:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        metric:
+          type: object
+          additionalProperties: {}
+          description: Relation `{id, name}`; `id` is the metric key.
+          readOnly: true
+        target:
+          allOf:
+          - $ref: '#/components/schemas/TelemetryTarget'
+          nullable: true
+          readOnly: true
+          description: 'Empty: the default for every target.'
+        relative_to:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          nullable: true
+          readOnly: true
+        critical_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        warning_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        warning_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        critical_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - critical_high
+      - critical_low
+      - id
+      - metric
+      - relative_to
+      - target
+      - updated_at
+      - warning_high
+      - warning_low
+    ThresholdCreate:
+      type: object
+      properties:
+        relative_to:
+          description: 'Empty: absolute.
+
+
+            * `` - Absolute (metric unit)
+
+            * `power_capacity` - Percent of the target''s power capacity'
+          oneOf:
+          - $ref: '#/components/schemas/RelativeToEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        critical_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        warning_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        warning_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        critical_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        metric_id:
+          type: string
+          description: Metric key, e.g. temperature_c.
+          maxLength: 64
+        target_type:
+          allOf:
+          - $ref: '#/components/schemas/InstallLocationTypeEnum'
+          description: 'Omit both for the default.
+
+
+            * `room` - Room
+
+            * `station` - Station
+
+            * `bench` - Bench
+
+            * `equipment` - Equipment'
+        target_id:
+          type: integer
+          minimum: 1
+      required:
+      - metric_id
     TicketActivity:
       type: object
       properties:

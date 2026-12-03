@@ -4,14 +4,15 @@ Connectivity is its own state machine: it is not the device's registration state
 `retired`), not the linked equipment's lifecycle status and not computing live activity (AGENTS.md rule 2).
 It is computed on read from `last_seen_at`, so no background job has to run for it to be right.
 
-- `online`: heard from within `STALE_AFTER`.
+- `online`: heard from within `stale_after` = 3 × poll interval + push interval of the gateway (at least
+  `STALE_AFTER`).
 - `stale`: silent for longer than that, but not yet `OFFLINE_AFTER`.
 - `offline`: silent for `OFFLINE_AFTER` or more, or retired.
 - `unknown`: never heard from; or a source whose gateway is not online (a source behind a silent gateway
   cannot be judged, as missing telemetry is unknown).
 
 Gateways poll every 10 s by default and push every 10 s (§7.1), so a reading can be ~20 s old when it lands;
-`STALE_AFTER` leaves room for three missed pushes.
+the floor `STALE_AFTER` keeps short intervals from flapping.
 """
 
 from datetime import datetime, timedelta
@@ -34,11 +35,16 @@ CONNECTIVITY_CHOICES = (
 )
 
 
-def _by_age(last_seen_at: datetime | None, now: datetime) -> str:
+def stale_after(poll_interval_s: int | None, push_interval_s: int | None) -> timedelta:
+    expected = timedelta(seconds=3 * (poll_interval_s or 10) + (push_interval_s or 10))
+    return max(STALE_AFTER, expected)
+
+
+def _by_age(last_seen_at: datetime | None, now: datetime, limit: timedelta = STALE_AFTER) -> str:
     if last_seen_at is None:
         return UNKNOWN
     age = now - last_seen_at
-    if age <= STALE_AFTER:
+    if age <= limit:
         return ONLINE
     if age < OFFLINE_AFTER:
         return STALE
@@ -50,10 +56,15 @@ def connectivity(device, *, now: datetime | None = None) -> str:
     now = now or timezone.now()
     if device.state == TelemetryDeviceState.RETIRED:
         return OFFLINE
-    own = _by_age(device.last_seen_at, now)
-    if device.role == TelemetryDeviceRole.GATEWAY or own == ONLINE:
+    if device.role == TelemetryDeviceRole.GATEWAY:
+        return _by_age(device.last_seen_at, now, stale_after(device.poll_interval_s, device.push_interval_s))
+    limit = stale_after(
+        getattr(device, "gateway_poll_interval_s", None), getattr(device, "gateway_push_interval_s", None)
+    )
+    own = _by_age(device.last_seen_at, now, limit)
+    if own == ONLINE:
         return own
-    if _by_age(getattr(device, "gateway_last_seen_at", None), now) != ONLINE:
+    if _by_age(getattr(device, "gateway_last_seen_at", None), now, limit) != ONLINE:
         return UNKNOWN
     return own
 
@@ -73,4 +84,5 @@ __all__ = [
     "UNKNOWN",
     "connectivity",
     "reading_gateway_filter",
+    "stale_after",
 ]

@@ -4,7 +4,7 @@ from django.urls import path
 
 from .license_checks import AgentLicenseCheckReportAPIView, AgentLicenseChecksAPIView
 from .observations import AgentDeviceObservationsAPIView, AgentMonitoringPolicyAPIView
-from .telemetry import AgentTelemetrySamplesAPIView
+from .telemetry import AgentTelemetryConfigAPIView, AgentTelemetryDiscoveriesAPIView, AgentTelemetrySamplesAPIView
 from .views import (
     AgentActivityAPIView,
     AgentBookingCheckInAPIView,
@@ -25,6 +25,10 @@ from .views import (
 
 urlpatterns = [
     path("agent/monitoring-policy", AgentMonitoringPolicyAPIView.as_view(), name="agent-monitoring-policy"),
+    path("agent/telemetry/config", AgentTelemetryConfigAPIView.as_view(), name="agent-telemetry-config"),
+    path(
+        "agent/telemetry/discoveries", AgentTelemetryDiscoveriesAPIView.as_view(), name="agent-telemetry-discoveries"
+    ),
     path("agent/telemetry/samples/bulk", AgentTelemetrySamplesAPIView.as_view(), name="agent-telemetry-samples"),
     path(
         "agent/device-observations/actions/report",

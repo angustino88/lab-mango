@@ -447,6 +447,27 @@ CELERY_BEAT_SCHEDULE = {
         "task": "labs.license_checks.purge_run_history",
         "schedule": crontab(minute=50, hour=2),
     },
+    # Telemetry history (docs/proposals/environment-telemetry.md §6.6, §6.7): day partitions 7 days ahead and
+    # retention (raw 7 d, 1-minute rollups 30 d, 1-hour rollups 2 y); rollups rebuild the buckets touched by
+    # recently received readings. All idempotent; see core/labs/features/telemetry/application/storage.py.
+    "telemetry-maintain-storage": {
+        "task": "labs.telemetry.maintain_storage",
+        "schedule": crontab(minute=20),
+    },
+    "telemetry-roll-up-minutes": {
+        "task": "labs.telemetry.roll_up_minutes",
+        "schedule": 60.0,
+    },
+    "telemetry-roll-up-hours": {
+        "task": "labs.telemetry.roll_up_hours",
+        "schedule": 300.0,
+    },
+    # Telemetry health and levels (§6.9, §7.4, §7.5): connectivity and level changes are stored, pushed to
+    # dashboards and alerted (in-app, lab operators) once per change. Ingest also nudges level evaluation.
+    "telemetry-sweep": {
+        "task": "labs.telemetry.sweep",
+        "schedule": 60.0,
+    },
 }
 
 # DEVICE MONITORING

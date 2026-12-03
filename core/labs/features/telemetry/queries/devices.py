@@ -84,16 +84,12 @@ def channel_queryset() -> QuerySet[TelemetryChannel]:
     )
 
 
-def _reading_gateway_last_seen() -> Subquery:
-    """When the gateway whose scope covers a source's install location was last heard from (health, §6.9)."""
+def _reading_gateway(field: str) -> Subquery:
+    """`field` of the most recently heard-from gateway covering a source's install location (health, §6.9)."""
     scopes = GatewayScopeBinding.objects.filter(
         reading_gateway_filter(room_ref=OuterRef("installed_room_id"), station_ref=OuterRef("installed_station_id"))
     )
-    return Subquery(
-        scopes.filter(gateway__last_seen_at__isnull=False)
-        .order_by("-gateway__last_seen_at")
-        .values("gateway__last_seen_at")[:1]
-    )
+    return Subquery(scopes.order_by(F("gateway__last_seen_at").desc(nulls_last=True)).values(f"gateway__{field}")[:1])
 
 
 def list_devices(
@@ -112,7 +108,11 @@ def list_devices(
             installed_station_id=_installed_station_id("installed_at"),
             channel_count=Count("channels", distinct=True),
         )
-        .annotate(gateway_last_seen_at=_reading_gateway_last_seen())
+        .annotate(
+            gateway_last_seen_at=_reading_gateway("last_seen_at"),
+            gateway_poll_interval_s=_reading_gateway("poll_interval_s"),
+            gateway_push_interval_s=_reading_gateway("push_interval_s"),
+        )
     )
     if role:
         queryset = queryset.filter(role=role)

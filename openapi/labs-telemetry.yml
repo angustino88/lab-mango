@@ -678,6 +678,64 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Create Telemetry Gateways
+  /api/labs/telemetry/gateways/{device_id}:
+    patch:
+      operationId: labs_telemetry_gateways_partial_update_by_device_id
+      description: HTTP mapping for domain commands and selector projections.
+      parameters:
+      - in: path
+        name: device_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Telemetry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGatewayUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGatewayUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGatewayUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryGatewayUpdateSerializersDeviceDetailDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Telemetry Gateways by Device ID
   /api/labs/telemetry/gateways/{device_id}/actions/bind-scope:
     post:
       operationId: labs_telemetry_gateways_actions_bind_scope_create_by_device_id
@@ -784,6 +842,44 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Get Telemetry Metrics
+  /api/labs/telemetry/rooms/{room_id}/scene:
+    get:
+      operationId: labs_telemetry_rooms_scene_retrieve_by_room_id
+      description: "Current values and server-computed levels of a room and its stations\
+        \ for the 3D view (\u2264 200 stations).\nLayout stays on `/api/labs/rooms/{id}/mapping`;\
+        \ merge by station id. Refetch on reconnect and whenever\n`thresholds_version`\
+        \ changes."
+      parameters:
+      - in: path
+        name: room_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Telemetry
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryRoomSceneSerializersSceneDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Telemetry Rooms Scene by Room ID
   /api/labs/telemetry/sources:
     post:
       operationId: labs_telemetry_sources_create
@@ -1104,6 +1200,342 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Get Telemetry Targets by Target Type Resource ID
+  /api/labs/telemetry/targets/{target_type}/{resource_id}/history:
+    get:
+      operationId: labs_telemetry_targets_history_retrieve_by_target_type_resource_id
+      description: "Series per target and metric; raw \u2264 24 h, 1m \u2264 30 d,\
+        \ 1h \u2264 2 y, \u2264 50 series, else 422."
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date-time
+        description: Start (inclusive); default 24 h ago.
+      - in: query
+        name: include_descendants
+        schema:
+          type: boolean
+          default: false
+        description: Also what is placed inside (stations, benches, equipment).
+      - in: query
+        name: metrics
+        schema:
+          type: string
+          minLength: 1
+        description: Comma-separated metric keys, e.g. power_w,temperature_c.
+      - in: query
+        name: resolution
+        schema:
+          enum:
+          - raw
+          - 1m
+          - 1h
+          type: string
+          minLength: 1
+        description: "raw (\u2264 24 h), 1m (\u2264 30 d) or 1h (\u2264 2 y); default\
+          \ 1m up to 2 days, else 1h.\n\n* `raw` - Raw readings\n* `1m` - 1 minute\n\
+          * `1h` - 1 hour"
+      - in: path
+        name: resource_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: target_type
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date-time
+        description: End (exclusive); default now.
+      tags:
+      - Telemetry
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryTargetHistorySerializersHistoryDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Telemetry Targets History by Target Type Resource ID
+  /api/labs/telemetry/targets/{target_type}/{resource_id}/latest:
+    get:
+      operationId: labs_telemetry_targets_latest_retrieve_by_target_type_resource_id
+      description: "The newest reading of each channel about this room, station, bench\
+        \ or equipment item (\u2264 200)."
+      parameters:
+      - in: query
+        name: include_descendants
+        schema:
+          type: boolean
+          default: false
+        description: Also what is placed inside (stations, benches, equipment).
+      - in: query
+        name: metrics
+        schema:
+          type: string
+          minLength: 1
+        description: Comma-separated metric keys, e.g. power_w,temperature_c.
+      - in: path
+        name: resource_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: target_type
+        schema:
+          type: string
+        required: true
+      tags:
+      - Telemetry
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryTargetLatestSerializersLatestReadingsDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Telemetry Targets Latest by Target Type Resource ID
+  /api/labs/telemetry/thresholds:
+    get:
+      operationId: labs_telemetry_thresholds_retrieve
+      description: 'Warning and critical bands: defaults per metric, and overrides
+        per room, station, bench or item.'
+      parameters:
+      - in: query
+        name: metric_id
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Telemetry
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryThresholdListSerializersThresholdPaginatedResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Telemetry Thresholds
+    post:
+      operationId: labs_telemetry_thresholds_create
+      description: 'Warning and critical bands: defaults per metric, and overrides
+        per room, station, bench or item.'
+      tags:
+      - Telemetry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThresholdCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ThresholdCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ThresholdCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryThresholdCreateSerializersThresholdDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Telemetry Thresholds
+  /api/labs/telemetry/thresholds/{threshold_id}:
+    patch:
+      operationId: labs_telemetry_thresholds_partial_update_by_threshold_id
+      description: HTTP mapping for domain commands and selector projections.
+      parameters:
+      - in: path
+        name: threshold_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Telemetry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedThresholdUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedThresholdUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedThresholdUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryThresholdUpdateSerializersThresholdDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Telemetry Thresholds by Threshold ID
+    delete:
+      operationId: labs_telemetry_thresholds_destroy_by_threshold_id
+      description: HTTP mapping for domain commands and selector projections.
+      parameters:
+      - in: path
+        name: threshold_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Telemetry
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Telemetry Thresholds by Threshold ID
 components:
   schemas:
     BindTarget:
@@ -1307,6 +1739,16 @@ components:
           readOnly: true
           nullable: true
           description: 'Gateways: last config version the gateway reported using.'
+        poll_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it polls its sources (seconds); sent in
+            its configuration.'
+        push_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it sends readings (seconds); sent in its
+            configuration.'
         reported_by:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -1358,6 +1800,8 @@ components:
       - manufacturer
       - modbus
       - model
+      - poll_interval_s
+      - push_interval_s
       - reported_by
       - role
       - room
@@ -1431,6 +1875,16 @@ components:
           readOnly: true
           nullable: true
           description: 'Gateways: last config version the gateway reported using.'
+        poll_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it polls its sources (seconds); sent in
+            its configuration.'
+        push_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it sends readings (seconds); sent in its
+            configuration.'
         reported_by:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -1488,6 +1942,8 @@ components:
       - manufacturer
       - modbus
       - model
+      - poll_interval_s
+      - push_interval_s
       - reported_by
       - role
       - room
@@ -1648,6 +2104,61 @@ components:
         * `station_pc` - Station gateway
 
         * `equipment_agent` - Equipment self-reporting agent'
+    HistoryPoint:
+      type: object
+      properties:
+        observed_at:
+          type: string
+          format: date-time
+          description: Bucket start, or the reading time when raw.
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          description: 'Mean (counters: increase).'
+        min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - max
+      - min
+      - observed_at
+      - value
+    HistorySeries:
+      type: object
+      properties:
+        target:
+          allOf:
+          - $ref: '#/components/schemas/TelemetryTarget'
+          readOnly: true
+        metric:
+          type: object
+          additionalProperties: {}
+          description: Relation `{id, name}`; `id` is the metric key.
+          readOnly: true
+        unit:
+          type: string
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          nullable: true
+          readOnly: true
+          description: 'Raw series only: the channel; otherwise channels combined.'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryPoint'
+      required:
+      - channel
+      - metric
+      - points
+      - target
+      - unit
     InstallLocationTypeEnum:
       enum:
       - room
@@ -1689,6 +2200,48 @@ components:
       required:
       - id
       - name
+    LatestReading:
+      type: object
+      properties:
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        target:
+          allOf:
+          - $ref: '#/components/schemas/TelemetryTarget'
+          readOnly: true
+        metric:
+          type: object
+          additionalProperties: {}
+          description: Relation `{id, name}`; `id` is the metric key.
+          readOnly: true
+        unit:
+          type: string
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        observed_at:
+          type: string
+          format: date-time
+        is_stale:
+          type: boolean
+          description: Older than the gateway's expected reporting interval.
+      required:
+      - channel
+      - is_stale
+      - metric
+      - observed_at
+      - status
+      - target
+      - unit
+      - value
     Metric:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -1743,6 +2296,40 @@ components:
       - unit
       - value_max
       - value_min
+    MetricState:
+      type: object
+      properties:
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          nullable: true
+        observed_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_stale:
+          type: boolean
+          description: No reading within the gateway's expected interval.
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        capacity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          nullable: true
+          description: Power capacity the bands are relative to.
+        channel_count:
+          type: integer
+      required:
+      - capacity
+      - channel_count
+      - is_stale
+      - level
+      - observed_at
+      - value
     ParityEnum:
       enum:
       - N
@@ -1765,6 +2352,17 @@ components:
         label:
           type: string
           maxLength: 120
+    PatchedGatewayUpdate:
+      type: object
+      properties:
+        poll_interval_s:
+          type: integer
+          maximum: 3600
+          minimum: 1
+        push_interval_s:
+          type: integer
+          maximum: 3600
+          minimum: 1
     PatchedSourceUpdate:
       type: object
       properties:
@@ -1792,6 +2390,47 @@ components:
         install_location_id:
           type: integer
           minimum: 1
+    PatchedThresholdUpdate:
+      type: object
+      properties:
+        relative_to:
+          description: 'Empty: absolute.
+
+
+            * `` - Absolute (metric unit)
+
+            * `power_capacity` - Percent of the target''s power capacity'
+          oneOf:
+          - $ref: '#/components/schemas/RelativeToEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        critical_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        warning_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        warning_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        critical_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
     ProblemDetail:
       type: object
       properties:
@@ -1824,6 +2463,51 @@ components:
       - modbus
       type: string
       description: '* `modbus` - Modbus'
+    RelativeToEnum:
+      enum:
+      - power_capacity
+      type: string
+      description: '* `` - Absolute (metric unit)
+
+        * `power_capacity` - Percent of the target''s power capacity'
+    SceneChildren:
+      type: object
+      properties:
+        benches_with_telemetry:
+          type: integer
+        equipment_with_telemetry:
+          type: integer
+        worst_level:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+      required:
+      - benches_with_telemetry
+      - equipment_with_telemetry
+      - worst_level
+    SceneRoom:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        metrics:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/MetricState'
+          description: Keyed by metric key.
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Worst level of the metrics; unknown without fresh data.
+      required:
+      - id
+      - level
+      - metrics
+      - name
+      x-embedded-resource: true
     SerialInterfaceEnum:
       enum:
       - rs485
@@ -2239,6 +2923,16 @@ components:
           readOnly: true
           nullable: true
           description: 'Gateways: last config version the gateway reported using.'
+        poll_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it polls its sources (seconds); sent in
+            its configuration.'
+        push_interval_s:
+          type: integer
+          readOnly: true
+          description: 'Gateways: how often it sends readings (seconds); sent in its
+            configuration.'
         reported_by:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -2290,6 +2984,8 @@ components:
       - manufacturer
       - modbus
       - model
+      - poll_interval_s
+      - push_interval_s
       - reported_by
       - role
       - room
@@ -2313,6 +3009,51 @@ components:
           $ref: '#/components/schemas/DeviceDetail'
       required:
       - data
+    TelemetryGatewayUpdateSerializersDeviceDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/DeviceDetail'
+      required:
+      - data
+    TelemetryHistory:
+      type: object
+      properties:
+        target:
+          $ref: '#/components/schemas/TelemetryTarget'
+        resolution:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistorySeries'
+      required:
+      - ends_at
+      - resolution
+      - series
+      - starts_at
+      - target
+    TelemetryLatestReadings:
+      type: object
+      properties:
+        target:
+          $ref: '#/components/schemas/TelemetryTarget'
+        readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/LatestReading'
+      required:
+      - readings
+      - target
     TelemetryMetricListSerializersMetricPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -2446,6 +3187,70 @@ components:
           description: 'A half-duplex bus is behind the device: one request at a time.'
       required:
       - network_host
+    TelemetryRoomSceneSerializersSceneDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TelemetryScene'
+      required:
+      - data
+    TelemetryScene:
+      type: object
+      properties:
+        room:
+          $ref: '#/components/schemas/SceneRoom'
+        stations:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetrySceneStation'
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetryEmbeddedDevice'
+          description: Sources installed in the room, with connectivity.
+        gateway:
+          allOf:
+          - $ref: '#/components/schemas/TelemetryEmbeddedDevice'
+          nullable: true
+          description: The room's gateway, if any.
+        thresholds_version:
+          type: integer
+          description: Changes when thresholds change; refetch then.
+      required:
+      - devices
+      - gateway
+      - room
+      - stations
+      - thresholds_version
+    TelemetrySceneStation:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        metrics:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/MetricState'
+          description: Keyed by metric key.
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Worst level of the metrics; unknown without fresh data.
+        children:
+          allOf:
+          - $ref: '#/components/schemas/SceneChildren'
+          description: Benches and equipment inside with their own measurements.
+      required:
+      - children
+      - id
+      - level
+      - metrics
+      - name
+      x-embedded-resource: true
     TelemetryScopeBinding:
       type: object
       properties:
@@ -2551,6 +3356,22 @@ components:
       - id
       - name
       - type
+    TelemetryTargetHistorySerializersHistoryDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TelemetryHistory'
+      required:
+      - data
+    TelemetryTargetLatestSerializersLatestReadingsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TelemetryLatestReadings'
+      required:
+      - data
     TelemetryTargetOverview:
       type: object
       properties:
@@ -2578,6 +3399,196 @@ components:
           $ref: '#/components/schemas/TelemetryTargetOverview'
       required:
       - data
+    TelemetryThresholdCreateSerializersThresholdDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Threshold'
+      required:
+      - data
+    TelemetryThresholdListSerializersThresholdPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/TelemetryThresholdListSerializersThresholdPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Threshold'
+      required:
+      - data
+      - meta
+    TelemetryThresholdListSerializersThresholdPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TelemetryThresholdListSerializersThresholdPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TelemetryThresholdListSerializersThresholdPagination'
+      required:
+      - pagination
+    TelemetryThresholdUpdateSerializersThresholdDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Threshold'
+      required:
+      - data
+    Threshold:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        metric:
+          type: object
+          additionalProperties: {}
+          description: Relation `{id, name}`; `id` is the metric key.
+          readOnly: true
+        target:
+          allOf:
+          - $ref: '#/components/schemas/TelemetryTarget'
+          nullable: true
+          readOnly: true
+          description: 'Empty: the default for every target.'
+        relative_to:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          nullable: true
+          readOnly: true
+        critical_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        warning_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        warning_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        critical_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - critical_high
+      - critical_low
+      - id
+      - metric
+      - relative_to
+      - target
+      - updated_at
+      - warning_high
+      - warning_low
+    ThresholdCreate:
+      type: object
+      properties:
+        relative_to:
+          description: 'Empty: absolute.
+
+
+            * `` - Absolute (metric unit)
+
+            * `power_capacity` - Percent of the target''s power capacity'
+          oneOf:
+          - $ref: '#/components/schemas/RelativeToEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        critical_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        warning_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        warning_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        critical_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: In the metric's unit, or percent of power capacity when relative
+            to it.
+        metric_id:
+          type: string
+          description: Metric key, e.g. temperature_c.
+          maxLength: 64
+        target_type:
+          allOf:
+          - $ref: '#/components/schemas/InstallLocationTypeEnum'
+          description: 'Omit both for the default.
+
+
+            * `room` - Room
+
+            * `station` - Station
+
+            * `bench` - Bench
+
+            * `equipment` - Equipment'
+        target_id:
+          type: integer
+          minimum: 1
+      required:
+      - metric_id
     UserReference:
       type: object
       description: 'REL-3 user relation ``{id, username, display_name}``.

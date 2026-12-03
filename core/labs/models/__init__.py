@@ -137,7 +137,11 @@ from .telemetry import (
     TelemetryChannel,
     TelemetryDevice,
     TelemetryLatest,
+    TelemetryReading,
+    TelemetryRollup,
     TelemetryTarget,
+    TelemetryTargetLevel,
+    TelemetryThreshold,
 )
 from .visual_models import VisualModelAsset
 
@@ -275,5 +279,9 @@ __all__ = [
     "TelemetryChannel",
     "TelemetryDevice",
     "TelemetryLatest",
+    "TelemetryReading",
+    "TelemetryRollup",
+    "TelemetryTargetLevel",
+    "TelemetryThreshold",
     "TelemetryTarget",
 ]

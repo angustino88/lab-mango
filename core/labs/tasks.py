@@ -37,22 +37,36 @@ from core.labs.features.license_checks.tasks import purge_license_check_runs_tas
 # Device-observation retention
 from core.labs.features.monitoring.tasks import purge_device_observation_history_task
 
+# Telemetry storage, rollups, health and levels
+from core.labs.features.telemetry.tasks import (
+    evaluate_levels_task,
+    maintain_telemetry_storage_task,
+    roll_up_hours_task,
+    roll_up_minutes_task,
+    sweep_telemetry_task,
+)
+
 __all__ = [
     "collect_overdue_reminders_task",
     "collect_slot_watch_notifications_task",
     "deliver_slot_watch_notifications_task",
     "deliver_overdue_reminders_task",
+    "evaluate_levels_task",
     "expire_uncollected_reservations_task",
     "collect_booking_notifications_task",
     "deliver_booking_notifications_task",
+    "maintain_telemetry_storage_task",
     "mark_stale_computing_activities_offline_task",
     "purge_device_observation_history_task",
     "purge_license_check_runs_task",
     "send_license_alerts_task",
     "reconcile_bench_booking_statuses_task",
+    "roll_up_hours_task",
+    "roll_up_minutes_task",
     "send_storage_quota_alerts",
     "snapshot_daily_active_benches",
     "snapshot_daily_active_users",
     "snapshot_daily_booking_volume",
     "snapshot_daily_facility_visitors",
+    "sweep_telemetry_task",
 ]

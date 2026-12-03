@@ -93,6 +93,7 @@ __all__ = [
     "DeviceAlreadyRegistered",
     "DeviceStateConflict",
     "GatewayKindMismatch",
+    "HistoryTooLarge",
     "ModbusAddressInUse",
     "ProfileApprovalForbidden",
     "ProfileNotApproved",
@@ -100,7 +101,22 @@ __all__ = [
     "TargetNotFound",
     "TargetNotLocated",
     "TargetOutsideInstallRoom",
+    "ThresholdExists",
 ]
+
+
+class ThresholdExists(Conflict):
+    """One threshold per metric and target (and one default per metric)."""
+
+    code = "telemetry_threshold_exists"
+    default_message = "This metric already has a threshold here. Change that one instead."
+
+
+class HistoryTooLarge(ValidationFailed):
+    """A measurement read exceeds its bounds (range per resolution, series or channel count)."""
+
+    code = "telemetry_history_too_large"
+    default_message = "This request covers too much data. Narrow the time range, metrics or target."
 
 
 class GatewayNotRegistered(Forbidden):

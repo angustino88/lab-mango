@@ -714,6 +714,121 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Request rate exceeded
+  /agent/telemetry/config:
+    get:
+      operationId: agent_telemetry_config_retrieve
+      description: 'What this gateway polls: sources inside its scope, their channels
+        and the profiles to decode them.
+
+        Strong ETag over the document; send it back in `If-None-Match` to get 304
+        while nothing changed. Re-pull
+
+        every 60 s and whenever an ingest response carries a newer `config_version`.'
+      tags:
+      - Agents
+      security:
+      - observationSignatureAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTelemetryConfigTelemetryGatewayConfigDetailResponse'
+          description: ''
+        '304':
+          description: Unchanged
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Agent Telemetry Config
+  /agent/telemetry/discoveries:
+    post:
+      operationId: agent_telemetry_discoveries_create
+      description: 'Devices this gateway found on its network. Unknown ones become
+        `discovered` sources for staff to claim;
+
+        claimed ones are never changed or reassigned. Idempotent.'
+      tags:
+      - Agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscoveryReport'
+        required: true
+      security:
+      - observationSignatureAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Agent Telemetry Discoveries
   /agent/telemetry/samples/bulk:
     post:
       operationId: agent_telemetry_samples_bulk_create
@@ -1738,6 +1853,22 @@ components:
           $ref: '#/components/schemas/AgentSessionLogData'
       required:
       - data
+    AgentTelemetryConfigTelemetryGatewayConfigDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/GatewayConfig'
+      required:
+      - data
+    AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/DiscoveryReportResult'
+      required:
+      - data
     AgentTelemetryIngestTelemetryTelemetryIngestResultDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -1880,6 +2011,66 @@ components:
       - is_complete
       - sequence
       additionalProperties: false
+    DiscoveredDevice:
+      type: object
+      properties:
+        kind:
+          type: string
+          description: Source kind, e.g. modbus_tcp.
+          maxLength: 32
+        device_uid:
+          type: string
+          description: MAC address or serial number.
+          maxLength: 64
+        address:
+          type: string
+          default: ''
+          maxLength: 255
+        manufacturer:
+          type: string
+          default: ''
+          maxLength: 120
+        model:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - device_uid
+      - kind
+    DiscoveryReport:
+      type: object
+      properties:
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscoveredDevice'
+      required:
+      - devices
+    DiscoveryReportResult:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscoveryResult'
+      required:
+      - results
+    DiscoveryResult:
+      type: object
+      properties:
+        device_uid:
+          type: string
+        status:
+          type: string
+          description: discovered, refreshed, known (already claimed) or rejected.
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetryOperationError'
+      required:
+      - device_uid
+      - errors
+      - status
     EnrollAgentRequest:
       type: object
       properties:
@@ -2044,6 +2235,98 @@ components:
       - equipment_uid
       - hardware_ids
       - name
+    GatewayConfig:
+      type: object
+      properties:
+        config_version:
+          type: integer
+          description: Report it with every sample operation.
+        scope:
+          $ref: '#/components/schemas/GatewayConfigScope'
+        poll_interval_s:
+          type: integer
+        push_interval_s:
+          type: integer
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/GatewayConfigSource'
+        profiles:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/GatewayConfigProfile'
+          description: Keyed by profile reference.
+      required:
+      - config_version
+      - poll_interval_s
+      - profiles
+      - push_interval_s
+      - scope
+      - sources
+    GatewayConfigChannel:
+      type: object
+      properties:
+        channel_id:
+          type: integer
+        metric:
+          type: string
+          description: Metric key, e.g. power_w.
+        address:
+          type: object
+          additionalProperties: {}
+          description: Protocol-specific, e.g. {unit_id} for Modbus.
+        profile:
+          type: string
+          description: Device profile reference `<key>@<version>`.
+      required:
+      - channel_id
+      - metric
+    GatewayConfigProfile:
+      type: object
+      properties:
+        protocol:
+          type: string
+        read_map:
+          type: object
+          additionalProperties: {}
+      required:
+      - protocol
+      - read_map
+    GatewayConfigScope:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          description: room, station or equipment.
+      required:
+      - id
+      - name
+      - type
+    GatewayConfigSource:
+      type: object
+      properties:
+        device_uid:
+          type: string
+        kind:
+          type: string
+          description: Source kind, e.g. modbus_tcp.
+        settings:
+          type: object
+          additionalProperties: {}
+          description: Kind-specific connection settings.
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/GatewayConfigChannel'
+      required:
+      - channels
+      - device_uid
+      - kind
+      - settings
     HardwareId:
       type: object
       properties:

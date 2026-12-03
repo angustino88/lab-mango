@@ -4,15 +4,17 @@
 > new device and operator API contracts, device authn, object-scoped authz, background jobs, cross-feature
 > dependencies, retention).
 >
-> Implemented: configuration (targets, metrics, devices, profiles, channels, bindings, gateway scope); gateway
-> ingest `POST /agent/telemetry/samples/bulk` into `TelemetryLatest` (§6.8, §7.1 without `Idempotency-Key`
-> replay; a replayed `sample_id` reports `duplicate`); current room and station conditions (mean temperature and
-> humidity, total power of readings fresh within 15 minutes) on the resource-mapping rows the 3D dashboard reads;
-> device connectivity (§6.9, computed on read from `last_seen_at`; ingest records gateway heartbeats, source
-> answers and the gateway's `config_version_applied`).
-> Pending: raw `TelemetryReading` partitions and retention (§6.6), rollups (§6.7), the config and discovery
-> gateway endpoints, operator history and latest endpoints (§7.2), connectivity change events (§7.4
-> `telemetry.connectivity`) and real-time push (§7.4).
+> Implemented (slices 1–5 and the operator frontend of slice 7): configuration; gateway config pull
+> (`GET /agent/telemetry/config`, ETag = config version), discovery (`POST /agent/telemetry/discoveries`) and
+> ingest into the raw daily-partitioned `TelemetryReading` plus `TelemetryLatest`; minute and hour rollups,
+> retention (raw 7 d, 1m 30 d, 1h 2 y) and partition maintenance as Celery beat tasks; per-gateway poll and push
+> intervals and interval-aware connectivity, stored and swept every minute; `TelemetryThreshold` (seeded with the
+> dashboard's former constants) and stored target levels; operator latest, history, thresholds and room scene
+> endpoints; live push on `ws/telemetry/{type}/{id}` and operator notifications for critical levels and offline
+> gateways.
+> Pending: the collector service (slice 6, separate repository) and §12 extensions. The scene and live push are
+> operator-only (`lab_operations.manage`); opening them to `dashboard.read` readers is an access-control change
+> awaiting the owner's decision (readers keep client-side thresholds). As-built deviations: §12.2.
 
 Field devices (sensors, meters, converters, other network devices) measure power, temperature, humidity
 and, later, other metrics. A **gateway** (collector software with a Lab Mango identity) reads them and pushes
@@ -785,12 +787,28 @@ Authorization (deny-by-default, object-scoped):
 | Slice | Content | Status |
 |---|---|---|
 | 1 | Configuration models + migrations (targets, metrics, profiles, devices, Modbus settings, channels, bindings); placement resolver via locations/benches/equipment public selectors; constraint and placement tests | **Implemented** (branch `claude/eloquent-franklin-6hbxgx`) |
-| 2 | Storage: partitioned `TelemetryReading`, `TelemetryLatest`, `TelemetryRollup`, health; partition/rollup/connectivity tasks; written migration plan | Next |
-| 3 | Gateway API: config, discovery, ingest | |
+| 2 | Storage: partitioned `TelemetryReading`, `TelemetryLatest`, `TelemetryRollup`, health; partition/rollup/connectivity tasks; written migration plan | **Implemented** (migration `labs.0008`, plan in its docstring) |
+| 3 | Gateway API: config, discovery, ingest | **Implemented** |
 | 4 | Operator configuration API (devices, channels, bindings, profiles + approval) + OpenAPI | **Implemented** (§7.3 as built) |
-| 5 | Operator read API, scene API, `TelemetryThreshold`, WS routes | |
-| 6 | Gateway collector service (separate repository) | |
-| 7 | Frontend: sensor configuration screens, then 3D dashboard (`angustino88/beauty`) | Configuration screens in progress |
+| 5 | Operator read API, scene API, `TelemetryThreshold`, WS routes | **Implemented** (operator-only; see the status note) |
+| 6 | Gateway collector service (separate repository) | Not started (other repository) |
+| 7 | Frontend: sensor configuration screens, then 3D dashboard (`angustino88/beauty`) | **Implemented** for operators: scene-driven 3D values and levels with live refresh, gateway chip, target history charts, thresholds page, gateway intervals |
+
+### 12.2 As built: deviations from the design above
+
+- **Rollups are stored per channel**, not per target; reads combine channels with `MetricDefinition.combine`
+  (power summed, the rest averaged). Rebinding a channel therefore never rewrites old buckets. Rollups are
+  recomputed for buckets touched by recently *received* readings, so late batches are folded in.
+- **The raw reading table has no foreign keys** (and the model is `managed=False`): partitions are created and
+  attached by `ensure_partitions`, and FKs on a partitioned table would block the test database flush and slow
+  partition attach. Integrity comes from ingest, which only writes known channels and targets.
+- **Operator URLs** are `/api/labs/telemetry/targets/{type}/{id}/latest|history`,
+  `/api/labs/telemetry/thresholds[/{id}]`, `/api/labs/telemetry/rooms/{id}/scene` and
+  `PATCH /api/labs/telemetry/gateways/{id}` (intervals).
+- **WebSocket message types are singular**: `telemetry.latest`, `telemetry.status_changed`,
+  `telemetry.connectivity`, plus `heartbeat`.
+- **Power thresholds** default to percentages of `power_capacity_w` (warning 80 %, critical 95 %); a station
+  without a capacity is judged only by absolute bounds, if any.
 
 ---
 
