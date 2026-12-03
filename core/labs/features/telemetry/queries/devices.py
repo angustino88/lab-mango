@@ -6,7 +6,7 @@ Cross-owner reads (documented dependency): the installed room/station is derived
 query count does not grow with page size.
 """
 
-from django.db.models import BigIntegerField, CharField, Count, F, Prefetch, Q, QuerySet, Subquery
+from django.db.models import BigIntegerField, CharField, Count, F, OuterRef, Prefetch, Q, QuerySet, Subquery
 from django.db.models.functions import Coalesce
 
 from core.labs.features.equipment.public import active_bench_assignments
@@ -21,6 +21,8 @@ from core.labs.models.telemetry import (
     TelemetryDeviceState,
     TelemetryTarget,
 )
+
+from .health import reading_gateway_filter
 
 TARGET_RELATIONS = ("room", "station", "bench", "equipment")
 _TARGET_MODELS = {"room": Room, "station": Station, "bench": Bench, "equipment": Equipment}
@@ -82,10 +84,23 @@ def channel_queryset() -> QuerySet[TelemetryChannel]:
     )
 
 
+def _reading_gateway_last_seen() -> Subquery:
+    """When the gateway whose scope covers a source's install location was last heard from (health, §6.9)."""
+    scopes = GatewayScopeBinding.objects.filter(
+        reading_gateway_filter(room_ref=OuterRef("installed_room_id"), station_ref=OuterRef("installed_station_id"))
+    )
+    return Subquery(
+        scopes.filter(gateway__last_seen_at__isnull=False)
+        .order_by("-gateway__last_seen_at")
+        .values("gateway__last_seen_at")[:1]
+    )
+
+
 def list_devices(
     *, role=None, kind=None, state=None, room_id=None, search=None, include_retired=False
 ) -> QuerySet[TelemetryDevice]:
-    """Gateways and sources with install location, current scope and channel count (bounded by pagination)."""
+    """Gateways and sources with install location, current scope, channel count and the last time the gateway
+    reading each source was heard from (bounded by pagination)."""
     queryset = (
         TelemetryDevice.objects.select_related(
             "equipment", "modbus_settings", "reported_by", *_target_related("installed_at")
@@ -97,6 +112,7 @@ def list_devices(
             installed_station_id=_installed_station_id("installed_at"),
             channel_count=Count("channels", distinct=True),
         )
+        .annotate(gateway_last_seen_at=_reading_gateway_last_seen())
     )
     if role:
         queryset = queryset.filter(role=role)

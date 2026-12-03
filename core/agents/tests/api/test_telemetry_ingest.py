@@ -11,6 +11,7 @@ from core.agents.tests.signing import signed_headers
 from core.labs.features.telemetry.public import current_conditions
 from core.labs.features.telemetry.tests.test_configuration_api import _approved_profile, _client, _source
 from core.labs.models import Room, Station
+from core.labs.models.telemetry import TelemetryDevice
 
 pytestmark = pytest.mark.django_db
 PATH = "/agent/telemetry/samples/bulk"
@@ -66,6 +67,7 @@ def test_signed_gateway_submits_readings(enrolled):
         {"unit_id": 1, "profile_id": meter["id"], "target_type": "station", "target_id": station.pk},
         format="json",
     ).body["channels"][0]
+    config_version = TelemetryDevice.objects.get(pk=gateway.body["id"]).config_version
 
     response = _post(
         identity,
@@ -78,6 +80,7 @@ def test_signed_gateway_submits_readings(enrolled):
                         "device_uid": source["device_uid"],
                         "sample_id": str(uuid.uuid4()),
                         "observed_at": timezone.now().isoformat(),
+                        "config_version": config_version,
                         "readings": [{"channel_id": channel["id"], "value": "512.5"}],
                     }
                 }
@@ -85,6 +88,9 @@ def test_signed_gateway_submits_readings(enrolled):
         },
     )
     assert response.status_code == 200, response.json()
+    gateway_device = TelemetryDevice.objects.get(pk=gateway.body["id"])
+    assert gateway_device.config_version_applied == config_version
+    assert gateway_device.last_seen_at is not None
     data = response.json()["data"]
     assert data["results"] == [{"status": "accepted", "errors": []}]
     assert data["config_version"] >= 1

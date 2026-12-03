@@ -119,6 +119,7 @@ class AgentTelemetrySamplesAPIView(CommandAPIView):
                 device_uid=item["data"]["device_uid"],
                 sample_id=item["data"]["sample_id"],
                 observed_at=item["data"]["observed_at"],
+                config_version=item["data"].get("config_version"),
                 readings=tuple(
                     IngestReading(channel_id=reading["channel_id"], value=reading["value"], status=reading["status"])
                     for reading in item["data"]["readings"]

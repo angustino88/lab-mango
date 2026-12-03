@@ -17,6 +17,7 @@ from core.labs.features.base.serializers import (
     to_choice_reference,
 )
 from core.labs.features.telemetry.contracts import TargetRef
+from core.labs.features.telemetry.queries.health import CONNECTIVITY_CHOICES, connectivity
 from core.labs.models.telemetry import (
     GATEWAY_KINDS,
     SOURCE_KINDS,
@@ -356,6 +357,10 @@ class DeviceSerializer(AppModelSerializer):
     modbus = serializers.SerializerMethodField()
     channel_count = serializers.IntegerField(read_only=True)
     reported_by = serializers.SerializerMethodField()
+    connectivity = serializers.SerializerMethodField(
+        help_text="online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its "
+        "gateway). Separate from state and from the equipment's status."
+    )
 
     class Meta:
         model = TelemetryDevice
@@ -379,10 +384,15 @@ class DeviceSerializer(AppModelSerializer):
             "last_seen_address",
             "first_seen_at",
             "last_seen_at",
+            "connectivity",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_connectivity(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(connectivity(obj), CONNECTIVITY_CHOICES)
 
     @extend_schema_field(ChoiceReferenceSerializer)
     def get_role(self, obj) -> dict[str, str] | None:

@@ -7,9 +7,12 @@
 > Implemented: configuration (targets, metrics, devices, profiles, channels, bindings, gateway scope); gateway
 > ingest `POST /agent/telemetry/samples/bulk` into `TelemetryLatest` (§6.8, §7.1 without `Idempotency-Key`
 > replay; a replayed `sample_id` reports `duplicate`); current room and station conditions (mean temperature and
-> humidity, total power of readings fresh within 15 minutes) on the resource-mapping rows the 3D dashboard reads.
+> humidity, total power of readings fresh within 15 minutes) on the resource-mapping rows the 3D dashboard reads;
+> device connectivity (§6.9, computed on read from `last_seen_at`; ingest records gateway heartbeats, source
+> answers and the gateway's `config_version_applied`).
 > Pending: raw `TelemetryReading` partitions and retention (§6.6), rollups (§6.7), the config and discovery
-> gateway endpoints, operator history and latest endpoints (§7.2), device health (§6.9) and real-time push (§7.4).
+> gateway endpoints, operator history and latest endpoints (§7.2), connectivity change events (§7.4
+> `telemetry.connectivity`) and real-time push (§7.4).
 
 Field devices (sensors, meters, converters, other network devices) measure power, temperature, humidity
 and, later, other metrics. A **gateway** (collector software with a Lab Mango identity) reads them and pushes
@@ -427,6 +430,13 @@ One row per channel: `channel` (unique), `target`, `metric`, `observed_at`, `val
 everything placed inside it on request).
 
 ### 6.9 Health: separate state machines
+
+**As built (2026-12).** `connectivity` is derived on read (`core/labs/features/telemetry/queries/health.py`), not
+stored, so no beat task is needed for it to be correct: `online` within 60 s of `last_seen_at`, `stale` until
+10 min, then `offline`; retired devices are `offline`; a source whose covering gateway is not `online` is
+`unknown`. A fixed 60 s stands in for 3 × `poll_interval` until the gateway config endpoint (§7.1) stores one.
+Ingest marks the gateway seen on every authenticated batch and a source only when one of its `ok` readings was
+accepted. Device responses carry `connectivity` as `{value, label}`.
 
 Per device (gateway or source): `connectivity` ∈ {`online`, `stale`, `offline`, `unknown`}, `last_seen_at`,
 `changed_at`. Per channel: `TelemetryLatest.status`. None of these is equipment lifecycle status or computing

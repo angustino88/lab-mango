@@ -1326,6 +1326,13 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        connectivity:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: online, stale, offline or unknown; derived from last_seen_at
+            (and, for a source, from its gateway). Separate from state and from the
+            equipment's status.
         created_at:
           type: string
           format: date-time
@@ -1338,6 +1345,7 @@ components:
       - channel_count
       - config_version
       - config_version_applied
+      - connectivity
       - created_at
       - device_uid
       - equipment
@@ -1442,6 +1450,13 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        connectivity:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: online, stale, offline or unknown; derived from last_seen_at
+            (and, for a source, from its gateway). Separate from state and from the
+            equipment's status.
         created_at:
           type: string
           format: date-time
@@ -1460,6 +1475,7 @@ components:
       - channels
       - config_version
       - config_version_applied
+      - connectivity
       - created_at
       - device_uid
       - equipment
@@ -2242,6 +2258,13 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        connectivity:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: online, stale, offline or unknown; derived from last_seen_at
+            (and, for a source, from its gateway). Separate from state and from the
+            equipment's status.
         created_at:
           type: string
           format: date-time
@@ -2254,6 +2277,7 @@ components:
       - channel_count
       - config_version
       - config_version_applied
+      - connectivity
       - created_at
       - device_uid
       - equipment

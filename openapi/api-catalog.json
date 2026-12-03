@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 561,
-  "generated_at": "2026-11-30",
+  "generated_at": "2026-12-04",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -127828,6 +127828,16 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "connectivity": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -127843,6 +127853,7 @@
                     "channel_count",
                     "config_version",
                     "config_version_applied",
+                    "connectivity",
                     "created_at",
                     "device_uid",
                     "equipment",
@@ -127898,6 +127909,7 @@
                 "last_seen_address": "string",
                 "first_seen_at": "2026-10-20T12:00:00Z",
                 "last_seen_at": "2026-10-20T12:00:00Z",
+                "connectivity": {},
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z"
               }
@@ -128234,6 +128246,16 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "connectivity": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -128258,6 +128280,7 @@
                   "channels",
                   "config_version",
                   "config_version_applied",
+                  "connectivity",
                   "created_at",
                   "device_uid",
                   "equipment",
@@ -128304,6 +128327,7 @@
               "last_seen_address": "string",
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
+              "connectivity": {},
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -128814,6 +128838,16 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "connectivity": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -128838,6 +128872,7 @@
                   "channels",
                   "config_version",
                   "config_version_applied",
+                  "connectivity",
                   "created_at",
                   "device_uid",
                   "equipment",
@@ -128884,6 +128919,7 @@
               "last_seen_address": "string",
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
+              "connectivity": {},
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -129275,6 +129311,16 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "connectivity": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -129299,6 +129345,7 @@
                   "channels",
                   "config_version",
                   "config_version_applied",
+                  "connectivity",
                   "created_at",
                   "device_uid",
                   "equipment",
@@ -129345,6 +129392,7 @@
               "last_seen_address": "string",
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
+              "connectivity": {},
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -129656,6 +129704,16 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "connectivity": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -129680,6 +129738,7 @@
                   "channels",
                   "config_version",
                   "config_version_applied",
+                  "connectivity",
                   "created_at",
                   "device_uid",
                   "equipment",
@@ -129726,6 +129785,7 @@
               "last_seen_address": "string",
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
+              "connectivity": {},
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -131006,6 +131066,16 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "connectivity": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -131030,6 +131100,7 @@
                   "channels",
                   "config_version",
                   "config_version_applied",
+                  "connectivity",
                   "created_at",
                   "device_uid",
                   "equipment",
@@ -131076,6 +131147,7 @@
               "last_seen_address": "string",
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
+              "connectivity": {},
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -131601,6 +131673,16 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "connectivity": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -131625,6 +131707,7 @@
                   "channels",
                   "config_version",
                   "config_version_applied",
+                  "connectivity",
                   "created_at",
                   "device_uid",
                   "equipment",
@@ -131671,6 +131754,7 @@
               "last_seen_address": "string",
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
+              "connectivity": {},
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -132103,6 +132187,16 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "connectivity": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -132127,6 +132221,7 @@
                   "channels",
                   "config_version",
                   "config_version_applied",
+                  "connectivity",
                   "created_at",
                   "device_uid",
                   "equipment",
@@ -132173,6 +132268,7 @@
               "last_seen_address": "string",
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
+              "connectivity": {},
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -133002,6 +133098,16 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "connectivity": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -133026,6 +133132,7 @@
                   "channels",
                   "config_version",
                   "config_version_applied",
+                  "connectivity",
                   "created_at",
                   "device_uid",
                   "equipment",
@@ -133072,6 +133179,7 @@
               "last_seen_address": "string",
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
+              "connectivity": {},
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [

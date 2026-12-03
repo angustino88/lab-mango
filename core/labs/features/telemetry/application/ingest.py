@@ -8,6 +8,12 @@ never as 0.
 Race guard and idempotency: each channel's latest row is locked (`select_for_update`) and replaced only by a
 newer observation; replaying a batch (same `sample_id`) reports `duplicate` and changes nothing. The raw
 history (`TelemetryReading`, partitioned) and rollups are later steps of the proposal.
+
+Health inputs (§6.9): every authenticated batch is a sign of life of the gateway, so its `last_seen_at` moves
+even when every reading is refused; a source is seen only when the gateway got an answer from it (at least one
+`ok` reading accepted), so a source that only reports `no_response` goes stale. `first_seen_at` is set once.
+The highest `config_version` the batch reports becomes the gateway's `config_version_applied`. These are
+single conditional UPDATEs: `last_seen_at` never moves backwards, and a replayed batch changes nothing new.
 """
 
 from dataclasses import dataclass, field
@@ -62,6 +68,7 @@ class IngestOperation:
     sample_id: UUID
     observed_at: datetime
     readings: tuple[IngestReading, ...]
+    config_version: int | None = None
 
 
 @dataclass(slots=True)
@@ -137,7 +144,7 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
         if not now - MAX_AGE <= operation.observed_at <= now + FUTURE_TOLERANCE:
             results.append(OperationResult("rejected", [{"code": "observed_at_out_of_range"}]))
             continue
-        accepted = duplicates = 0
+        accepted = duplicates = answered = 0
         errors: list[dict] = []
         for index, reading in enumerate(operation.readings):
             channel = channels.get(reading.channel_id)
@@ -173,11 +180,13 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
                 value=reading.value if ok else None,
                 received_at=now,
             )
+            answered += ok
             accepted += outcome == "stored"
             duplicates += outcome == "duplicate"
             if outcome == "older":
                 accepted += 1  # valid, just not newer than what the dashboard already shows
-        seen_sources.add(source.pk)
+        if answered:
+            seen_sources.add(source.pk)
         total = len(operation.readings)
         if errors and not (accepted or duplicates):
             status = "rejected"
@@ -189,9 +198,26 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
             status = "accepted"
         results.append(OperationResult(status, errors))
 
-    if seen_sources:
-        TelemetryDevice.objects.filter(pk__in=seen_sources | {gateway.pk}).update(last_seen_at=now)
+    _mark_seen(device_ids=seen_sources | {gateway.pk}, now=now)
+    _record_applied_config(gateway=gateway, operations=operations)
     return IngestResult(results=results, config_version=gateway.config_version)
+
+
+def _mark_seen(*, device_ids: set[int], now: datetime) -> None:
+    devices = TelemetryDevice.objects.filter(pk__in=device_ids)
+    devices.filter(Q(last_seen_at__isnull=True) | Q(last_seen_at__lt=now)).update(last_seen_at=now)
+    devices.filter(first_seen_at__isnull=True).update(first_seen_at=now)
+
+
+def _record_applied_config(*, gateway: TelemetryDevice, operations: list[IngestOperation]) -> None:
+    """Store the config version the gateway says it polls with; a version it was never given is ignored."""
+    reported = [op.config_version for op in operations if op.config_version is not None]
+    if not reported:
+        return
+    applied = max(reported)
+    TelemetryDevice.objects.filter(pk=gateway.pk, config_version__gte=applied).exclude(
+        config_version_applied=applied
+    ).update(config_version_applied=applied)
 
 
 def _store_latest(*, channel, target_id, gateway, operation, status, value, received_at) -> str:
