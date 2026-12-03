@@ -15,6 +15,7 @@ from .application import (
     unassign_license,
     update_license,
 )
+from .application.assignments import lock_license_workbook_targets
 from .application.expiry_alerts import ExpiryAlertResult, send_license_expiry_alerts
 from .exceptions import InvalidLicenseStatus, LicenseAlreadyAssigned, LicenseConflict
 from .queries import (
@@ -26,8 +27,9 @@ from .queries import (
     list_license_status_history,
     list_licenses,
 )
-from .queries.summaries import get_license_status_summary, list_license_category_summary
 from .queries.lookup import lookup_licenses
+from .queries.reference_data import license_catalog_entries
+from .queries.summaries import get_license_status_summary, list_license_category_summary
 
 __all__ = (
     "lookup_licenses",
@@ -52,6 +54,8 @@ __all__ = (
     "get_license",
     "get_license_for_mapping",
     "license_images",
+    "license_catalog_entries",
+    "lock_license_workbook_targets",
     "license_mapping_rows",
     "get_active_license",
     "list_license_status_history",

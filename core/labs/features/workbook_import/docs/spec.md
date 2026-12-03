@@ -82,7 +82,7 @@ Spaces: Rooms (with Grid Rows × Grid Columns the room slots `R1C1 …` are crea
 Equipment: Equipment, the eight detail sheets, Bench Placements.
 
 Not imported yet (each is a later slice through its owner's command): room slots by hand, specifications,
-licenses and their assignments, requisitions, costs.
+requisitions and costs.
 
 ## 5. Findings from the owner's v1 file (dry run, 2026-11-16, empty database)
 
@@ -147,3 +147,27 @@ loaned) are exported blank, which keeps them. Not exported in this slice: the eq
 
 Residual risks: an export holds all inventory data (administrators only, no personal data beyond owner logins
 already in the Users sheet); a detail sheet re-applies its values even when equal.
+
+## 8. Licenses and assignments in template v2.1
+
+The same workbook can create reference data, spaces, equipment, licenses and license assignments in one transaction.
+The license sheets are optional. Existing v2.0 workbooks that omit them still load through Check and Apply.
+
+- **License Catalog** lists existing vendors, products, each product's vendor, types, categories and restrictions.
+  Manage those values through the license catalog. Workbook references match catalog names case-insensitively.
+- **Licenses** requires an asset tag and, for new records, a vendor, product, type and category. Seats default to one
+  and range from 1 to 32767. Optional values include Vendor Serial, Expires At, ownership and notes. Asset tags
+  and vendor serials are Excel text cells. Activation keys are entered through the license form.
+- **License Assignments** takes a license asset tag and equipment asset tag from the workbook or live inventory.
+  Each row grants one seat at import time. An already active pair counts as unchanged. A repeated pair in the file
+  is reported on its second row. Expired, revoked and suspended licenses cannot receive another seat through import.
+- **Update existing** patches populated license fields and retains stored values for blanks. The asset tag
+  identifies the license, and changing the seat count cannot displace active assignments.
+
+Workbook import calls the license feature's public catalog, lock, create, update and assign operations. It
+imports licenses after equipment, then grants seats. The license workflow locks equipment and then licenses,
+in ascending primary-key order within each set, before applying updates or assigning seats. Its database constraints
+protect active asset tags, vendor serials and active assignment pairs. The parent license lock guards seat capacity
+against concurrent assignments, releases and license updates. Apply and license-bearing Check use the workbook
+advisory lock. Check rolls back the whole transaction, and Apply rolls back on any row error.
+If PostgreSQL aborts a transaction due to a concurrent write, the workbook report asks the user to rerun Check.

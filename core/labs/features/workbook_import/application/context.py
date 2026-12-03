@@ -353,7 +353,14 @@ class ImportRun:
         bound = self.bound.get(key)
         return [] if bound is None else bound.rows
 
-    def each(self, key: str, handler: Callable[[Row], str | None], *, natural_key: str = "sku") -> None:
+    def each(
+        self,
+        key: str,
+        handler: Callable[[Row], str | None],
+        *,
+        natural_key: str = "sku",
+        identity_for: Callable[[Row], Any] | None = None,
+    ) -> None:
         """Run ``handler`` per valid row; it returns ``"created"``, ``"updated"`` or ``"existing"``. Duplicates fail."""
         bound = self.bound.get(key)
         if bound is None:
@@ -362,8 +369,8 @@ class ImportRun:
         self.begin_sheet(bound.sheet.name, row_count)
         seen: dict[Any, int] = {}
         for row in bound.rows:
-            identity = row.get(natural_key)
-            if isinstance(identity, str):
+            identity = identity_for(row) if identity_for is not None else row.get(natural_key)
+            if identity_for is None and isinstance(identity, str):
                 identity = identity.casefold()
             if identity is not None and identity in seen:
                 self.row_error(

@@ -102,6 +102,19 @@ def _command(function):
             with transaction.atomic():
                 return function(*args, **kwargs)
         except (IntegrityError, ProtectedError) as exc:
+            constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
+            if constraint == "license_vendor_serial_uniq":
+                raise LicenseConflict(
+                    "This vendor already has an active license with that serial.",
+                    field="serial_number",
+                    reason="duplicate_vendor_serial",
+                ) from exc
+            if constraint == "labs_license_active_sku_uniq":
+                raise LicenseConflict(
+                    "An active license already has this asset tag.",
+                    field="sku",
+                    reason="already_exists",
+                ) from exc
             raise LicenseConflict("The write conflicts with an existing license or reference.") from exc
 
     return wrapped
@@ -146,7 +159,11 @@ def update_license(command: UpdateLicenseInput, *, actor) -> License:
     if seats is not None:
         in_use = license_record.equipment_assignments.filter(unassigned_at__isnull=True).count()
         if seats < in_use:
-            raise LicenseConflict(f"{in_use} seats are in use; the license cannot have fewer seats.")
+            raise LicenseConflict(
+                f"{in_use} seats are in use; the license cannot have fewer seats.",
+                field="seats",
+                reason="seat_limit",
+            )
     for name, value in command.changes.items():
         setattr(license_record, name, value)
     license_record.save(actor=actor)

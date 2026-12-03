@@ -1,12 +1,13 @@
 """Commands for assigning and releasing licenses on equipment."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.labs.features.licenses.exceptions import LicenseAlreadyAssigned, LicenseConflict
-from core.labs.models import Equipment, License, LicenseAssignment
+from core.labs.models import Equipment, License, LicenseAssignment, LicenseStatus
 
 from .status import sync_seat_status
 
@@ -15,12 +16,39 @@ from .status import sync_seat_status
 class AssignLicenseInput:
     equipment_id: int
     license_id: int
+    require_assignable: bool = False
 
 
 @dataclass(frozen=True)
 class UnassignLicenseInput:
     equipment_id: int
     license_id: int
+
+
+def lock_license_workbook_targets(
+    *, equipment_skus: Collection[str], license_skus: Collection[str]
+) -> tuple[dict[str, int], dict[str, License], set[tuple[int, int]]]:
+    """Within the workbook transaction, lock equipment before licenses, each in primary-key order."""
+    equipment = dict(
+        Equipment.objects.select_for_update()
+        .filter(sku__in=equipment_skus, deleted_at__isnull=True)
+        .order_by("pk")
+        .values_list("sku", "pk")
+    )
+    licenses = {
+        license.sku: license
+        for license in License.objects.select_for_update()
+        .filter(sku__in=license_skus, deleted_at__isnull=True)
+        .order_by("pk")
+    }
+    pairs = set(
+        LicenseAssignment.objects.filter(
+            license_id__in=[license.pk for license in licenses.values()],
+            equipment_id__in=equipment.values(),
+            unassigned_at__isnull=True,
+        ).values_list("license_id", "equipment_id")
+    )
+    return equipment, licenses, pairs
 
 
 @transaction.atomic
@@ -34,11 +62,17 @@ def assign_license(command: AssignLicenseInput, *, actor):
     ).first()
     if assignment:
         return assignment
+    if command.require_assignable:
+        status = license_record.status_records.order_by("-created", "-id").values_list("status", flat=True).first()
+        if status in (LicenseStatus.REVOKED, LicenseStatus.SUSPENDED, LicenseStatus.EXPIRED):
+            raise LicenseConflict(f"The license is {status}.", reason="license_not_assignable")
+        if license_record.expiry_date and license_record.expiry_date <= timezone.now():
+            raise LicenseConflict("The license expiry time has passed.", reason="license_not_assignable")
     # Seats are the number of equipment items that may use the license at once. The license row is
     # locked above, so concurrent assignments of one license are checked one after another.
     in_use = LicenseAssignment.objects.filter(license=license_record, unassigned_at__isnull=True).count()
     if in_use >= license_record.seats:
-        raise LicenseConflict("All seats of this license are already in use.")
+        raise LicenseConflict("All seats of this license are already in use.", reason="seat_limit")
     try:
         with transaction.atomic():
             assignment = LicenseAssignment(
@@ -81,4 +115,10 @@ def unassign_license(command: UnassignLicenseInput, *, actor):
     return assignment
 
 
-__all__ = ["AssignLicenseInput", "UnassignLicenseInput", "assign_license", "unassign_license"]
+__all__ = [
+    "AssignLicenseInput",
+    "UnassignLicenseInput",
+    "assign_license",
+    "lock_license_workbook_targets",
+    "unassign_license",
+]

@@ -1,23 +1,25 @@
-"""Declared sheets and columns of the data workbook (template v2).
+"""Declared sheets and columns of the data workbook (template v2.1).
 
 One declaration drives both the downloadable template and the importer, so the two cannot drift.
-Sheets are listed in import order: references, then spaces, then equipment.
+Sheets are listed in import order: references, spaces, equipment, and licenses.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-TEMPLATE_VERSION = "2.0"
+TEMPLATE_VERSION = "2.1"
 FIRST_DATA_ROW = 4
 HEADER_ROW = 2
 MAX_DATA_ROWS = 5000
 
 TEXT = "text"
+IDENTIFIER = "identifier"
 INT = "int"
 DECIMAL = "decimal"
 BOOL = "bool"
 DATE = "date"
+DATETIME = "datetime"
 URL = "url"
 UTILITIES = "utilities"
 CHOICE = "choice"
@@ -100,6 +102,7 @@ def _numbered(key: str, header: str, count: int, choices: str | None, hint: str)
 
 
 _SKU = Column("sku", "Asset Tag", required=True, hint="Unique code (SKU)", max_length=255, width=20)
+_LICENSE_CATALOG = "License Catalog"
 _NAME = Column("name", "Name", hint="Display name", max_length=255, width=24)
 _DEPARTMENT = Column("department", "Department", hint="Pick from Departments", choices=sheet_range("Departments"))
 _GROUP = Column("group", "Group", hint="Pick from Groups", choices=sheet_range("Groups"))
@@ -724,6 +727,79 @@ SHEETS: tuple[Sheet, ...] = (
             ),
             Column("role", "Role", hint="Free text (default: default)", max_length=64),
             Column("position", "Position No.", INT, hint="Order on the bench"),
+        ),
+    ),
+    Sheet(
+        "license_catalog",
+        _LICENSE_CATALOG,
+        "D Licenses",
+        "Existing license reference data. Manage these entries in the license catalogs",
+        (
+            Column("vendor", "Vendor"),
+            Column("product", "Product"),
+            Column("product_vendor", "Product Vendor"),
+            Column("type", "License Type"),
+            Column("category", "License Category"),
+            Column("restriction", "Restriction"),
+        ),
+        read_only=True,
+    ),
+    Sheet(
+        "licenses",
+        "Licenses",
+        "D Licenses",
+        "License inventory. Each row registers one entitlement and its total seats",
+        (
+            Column("sku", "Asset Tag", IDENTIFIER, required=True, max_length=255, width=24),
+            _NAME,
+            Column("vendor", "Vendor", hint="Required for a new license", choices=sheet_range(_LICENSE_CATALOG)),
+            Column(
+                "product", "Product", hint="Required for a new license", choices=sheet_range(_LICENSE_CATALOG, "B")
+            ),
+            Column(
+                "type", "License Type", hint="Required for a new license", choices=sheet_range(_LICENSE_CATALOG, "D")
+            ),
+            Column(
+                "category",
+                "License Category",
+                hint="Required for a new license",
+                choices=sheet_range(_LICENSE_CATALOG, "E"),
+            ),
+            Column("restriction", "Restriction", choices=sheet_range(_LICENSE_CATALOG, "F")),
+            Column("serial_number", "Vendor Serial", IDENTIFIER, hint="Vendor serial or ID", max_length=255),
+            Column("seats", "Seats", INT, hint="Whole number from 1 to 32767 (default 1)"),
+            Column("max_version", "Max Version", max_length=255),
+            Column("expiry_date", "Expires At", DATETIME, hint="YYYY-MM-DD hh:mm in workbook timezone", width=24),
+            _DEPARTMENT,
+            _GROUP,
+            _OWNER,
+            _REMARK,
+        ),
+    ),
+    Sheet(
+        "license_assignments",
+        "License Assignments",
+        "D Licenses",
+        "Each row assigns one seat to one equipment unit",
+        (
+            Column(
+                "license",
+                "License Asset Tag",
+                IDENTIFIER,
+                required=True,
+                max_length=255,
+                choices=sheet_range("Licenses"),
+                width=24,
+            ),
+            Column(
+                "equipment",
+                "Equipment Asset Tag",
+                IDENTIFIER,
+                required=True,
+                max_length=255,
+                choices=sheet_range("Equipment"),
+                width=24,
+            ),
         ),
     ),
 )
