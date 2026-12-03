@@ -2566,90 +2566,124 @@ def _usb_receptacle(b: Builder, x: float, y: float, z: float, width: float, heig
 
 
 def usb_can_fd_interface() -> Builder:
-    """Compact USB-to-CAN FD interface with a DB9 bus connector and activity indicators."""
+    """Compact PCAN-USB FD style interface with metallic-blue shell, crisp faceplate, DB9 & status LEDs."""
     b = Builder()
-    b.rounded_box("dark_blue", (0, 0.014, 0), (0.090, 0.022, 0.054), 0.005, axis="y")
-    for x in (-0.032, 0.032):
-        b.box("rubber", (x, 0.0015, 0), (0.009, 0.003, 0.035))
-    b.rounded_box("aluminum_brushed", (0, 0.013, 0.028), (0.040, 0.016, 0.004), 0.002)
-    b.rounded_collar("chrome", (0, 0.013, 0.032), (0.025, 0.012, 0.006), 0.0013, 0.002)
-    b.box("cavity", (0, 0.013, 0.030), (0.022, 0.009, 0.002))
-    for row, count in ((0.011, 4), (0.015, 5)):
+    b.rounded_box("dark_blue", (0, 0.014, 0), (0.094, 0.022, 0.058), 0.005, axis="y", corner_segs=6)
+    b.rounded_box("bezel_dark", (0, 0.014, 0), (0.095, 0.004, 0.059), 0.0052, axis="y", corner_segs=6)
+    for x in (-0.034, 0.034):
+        b.box("rubber", (x, 0.0015, 0), (0.010, 0.003, 0.038))
+    # Front (+Z): Detailed DB9 male connector with metallic flange, dark insert, 9 gold pins & hex standoffs.
+    b.rounded_box("aluminum_brushed", (0, 0.014, 0.0305), (0.038, 0.015, 0.004), 0.0022, axis="z")
+    b.rounded_box("chrome", (0, 0.014, 0.0345), (0.024, 0.011, 0.0055), 0.002, axis="z")
+    b.rounded_box("cavity", (0, 0.014, 0.0370), (0.020, 0.008, 0.0014), 0.0014, axis="z")
+    for row, count in ((0.0124, 4), (0.0156, 5)):
         for pin in range(count):
             x = (pin - (count - 1) / 2) * 0.0034
-            b.cylinder("gold", (x, row, 0.033), 0.00052, 0.004, axis="z", segments=8)
-    for x in (-0.016, 0.016):
-        b.cylinder("chrome", (x, 0.013, 0.032), 0.0025, 0.006, axis="z", segments=6)
-    _usb_receptacle(b, 0, 0.014, -0.027, 0.010, 0.004, face=-1)
+            b.cylinder("gold", (x, row, 0.0376), 0.00055, 0.0032, axis="z", segments=8)
+    for x in (-0.0165, 0.0165):
+        b.cylinder("chrome", (x, 0.014, 0.034), 0.0028, 0.0075, axis="z", segments=6)
+        b.cylinder("cavity", (x, 0.014, 0.0378), 0.0012, 0.0012, axis="z", segments=8)
+    # Rear (-Z): Molded rubber strain-relief collar & USB receptacle.
+    _usb_receptacle(b, 0, 0.014, -0.029, 0.011, 0.005, face=-1)
+    b.cylinder("rubber", (0, 0.014, -0.0335), 0.0048, 0.007, axis="z", segments=14)
+    # High-DPI top faceplate decal with CAN FD specs and LED legends.
     b.decal(
         "can-top",
-        textures.tex_embedded_badge("CAN FD", "USB BUS INTERFACE"),
-        (0, 0.0251, -0.008),
-        0.065,
-        0.019,
+        textures.tex_usb_can_fd_top(),
+        (0, 0.0253, 0.0),
+        0.082,
+        0.048,
         face="+y",
+        metallic=0.10,
+        roughness=0.38,
     )
-    for x, material in ((-0.016, "led_green"), (0.016, "led_amber")):
-        b.box(material, (x, 0.0253, 0.014), (0.004, 0.001, 0.003))
     return b
 
 
 def ble_development_kit() -> Builder:
-    """BLE motherboard with a removable radio daughterboard, GPIO headers, and USB."""
+    """BLE 5.3 radio evaluation kit with full silkscreen PCB, RF module shield, coin-cell holder & headers."""
     b = Builder()
-    b.rounded_box("pcb_blue", (0, 0.0048, 0), (0.110, 0.0016, 0.069), 0.0025, axis="y")
-    for x in (-0.048, 0.048):
-        for z in (-0.028, 0.028):
-            b.cylinder("rubber", (x, 0.002, z), 0.0036, 0.004, segments=12)
-            b.cylinder("gold", (x, 0.0057, z), 0.0022, 0.0003, segments=12)
-            b.cylinder("cavity", (x, 0.0059, z), 0.0012, 0.0002, segments=10)
-        b.box("chip_black", (x, 0.0076, 0), (0.0048, 0.004, 0.040))
-        for pin in range(12):
-            b.box("gold", (x, 0.010, (pin - 5.5) * 0.0032), (0.0012, 0.0010, 0.0014))
-    for x in (-0.014, 0.014):
-        b.box("chip_black", (x, 0.0071, -0.007), (0.004, 0.003, 0.032))
-    b.rounded_box("pcb_green", (0, 0.0094, -0.007), (0.036, 0.0016, 0.037), 0.0015, axis="y")
-    b.beveled_box("aluminum_brushed", (0, 0.0117, -0.003), (0.026, 0.0030, 0.021), 0.0005)
-    # Visible printed antenna on the daughterboard's exposed back edge.
-    for index in range(8):
-        x = -0.0105 + index * 0.003
-        b.box("copper", (x, 0.0104, -0.020), (0.0008, 0.0003, 0.007))
-        if index < 7:
-            b.box("copper", (x + 0.0015, 0.0104, -0.020 + (-1) ** index * 0.0032), (0.0038, 0.0003, 0.0008))
-    _usb_receptacle(b, 0.025, 0.008, 0.034, 0.010, 0.004)
-    for x in (-0.026, -0.016):
-        b.box("steel", (x, 0.0068, 0.024), (0.0060, 0.0024, 0.0060))
-        b.cylinder("rubber", (x, 0.0087, 0.024), 0.0021, 0.0014, segments=12)
+    b.rounded_box("pcb_blue", (0, 0.0048, 0), (0.114, 0.0018, 0.072), 0.0028, axis="y", corner_segs=5)
     b.decal(
         "ble-board",
-        textures.tex_embedded_badge("BLE DEV KIT", "RADIO EVALUATION"),
-        (0, 0.0057, 0.016),
-        0.045,
-        0.013,
+        textures.tex_ble_devkit_pcb(),
+        (0, 0.0059, 0.0),
+        0.110,
+        0.068,
         face="+y",
+        metallic=0.08,
+        roughness=0.40,
     )
+    for x in (-0.050, 0.050):
+        for z in (-0.030, 0.030):
+            b.cylinder("rubber", (x, 0.002, z), 0.0036, 0.004, segments=12)
+            b.cylinder("gold", (x, 0.0060, z), 0.0022, 0.0004, segments=12)
+            b.cylinder("cavity", (x, 0.0063, z), 0.0012, 0.0003, segments=10)
+        b.box("chip_black", (x, 0.0080, 0), (0.0048, 0.0045, 0.044))
+        for pin in range(14):
+            b.box("gold", (x, 0.0106, (pin - 6.5) * 0.0030), (0.0010, 0.0016, 0.0010))
+    # Removable RF daughterboard with metallic EMI shield can & meander PCB antenna.
+    for x in (-0.015, 0.015):
+        b.box("chip_black", (x, 0.0074, -0.008), (0.004, 0.0032, 0.034))
+    b.rounded_box("pcb_green", (0, 0.0098, -0.008), (0.038, 0.0016, 0.038), 0.0015, axis="y")
+    b.beveled_box("aluminum_brushed", (0, 0.0124, -0.004), (0.027, 0.0036, 0.022), 0.0006)
+    for index in range(8):
+        x = -0.0105 + index * 0.003
+        b.box("copper", (x, 0.0108, -0.021), (0.0008, 0.0003, 0.007))
+        if index < 7:
+            b.box("copper", (x + 0.0015, 0.0108, -0.021 + (-1) ** index * 0.0032), (0.0038, 0.0003, 0.0008))
+    # Edge SMA RF test connector on rear (-Z) + CR2032 chrome coin-cell holder on right.
+    b.cylinder("gold", (0.0, 0.010, -0.039), 0.0036, 0.007, axis="z", segments=12)
+    b.cylinder("cavity", (0.0, 0.010, -0.0426), 0.0020, 0.0008, axis="z", segments=10)
+    b.cylinder("chrome", (0.031, 0.0078, -0.012), 0.0105, 0.0036, segments=18)
+    b.box("bezel_dark", (0.031, 0.0074, -0.020), (0.014, 0.0032, 0.005))
+    # Front USB-C port, tactile RESET/USER switches & status LEDs.
+    _usb_receptacle(b, 0.026, 0.0082, 0.0355, 0.010, 0.0042)
+    for x, cap_mat in ((-0.028, "rubber"), (-0.016, "usb_blue")):
+        b.box("steel", (x, 0.0072, 0.025), (0.0062, 0.0026, 0.0062))
+        b.cylinder(cap_mat, (x, 0.0092, 0.025), 0.0021, 0.0018, segments=12)
+    for lx, mat in ((-0.036, "led_green"), (-0.030, "led_cyan")):
+        b.box(mat, (lx, 0.0068, 0.014), (0.0024, 0.0014, 0.0024))
     return b
 
 
 def current_profiler() -> Builder:
-    """Open current-measurement board with two USB ports and DUT and logic headers."""
+    """Open PPK2-style current-measurement board with full silkscreen, dual USB, shunts & logic headers."""
     b = Builder()
-    b.rounded_box("pcb_green", (0, 0.005, 0), (0.087, 0.002, 0.056), 0.003, axis="y")
-    for x in (-0.037, 0.037):
-        for z in (-0.023, 0.023):
+    b.rounded_box("pcb_green", (0, 0.005, 0), (0.090, 0.002, 0.058), 0.003, axis="y", corner_segs=5)
+    b.decal(
+        "profiler-board",
+        textures.tex_current_profiler_pcb(),
+        (0, 0.0062, 0.0),
+        0.086,
+        0.054,
+        face="+y",
+        metallic=0.08,
+        roughness=0.40,
+    )
+    for x in (-0.039, 0.039):
+        for z in (-0.024, 0.024):
             b.cylinder("rubber", (x, 0.002, z), 0.0034, 0.004, segments=12)
-            b.cylinder("gold", (x, 0.0062, z), 0.0022, 0.0004, segments=12)
-    for x in (-0.016, 0.016):
-        _usb_receptacle(b, x, 0.0088, -0.028, 0.010, 0.004, face=-1)
-    b.beveled_box("bezel_dark", (0.016, 0.0078, -0.007), (0.014, 0.0036, 0.013), 0.0006)
+            b.cylinder("gold", (x, 0.0064, z), 0.0022, 0.0004, segments=12)
+    for x in (-0.018, 0.018):
+        _usb_receptacle(b, x, 0.0088, -0.029, 0.010, 0.0042, face=-1)
+    # Main measurement ADC & MCU packages.
+    b.beveled_box("chip_black", (0.016, 0.0080, -0.008), (0.014, 0.0036, 0.013), 0.0006)
+    b.beveled_box("chip_black", (-0.004, 0.0076, -0.011), (0.009, 0.0028, 0.009), 0.0005)
     for pin in range(8):
         x = 0.011 + pin * 0.0015
-        b.box("gold", (x, 0.0066, -0.014), (0.00065, 0.001, 0.0022))
-    for x, pins, material in ((-0.019, 4, "socket"), (0.014, 10, "bezel_dark")):
+        b.box("gold", (x, 0.0068, -0.015), (0.00065, 0.001, 0.0022))
+    # Precision current-sense shunt bank.
+    for offset in range(5):
+        b.box("steel", (-0.033 + offset * 0.0052, 0.0074, -0.008), (0.0038, 0.0024, 0.0065))
+        b.box("chrome", (-0.033 + offset * 0.0052, 0.0074, -0.0112), (0.0038, 0.0024, 0.0008))
+        b.box("chrome", (-0.033 + offset * 0.0052, 0.0074, -0.0048), (0.0038, 0.0024, 0.0008))
+    # Front shrouded 4-pin DUT power header & 10-pin logic analyzer header.
+    for x, pins, material in ((-0.020, 4, "socket"), (0.014, 10, "bezel_dark")):
         b.rounded_collar(
             material,
-            (x, 0.0098, 0.021),
-            (pins * 0.0025 + 0.004, 0.0076, 0.008),
+            (x, 0.0100, 0.022),
+            (pins * 0.0025 + 0.004, 0.0078, 0.008),
             0.001,
             0.0018,
             axis="y",
@@ -2657,53 +2691,51 @@ def current_profiler() -> Builder:
         )
         for pin in range(pins):
             px = x + (pin - (pins - 1) / 2) * 0.0025
-            b.box("gold", (px, 0.0095, 0.021), (0.0007, 0.0068, 0.0007))
-    for offset in range(5):
-        b.box("steel", (-0.031 + offset * 0.005, 0.0071, -0.007), (0.0038, 0.0022, 0.006))
-    b.box("led_green", (0.033, 0.0068, -0.010), (0.0023, 0.0018, 0.0023))
-    b.decal(
-        "profiler-board",
-        textures.tex_embedded_badge("CURRENT PROFILER", "DUT / LOGIC"),
-        (0, 0.0062, 0.006),
-        0.064,
-        0.015,
-        face="+y",
-    )
+            b.box("gold", (px, 0.0096, 0.022), (0.0007, 0.0070, 0.0007))
+    # Power slide switch & status LEDs.
+    b.box("chrome", (0.034, 0.0076, -0.014), (0.004, 0.0030, 0.009))
+    b.box("bezel_dark", (0.034, 0.0096, -0.015), (0.0028, 0.0020, 0.0032))
+    b.box("led_green", (0.034, 0.0070, 0.000), (0.0024, 0.0018, 0.0024))
+    b.box("led_amber", (0.034, 0.0070, 0.006), (0.0024, 0.0018, 0.0024))
     return b
 
 
 def industrial_usb_hub() -> Builder:
-    """Seven-port metal bench hub with mounting flanges and a DC terminal block."""
+    """Seven-port metal bench/DIN hub with crisp numbered faceplate, mounting flanges & DC terminal block."""
     b = Builder()
-    b.beveled_box("panel", (0, 0.0155, 0), (0.155, 0.027, 0.065), 0.0015)
-    for x in (-0.086, 0.086):
-        b.rounded_box("steel", (x, 0.0015, 0), (0.024, 0.003, 0.060), 0.003, axis="y")
-        for z in (-0.019, 0.019):
-            b.cylinder("cavity", (x, 0.0031, z), 0.003, 0.0004, segments=14)
+    b.beveled_box("bezel_dark", (0, 0.0155, 0), (0.160, 0.027, 0.068), 0.002)
+    for x in (-0.090, 0.090):
+        b.rounded_box("steel", (x, 0.0015, 0), (0.024, 0.003, 0.062), 0.003, axis="y")
+        for z in (-0.020, 0.020):
+            b.cylinder("cavity", (x, 0.0031, z), 0.003, 0.0005, segments=14)
+    # 7 front USB 3.2 ports with glowing port-power LEDs.
     for port in range(7):
-        x = (port - 3) * 0.020
-        _usb_receptacle(b, x, 0.012, 0.0325, 0.015, 0.006)
-        b.box("led_green", (x, 0.023, 0.033), (0.0022, 0.0015, 0.001))
-    for z in (-0.021, -0.014, -0.007, 0, 0.007, 0.014, 0.021):
-        b.box("frame", (0.058, 0.0294, z), (0.027, 0.001, 0.0026))
-    _usb_receptacle(b, -0.036, 0.015, -0.0325, 0.013, 0.011, face=-1)
-    b.rounded_box("green_terminal", (0.037, 0.014, -0.036), (0.021, 0.014, 0.012), 0.002)
-    for x in (0.032, 0.042):
-        b.cylinder("chrome", (x, 0.0212, -0.037), 0.0023, 0.0012, segments=12)
-        b.box("cavity", (x, 0.014, -0.0421), (0.0045, 0.0045, 0.0004))
+        x = (port - 3) * 0.0205
+        _usb_receptacle(b, x, 0.0125, 0.034, 0.015, 0.0062)
+        b.box("led_green", (x, 0.0235, 0.0342), (0.0024, 0.0016, 0.0012))
+    # Rear USB 3.0 Type-B host port + green Phoenix 2-pin 7-48V DC power terminal block + DIN bracket.
+    _usb_receptacle(b, -0.044, 0.015, -0.034, 0.013, 0.0115, face=-1)
+    b.rounded_box("phoenix_green", (0.046, 0.0145, -0.038), (0.022, 0.014, 0.012), 0.002)
+    for x in (0.041, 0.051):
+        b.cylinder("chrome", (x, 0.0220, -0.039), 0.0024, 0.0016, segments=12)
+        b.box("cavity", (x, 0.0145, -0.0442), (0.0046, 0.0046, 0.0005))
+    b.box("steel", (0.0, 0.014, -0.036), (0.032, 0.018, 0.004))  # DIN clip tab
+    # Full-top crisp silkscreen decal aligned with ports 1..7.
     b.decal(
         "hub-top",
-        textures.tex_embedded_badge("USB HUB", "7 PORT / DC INPUT"),
-        (-0.016, 0.0292, 0),
-        0.096,
-        0.029,
+        textures.tex_industrial_usb_hub_top(),
+        (0.0, 0.0294, 0.0),
+        0.152,
+        0.060,
         face="+y",
+        metallic=0.18,
+        roughness=0.42,
     )
     return b
 
 
 def pcb_assembly_holder() -> Builder:
-    """Weighted bench holder with sliding jaws, pivot knobs, and an example PCB."""
+    """Weighted bench holder with sliding jaws, pivot knobs, and a populated silkscreened DUT PCB."""
     b = Builder()
     b.rounded_box("frame", (0, 0.007, 0), (0.252, 0.014, 0.152), 0.010, axis="y")
     for z in (-0.057, 0.057):
@@ -2717,39 +2749,55 @@ def pcb_assembly_holder() -> Builder:
         b.box("chip_black", (x - side * 0.009, 0.071, 0), (0.019, 0.006, 0.060))
         b.box("chip_black", (x - side * 0.009, 0.079, 0), (0.019, 0.006, 0.036))
     b.rounded_box("pcb_green", (0, 0.075, 0), (0.155, 0.0018, 0.089), 0.003, axis="y")
-    b.beveled_box("chip_black", (-0.017, 0.078, -0.008), (0.026, 0.005, 0.026), 0.001)
-    for x in (-0.048, 0.009, 0.047):
-        b.box("steel", (x, 0.080, 0.027), (0.013, 0.008, 0.011))
+    b.decal(
+        "holder-pcb",
+        textures.tex_pcb_holder_board(),
+        (0, 0.0762, 0),
+        0.148,
+        0.082,
+        face="+y",
+        metallic=0.08,
+        roughness=0.40,
+    )
+    b.beveled_box("chip_black", (-0.014, 0.0784, -0.004), (0.026, 0.0045, 0.026), 0.001)
+    for x in (-0.050, 0.014, 0.048):
+        b.box("aluminum_brushed", (x, 0.0802, 0.026), (0.014, 0.008, 0.012))
     for offset in range(10):
         x = -0.052 + offset * 0.0115
-        b.box("gold", (x, 0.0761, -0.035), (0.003, 0.0004, 0.009))
+        b.box("gold", (x, 0.0765, -0.036), (0.003, 0.0005, 0.009))
     return b
 
 
 def differential_probe() -> Builder:
-    """Active probe head with paired inputs, range controls, and an output strain relief."""
+    """Active high-voltage differential probe head with crisp silkscreen, range slider & strain relief."""
     b = Builder()
-    b.rounded_box("bezel_dark", (0, 0.0115, -0.006), (0.045, 0.019, 0.106), 0.006, axis="y")
-    b.rounded_box("yellow_safety", (0, 0.0125, 0.044), (0.043, 0.021, 0.025), 0.006, axis="y")
+    b.rounded_box("bezel_dark", (0, 0.0115, -0.006), (0.046, 0.019, 0.108), 0.006, axis="y", corner_segs=6)
+    b.rounded_box("yellow_safety", (0, 0.0125, 0.045), (0.044, 0.021, 0.024), 0.006, axis="y", corner_segs=6)
     for x in (-0.013, 0.013):
-        b.box("rubber", (x, 0.001, -0.006), (0.008, 0.002, 0.050))
+        b.box("rubber", (x, 0.001, -0.006), (0.008, 0.002, 0.052))
+    # Paired red (+) and black (-) 4mm shrouded probe input sockets at +Z nose.
     for x, material in ((-0.010, "red_safety"), (0.010, "frame")):
-        b.cylinder(material, (x, 0.012, 0.057), 0.0062, 0.0100, axis="z", segments=16)
-        b.cylinder("cavity", (x, 0.012, 0.0622), 0.0032, 0.0005, axis="z", segments=14)
-    for z in (-0.060, -0.064, -0.068, -0.072):
-        b.cylinder("rubber", (0, 0.012, z), 0.0053, 0.005, axis="z", segments=14)
-    b.cylinder("rubber", (0, 0.012, -0.074), 0.0028, 0.009, axis="z", segments=14)
+        b.cylinder(material, (x, 0.012, 0.058), 0.0062, 0.011, axis="z", segments=16)
+        b.cylinder("cavity", (x, 0.012, 0.0636), 0.0032, 0.0008, axis="z", segments=14)
+        b.cylinder("gold", (x, 0.012, 0.0628), 0.0012, 0.0022, axis="z", segments=10)
+    # Flexible ribbed rubber output strain-relief boot at -Z.
+    for i, z in enumerate((-0.061, -0.065, -0.069, -0.073)):
+        b.cylinder("rubber", (0, 0.012, z), 0.0058 - i * 0.0005, 0.0045, axis="z", segments=14)
+    b.cylinder("rubber", (0, 0.012, -0.078), 0.0028, 0.009, axis="z", segments=14)
+    # Full-top crisp silkscreen decal with attenuation & +/- polarity markings.
     b.decal(
         "probe-top",
-        textures.tex_embedded_badge("DIFFERENTIAL", "ACTIVE PROBE"),
-        (0, 0.0212, -0.024),
-        0.036,
-        0.025,
+        textures.tex_differential_probe_top(),
+        (0, 0.0213, -0.012),
+        0.039,
+        0.088,
         face="+y",
+        metallic=0.08,
+        roughness=0.40,
     )
-    b.rounded_box("steel", (0, 0.0215, 0.012), (0.014, 0.003, 0.008), 0.0013, axis="y")
-    b.box("rubber", (0.004, 0.024, 0.012), (0.005, 0.003, 0.005))
-    b.box("led_green", (-0.010, 0.0217, 0.025), (0.003, 0.0016, 0.003))
+    b.rounded_box("steel", (0, 0.0220, 0.004), (0.014, 0.0026, 0.007), 0.0012, axis="y")
+    b.box("rubber", (0.0035, 0.0242, 0.004), (0.005, 0.003, 0.005))
+    b.box("led_green", (-0.008, 0.0220, 0.018), (0.0032, 0.0016, 0.0032))
     return b
 
 
@@ -2938,103 +2986,144 @@ def ventilated_equipment_locker() -> Builder:
 
 
 def source_measure_unit() -> Builder:
-    """Bench SMU with touchscreen, four front terminals, and rear host connections."""
+    """255 × 106 × 425 mm Keithley 2450-style benchtop SourceMeter SMU with live touchscreen & 4-wire jacks."""
     b = Builder()
     w, h, d = 0.255, 0.106, 0.425
-    b.rounded_box("light_grey", (0, 0.054, 0), (w - 0.014, 0.092, d - 0.014), 0.008)
+    b.rounded_box("light_grey", (0, h / 2, 0), (w - 0.014, h - 0.014, d - 0.014), 0.008, axis="z", corner_segs=6)
     for z in (-0.203, 0.203):
-        b.rounded_collar("rubber", (0, h / 2, z), (w, h, 0.017), 0.009, 0.012, corner_segs=5)
-    b.beveled_box("frame", (0, 0.054, 0.206), (0.228, 0.086, 0.010), 0.003)
-    b.rounded_box("cavity", (-0.048, 0.058, 0.212), (0.102, 0.058, 0.004), 0.004)
+        b.rounded_collar("rubber", (0, h / 2, z), (w, h, 0.017), 0.009, 0.012, axis="z", corner_segs=6)
+    b.rounded_box("bezel_dark", (0, h / 2, 0.206), (0.228, 0.088, 0.010), 0.005, axis="z")
+    fz = 0.2116
     b.decal(
         "smu-display",
-        textures.tex_embedded_badge("SOURCE MEASURE", "VOLTAGE / CURRENT"),
-        (-0.048, 0.058, 0.2142),
-        0.093,
-        0.046,
+        textures.tex_smu_front(),
+        (0.0, h / 2, fz),
+        0.224,
+        0.084,
         face="+z",
-        emissive=0.28,
+        metallic=0.06,
+        roughness=0.34,
+        emissive=0.42,
     )
-    for y in (0.046, 0.072):
-        for x, colour in ((0.066, "red_terminal"), (0.091, "bezel_dark")):
-            b.cylinder(colour, (x, y, 0.214), 0.0074, 0.008, axis="z", segments=14)
-            b.cylinder("cavity", (x, y, 0.2182), 0.0028, 0.001, axis="z", segments=12)
-    b.cylinder("rail", (0.025, 0.066, 0.213), 0.008, 0.006, axis="z", segments=18)
-    for y in (0.035, 0.047):
-        b.box("steel", (0.025, y, 0.213), (0.012, 0.006, 0.003))
-    _usb_receptacle(b, -0.081, 0.017, 0.212, 0.017, 0.007)
-    b.box("led_green", (-0.103, 0.018, 0.213), (0.008, 0.008, 0.003))
-    for index in range(14):
-        b.box("panel", (0.1206, 0.057, -0.115 + index * 0.012), (0.001, 0.031, 0.005))
-    b.box("panel", (0, 0.054, -0.206), (0.225, 0.086, 0.010))
-    for x, width, height in ((-0.086, 0.032, 0.024), (0.013, 0.017, 0.014), (0.05, 0.010, 0.010)):
+    # 4-wire Force/Sense shrouded 4mm safety banana jacks (HI red, LO black) + green Guard jack.
+    for row_y, colour in ((h / 2 + 0.012, "red_terminal"), (h / 2 - 0.012, "bezel_dark")):
+        for col_x in (0.064, 0.092):
+            b.cylinder("aluminum_brushed", (col_x, row_y, fz + 0.002), 0.0074, 0.003, axis="z", segments=14)
+            b.cylinder(colour, (col_x, row_y, fz + 0.0065), 0.0064, 0.008, axis="z", segments=14)
+            b.cylinder("cavity", (col_x, row_y, fz + 0.0108), 0.0032, 0.001, axis="z", segments=12)
+            b.cylinder("gold", (col_x, row_y, fz + 0.0100), 0.0014, 0.0024, axis="z", segments=10)
+    b.cylinder("green_terminal", (0.078, 0.023, fz + 0.005), 0.0054, 0.007, axis="z", segments=14)
+    b.cylinder("cavity", (0.078, 0.023, fz + 0.0088), 0.0026, 0.001, axis="z", segments=10)
+    # Navigation rotary encoder & tactile control keys.
+    b.cylinder("rubber", (0.028, h / 2 + 0.011, fz + 0.0055), 0.0105, 0.010, axis="z", segments=18)
+    b.cylinder("aluminum_brushed", (0.028, h / 2 + 0.011, fz + 0.011), 0.0078, 0.002, axis="z", segments=18)
+    for ky in (0.027, 0.039):
+        for kx in (0.019, 0.036):
+            b.box("steel", (kx, ky, fz + 0.0025), (0.011, 0.006, 0.003))
+    # Front power switch LED + USB host receptacle.
+    b.box("led_green", (-0.098, 0.019, fz + 0.002), (0.010, 0.007, 0.003))
+    _usb_receptacle(b, -0.074, 0.019, fz + 0.0015, 0.014, 0.006)
+    # Side cooling louver array & rear IEC/LAN/GPIB/Interlock panel.
+    for side in (-1, 1):
+        for index in range(12):
+            b.box("cavity", (side * (w / 2 - 0.0065), h / 2, -0.115 + index * 0.014), (0.0015, 0.034, 0.005))
+    b.box("panel", (0, h / 2, -0.206), (0.225, 0.086, 0.010))
+    for x, width, height in ((-0.086, 0.032, 0.024), (0.013, 0.017, 0.014), (0.05, 0.012, 0.010)):
         b.box("cavity", (x, 0.045, -0.212), (width, height, 0.003))
     for x in (0.047, 0.075, 0.103):
-        b.cylinder("chrome", (x, 0.076, -0.212), 0.006, 0.005, axis="z", segments=12)
+        b.cylinder("chrome", (x, 0.076, -0.212), 0.006, 0.006, axis="z", segments=12)
     return b
 
 
 def rf_shielded_test_box() -> Builder:
-    """Closed bench RF test box with drawer latch and a rear feedthrough plate."""
+    """490 × 225 × 465 mm Rohde & Schwarz TS7124-style bench RF shielded fixture with cam lock & bulkhead."""
     b = Builder()
     b.beveled_box("light_grey", (0, 0.119, 0), (0.490, 0.212, 0.465), 0.008)
     for x in (-0.208, 0.208):
         for z in (-0.193, 0.193):
             b.cylinder("rubber", (x, 0.008, z), 0.024, 0.016, segments=16)
         b.box("panel", (x, 0.122, -0.231), (0.034, 0.161, 0.013))
-    b.rounded_box("rubber", (0, 0.119, 0.234), (0.449, 0.170, 0.012), 0.010)
-    b.beveled_box("aluminum_brushed", (0, 0.119, 0.243), (0.430, 0.151, 0.013), 0.006)
-    for x in (-0.072, 0.072):
-        b.box("panel", (x, 0.114, 0.260), (0.030, 0.029, 0.035))
-    b.rounded_box("frame", (0, 0.114, 0.279), (0.184, 0.028, 0.018), 0.006)
-    b.cylinder("chrome", (0.150, 0.116, 0.253), 0.012, 0.010, axis="z", segments=18)
-    b.box("frame", (0.152, 0.119, 0.260), (0.007, 0.019, 0.006))
+    # Top EMI honeycomb ventilation grille strip.
+    b.beveled_box("panel", (0, 0.226, -0.055), (0.260, 0.005, 0.110), 0.001)
+    for i in range(9):
+        b.box("cavity", (-0.108 + i * 0.027, 0.229, -0.055), (0.016, 0.002, 0.084))
+    # Front RF EMI gasket surround + brushed aluminum drawer face + pull handle + cam lock.
+    b.rounded_box("rubber", (0, 0.119, 0.234), (0.452, 0.172, 0.012), 0.010, axis="z")
+    b.beveled_box("aluminum_brushed", (0, 0.119, 0.243), (0.432, 0.152, 0.013), 0.006)
+    for x in (-0.074, 0.074):
+        b.box("bezel_dark", (x, 0.104, 0.260), (0.028, 0.026, 0.034))
+    b.rounded_box("chrome", (0, 0.104, 0.279), (0.188, 0.024, 0.016), 0.006, axis="z")
+    b.cylinder("chrome", (0.154, 0.116, 0.254), 0.013, 0.011, axis="z", segments=18)
+    b.box("bezel_dark", (0.154, 0.122, 0.262), (0.008, 0.024, 0.008))
+    b.box("led_green", (0.184, 0.168, 0.251), (0.008, 0.008, 0.003))
     b.decal(
         "shield-box-panel",
-        textures.tex_embedded_badge("RF TEST BOX", "SHIELDED FIXTURE"),
-        (-0.127, 0.166, 0.2497),
-        0.111,
-        0.031,
+        textures.tex_rf_shield_box_front(),
+        (-0.110, 0.156, 0.2504),
+        0.184,
+        0.062,
         face="+z",
+        metallic=0.14,
+        roughness=0.40,
     )
-    b.box("panel", (0, 0.119, -0.235), (0.217, 0.090, 0.011))
-    for x in (-0.078, -0.049, -0.020, 0.009):
-        b.cylinder("gold", (x, 0.126, -0.245), 0.006, 0.014, axis="z", segments=12)
-        b.cylinder("cavity", (x, 0.126, -0.2522), 0.0024, 0.001, axis="z", segments=10)
-    _usb_receptacle(b, 0.046, 0.125, -0.242, 0.015, 0.006, face=-1)
-    b.box("cavity", (0.079, 0.126, -0.242), (0.017, 0.014, 0.003))
+    # Rear filtered RF/data feedthrough bulkhead plate aligned with rear silkscreen.
+    b.beveled_box("bezel_dark", (0, 0.119, -0.235), (0.270, 0.104, 0.010), 0.002)
+    b.decal(
+        "shield-box-rear",
+        textures.tex_rf_shield_box_rear(),
+        (0, 0.119, -0.2408),
+        0.260,
+        0.096,
+        face="-z",
+        metallic=0.18,
+        roughness=0.42,
+    )
+    for rx in (0.093, 0.058, 0.023, -0.012):
+        b.cylinder("chrome", (rx, 0.120, -0.244), 0.0072, 0.006, axis="z", segments=6)
+        b.cylinder("gold", (rx, 0.120, -0.250), 0.0052, 0.010, axis="z", segments=14)
+        b.cylinder("cavity", (rx, 0.120, -0.2552), 0.0024, 0.001, axis="z", segments=10)
+    _usb_receptacle(b, -0.055, 0.120, -0.243, 0.015, 0.007, face=-1)
+    b.rounded_box("chrome", (-0.097, 0.120, -0.244), (0.018, 0.015, 0.007), 0.0015, axis="z")
+    b.box("cavity", (-0.097, 0.120, -0.2478), (0.014, 0.011, 0.0016))
     return b
 
 
 def handheld_thermal_camera() -> Builder:
-    """Thermal camera with a pistol grip, sensor stack, and illustrative rear display."""
+    """FLIR E8 Pro style thermal camera with sculpted pistol grip, germanium lens & high-DPI heatmap display."""
     b = Builder()
-    b.rounded_box("rubber", (0, 0.010, -0.014), (0.060, 0.020, 0.077), 0.009, axis="y")
+    b.rounded_box("rubber", (0, 0.010, -0.014), (0.062, 0.020, 0.078), 0.009, axis="y", corner_segs=6)
     b.rotated_box("bezel_dark", (0, 0.085, -0.011), (0.048, 0.143, 0.047), rx=-0.05)
     for y in (0.040, 0.054, 0.068, 0.082, 0.096):
         for x in (-0.024, 0.024):
             b.box("rubber", (x, y, -0.013), (0.003, 0.006, 0.030))
-    b.rounded_box("panel", (0, 0.165, -0.005), (0.100, 0.108, 0.081), 0.016)
-    b.rounded_collar("bin_orange", (0, 0.165, 0.027), (0.104, 0.109, 0.016), 0.006, 0.016)
-    b.rounded_box("bezel_dark", (0, 0.164, 0.040), (0.081, 0.086, 0.016), 0.009)
-    b.cylinder("rubber", (0, 0.176, 0.053), 0.022, 0.013, axis="z", segments=22)
-    b.cylinder("rail", (0, 0.176, 0.060), 0.016, 0.004, axis="z", segments=22)
-    b.cylinder("glass", (0, 0.176, 0.0625), 0.011, 0.002, axis="z", segments=20)
+    b.rounded_box("panel", (0, 0.165, -0.005), (0.102, 0.108, 0.082), 0.016, axis="z", corner_segs=6)
+    b.rounded_collar("bin_orange", (0, 0.165, 0.027), (0.106, 0.110, 0.016), 0.006, 0.016, axis="z", corner_segs=6)
+    b.rounded_box("bezel_dark", (0, 0.164, 0.040), (0.082, 0.086, 0.016), 0.009, axis="z")
+    # IR germanium objective lens + visible-light MSX camera + LED worklamp.
+    b.cylinder("rubber", (0, 0.176, 0.053), 0.023, 0.013, axis="z", segments=22)
+    b.cylinder("chrome", (0, 0.176, 0.060), 0.017, 0.004, axis="z", segments=22)
+    b.cylinder("glass", (0, 0.176, 0.0626), 0.012, 0.002, axis="z", segments=20)
     b.cylinder("glass", (0, 0.141, 0.049), 0.006, 0.003, axis="z", segments=14)
-    b.box("accent", (0, 0.114, 0.015), (0.024, 0.018, 0.011))
-    b.rounded_box("rubber", (0, 0.175, -0.047), (0.085, 0.068, 0.012), 0.006)
+    b.cylinder("led_white", (0.020, 0.141, 0.049), 0.0042, 0.002, axis="z", segments=12)
+    # Trigger button on front of grip.
+    b.rounded_box("bin_orange", (0, 0.114, 0.016), (0.022, 0.019, 0.012), 0.003, axis="x")
+    # Rear high-DPI ironbow thermal display + D-pad & function keys.
+    b.rounded_box("rubber", (0, 0.175, -0.047), (0.086, 0.070, 0.012), 0.006, axis="z")
     b.decal(
         "thermal-display",
         textures.tex_thermal_preview(),
-        (0, 0.176, -0.0533),
-        0.073,
-        0.051,
+        (0, 0.176, -0.0535),
+        0.076,
+        0.056,
         face="-z",
-        emissive=0.38,
+        metallic=0.05,
+        roughness=0.22,
+        emissive=0.45,
     )
-    b.cylinder("rail", (0, 0.128, -0.047), 0.009, 0.005, axis="z", segments=16)
-    for x in (-0.022, 0.022):
-        b.box("steel", (x, 0.131, -0.047), (0.012, 0.007, 0.003))
+    b.cylinder("rail", (0, 0.128, -0.048), 0.010, 0.005, axis="z", segments=16)
+    b.cylinder("bezel_dark", (0, 0.128, -0.051), 0.0045, 0.002, axis="z", segments=12)
+    for x in (-0.024, 0.024):
+        b.box("steel", (x, 0.130, -0.048), (0.012, 0.007, 0.003))
     return b
 
 
@@ -3090,7 +3179,7 @@ def mobile_tool_drawer_cabinet() -> Builder:
 
 
 def electronics_dry_cabinet() -> Builder:
-    """Two glazed compartments with steel shelves and a humidity controller."""
+    """Two glazed ESD dry-storage compartments with interior steel shelves, desiccant unit & digital RH% controller."""
     b = Builder()
     for x in (-0.414, 0.414):
         for z in (-0.233, 0.233):
@@ -3098,6 +3187,9 @@ def electronics_dry_cabinet() -> Builder:
             b.box("panel", (x, 0.062, z), (0.037, 0.031, 0.039))
         b.box("light_grey", (x * 1.15, 0.925, 0), (0.026, 1.690, 0.600))
     b.box("light_grey", (0, 0.925, -0.287), (0.930, 1.690, 0.025))
+    # Rear interior desiccant dehumidifier module visible through glazing.
+    b.beveled_box("panel", (0, 1.28, -0.240), (0.26, 0.34, 0.065), 0.004)
+    b.box("led_green", (0.08, 1.40, -0.205), (0.014, 0.010, 0.003))
     for y in (0.098, 0.899, 1.754):
         b.box("light_grey", (0, y, 0), (0.930, 0.036, 0.592))
     for y in (0.375, 0.655, 1.134, 1.402, 1.611):
@@ -3111,147 +3203,889 @@ def electronics_dry_cabinet() -> Builder:
         for hy in (y - 0.074, y + 0.074):
             b.box("panel", (0.425, hy, 0.318), (0.026, 0.021, 0.028))
         b.rounded_box("panel", (0.425, y, 0.336), (0.022, 0.167, 0.019), 0.004, axis="y")
-    b.rounded_box("panel", (0.323, 1.742, 0.289), (0.232, 0.053, 0.022), 0.004)
+        b.cylinder("chrome", (0.425, y - 0.120, 0.310), 0.011, 0.008, axis="z", segments=12)
+    # Digital glowing RH% / °C humidity controller header.
+    b.rounded_box("bezel_dark", (0.285, 1.742, 0.289), (0.310, 0.060, 0.024), 0.005, axis="z")
     b.decal(
         "humidity-display",
-        textures.tex_embedded_badge("DRY STORAGE", "HUMIDITY CONTROL"),
-        (0.300, 1.742, 0.3002),
-        0.158,
-        0.039,
+        textures.tex_dry_cabinet_controller(),
+        (0.265, 1.742, 0.3016),
+        0.220,
+        0.052,
         face="+z",
-        emissive=0.25,
+        metallic=0.05,
+        roughness=0.25,
+        emissive=0.45,
     )
-    for x in (0.388, 0.412):
-        b.box("steel", (x, 1.742, 0.301), (0.011, 0.011, 0.004))
+    for x in (0.394, 0.418):
+        b.box("steel", (x, 1.742, 0.302), (0.012, 0.012, 0.004))
     return b
 
 
-def _network_interface_shell(key: str, label: str, width: float, height: float, depth: float) -> Builder:
-    """Protected aluminum enclosure for a compact automotive network interface."""
+# --- Studio-grade Vector network interface family helpers & models -----------------------------------------
+
+
+def _vector_housing(
+    w: float,
+    h: float,
+    d: float,
+    *,
+    collar_inset: float = 0.0085,
+    collar_thick: float = 0.0095,
+    corner_r: float = 0.0085,
+) -> tuple[Builder, float, float]:
+    """Matte-black rounded extruded aluminum Vector shell with hollow crimson silicone collars resting on y = 0."""
     b = Builder()
-    b.rounded_box("bezel_dark", (0, height / 2, 0), (width - 0.004, height - 0.004, depth), 0.007)
-    for z in (-depth / 2 + 0.008, depth / 2 - 0.008):
-        b.rounded_collar("vector_red", (0, height / 2, z), (width, height, 0.009), 0.004, 0.008)
-    b.decal(
-        key,
-        textures.tex_embedded_badge(key.upper(), label),
-        (0, height - 0.0018, -depth * 0.08),
-        width - 0.023,
-        depth * 0.47,
-        face="+y",
-    )
-    for index in range(6):
-        x = (index - 2.5) * 0.012
-        b.box("steel", (x, height - 0.0018, depth * 0.29), (0.007, 0.0004, 0.006))
-        b.box("led_green" if index < 4 else "led_amber", (x, height - 0.0012, depth * 0.29), (0.004, 0.0012, 0.003))
-    return b
+    collar_w, collar_h = w + 0.006, h + 0.004
+    cy = collar_h / 2
+    b.rounded_box("bezel_dark", (0, cy, 0), (w, h - 0.002, d), corner_r, axis="z", corner_segs=7)
+    for sz in (-1, 1):
+        bz = sz * (d / 2 - collar_inset)
+        b.rounded_collar(
+            "vector_red",
+            (0, cy, bz),
+            (collar_w, collar_h, collar_thick),
+            0.0042,
+            corner_r + 0.0015,
+            axis="z",
+            corner_segs=7,
+        )
+    top_y = cy + (h - 0.002) / 2 + 0.0005
+    return b, cy, top_y
 
 
-def _interface_dsub9(b: Builder, x: float, y: float, z: float, *, face: int = 1) -> None:
-    """Compact D-sub outline with a recessed insert, pin field, and fasteners."""
-    b.beveled_box("aluminum_brushed", (x, y, z + face * 0.0015), (0.027, 0.013, 0.004), 0.001)
-    b.rounded_collar("chrome", (x, y, z + face * 0.004), (0.020, 0.009, 0.004), 0.0014, 0.0025, corner_segs=3)
-    b.box("cavity", (x, y, z + face * 0.0031), (0.017, 0.006, 0.001))
-    for row, count in ((-0.0014, 4), (0.0014, 5)):
-        for pin in range(count):
-            px = x + (pin - (count - 1) / 2) * 0.0027
-            b.cylinder("gold", (px, y + row, z + face * 0.004), 0.00048, 0.0018, axis="z", segments=7)
-    for dx in (-0.012, 0.012):
-        b.cylinder("rail", (x + dx, y, z + face * 0.004), 0.0017, 0.004, axis="z", segments=6)
+def _vector_db9(b: Builder, x: float, y: float, z: float, *, face: int = 1, compact: bool = False) -> None:
+    """High-detail DB9 male connector matching VN1630A/VN5620 (flange, chrome shell, 9 gold pins, hex standoffs)."""
+    s = 0.84 if compact else 1.0
+    b.rounded_box("aluminum_brushed", (x, y, z + face * 0.0025), (0.030 * s, 0.0125 * s, 0.004), 0.0022 * s, axis="z")
+    b.rounded_box("chrome", (x, y, z + face * 0.0062), (0.022 * s, 0.0095 * s, 0.0056), 0.0020 * s, axis="z")
+    b.rounded_box("cavity", (x, y, z + face * 0.0088), (0.018 * s, 0.0068 * s, 0.0015), 0.0014 * s, axis="z")
+    for p in range(5):
+        b.cylinder(
+            "gold",
+            (x + (-0.0068 + p * 0.0034) * s, y + 0.0015 * s, z + face * 0.0094),
+            0.00055 * s,
+            0.0030,
+            axis="z",
+            segments=8,
+        )
+    for p in range(4):
+        b.cylinder(
+            "gold",
+            (x + (-0.0051 + p * 0.0034) * s, y - 0.0015 * s, z + face * 0.0094),
+            0.00055 * s,
+            0.0030,
+            axis="z",
+            segments=8,
+        )
+    for stx in (-0.0170 * s, 0.0170 * s):
+        b.cylinder("chrome", (x + stx, y, z + face * 0.0052), 0.0030 * s, 0.0085, axis="z", segments=6)
+        b.cylinder("cavity", (x + stx, y, z + face * 0.0095), 0.0013 * s, 0.0014, axis="z", segments=8)
 
 
-def _interface_coax(b: Builder, x: float, y: float, z: float, *, face: int = 1, material: str = "chrome") -> None:
-    b.cylinder("rail", (x, y, z + face * 0.0015), 0.0057, 0.005, axis="z", segments=6)
-    b.cylinder(material, (x, y, z + face * 0.0048), 0.0039, 0.005, axis="z", segments=14)
-    b.cylinder("cavity", (x, y, z + face * 0.0075), 0.0026, 0.001, axis="z", segments=12)
+def _vector_rj45(b: Builder, x: float, y: float, z: float, *, face: int = 1, compact: bool = False) -> None:
+    """High-detail shielded Ethernet RJ45 cage matching VN5620 with gold contacts and link/activity LEDs."""
+    s = 0.86 if compact else 1.0
+    b.rounded_box("chrome", (x, y, z + face * 0.0038), (0.017 * s, 0.015 * s, 0.0076), 0.0015 * s, axis="z")
+    b.box("cavity", (x, y, z + face * 0.0072), (0.013 * s, 0.011 * s, 0.0020))
+    b.box("gold", (x, y + 0.0028 * s, z + face * 0.0068), (0.009 * s, 0.0020 * s, 0.0015))
+    b.box("led_green", (x - 0.0052 * s, y + 0.0050 * s, z + face * 0.0044), (0.0026 * s, 0.0020 * s, 0.0018))
+    b.box("led_amber", (x + 0.0052 * s, y + 0.0050 * s, z + face * 0.0044), (0.0026 * s, 0.0020 * s, 0.0018))
 
 
-def _interface_ethernet(b: Builder, x: float, y: float, z: float, *, face: int = 1) -> None:
-    b.rounded_collar(
-        "steel",
-        (x, y, z + face * 0.002),
-        (0.018, 0.015, 0.005),
-        0.002,
-        0.0025,
-        corner_segs=3,
-    )
-    b.box("cavity", (x, y, z + face * 0.001), (0.014, 0.011, 0.002))
-    for index in range(8):
-        b.box("gold", (x + (index - 3.5) * 0.0014, y + 0.003, z + face * 0.0024), (0.0006, 0.003, 0.001))
-    for dx in (-0.006, 0.006):
-        b.box("led_green", (x + dx, y + 0.006, z + face * 0.0045), (0.002, 0.002, 0.001))
+def _vector_binder_port(b: Builder, x: float, y: float, z: float, *, face: int = 1) -> None:
+    """Knurled circular push-pull Binder/LEMO Sync or 12V Power connector matching VN1630A/VN5620."""
+    b.cylinder("aluminum_brushed", (x, y, z + face * 0.0045), 0.0062, 0.0085, axis="z", segments=16)
+    b.cylinder("chrome", (x, y, z + face * 0.0098), 0.0048, 0.0065, axis="z", segments=16)
+    b.cylinder("cavity", (x, y, z + face * 0.0130), 0.0034, 0.0015, axis="z", segments=14)
+    for ang in (0.0, 2.094, 4.189):
+        b.cylinder(
+            "gold",
+            (x + 0.0015 * math.cos(ang), y + 0.0015 * math.sin(ang), z + face * 0.0128),
+            0.00050,
+            0.0026,
+            axis="z",
+            segments=8,
+        )
+
+
+def _vector_sma_port(b: Builder, x: float, y: float, z: float, *, face: int = 1) -> None:
+    """Gold-plated RF SMA coaxial antenna jack with hex nut, threaded barrel and center contact."""
+    b.cylinder("chrome", (x, y, z + face * 0.0026), 0.0056, 0.0048, axis="z", segments=6)
+    b.cylinder("gold", (x, y, z + face * 0.0085), 0.0040, 0.0105, axis="z", segments=16)
+    b.cylinder("cavity", (x, y, z + face * 0.0136), 0.0026, 0.0014, axis="z", segments=12)
+    b.cylinder("gold", (x, y, z + face * 0.0132), 0.0009, 0.0030, axis="z", segments=10)
+
+
+def _vector_usb_b(b: Builder, x: float, y: float, z: float, *, face: int = -1) -> None:
+    """Metallic USB Type-B host receptacle with dark insert and tongue."""
+    b.rounded_box("chrome", (x, y, z + face * 0.0032), (0.0135, 0.0115, 0.0062), 0.0014, axis="z")
+    b.box("cavity", (x, y, z + face * 0.0060), (0.0092, 0.0078, 0.0018))
+    b.box("white_enclosure", (x, y, z + face * 0.0056), (0.0052, 0.0034, 0.0014))
+
+
+def _vector_usb_c(b: Builder, x: float, y: float, z: float, *, face: int = -1) -> None:
+    """Compact metallic USB-C host receptacle."""
+    b.rounded_box("chrome", (x, y, z + face * 0.0030), (0.013, 0.0065, 0.006), 0.0024, axis="z")
+    b.rounded_box("cavity", (x, y, z + face * 0.0058), (0.0095, 0.0038, 0.0014), 0.0014, axis="z")
 
 
 def vector_vn1640a() -> Builder:
-    """VN1640A network interface with four separate D-sub channels and rear USB."""
-    b = _network_interface_shell("vn1640a", "CAN FD / LIN", 0.111, 0.045, 0.115)
-    for x in (-0.025, 0.025):
-        for y in (0.014, 0.031):
-            _interface_dsub9(b, x, y, 0.0575)
-    _usb_receptacle(b, -0.023, 0.022, -0.0575, 0.013, 0.011, face=-1)
-    _interface_coax(b, 0.024, 0.022, -0.0575, face=-1)
+    """120 × 46 × 116 mm Vector VN1640A 4-channel CAN FD/LIN interface matching VN1630A studio detail."""
+    w, h, d = 0.120, 0.046, 0.116
+    b, cy, top_y = _vector_housing(w, h, d, collar_inset=0.008)
+    b.decal(
+        "vn1640a_top",
+        textures.tex_vn1640a_top(),
+        (0, top_y, 0),
+        w - 0.018,
+        d - 0.025,
+        face="+y",
+        metallic=0.04,
+        roughness=0.42,
+    )
+    # Front plate (+Z): 4 separate single-channel DB9 connectors (CH1..CH4) + recessed corner screw plugs.
+    fz = d / 2 + 0.0006
+    b.decal(
+        "vn1640a_front",
+        textures.tex_vn1640a_front(),
+        (0, cy, fz),
+        w - 0.016,
+        h - 0.010,
+        face="+z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    for sx in (-w / 2 + 0.007, w / 2 - 0.007):
+        b.cylinder("rubber", (sx, cy, fz + 0.001), 0.0036, 0.002, axis="z", segments=12)
+    for db_x in (-0.021, 0.021):
+        for db_y in (cy + 0.0075, cy - 0.0075):
+            _vector_db9(b, db_x, db_y, fz, face=1, compact=True)
+    # Rear plate (-Z): USB-B host receptacle & circular push-pull Sync port aligned with rear labels.
+    rz = -d / 2 - 0.0006
+    b.decal(
+        "vn1640a_rear",
+        textures.tex_vn1640a_rear(),
+        (0, cy, rz),
+        w - 0.016,
+        h - 0.010,
+        face="-z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    _vector_usb_b(b, 0.020, cy - 0.003, rz, face=-1)
+    _vector_binder_port(b, -0.020, cy - 0.003, rz, face=-1)
+    return b
+
+
+def vector_vn5610a() -> Builder:
+    """124 × 43 × 114 mm Vector VN5610A Ethernet/CAN interface (2x RJ45 + 100BASE-T1 DB9 + rear CAN/USB/Sync)."""
+    w, h, d = 0.124, 0.043, 0.114
+    b, cy, top_y = _vector_housing(w, h, d, collar_inset=0.008)
+    b.decal(
+        "vn5610a_top",
+        textures.tex_vn5610a_top(),
+        (0, top_y, 0),
+        w - 0.018,
+        d - 0.025,
+        face="+y",
+        metallic=0.04,
+        roughness=0.42,
+    )
+    # Front plate (+Z, Ethernet side): ETH 1 RJ45, center 100BASE-T1 DB9, ETH 2 RJ45 + corner plugs.
+    fz = d / 2 + 0.0006
+    b.decal(
+        "vn5610a_front",
+        textures.tex_vn5610a_front(),
+        (0, cy, fz),
+        w - 0.016,
+        h - 0.010,
+        face="+z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    for sx in (-w / 2 + 0.007, w / 2 - 0.007):
+        b.cylinder("rubber", (sx, cy - 0.003, fz + 0.001), 0.0035, 0.002, axis="z", segments=12)
+    _vector_rj45(b, -0.0325, cy - 0.0035, fz, face=1)
+    _vector_db9(b, 0.0, cy - 0.0035, fz, face=1, compact=True)
+    _vector_rj45(b, 0.0325, cy - 0.0035, fz, face=1)
+    # Rear plate (-Z, USB/CAN side): USB-B (+x), CAN 1/2 DB9 (0), Binder Sync/Pwr (-x) aligned with -z decal.
+    rz = -d / 2 - 0.0006
+    b.decal(
+        "vn5610a_rear",
+        textures.tex_vn5610a_rear(),
+        (0, cy, rz),
+        w - 0.016,
+        h - 0.010,
+        face="-z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    _vector_usb_b(b, 0.032, cy - 0.0035, rz, face=-1)
+    _vector_db9(b, 0.0, cy - 0.0035, rz, face=-1, compact=True)
+    _vector_binder_port(b, -0.032, cy - 0.0035, rz, face=-1)
     return b
 
 
 def vector_vn7640() -> Builder:
-    """VN7640 multi-bus interface with four bus channels, DAIO, and paired power/sync ports."""
-    b = _network_interface_shell("vn7640", "CAN FD / FLEXRAY", 0.111, 0.045, 0.120)
-    for x in (-0.023, 0.023):
-        for y in (0.014, 0.031):
-            _interface_dsub9(b, x, y, 0.060)
-    _interface_dsub9(b, -0.022, 0.018, -0.060, face=-1)
-    _interface_ethernet(b, 0.013, 0.017, -0.060, face=-1)
-    _usb_receptacle(b, -0.019, 0.033, -0.060, 0.013, 0.009, face=-1)
-    for y in (0.014, 0.031):
-        _interface_coax(b, 0.038, y, -0.060, face=-1)
+    """130 × 46 × 126 mm Vector VN7640 FlexRay/CAN FD/LIN multi-bus interface with DAIO & Ethernet host."""
+    w, h, d = 0.130, 0.046, 0.126
+    b, cy, top_y = _vector_housing(w, h, d, collar_inset=0.0085)
+    b.decal(
+        "vn7640_top",
+        textures.tex_vn7640_top(),
+        (0, top_y, 0),
+        w - 0.018,
+        d - 0.026,
+        face="+y",
+        metallic=0.04,
+        roughness=0.42,
+    )
+    # Front plate (+Z, Bus side): 4 Piggyback DB9 connectors (CH1/FR, CH2, CH3, CH4) + corner screws.
+    fz = d / 2 + 0.0006
+    b.decal(
+        "vn7640_front",
+        textures.tex_vn7640_front(),
+        (0, cy, fz),
+        w - 0.016,
+        h - 0.010,
+        face="+z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    for sx in (-w / 2 + 0.007, w / 2 - 0.007):
+        b.cylinder("rubber", (sx, cy, fz + 0.001), 0.0036, 0.002, axis="z", segments=12)
+    for db_x in (-0.022, 0.022):
+        for db_y in (cy + 0.0075, cy - 0.0075):
+            _vector_db9(b, db_x, db_y, fz, face=1, compact=True)
+    # Rear plate (-Z, Host/IO side): USB-B & CH5 DAIO DB9 (+x), ETH Host RJ45, paired Sync & 12V Power (-x).
+    rz = -d / 2 - 0.0006
+    b.decal(
+        "vn7640_rear",
+        textures.tex_vn7640_rear(),
+        (0, cy, rz),
+        w - 0.016,
+        h - 0.010,
+        face="-z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    _vector_usb_b(b, 0.030, cy + 0.0068, rz, face=-1)
+    _vector_db9(b, 0.030, cy - 0.0075, rz, face=-1, compact=True)
+    _vector_rj45(b, -0.006, cy - 0.002, rz, face=-1)
+    _vector_binder_port(b, -0.036, cy + 0.0072, rz, face=-1)
+    _vector_binder_port(b, -0.036, cy - 0.0072, rz, face=-1)
     return b
 
 
 def vector_vn4610() -> Builder:
-    """VN4610 V2X interface with three antenna jacks and dual CAN ports."""
-    b = _network_interface_shell("vn4610", "V2X / GNSS", 0.111, 0.045, 0.151)
-    for x in (-0.037, -0.019, -0.001):
-        _interface_coax(b, x, 0.024, 0.0755, material="gold")
-    for y in (0.014, 0.031):
-        _interface_dsub9(b, 0.028, y, 0.0755)
-    _interface_dsub9(b, -0.023, 0.018, -0.0755, face=-1)
-    _interface_ethernet(b, 0.012, 0.017, -0.0755, face=-1)
-    _usb_receptacle(b, -0.019, 0.033, -0.0755, 0.013, 0.009, face=-1)
-    _interface_coax(b, 0.037, 0.023, -0.0755, face=-1)
+    """126 × 46 × 157 mm Vector VN4610 V2X / 802.11p / GNSS interface with 3 gold SMA jacks & dual CAN FD."""
+    w, h, d = 0.126, 0.046, 0.157
+    b, cy, top_y = _vector_housing(w, h, d, collar_inset=0.009)
+    b.decal(
+        "vn4610_top",
+        textures.tex_vn4610_top(),
+        (0, top_y, 0),
+        w - 0.018,
+        d - 0.028,
+        face="+y",
+        metallic=0.04,
+        roughness=0.42,
+    )
+    # Front plate (+Z): 3 gold RF/GNSS SMA antenna jacks on left + 2 stacked CAN FD DB9 connectors on right.
+    fz = d / 2 + 0.0006
+    b.decal(
+        "vn4610_front",
+        textures.tex_vn4610_front(),
+        (0, cy, fz),
+        w - 0.016,
+        h - 0.010,
+        face="+z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    for sx in (-w / 2 + 0.007, w / 2 - 0.007):
+        b.cylinder("rubber", (sx, cy, fz + 0.001), 0.0036, 0.002, axis="z", segments=12)
+    for sma_x in (-0.036, -0.0185, -0.001):
+        _vector_sma_port(b, sma_x, cy - 0.003, fz, face=1)
+    for db_y in (cy + 0.0075, cy - 0.0075):
+        _vector_db9(b, 0.029, db_y, fz, face=1, compact=True)
+    # Rear plate (-Z): USB-B & DAIO DB9 (+x), ETH RJ45, Binder Sync/Power (-x).
+    rz = -d / 2 - 0.0006
+    b.decal(
+        "vn4610_rear",
+        textures.tex_vn4610_rear(),
+        (0, cy, rz),
+        w - 0.016,
+        h - 0.010,
+        face="-z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    _vector_usb_b(b, 0.029, cy + 0.0068, rz, face=-1)
+    _vector_db9(b, 0.029, cy - 0.0075, rz, face=-1, compact=True)
+    _vector_rj45(b, -0.007, cy - 0.002, rz, face=-1)
+    _vector_binder_port(b, -0.035, cy - 0.002, rz, face=-1)
     return b
 
 
 def vector_vn8914() -> Builder:
-    """VN8914 real-time base with a representative VN8970 plug-in face."""
-    b = Builder()
-    b.rounded_box("bezel_dark", (0, 0.0285, 0), (0.164, 0.053, 0.180), 0.006)
-    for z in (-0.075, 0.075):
-        b.rounded_collar("vector_red", (0, 0.030, z), (0.170, 0.060, 0.010), 0.005, 0.008)
-    for x in (-0.044, -0.033, -0.022, -0.011, 0, 0.011, 0.022, 0.033, 0.044):
-        b.box("heatsink", (x, 0.0565, -0.031), (0.005, 0.003, 0.070))
+    """172 × 60 × 188 mm Vector VN8914 modular real-time base with extruded fins, VN8970 blade & keypad."""
+    w, h, d = 0.172, 0.060, 0.188
+    b, cy, top_y = _vector_housing(w, h, d, collar_inset=0.010, collar_thick=0.011, corner_r=0.009)
+    # Sculpted anodized extruded cooling fins across the rear half of the top deck.
+    for i in range(11):
+        fx = -0.060 + i * 0.012
+        b.beveled_box("heatsink", (fx, top_y + 0.0020, -0.038), (0.0055, 0.0042, 0.072), 0.0008)
+    # Signature Vector white top faceplate seated on the front half of the top deck.
     b.decal(
-        "vn8914",
-        textures.tex_embedded_badge("VN8914", "REAL-TIME INTERFACE"),
-        (0, 0.0553, 0.035),
-        0.125,
-        0.046,
+        "vn8914_top",
+        textures.tex_vn8914_top(),
+        (0, top_y, 0.042),
+        w - 0.020,
+        0.072,
         face="+y",
+        metallic=0.04,
+        roughness=0.42,
     )
-    b.beveled_box("panel", (0, 0.036, 0.091), (0.153, 0.036, 0.006), 0.001)
-    for x in (-0.058, -0.029, 0, 0.029, 0.058):
-        _interface_dsub9(b, x, 0.043, 0.094)
+    # Front plate (+Z): upper brushed VN8970 5-channel plug-in blade + lower operator keypad & status LEDs.
+    fz = d / 2 + 0.0006
+    b.decal(
+        "vn8914_front",
+        textures.tex_vn8914_front(),
+        (0, cy, fz),
+        w - 0.016,
+        h - 0.010,
+        face="+z",
+        metallic=0.22,
+        roughness=0.42,
+    )
+    # Knurled thumbscrews securing the VN8970 plug-in module.
+    for tx in (-w / 2 + 0.013, w / 2 - 0.013):
+        b.cylinder("chrome", (tx, cy + 0.012, fz + 0.004), 0.0036, 0.007, axis="z", segments=12)
+    for i in range(5):
+        _vector_db9(b, -0.055 + i * 0.0275, cy + 0.0055, fz, face=1, compact=True)
+    # 4 sculpted standalone operator keypad buttons + 4 glowing status LEDs along lower strip.
     for i in range(4):
-        x = -0.060 + i * 0.022
-        b.rounded_box("rail", (x, 0.013, 0.091), (0.016, 0.009, 0.005), 0.002)
-    for x in (0.031, 0.047, 0.063):
-        b.box("led_green", (x, 0.014, 0.093), (0.005, 0.004, 0.002))
-    for x in (-0.057, -0.034):
-        _interface_ethernet(b, x, 0.031, -0.090, face=-1)
-    for x in (-0.009, 0.010, 0.029):
-        _usb_receptacle(b, x, 0.019, -0.090, 0.014, 0.006, face=-1)
-    _usb_receptacle(b, 0.011, 0.039, -0.090, 0.013, 0.010, face=-1)
-    for x in (0.049, 0.066):
-        _interface_coax(b, x, 0.032, -0.090, face=-1)
+        bx = -0.056 + i * 0.0195
+        b.rounded_box("aluminum_brushed", (bx, 0.017, fz + 0.0024), (0.0135, 0.0072, 0.004), 0.0016, axis="z")
+    for lx, lmat in ((0.027, "led_green"), (0.039, "led_cyan"), (0.051, "led_amber"), (0.063, "led_green")):
+        b.box(lmat, (lx, 0.017, fz + 0.0018), (0.0042, 0.0036, 0.002))
+    # Rear plate (-Z): dual RJ45 ETH host, USB-B device, 3x USB-A host, Binder Sync & 12V Power.
+    rz = -d / 2 - 0.0006
+    b.decal(
+        "vn8914_rear",
+        textures.tex_vn8914_rear(),
+        (0, cy, rz),
+        w - 0.016,
+        h - 0.010,
+        face="-z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    _vector_rj45(b, 0.054, cy - 0.002, rz, face=-1, compact=True)
+    _vector_rj45(b, 0.033, cy - 0.002, rz, face=-1, compact=True)
+    _vector_usb_b(b, -0.007, cy + 0.0085, rz, face=-1)
+    for ux in (0.010, -0.007, -0.024):
+        _usb_receptacle(b, ux, cy - 0.009, rz - 0.001, 0.013, 0.006, face=-1)
+    _vector_binder_port(b, -0.044, cy - 0.002, rz, face=-1)
+    _vector_binder_port(b, -0.061, cy - 0.002, rz, face=-1)
+    return b
+
+
+def vector_vn5650() -> Builder:
+    """250 × 44 × 216 mm Vector VN5650 flagship 12-channel Automotive Ethernet & CAN FD interface."""
+    w, h, d = 0.250, 0.044, 0.216
+    b, cy, top_y = _vector_housing(w, h, d, collar_inset=0.010, collar_thick=0.0105, corner_r=0.009)
+    b.decal(
+        "vn5650_top",
+        textures.tex_vn5650_top(),
+        (0, top_y, 0),
+        w - 0.020,
+        d - 0.030,
+        face="+y",
+        metallic=0.04,
+        roughness=0.42,
+    )
+    # Front plate (+Z): 2 rows of 6 Automotive Ethernet cages (ETH 1..12) + 2 stacked CAN FD DB9 ports.
+    fz = d / 2 + 0.0006
+    b.decal(
+        "vn5650_front",
+        textures.tex_vn5650_front(),
+        (0, cy, fz),
+        w - 0.018,
+        h - 0.010,
+        face="+z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    for i in range(6):
+        px = -0.089 + i * 0.026
+        _vector_rj45(b, px, cy + 0.0068, fz, face=1, compact=True)
+        _vector_rj45(b, px, cy - 0.0068, fz, face=1, compact=True)
+    _vector_db9(b, 0.082, cy + 0.0070, fz, face=1, compact=True)
+    _vector_db9(b, 0.082, cy - 0.0070, fz, face=1, compact=True)
+    # Rear plate (-Z): 10G Host RJ45, SFP+ cage, USB-C, DAIO DB9, Binder Sync & 12V DC Power.
+    rz = -d / 2 - 0.0006
+    b.decal(
+        "vn5650_rear",
+        textures.tex_vn5650_rear(),
+        (0, cy, rz),
+        w - 0.018,
+        h - 0.010,
+        face="-z",
+        metallic=0.25,
+        roughness=0.48,
+    )
+    _vector_rj45(b, 0.083, cy - 0.003, rz, face=-1)
+    b.rounded_box("chrome", (0.046, cy - 0.003, rz - 0.004), (0.016, 0.011, 0.008), 0.0012, axis="z")
+    b.box("cavity", (0.046, cy - 0.003, rz - 0.0082), (0.013, 0.008, 0.0016))
+    _vector_usb_c(b, 0.010, cy - 0.003, rz, face=-1)
+    _vector_db9(b, -0.038, cy - 0.003, rz, face=-1, compact=True)
+    _vector_binder_port(b, -0.075, cy - 0.003, rz, face=-1)
+    _vector_binder_port(b, -0.096, cy - 0.003, rz, face=-1)
+    return b
+
+
+# --- Additional automotive, RF, power, EV/BMS & IT lab hardware models -------------------------------------
+
+
+def can_bus_breakout_box() -> Builder:
+    """240 × 62 × 165 mm 32-channel automotive ECU harness breakout box with 4mm color-coded banana jack matrix."""
+    b = Builder()
+    w, h, d = 0.240, 0.056, 0.165
+    for x in (-1, 1):
+        for z in (-1, 1):
+            b.cylinder("rubber", (x * (w / 2 - 0.018), 0.003, z * (d / 2 - 0.018)), 0.009, 0.006, segments=14)
+    body_h = h - 0.006
+    body_cy = 0.006 + body_h / 2
+    b.beveled_box("bezel_dark", (0, body_cy, 0), (w, body_h, d), bevel=0.004)
+    # Brushed aluminum top deck with 32-channel silkscreen decal.
+    b.beveled_box("aluminum_brushed", (0, h + 0.0015, 0), (w - 0.008, 0.003, d - 0.008), bevel=0.001)
+    b.decal(
+        "breakout_top",
+        textures.tex_breakout_box_top(),
+        (0, h + 0.0034, 0),
+        w - 0.014,
+        d - 0.014,
+        face="+y",
+        metallic=0.16,
+        roughness=0.40,
+    )
+    # 4 rows × 8 columns of 4mm shrouded banana test jacks (Red PWR, Yellow CAN, Blue LIN/ETH, Black GND).
+    row_mats = ("red_terminal", "yellow_terminal", "fakra_blue", "bezel_dark")
+    for r, mat in enumerate(row_mats):
+        jz = -0.038 + r * 0.029
+        for c in range(8):
+            jx = -0.088 + c * 0.0252
+            b.cylinder(mat, (jx, h + 0.0065, jz), 0.0048, 0.006, segments=12)
+            b.cylinder("cavity", (jx, h + 0.0098, jz), 0.0022, 0.001, segments=10)
+            b.cylinder("gold", (jx, h + 0.0090, jz), 0.0010, 0.002, segments=8)
+    # Front (+Z) status LEDs & rear (-Z) heavy automotive TE bulkhead + DB25 harness ports.
+    for lx, lmat in ((-0.072, "led_green"), (-0.056, "led_amber"), (-0.040, "led_cyan"), (-0.024, "led_red")):
+        b.box(lmat, (lx, body_cy, d / 2 + 0.0012), (0.005, 0.005, 0.002))
+    b.beveled_box("chip_black", (-0.042, body_cy, -d / 2 - 0.008), (0.078, 0.026, 0.016), bevel=0.002)
+    b.box("cavity", (-0.042, body_cy, -d / 2 - 0.0162), (0.068, 0.018, 0.002))
+    b.rounded_box("chrome", (0.052, body_cy, -d / 2 - 0.005), (0.054, 0.015, 0.010), 0.002, axis="z")
+    b.box("cavity", (0.052, body_cy, -d / 2 - 0.0102), (0.046, 0.009, 0.0018))
+    return b
+
+
+def programmable_ac_source() -> Builder:
+    """442 × 178 × 460 mm 4U Chroma/Keysight-style programmable AC/DC power source with OLED & test outlet."""
+    b = Builder()
+    w, h, d = 0.442, 0.178, 0.460
+    for x in (-1, 1):
+        for z in (-1, 1):
+            b.rounded_box(
+                "rubber", (x * (w / 2 - 0.036), 0.006, z * (d / 2 - 0.046)), (0.032, 0.012, 0.036), 0.004, axis="y"
+            )
+    body_h = h - 0.012
+    body_cy = 0.012 + body_h / 2
+    b.beveled_box("panel", (0, body_cy, -0.004), (w, body_h, d - 0.008), bevel=0.004)
+    # 4U rack ears & brushed aluminum pull handles.
+    for side in (-1, 1):
+        b.beveled_box(
+            "aluminum_brushed",
+            (side * (w / 2 + 0.010), body_cy, d / 2 - 0.008),
+            (0.020, body_h - 0.006, 0.008),
+            bevel=0.001,
+        )
+        b.rounded_box(
+            "aluminum_brushed",
+            (side * (w / 2 + 0.010), body_cy, d / 2 + 0.022),
+            (0.010, body_h - 0.042, 0.010),
+            0.003,
+            axis="y",
+        )
+        for hy in (0.038, h - 0.028):
+            b.box("aluminum_brushed", (side * (w / 2 + 0.010), hy, d / 2 + 0.010), (0.010, 0.012, 0.018))
+    fz = d / 2 + 0.0012
+    b.decal(
+        "ac_source_front",
+        textures.tex_ac_source_front(),
+        (0, body_cy, fz),
+        w - 0.012,
+        body_h - 0.010,
+        face="+z",
+        metallic=0.10,
+        roughness=0.38,
+        emissive=0.42,
+    )
+    # Precision rotary dial + numeric keypad + front universal AC test outlet + L/N/PE shrouded posts.
+    b.cylinder("rubber", (0.056, body_cy + 0.018, fz + 0.008), 0.018, 0.016, axis="z", segments=20)
+    b.cylinder("aluminum_brushed", (0.056, body_cy + 0.018, fz + 0.0165), 0.0135, 0.003, axis="z", segments=20)
+    for r in range(3):
+        for c in range(3):
+            b.box("socket", (0.036 + c * 0.018, 0.058 + r * 0.016, fz + 0.0025), (0.012, 0.010, 0.004))
+    # Universal AC test outlet receptacle on upper right.
+    b.beveled_box("bezel_dark", (0.148, body_cy + 0.016, fz + 0.005), (0.058, 0.054, 0.010), bevel=0.002)
+    b.box("cavity", (0.148, body_cy + 0.016, fz + 0.0102), (0.040, 0.036, 0.002))
+    # Shrouded L / N / PE high-current output binding posts + power breaker switch.
+    for px, mat in ((0.118, "red_terminal"), (0.148, "fakra_blue"), (0.178, "green_terminal")):
+        b.cylinder(mat, (px, 0.052, fz + 0.008), 0.0095, 0.014, axis="z", segments=14)
+        b.cylinder("cavity", (px, 0.052, fz + 0.0155), 0.0042, 0.0016, axis="z", segments=10)
+    b.box("led_green", (-0.184, 0.032, fz + 0.003), (0.018, 0.014, 0.005))
+    # Rear heavy exhaust fan grilles.
+    for fx in (-0.11, 0.0, 0.11):
+        b.cylinder("cavity", (fx, body_cy, -d / 2 - 0.001), 0.052, 0.004, axis="z", segments=20)
+    return b
+
+
+def vector_network_analyzer() -> Builder:
+    """430 × 210 × 390 mm 2-port RF Vector Network Analyzer (VNA) with Smith Chart screen & precision 3.5mm ports."""
+    b = Builder()
+    w, h, d = 0.430, 0.210, 0.390
+    for x in (-1, 1):
+        for z in (-1, 1):
+            b.rounded_box(
+                "rubber", (x * (w / 2 - 0.036), 0.006, z * (d / 2 - 0.040)), (0.032, 0.012, 0.036), 0.004, axis="y"
+            )
+    body_h = h - 0.012
+    body_cy = 0.012 + body_h / 2
+    b.rounded_box("light_grey", (0, body_cy, -0.004), (w, body_h, d - 0.008), 0.012, axis="z", corner_segs=6)
+    b.rounded_box("bezel_dark", (0, body_cy, d / 2 - 0.001), (w - 0.010, body_h - 0.014, 0.012), 0.009, axis="z")
+    fz = d / 2 + 0.0055
+    # Crisp Smith Chart + S11/S21 log-magnitude VNA screen.
+    b.box("cavity", (-0.062, body_cy + 0.012, fz), (0.252, 0.148, 0.003))
+    b.decal(
+        "vna_screen",
+        textures.tex_vna_screen(),
+        (-0.062, body_cy + 0.012, fz + 0.002),
+        0.244,
+        0.140,
+        face="+z",
+        metallic=0.05,
+        roughness=0.20,
+        emissive=0.52,
+    )
+    # Precision Port 1 & Port 2 RF test ports (stainless bulkhead + gold 3.5mm/N-type connector) below screen.
+    for px in (-0.120, -0.004):
+        b.cylinder("aluminum_brushed", (px, 0.034, fz + 0.004), 0.0155, 0.006, axis="z", segments=18)
+        b.cylinder("chrome", (px, 0.034, fz + 0.014), 0.0105, 0.016, axis="z", segments=18)
+        b.cylinder("gold", (px, 0.034, fz + 0.023), 0.0065, 0.006, axis="z", segments=14)
+        b.cylinder("cavity", (px, 0.034, fz + 0.0262), 0.0038, 0.0012, axis="z", segments=12)
+        b.cylinder("gold", (px, 0.034, fz + 0.0258), 0.0012, 0.003, axis="z", segments=10)
+    # Right control deck: softkeys, heavy rotary encoder, 3x4 keypad & front USB calibration port.
+    for i in range(6):
+        b.box("aluminum_brushed", (0.072, 0.062 + i * 0.020, fz + 0.002), (0.012, 0.009, 0.004))
+    b.cylinder("bezel_dark", (0.120, 0.146, fz + 0.008), 0.024, 0.016, axis="z", segments=24)
+    b.cylinder("aluminum_brushed", (0.120, 0.146, fz + 0.017), 0.020, 0.004, axis="z", segments=24)
+    for r in range(4):
+        for c in range(3):
+            b.box("socket", (0.158 + c * 0.014, 0.104 + r * 0.017, fz + 0.002), (0.0095, 0.0095, 0.004))
+    _usb_receptacle(b, 0.124, 0.036, fz + 0.001, 0.016, 0.007)
+    b.box("led_green", (-0.184, 0.034, fz + 0.002), (0.016, 0.012, 0.004))
+    # Sculpted brushed-aluminum front handles & side vents.
+    for side in (-1, 1):
+        b.rounded_box(
+            "aluminum_brushed",
+            (side * (w / 2 - 0.014), body_cy, d / 2 + 0.028),
+            (0.012, body_h - 0.05, 0.012),
+            0.004,
+            axis="y",
+        )
+        for hy in (0.046, h - 0.036):
+            b.box("aluminum_brushed", (side * (w / 2 - 0.014), hy, d / 2 + 0.016), (0.012, 0.014, 0.022))
+        for i in range(6):
+            b.box("cavity", (side * (w / 2 + 0.0005), 0.052 + i * 0.020, -0.02), (0.002, 0.007, 0.18))
+    return b
+
+
+def hot_air_rework_station() -> Builder:
+    """280 × 175 × 230 mm digital hot-air SMD rework station with wand cradle & ceramic IR PCB preheater."""
+    b = Builder()
+    # Left: Main 1000W brushless hot-air controller console.
+    cx = -0.042
+    w, h, d = 0.155, 0.128, 0.195
+    for x in (-1, 1):
+        for z in (-1, 1):
+            b.cylinder("rubber", (cx + x * 0.058, 0.004, z * 0.074), 0.010, 0.008, segments=12)
+    b.rounded_box(
+        "weller_teal", (cx, 0.008 + (h - 0.008) / 2, -0.008), (w, h - 0.008, d), 0.010, axis="z", corner_segs=6
+    )
+    b.rotated_box("bezel_dark", (cx, 0.070, d / 2 - 0.004), (w - 0.010, h - 0.022, 0.012), rx=-0.16)
+    b.decal(
+        "hot_air_front",
+        textures.tex_hot_air_front(),
+        (cx, 0.072, d / 2 + 0.003),
+        w - 0.016,
+        h - 0.028,
+        face="+z",
+        rx=-0.16,
+        metallic=0.06,
+        roughness=0.36,
+        emissive=0.45,
+    )
+    # Side stainless-steel magnetic wand cradle + angled hot-air gun wand with chrome nozzle.
+    wx = cx - w / 2 - 0.022
+    b.box("steel", (wx + 0.012, 0.088, 0.010), (0.024, 0.014, 0.048))
+    b.cylinder("chrome", (wx, 0.088, 0.010), 0.018, 0.032, segments=16)
+    b.rotated_cylinder("bezel_dark", (wx, 0.105, 0.018), 0.013, 0.115, rx=0.22, segments=16)
+    b.rotated_cylinder("chrome", (wx, 0.162, 0.032), 0.008, 0.048, rx=0.22, segments=14)
+    b.rotated_cylinder("steel", (wx, 0.184, 0.038), 0.0045, 0.016, rx=0.22, segments=12)
+    # Right: Compact ceramic IR PCB preheater pad with protective stainless wire grille & warm IR glow.
+    px = 0.088
+    for x in (-1, 1):
+        for z in (-1, 1):
+            b.cylinder("rubber", (px + x * 0.044, 0.003, z * 0.056), 0.008, 0.006, segments=12)
+    b.beveled_box("panel", (px, 0.030, 0.012), (0.112, 0.048, 0.142), bevel=0.005)
+    b.beveled_box("red_safety", (px, 0.056, 0.012), (0.084, 0.005, 0.096), bevel=0.001)
+    for i in range(6):
+        b.box("chrome", (px, 0.060, -0.028 + i * 0.016), (0.086, 0.002, 0.002))
+    b.box("led_amber", (px - 0.032, 0.032, 0.084), (0.010, 0.006, 0.002))
+    b.cylinder("rubber", (px + 0.024, 0.032, 0.088), 0.011, 0.010, axis="z", segments=16)
+    return b
+
+
+def battery_cell_simulator() -> Builder:
+    """442 × 94 × 380 mm 2U 12-channel EV/BMS isolated battery cell simulator with Phoenix cell taps."""
+    b = Builder()
+    w, h, d = 0.442, 0.094, 0.380
+    for x in (-1, 1):
+        for z in (-1, 1):
+            b.cylinder("rubber", (x * (w / 2 - 0.032), 0.003, z * (d / 2 - 0.036)), 0.014, 0.006, segments=12)
+    body_h = h - 0.006
+    body_cy = 0.006 + body_h / 2
+    b.beveled_box("bezel_dark", (0, body_cy, 0), (w, body_h, d), bevel=0.003)
+    for side in (-1, 1):
+        b.beveled_box(
+            "aluminum_brushed",
+            (side * (w / 2 + 0.010), body_cy, d / 2 - 0.006),
+            (0.020, body_h - 0.004, 0.008),
+            bevel=0.001,
+        )
+        b.rounded_box(
+            "aluminum_brushed",
+            (side * (w / 2 + 0.010), body_cy, d / 2 + 0.020),
+            (0.009, body_h - 0.024, 0.009),
+            0.003,
+            axis="y",
+        )
+        for hy in (0.022, h - 0.016):
+            b.box("aluminum_brushed", (side * (w / 2 + 0.010), hy, d / 2 + 0.009), (0.009, 0.010, 0.016))
+    fz = d / 2 + 0.0008
+    b.decal(
+        "bms_front",
+        textures.tex_bms_simulator_front(),
+        (0, body_cy, fz),
+        w - 0.010,
+        body_h - 0.006,
+        face="+z",
+        metallic=0.14,
+        roughness=0.38,
+        emissive=0.42,
+    )
+    # 6 twin-channel green Phoenix cell-tap blocks (C1/2..C11/12) across right side of front panel.
+    for i in range(6):
+        bx = -0.024 + i * 0.039
+        b.beveled_box("phoenix_green", (bx, 0.034, fz + 0.005), (0.031, 0.024, 0.010), bevel=0.001)
+        for p in range(4):
+            b.cylinder("chrome", (bx - 0.0105 + p * 0.007, 0.034, fz + 0.0102), 0.0018, 0.0014, axis="z", segments=8)
+        b.box("led_green", (bx, 0.050, fz + 0.002), (0.004, 0.003, 0.002))
+    # Rear fans & LAN/CAN/IEC bay.
+    for fx in (-0.12, 0.0, 0.12):
+        b.cylinder("cavity", (fx, body_cy, -d / 2 - 0.001), 0.032, 0.004, axis="z", segments=16)
+    return b
+
+
+def esd_fume_extractor() -> Builder:
+    """320 × 680 × 320 mm benchtop/under-bench ESD HEPA solder fume extractor with articulated arm & hood."""
+    b = Builder()
+    w, h, d = 0.320, 0.390, 0.320
+    # 4 low ESD swivel casters resting on y = 0.
+    for x in (-1, 1):
+        for z in (-1, 1):
+            cx, cz = x * 0.115, z * 0.115
+            b.cylinder("rubber", (cx, 0.018, cz), 0.018, 0.016, axis="x", segments=14)
+            b.box("steel", (cx, 0.036, cz), (0.024, 0.016, 0.024))
+    # Main ESD filter tower housing.
+    b.rounded_box("weller_teal", (0, 0.044 + (h - 0.044) / 2, 0), (w, h - 0.044, d), 0.016, axis="y", corner_segs=6)
+    b.rounded_box("bezel_dark", (0, h + 0.008, 0), (w - 0.012, 0.016, d - 0.012), 0.014, axis="y", corner_segs=6)
+    # Recessed side filter latches & rear exhaust louver grille.
+    for side in (-1, 1):
+        b.box("chrome", (side * (w / 2 + 0.003), 0.270, 0.0), (0.008, 0.050, 0.028))
+    for i in range(6):
+        b.box("cavity", (0, 0.105 + i * 0.024, -d / 2 - 0.001), (0.20, 0.010, 0.003))
+    # Front digital filter-life & airflow control panel.
+    b.beveled_box("bezel_dark", (0, 0.315, d / 2 + 0.004), (0.172, 0.088, 0.010), bevel=0.003)
+    b.decal(
+        "fume_ext_panel",
+        textures.tex_fume_extractor_panel(),
+        (0, 0.315, d / 2 + 0.0096),
+        0.160,
+        0.078,
+        face="+z",
+        metallic=0.06,
+        roughness=0.30,
+        emissive=0.40,
+    )
+    # Top intake flange + segmented articulated flexible ESD extraction arm arching forward with funnel hood.
+    b.cylinder("bezel_dark", (0, h + 0.026, -0.020), 0.046, 0.024, segments=20)
+    b.cylinder("chrome", (0, h + 0.042, -0.020), 0.036, 0.014, segments=18)
+    # Vertical corrugated segment rising up, elbow joint, angled reach arm, and wide capture nozzle facing +Z.
+    for k in range(5):
+        b.cylinder("rubber", (0, h + 0.064 + k * 0.032, -0.020), 0.031, 0.024, segments=16)
+    b.cylinder("panel", (0, h + 0.214, -0.012), 0.034, 0.044, axis="x", segments=16)
+    for k in range(4):
+        b.rotated_cylinder("rubber", (0, h + 0.236 + k * 0.012, 0.016 + k * 0.032), 0.029, 0.024, rx=1.22, segments=16)
+    b.rotated_cylinder("bezel_dark", (0, h + 0.244, 0.148), 0.056, 0.044, rx=1.78, segments=20)
+    b.rotated_cylinder("cavity", (0, h + 0.236, 0.168), 0.048, 0.008, rx=1.78, segments=18)
+    return b
+
+
+def rack_kvm_console() -> Builder:
+    """442 × 325 × 450 mm 1U rackmount sliding KVM console with open 17-inch LCD, keyboard & trackpad."""
+    b = Builder()
+    w, base_h, d = 0.442, 0.044, 0.450
+    # 1U base tray resting cleanly on y = 0 with rack ears & side rails.
+    b.beveled_box("bezel_dark", (0, base_h / 2, 0), (w, base_h, d), bevel=0.002)
+    for side in (-1, 1):
+        b.box("aluminum_brushed", (side * (w / 2 + 0.010), base_h / 2, d / 2 - 0.006), (0.020, base_h - 0.004, 0.008))
+        b.box("rail", (side * (w / 2 + 0.003), base_h / 2, 0), (0.006, 0.022, d - 0.04))
+    # Front recessed pull handle & latch.
+    b.rounded_box("aluminum_brushed", (0, base_h / 2, d / 2 + 0.010), (0.140, 0.016, 0.014), 0.004, axis="x")
+    # Integrated compact keyboard bed + keycap rows + recessed trackpad on upper tray deck.
+    b.beveled_box("panel", (0, base_h + 0.002, 0.050), (0.340, 0.004, 0.220), bevel=0.001)
+    for row in range(5):
+        kz = -0.026 + row * 0.021
+        for col in range(14):
+            kx = -0.142 + col * 0.0215
+            b.box("bezel_dark", (kx, base_h + 0.006, kz), (0.017, 0.004, 0.016))
+    b.box("bezel_dark", (0.0, base_h + 0.005, 0.118), (0.088, 0.002, 0.052))  # trackpad
+    for bx in (-0.022, 0.022):
+        b.box("steel", (bx, base_h + 0.0055, 0.150), (0.038, 0.003, 0.012))  # mouse buttons
+    # Twin rear hinges + open 17-inch LCD lid tilted slightly back (~10 deg).
+    hinge_z = -0.092
+    for hx in (-0.150, 0.150):
+        b.cylinder("chrome", (hx, base_h + 0.010, hinge_z), 0.010, 0.044, axis="x", segments=14)
+    lid_w, lid_h = 0.402, 0.278
+    tilt = 0.16
+    lid_y = base_h + 0.010 + (lid_h / 2) * math.cos(tilt)
+    lid_z = hinge_z - (lid_h / 2) * math.sin(tilt)
+    b.rotated_box("bezel_dark", (0, lid_y, lid_z), (lid_w, lid_h, 0.014), rx=-tilt)
+    b.decal(
+        "kvm_screen",
+        textures.tex_kvm_screen(),
+        (0, lid_y + 0.004 * math.sin(tilt), lid_z + 0.008 * math.cos(tilt)),
+        lid_w - 0.032,
+        lid_h - 0.034,
+        face="+z",
+        rx=-tilt,
+        metallic=0.05,
+        roughness=0.22,
+        emissive=0.46,
+    )
+    return b
+
+
+def industrial_edge_gateway() -> Builder:
+    """210 × 68 × 165 mm fanless rugged anodized industrial edge PC with deep heatsink fins, 4x PoE & 5G antennas."""
+    b = Builder()
+    w, d = 0.210, 0.165
+    # Side aluminum mounting brackets resting flush on y = 0.
+    for side in (-1, 1):
+        b.rounded_box("steel", (side * (w / 2 + 0.011), 0.002, 0), (0.022, 0.004, d - 0.020), 0.003, axis="y")
+        for mz in (-0.052, 0.052):
+            b.cylinder("cavity", (side * (w / 2 + 0.014), 0.0042, mz), 0.0035, 0.001, segments=12)
+    # Main rugged chassis block + 13 deep extruded heatsink cooling fins along top.
+    body_h = 0.052
+    body_cy = 0.004 + body_h / 2
+    b.beveled_box("bezel_dark", (0, body_cy, 0), (w, body_h, d), bevel=0.003)
+    for i in range(13):
+        fx = -0.090 + i * 0.015
+        b.beveled_box("heatsink", (fx, body_h + 0.004 + 0.0075, 0), (0.0055, 0.015, d - 0.008), bevel=0.001)
+    # Front plate (+Z) with crisp silkscreen + 4x PoE RJ45, dual stacked USB 3.2, DB9 CAN/COM & green DC terminal.
+    fz = d / 2 + 0.0008
+    b.decal(
+        "edge_gw_front",
+        textures.tex_edge_gateway_front(),
+        (0, body_cy, fz),
+        w - 0.010,
+        body_h - 0.006,
+        face="+z",
+        metallic=0.20,
+        roughness=0.44,
+    )
+    for i in range(4):
+        _vector_rj45(b, -0.077 + i * 0.022, body_cy - 0.003, fz, face=1, compact=True)
+    for uy in (body_cy + 0.004, body_cy - 0.008):
+        _usb_receptacle(b, 0.014, uy, fz + 0.001, 0.014, 0.006)
+    _vector_db9(b, 0.048, body_cy - 0.003, fz, face=1, compact=True)
+    b.rounded_box("phoenix_green", (0.084, body_cy - 0.003, fz + 0.005), (0.020, 0.014, 0.010), 0.0015, axis="z")
+    for sx in (0.079, 0.089):
+        b.cylinder("chrome", (sx, body_cy + 0.0045, fz + 0.005), 0.0022, 0.0015, segments=10)
+    # Rear (-Z) dual articulated 5G/Wi-Fi whip antennas on gold SMA jacks.
+    for ax in (-0.068, 0.068):
+        _vector_sma_port(b, ax, body_cy + 0.006, -d / 2, face=-1)
+        b.cylinder("bezel_dark", (ax, body_cy + 0.068, -d / 2 - 0.014), 0.0048, 0.120, segments=12)
+        b.cylinder("rubber", (ax, body_cy + 0.128, -d / 2 - 0.014), 0.0042, 0.012, segments=12)
+    return b
+
+
+def automotive_radar_lidar_sensor() -> Builder:
+    """240 × 270 × 180 mm ADAS LiDAR & 77 GHz mmWave radar sensor DUT rig on anodized bench calibration mount."""
+    b = Builder()
+    # Weighted anodized aluminum calibration baseplate standing on 4 rubber feet at y = 0.
+    bw, bd = 0.240, 0.180
+    for x in (-1, 1):
+        for z in (-1, 1):
+            b.cylinder("rubber", (x * (bw / 2 - 0.022), 0.004, z * (bd / 2 - 0.022)), 0.011, 0.008, segments=14)
+    b.beveled_box("aluminum_brushed", (0, 0.016, 0), (bw, 0.016, bd), bevel=0.003)
+    b.decal(
+        "adas_rig_label",
+        textures.tex_lidar_radar_label(),
+        (0, 0.0245, 0.044),
+        0.130,
+        0.066,
+        face="+y",
+        metallic=0.14,
+        roughness=0.40,
+    )
+    # Dual vertical extrusion posts + horizontal sensor bar with boresight tilt knobs.
+    for px in (-0.078, 0.078):
+        b.box("frame", (px, 0.095, -0.020), (0.022, 0.145, 0.022))
+        b.cylinder("rubber", (px + (0.018 if px > 0 else -0.018), 0.152, -0.020), 0.013, 0.012, axis="x", segments=16)
+    b.beveled_box("aluminum_brushed", (0, 0.152, -0.020), (0.195, 0.022, 0.026), bevel=0.002)
+    # Left sensor: Cylindrical 128-channel automotive LiDAR dome with dark optical window & cyan laser emitter band.
+    lx = -0.052
+    b.cylinder("cast_aluminum", (lx, 0.172, -0.012), 0.044, 0.018, segments=28)
+    b.cylinder("cavity", (lx, 0.208, -0.012), 0.042, 0.054, segments=28)
+    b.cylinder("glass", (lx, 0.208, -0.012), 0.0432, 0.048, segments=28)
+    b.cylinder("led_cyan", (lx, 0.208, -0.012), 0.0435, 0.004, segments=28)
+    b.cylinder("cast_aluminum", (lx, 0.244, -0.012), 0.044, 0.018, segments=28)
+    for i in range(6):
+        ang = i * math.pi / 3
+        b.box("heatsink", (lx + 0.024 * math.cos(ang), 0.255, -0.012 + 0.024 * math.sin(ang)), (0.022, 0.006, 0.005))
+    # Right sensor: 77 GHz 4D mmWave automotive radar module (beveled dark radome + aluminum finned rear body).
+    rx = 0.056
+    b.beveled_box("cast_aluminum", (rx, 0.204, -0.024), (0.088, 0.068, 0.024), bevel=0.003)
+    b.beveled_box("bezel_dark", (rx, 0.204, -0.006), (0.084, 0.064, 0.014), bevel=0.004)
+    b.box("accent", (rx, 0.204, 0.0015), (0.064, 0.004, 0.002))  # radome boresight line
+    # Automotive FAKRA & MATEnet pigtails mounted on baseplate front edge.
+    for fx, fmat in ((-0.092, "fakra_blue"), (-0.072, "vector_red")):
+        b.rounded_box(fmat, (fx, 0.032, 0.052), (0.014, 0.014, 0.018), 0.002, axis="z")
+        b.cylinder("chrome", (fx, 0.032, 0.062), 0.0042, 0.004, axis="z", segments=12)
     return b
 
 
@@ -3284,7 +4118,13 @@ REFERENCE_MODELS: tuple[ReferenceModel, ...] = (
     ReferenceModel("rf-signal-analyzer", "Reference · RF spectrum & signal analyzer", rf_signal_analyzer),
     # Specific automotive & embedded hardware reference models
     ReferenceModel("vector-vn1630a", "Reference · Vector VN1630A CAN/LIN interface", vector_vn1630a),
+    ReferenceModel("vector-vn1640a", "Reference · Vector VN1640A CAN FD/LIN interface", vector_vn1640a),
+    ReferenceModel("vector-vn5610a", "Reference · Vector VN5610A Ethernet/CAN interface", vector_vn5610a),
     ReferenceModel("vector-vn5620", "Reference · Vector VN5620 Ethernet/CAN interface", vector_vn5620),
+    ReferenceModel("vector-vn5650", "Reference · Vector VN5650 multi-channel Ethernet interface", vector_vn5650),
+    ReferenceModel("vector-vn4610", "Reference · Vector VN4610 V2X interface", vector_vn4610),
+    ReferenceModel("vector-vn7640", "Reference · Vector VN7640 multi-bus interface", vector_vn7640),
+    ReferenceModel("vector-vn8914", "Reference · Vector VN8914 real-time interface", vector_vn8914),
     ReferenceModel("vector-vt-system", "Reference · Vector VT System HIL chassis", vector_vt_system),
     ReferenceModel("lauterbach-powerdebug", "Reference · Lauterbach TRACE32 PowerDebug", lauterbach_powerdebug),
     ReferenceModel("segger-jlink", "Reference · SEGGER J-Link PRO debugger", segger_jlink),
@@ -3310,13 +4150,28 @@ REFERENCE_MODELS: tuple[ReferenceModel, ...] = (
     ReferenceModel("industrial-usb-hub", "Reference · Industrial seven-port USB hub", industrial_usb_hub),
     ReferenceModel("pcb-assembly-holder", "Reference · PCB assembly holder", pcb_assembly_holder),
     ReferenceModel("differential-probe", "Reference · Active differential probe", differential_probe),
-    ReferenceModel("vector-vn1640a", "Reference · Vector VN1640A CAN FD/LIN interface", vector_vn1640a),
-    ReferenceModel("vector-vn7640", "Reference · Vector VN7640 multi-bus interface", vector_vn7640),
-    ReferenceModel("vector-vn4610", "Reference · Vector VN4610 V2X interface", vector_vn4610),
-    ReferenceModel("vector-vn8914", "Reference · Vector VN8914 real-time interface", vector_vn8914),
     ReferenceModel("source-measure-unit", "Reference · Benchtop source-measure unit", source_measure_unit),
     ReferenceModel("rf-shielded-test-box", "Reference · RF shielded test box", rf_shielded_test_box),
     ReferenceModel("handheld-thermal-camera", "Reference · Handheld thermal camera", handheld_thermal_camera),
+    ReferenceModel("can-bus-breakout-box", "Reference · Automotive ECU breakout box", can_bus_breakout_box),
+    ReferenceModel("programmable-ac-source", "Reference · Programmable AC/DC power source 4U", programmable_ac_source),
+    ReferenceModel("vector-network-analyzer", "Reference · Vector network analyzer (VNA)", vector_network_analyzer),
+    ReferenceModel(
+        "hot-air-rework-station", "Reference · Hot-air SMD rework station & preheater", hot_air_rework_station
+    ),
+    ReferenceModel(
+        "battery-cell-simulator", "Reference · Multi-channel BMS battery simulator 2U", battery_cell_simulator
+    ),
+    ReferenceModel("esd-fume-extractor", "Reference · Benchtop solder fume extractor", esd_fume_extractor),
+    ReferenceModel("rack-kvm-console", "Reference · 1U rackmount KVM console", rack_kvm_console),
+    ReferenceModel(
+        "industrial-edge-gateway", "Reference · Fanless industrial edge PC & DIN gateway", industrial_edge_gateway
+    ),
+    ReferenceModel(
+        "automotive-radar-lidar-sensor",
+        "Reference · Automotive LiDAR & radar sensor DUT",
+        automotive_radar_lidar_sensor,
+    ),
     # Lab furniture components
     ReferenceModel("perforated-cleanroom-table", "Reference · Perforated cleanroom table", perforated_cleanroom_table),
     ReferenceModel(
