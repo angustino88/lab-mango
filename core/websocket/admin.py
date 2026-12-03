@@ -7,7 +7,7 @@ Operational notes
   Setting expiry to the past or invoking ``Expire`` immediately removes them from active browsers.
 - **One-time Alerts** (`AlertNotification`) broadcast strictly once on initial creation via
   ``transaction.on_commit``. Editing an existing alert updates bell history without re-sending.
-  To notify users again, use **Send again** (clones into the Add form for review) or, for legacy
+  To notify users again, use **Send again** (clones into the Add form for review) or, for
   unbroadcast rows (``published_at is None``), **Send now**.
 """
 
@@ -41,7 +41,6 @@ _TONE_LABELS: dict[str, Any] = {
     Notification.WARNING: _("Warning"),
     Notification.ERROR: _("Error"),
     Notification.SUCCESS: _("Success"),
-    Notification.ANNOUNCEMENT: _("Announcement"),
 }
 
 _TONE_CSS_CLASS: dict[str, str] = {
@@ -49,7 +48,6 @@ _TONE_CSS_CLASS: dict[str, str] = {
     Notification.WARNING: "warning",
     Notification.ERROR: "error",
     Notification.SUCCESS: "success",
-    Notification.ANNOUNCEMENT: "info",
 }
 
 
@@ -294,12 +292,9 @@ class _BannerNotificationForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        choices = list(Notification.TONE_CHOICES)
-        if self.instance and self.instance.pk and self.instance.message_type == Notification.ANNOUNCEMENT:
-            choices.append((Notification.ANNOUNCEMENT, _("Announcement (legacy)")))
         field = self.fields["message_type"]
         if isinstance(field, forms.ChoiceField):
-            field.choices = choices
+            field.choices = list(Notification.TONE_CHOICES)
 
 
 class _AlertNotificationForm(forms.ModelForm):

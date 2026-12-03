@@ -101,7 +101,7 @@ class TestExpensePayments:
             resource_type_id=_room_content_type_id(),
             resource_id=room.pk,
             name="Service",
-            expense_type="service",
+            expense_type="service_contract",
             amount=Decimal("500.00"),
             valid_from=date(2026, 1, 1),
         )
@@ -133,7 +133,7 @@ class TestExpensePayments:
             resource_type_id=_room_content_type_id(),
             resource_id=room.pk,
             name="Service",
-            expense_type="service",
+            expense_type="service_contract",
             amount=Decimal("500.00"),
             valid_from=date(2026, 1, 1),
         )

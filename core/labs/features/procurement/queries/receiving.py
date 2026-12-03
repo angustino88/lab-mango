@@ -4,39 +4,39 @@ import hashlib
 from dataclasses import dataclass
 from typing import IO, Any
 
-from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, QuerySet, Subquery, Sum, Value
+from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Q, QuerySet, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
-from core.labs.features.procurement.exceptions import PurchaseDocumentIntegrityFailed, PurchaseNotFound
+from core.labs.features.procurement.exceptions import RequisitionDocumentIntegrityFailed, RequisitionNotFound
 from core.labs.features.procurement.queries.audit import canonical_json
 from core.labs.models import (
-    Purchase,
-    PurchaseDocument,
-    PurchaseDocumentType,
-    PurchaseItem,
-    PurchaseItemResource,
-    PurchaseReceipt,
-    PurchaseReceiptLine,
+    GoodsReceipt,
+    GoodsReceiptLine,
+    Requisition,
+    RequisitionDocument,
+    RequisitionDocumentType,
+    RequisitionItem,
+    RequisitionItemResource,
 )
 
 
 def _item_sum(field: str) -> Coalesce:
     rows = (
-        PurchaseReceiptLine.objects.filter(purchase_item=OuterRef("pk"), receipt__voided_at__isnull=True)
+        GoodsReceiptLine.objects.filter(requisition_item=OuterRef("pk"), receipt__voided_at__isnull=True)
         .order_by()
-        .values("purchase_item")
+        .values("requisition_item")
         .annotate(total=Sum(field))
         .values("total")
     )
     return Coalesce(Subquery(rows, output_field=IntegerField()), Value(0))
 
 
-def with_receiving_progress(items: QuerySet[PurchaseItem]) -> QuerySet[PurchaseItem]:
+def with_receiving_progress(items: QuerySet[RequisitionItem]) -> QuerySet[RequisitionItem]:
     """Annotate accepted, rejected and allocated unit counts without multiplying joins (one subquery each)."""
     allocated = (
-        PurchaseItemResource.objects.filter(purchase_item=OuterRef("pk"))
+        RequisitionItemResource.objects.filter(requisition_item=OuterRef("pk"))
         .order_by()
-        .values("purchase_item")
+        .values("requisition_item")
         .annotate(total=Count("pk"))
         .values("total")
     )
@@ -66,7 +66,7 @@ class ReceivingSummary:
         return "partially_priced" if self.unpriced_line_count else "priced"
 
 
-def get_receiving_summary(purchase: Purchase) -> ReceivingSummary:
+def get_receiving_summary(requisition: Requisition) -> ReceivingSummary:
     items: list[dict[str, Any]] = [
         {
             "quantity": item.quantity,
@@ -76,10 +76,10 @@ def get_receiving_summary(purchase: Purchase) -> ReceivingSummary:
             "allocated_count": getattr(item, "allocated_count", 0),
         }
         for item in with_receiving_progress(
-            PurchaseItem.objects.filter(purchase=purchase).only("quantity", "unit_price")
+            RequisitionItem.objects.filter(requisition=requisition).only("quantity", "unit_price")
         )
     ]
-    receipts = purchase.receipts.aggregate(
+    receipts = requisition.receipts.aggregate(
         active=Count("pk", filter=Q(voided_at__isnull=True)), voided=Count("pk", filter=Q(voided_at__isnull=False))
     )
     return ReceivingSummary(
@@ -89,41 +89,80 @@ def get_receiving_summary(purchase: Purchase) -> ReceivingSummary:
         allocated_quantity=sum(row["allocated_count"] for row in items),
         active_receipt_count=receipts["active"],
         voided_receipt_count=receipts["voided"],
-        active_document_count=purchase.documents.filter(voided_at__isnull=True).count(),
+        active_document_count=requisition.documents.filter(voided_at__isnull=True).count(),
         unpriced_line_count=sum(1 for row in items if row["unit_price"] == 0),
         line_count=len(items),
     )
 
 
-def list_purchase_documents(*, purchase_id: int, include_voided: bool = True) -> QuerySet[PurchaseDocument]:
-    Purchase.objects.get(pk=purchase_id)
-    documents = PurchaseDocument.objects.filter(purchase_id=purchase_id)
+def list_requisition_documents(*, requisition_id: int, include_voided: bool = True) -> QuerySet[RequisitionDocument]:
+    Requisition.objects.get(pk=requisition_id)
+    documents = RequisitionDocument.objects.filter(requisition_id=requisition_id)
     if not include_voided:
         documents = documents.filter(voided_at__isnull=True)
     return documents.select_related("uploaded_by", "voided_by", "receipt").order_by("uploaded_at", "id")
 
 
-def list_purchase_receipts(*, purchase_id: int) -> QuerySet[PurchaseReceipt]:
-    Purchase.objects.get(pk=purchase_id)
+def list_goods_receipts(*, requisition_id: int) -> QuerySet[GoodsReceipt]:
+    Requisition.objects.get(pk=requisition_id)
     return (
-        PurchaseReceipt.objects.filter(purchase_id=purchase_id)
-        .select_related("recorded_by", "voided_by", "purchase")
+        GoodsReceipt.objects.filter(requisition_id=requisition_id)
+        .select_related("recorded_by", "voided_by", "requisition")
         .prefetch_related(
-            Prefetch("lines", queryset=PurchaseReceiptLine.objects.select_related("purchase_item").order_by("id")),
-            Prefetch("documents", queryset=PurchaseDocument.objects.order_by("id")),
+            Prefetch("lines", queryset=GoodsReceiptLine.objects.select_related("requisition_item").order_by("id")),
+            Prefetch("documents", queryset=RequisitionDocument.objects.order_by("id")),
         )
         .order_by("sequence")
     )
 
 
-def get_purchase_receipt(*, purchase_id: int, receipt_id: int) -> PurchaseReceipt:
-    receipt = list_purchase_receipts(purchase_id=purchase_id).filter(pk=receipt_id).first()
+RECEIPT_STATES = ("active", "voided", "awaiting_signature")
+
+
+def list_all_goods_receipts(*, state: str | None = None, search: str = "") -> QuerySet[GoodsReceipt]:
+    """Goods receipts across every requisition, newest delivery first (Receiving Management).
+
+    ``state``: ``active``, ``voided`` or ``awaiting_signature`` (active, no signed record uploaded yet).
+    ``search`` matches the requisition or receipt number digits, the supplier, delivery note and carrier.
+    """
+    receipts = GoodsReceipt.objects.select_related("recorded_by", "voided_by", "requisition").prefetch_related(
+        Prefetch("lines", queryset=GoodsReceiptLine.objects.select_related("requisition_item").order_by("id")),
+        Prefetch("documents", queryset=RequisitionDocument.objects.order_by("id")),
+    )
+    if state in ("active", "awaiting_signature"):
+        receipts = receipts.filter(voided_at__isnull=True)
+    elif state == "voided":
+        receipts = receipts.filter(voided_at__isnull=False)
+    if state == "awaiting_signature":
+        signed = RequisitionDocument.objects.filter(
+            receipt_id=OuterRef("pk"),
+            voided_at__isnull=True,
+            document_type=RequisitionDocumentType.GOODS_RECEIPT,
+            uploaded_at__gt=OuterRef("recorded_at"),
+        )
+        receipts = receipts.exclude(Exists(signed))
+    term = search.strip()
+    if term:
+        matches = (
+            Q(requisition__supplier__icontains=term)
+            | Q(delivery_note_number__icontains=term)
+            | Q(carrier__icontains=term)
+        )
+        digits = term.upper().removeprefix("GRN-").removeprefix("RQN-").split("-")[0]
+        if digits.isdigit():
+            matches |= Q(requisition_id=int(digits))
+        receipts = receipts.filter(matches)
+    return receipts.order_by("-received_at", "-id")
+
+
+def get_goods_receipt(*, requisition_id: int, receipt_id: int) -> GoodsReceipt:
+    receipt = list_goods_receipts(requisition_id=requisition_id).filter(pk=receipt_id).first()
     if receipt is None:
-        raise PurchaseNotFound("Goods receipt not found.")
+        raise RequisitionNotFound("Goods receipt not found.")
     return receipt
 
 
-def receipt_record_payload(receipt: PurchaseReceipt) -> dict[str, Any]:
+def receipt_record_payload(receipt: GoodsReceipt) -> dict[str, Any]:
     """Content of the printed goods-receipt record. Excludes later events (void, signed scan) so the fingerprint
     printed on the paper still matches the system after the parties sign it."""
     documents = sorted(
@@ -131,7 +170,7 @@ def receipt_record_payload(receipt: PurchaseReceipt) -> dict[str, Any]:
         key=lambda doc: doc.pk,
     )
     return {
-        "purchase_id": receipt.purchase_id,
+        "requisition_id": receipt.requisition_id,
         "receipt_number": receipt.receipt_number,
         "received_at": receipt.received_at.isoformat(),
         "received_by_name": receipt.received_by_name,
@@ -140,9 +179,9 @@ def receipt_record_payload(receipt: PurchaseReceipt) -> dict[str, Any]:
         "notes": receipt.notes,
         "lines": [
             {
-                "item_id": line.purchase_item_id,
-                "ordered_description": line.purchase_item.description,
-                "ordered_quantity": line.purchase_item.quantity,
+                "item_id": line.requisition_item_id,
+                "ordered_description": line.requisition_item.description,
+                "ordered_quantity": line.requisition_item.quantity,
                 "quantity_accepted": line.quantity_accepted,
                 "quantity_rejected": line.quantity_rejected,
                 "serial_numbers": list(line.serial_numbers or []),
@@ -156,25 +195,25 @@ def receipt_record_payload(receipt: PurchaseReceipt) -> dict[str, Any]:
     }
 
 
-def receipt_fingerprint(receipt: PurchaseReceipt) -> str:
+def receipt_fingerprint(receipt: GoodsReceipt) -> str:
     return hashlib.sha256(canonical_json(receipt_record_payload(receipt)).encode("utf-8")).hexdigest()
 
 
-def list_purchase_request_lines(purchase: Purchase) -> list[PurchaseItem]:
-    return list(PurchaseItem.objects.filter(purchase=purchase).select_related("priority").order_by("pk"))
+def list_requisition_lines(requisition: Requisition) -> list[RequisitionItem]:
+    return list(RequisitionItem.objects.filter(requisition=requisition).select_related("priority").order_by("pk"))
 
 
-def purchase_request_fingerprint(purchase: Purchase, lines: list[PurchaseItem]) -> str:
-    """SHA-256 of the requested content (header and lines) printed on the purchase request form."""
+def requisition_fingerprint(requisition: Requisition, lines: list[RequisitionItem]) -> str:
+    """SHA-256 of the requested content (header and lines) printed on the requisition form."""
     payload = {
-        "purchase_id": purchase.pk,
-        "purchase_date": purchase.purchase_date.isoformat(),
-        "needed_by_date": purchase.needed_by_date.isoformat() if purchase.needed_by_date else None,
-        "supplier": purchase.supplier,
-        "sourcing_channel": purchase.sourcing_channel,
-        "loan_return_date": purchase.loan_return_date.isoformat() if purchase.loan_return_date else None,
-        "currency": purchase.currency,
-        "notes": purchase.notes,
+        "requisition_id": requisition.pk,
+        "request_date": requisition.request_date.isoformat(),
+        "needed_by_date": requisition.needed_by_date.isoformat() if requisition.needed_by_date else None,
+        "supplier": requisition.supplier,
+        "sourcing_channel": requisition.sourcing_channel,
+        "loan_return_date": requisition.loan_return_date.isoformat() if requisition.loan_return_date else None,
+        "currency": requisition.currency,
+        "notes": requisition.notes,
         "lines": [
             {
                 "id": item.pk,
@@ -192,43 +231,49 @@ def purchase_request_fingerprint(purchase: Purchase, lines: list[PurchaseItem]) 
     return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
 
 
-def signed_record_count(receipt: PurchaseReceipt) -> int:
+def signed_record_count(receipt: GoodsReceipt) -> int:
     """Active signed goods-receipt scans linked to the receipt (uploaded after the receipt was recorded)."""
     return sum(
         1
         for doc in receipt.documents.all()
         if doc.voided_at is None
-        and doc.document_type == PurchaseDocumentType.GOODS_RECEIPT
+        and doc.document_type == RequisitionDocumentType.GOODS_RECEIPT
         and doc.uploaded_at > receipt.recorded_at
     )
 
 
-def open_verified_purchase_document(*, purchase_id: int, document_id: int) -> tuple[PurchaseDocument, IO[bytes]]:
+def open_verified_requisition_document(
+    *, requisition_id: int, document_id: int
+) -> tuple[RequisitionDocument, IO[bytes]]:
     """Return the document and an open binary handle after re-checking the stored SHA-256 (tamper detection)."""
-    document = PurchaseDocument.objects.filter(pk=document_id, purchase_id=purchase_id).first()
+    document = RequisitionDocument.objects.filter(pk=document_id, requisition_id=requisition_id).first()
     if document is None:
-        raise PurchaseNotFound("Document not found.")
+        raise RequisitionNotFound("Document not found.")
     storage = document.file.storage
     if not document.file.name or not storage.exists(document.file.name):
-        raise PurchaseDocumentIntegrityFailed("The stored file is missing; contact an administrator.")
+        raise RequisitionDocumentIntegrityFailed("The stored file is missing; contact an administrator.")
     digest = hashlib.sha256()
     with storage.open(document.file.name, "rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     if digest.hexdigest() != document.sha256:
-        raise PurchaseDocumentIntegrityFailed("The stored file no longer matches the fingerprint recorded at upload.")
+        raise RequisitionDocumentIntegrityFailed(
+            "The stored file no longer matches the fingerprint recorded at upload."
+        )
     return document, storage.open(document.file.name, "rb")
 
 
 __all__ = [
     "ReceivingSummary",
-    "get_purchase_receipt",
+    "get_goods_receipt",
     "get_receiving_summary",
-    "list_purchase_documents",
-    "list_purchase_receipts",
-    "open_verified_purchase_document",
-    "list_purchase_request_lines",
-    "purchase_request_fingerprint",
+    "list_requisition_documents",
+    "RECEIPT_STATES",
+    "list_all_goods_receipts",
+    "list_goods_receipts",
+    "open_verified_requisition_document",
+    "list_requisition_lines",
+    "requisition_fingerprint",
     "receipt_fingerprint",
     "receipt_record_payload",
     "signed_record_count",

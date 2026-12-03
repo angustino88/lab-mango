@@ -59,7 +59,7 @@ from `serialize_notification_payload`, carrying `event` (`created`/`updated`/`re
 |---|---|---|---|
 | Slot alerts, followed bookings | One-time alert (toast + bell) | `/booking-calendar?action=create&…` (Book now) | yes |
 | Booking start / inactivity reminders | One-time alert (toast + bell) | `/my-bookings` (View booking) | yes |
-| Support desk ticket updates | One-time alert (toast + bell) | `/support-tickets/<key>` (View ticket) | no |
+| Service desk ticket updates | One-time alert (toast + bell) | `/service-desk/<key>` (View ticket) | no |
 | License expiry, license-check attention, license missing | One-time alert (toast + bell) | `/lab-equipment/license` | no |
 | Monitoring: expected device disconnected | One-time alert (toast + bell) | `/lab-monitoring` | no |
 | Admin One-time Alerts | One-time alert (toast + bell, sent once) | — | no |

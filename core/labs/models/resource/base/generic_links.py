@@ -1,9 +1,6 @@
-"""Helpers for generic links to lab resources.
+"""Helpers for generic links to lab resources (audits, costs, requisitions, service records).
 
-Resources that use multi-table inheritance have one ContentType per class (equipment
-had category subclasses until redesign step 6). Generic links (audits, costs,
-purchases, service records) therefore always use the *root* resource model, so
-the same physical asset is never split across two content types.
+Every lab resource is one concrete model with one ContentType, so a generic link stores that ContentType.
 """
 
 from __future__ import annotations
@@ -19,22 +16,18 @@ def _model_of(resource: type[models.Model] | models.Model) -> type[models.Model]
 
 
 def resource_root_model(resource: type[models.Model] | models.Model) -> type[models.Model]:
-    """Return the topmost concrete model of ``resource`` (a model or instance)."""
-    model = _model_of(resource)
-    parents = model._meta.get_parent_list()
-    return parents[-1] if parents else model
+    """Return the concrete model of ``resource`` (a model or instance)."""
+    return _model_of(resource)
 
 
 def resource_content_type(resource: type[models.Model] | models.Model) -> ContentType:
-    """ContentType of the root model: use this when WRITING generic links."""
-    return ContentType.objects.get_for_model(resource_root_model(resource), for_concrete_model=True)
+    """ContentType that generic links to ``resource`` store."""
+    return ContentType.objects.get_for_model(_model_of(resource), for_concrete_model=True)
 
 
 def resource_content_types(resource: type[models.Model] | models.Model) -> list[ContentType]:
-    """Root and own ContentTypes: use this when READING, so legacy rows still match."""
-    root = resource_content_type(resource)
-    own = ContentType.objects.get_for_model(_model_of(resource), for_concrete_model=True)
-    return [root] if own.pk == root.pk else [root, own]
+    """ContentTypes to match when reading generic links to ``resource`` (always exactly one)."""
+    return [resource_content_type(resource)]
 
 
 def resource_content_type_filter(
@@ -42,24 +35,19 @@ def resource_content_type_filter(
     *,
     field_name: str = "resource_content_type",
 ) -> Q:
-    """Return a Q filter matching ``field_name`` for ``model`` and its root.
+    """Return a Q filter matching ``field_name`` for ``model``.
 
-    Uses Django's public ``ContentType.objects.get_for_models`` (cached in-process by Django)
-    so correlated subqueries filter by integer FK PKs instead of joining ``django_content_type``.
-    Falls back to ``app_label``/``model`` lookup if DB access is unavailable (e.g. DB-less tests
-    or pre-migration schema introspection).
+    Uses Django's cached ``ContentType.objects.get_for_model`` so correlated subqueries filter by the integer FK
+    instead of joining ``django_content_type``. Falls back to an ``app_label``/``model`` lookup when database
+    access is unavailable (DB-less tests or pre-migration schema introspection).
     """
-    linked = {resource_root_model(model), model._meta.concrete_model or model}
+    concrete = _model_of(model)
     try:
-        ct_map = ContentType.objects.get_for_models(*linked, for_concrete_models=True)
-        ct_ids = sorted({int(ct.pk) for ct in ct_map.values() if ct.pk is not None})
-        if len(ct_ids) == 1:
-            return Q(**{f"{field_name}_id": ct_ids[0]})
-        if ct_ids:
-            return Q(**{f"{field_name}_id__in": ct_ids})
-    except (RuntimeError, DatabaseError):
+        content_type = ContentType.objects.get_for_model(concrete, for_concrete_model=True)
+        if content_type.pk is not None:
+            return Q(**{f"{field_name}_id": int(content_type.pk)})
+    except RuntimeError, DatabaseError:
         pass
-    model_names = sorted(item._meta.model_name for item in linked if item._meta.model_name)
-    if len(model_names) == 1:
-        return Q(**{f"{field_name}__app_label": model._meta.app_label, f"{field_name}__model": model_names[0]})
-    return Q(**{f"{field_name}__app_label": model._meta.app_label, f"{field_name}__model__in": model_names})
+    return Q(
+        **{f"{field_name}__app_label": concrete._meta.app_label, f"{field_name}__model": concrete._meta.model_name}
+    )

@@ -1,10 +1,10 @@
-"""Organisation reference data: departments, groups, projects, purchase priorities."""
+"""Organisation reference data: departments, groups, projects, requisition priorities."""
 
 from django.contrib import admin
 
 from core.common.admin import LabMangoModelAdmin
 from core.labs.admin._base import ActiveNamedLookupAdmin
-from core.labs.models import Department, Group, LabProject, PurchasePriority, TechnicalUser
+from core.labs.models import Department, Group, LabProject, RequisitionPriority, TechnicalUser
 from core.reference_data.admin import ProtectedReferenceAdmin
 
 admin.site.register(Department, ActiveNamedLookupAdmin)
@@ -29,8 +29,8 @@ class LabProjectAdmin(LabMangoModelAdmin):
     autocomplete_fields = ("owner",)
 
 
-@admin.register(PurchasePriority)
-class PurchasePriorityAdmin(ProtectedReferenceAdmin):
+@admin.register(RequisitionPriority)
+class RequisitionPriorityAdmin(ProtectedReferenceAdmin):
     list_display = ("code", "name", "rank", "is_active")
     list_editable = ("name", "rank", "is_active")
     list_filter = ("is_active",)

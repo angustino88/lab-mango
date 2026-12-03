@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 import pytest
+from django.db.models import F
 from django.http import QueryDict
 from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
@@ -24,7 +25,7 @@ def test_station_query_compiles_all_filters_without_database_access():
     assert serializer.is_valid(), serializer.errors
     queryset = STATION_FILTERS.apply(list_stations(), serializer.validated_data)
     sql, params = queryset.query.sql_with_params()
-    assert queryset.query.order_by == ("-name", "pk")
+    assert queryset.query.order_by == (F("name").desc(nulls_last=True), F("pk").asc())
     assert "in_service" in params and "retired" in params
     assert 1 in params and 2 in params and 3 in params
     assert "IN" in sql and "SELECT" in sql

@@ -716,7 +716,7 @@ cross-feature `public.py` dependency solely to satisfy an import pattern.
 These were identified during sampling but not verified sufficiently to call
 confirmed defects:
 
-- **Support desk resource DTO boundary:** [resource adapters](../../core/support_desk/features/tickets/application/adapters.py#L13-L43)
+- **Service desk resource DTO boundary:** [resource adapters](../../core/service_desk/features/tickets/application/adapters.py#L13-L43)
   call Labs `public.py` getters and appear to read model attributes. The return
   types of those getters and whether ORM instances cross the app boundary were
   not established. Inspect signatures and change to explicit DTO projections if

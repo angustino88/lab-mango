@@ -1,4 +1,4 @@
-"""Goods receipt (GRN) and evidence documents for a purchase.
+"""Goods receipt (GRN) and evidence documents for a requisition.
 
 Traceability rules (owner: Labs / Procurement):
 
@@ -6,7 +6,7 @@ Traceability rules (owner: Labs / Procurement):
   with a mandatory reason; the row, the stored binary and its SHA-256 stay available for audit.
 * Every goods receipt is backed by at least one evidence document (delivery note, signed goods
   receipt, handover record, inspection report or photo) that was uploaded before the receipt.
-* Received quantities are recorded per purchase line as accepted and rejected units. Only accepted
+* Received quantities are recorded per requisition line as accepted and rejected units. Only accepted
   units count toward the line quantity and can be registered as lab resources.
 """
 
@@ -16,7 +16,7 @@ from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 
-class PurchaseDocumentType(models.TextChoices):
+class RequisitionDocumentType(models.TextChoices):
     QUOTATION = "quotation", _("Quotation")
     PURCHASE_ORDER = "purchase_order", _("Purchase order")
     ORDER_CONFIRMATION = "order_confirmation", _("Order confirmation")
@@ -39,7 +39,7 @@ class PurchaseDocumentType(models.TextChoices):
 
 
 class ReceiptDiscrepancy(models.TextChoices):
-    """How the delivered goods differ from the ordered line (the purchase line itself is never rewritten)."""
+    """How the delivered goods differ from the ordered line (the requisition line itself is never rewritten)."""
 
     NONE = "none", _("As ordered")
     SUBSTITUTE = "substitute", _("Substitute (different brand/model)")
@@ -57,11 +57,11 @@ REJECT_ONLY_DISCREPANCIES = frozenset({ReceiptDiscrepancy.WRONG_ITEM, ReceiptDis
 # Document types that prove the goods physically arrived; a goods receipt needs at least one.
 RECEIPT_EVIDENCE_TYPES = frozenset(
     {
-        PurchaseDocumentType.DELIVERY_NOTE,
-        PurchaseDocumentType.GOODS_RECEIPT,
-        PurchaseDocumentType.HANDOVER_RECORD,
-        PurchaseDocumentType.INSPECTION_REPORT,
-        PurchaseDocumentType.PHOTO,
+        RequisitionDocumentType.DELIVERY_NOTE,
+        RequisitionDocumentType.GOODS_RECEIPT,
+        RequisitionDocumentType.HANDOVER_RECORD,
+        RequisitionDocumentType.INSPECTION_REPORT,
+        RequisitionDocumentType.PHOTO,
     }
 )
 
@@ -70,11 +70,11 @@ _VOID_CONSISTENT = Q(voided_at__isnull=True, voided_by__isnull=True, void_reason
 )
 
 
-class PurchaseReceipt(models.Model):
-    """A goods receipt note (GRN): one physical delivery checked against the purchase order."""
+class GoodsReceipt(models.Model):
+    """A goods receipt note (GRN): one physical delivery checked against the requisition."""
 
-    purchase = models.ForeignKey("labs.Purchase", related_name="receipts", on_delete=models.PROTECT)
-    sequence = models.PositiveIntegerField(help_text=_("Receipt number within the purchase (1, 2, ...)."))
+    requisition = models.ForeignKey("labs.Requisition", related_name="receipts", on_delete=models.PROTECT)
+    sequence = models.PositiveIntegerField(help_text=_("Receipt number within the requisition (1, 2, ...)."))
     received_at = models.DateTimeField(help_text=_("When the goods physically arrived."))
     received_by_name = models.CharField(
         max_length=255,
@@ -87,7 +87,7 @@ class PurchaseReceipt(models.Model):
     notes = models.TextField(blank=True, default="")
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        related_name="purchase_receipts_recorded",
+        related_name="goods_receipts_recorded",
         null=True,
         on_delete=models.SET_NULL,
     )
@@ -95,7 +95,7 @@ class PurchaseReceipt(models.Model):
     voided_at = models.DateTimeField(null=True, blank=True)
     voided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        related_name="purchase_receipts_voided",
+        related_name="goods_receipts_voided",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
@@ -104,7 +104,8 @@ class PurchaseReceipt(models.Model):
 
     @property
     def receipt_number(self) -> str:
-        return f"GRN-{self.purchase_id:05d}-{self.sequence:02d}"
+        """Receipt number: the requisition's digits and the receipt's sequence (``GRN-000042-01``)."""
+        return f"GRN-{self.requisition_id:06d}-{self.sequence:02d}"
 
     @property
     def is_voided(self) -> bool:
@@ -115,20 +116,22 @@ class PurchaseReceipt(models.Model):
 
     class Meta:
         app_label = "labs"
-        ordering = ("purchase", "sequence")
+        ordering = ("requisition", "sequence")
         constraints = [
-            models.UniqueConstraint(fields=("purchase", "sequence"), name="purchase_receipt_sequence_uniq"),
-            models.CheckConstraint(condition=Q(sequence__gte=1), name="purchase_receipt_sequence_positive"),
-            models.CheckConstraint(condition=_VOID_CONSISTENT, name="purchase_receipt_void_consistent"),
+            models.UniqueConstraint(fields=("requisition", "sequence"), name="goods_receipt_sequence_uniq"),
+            models.CheckConstraint(condition=Q(sequence__gte=1), name="goods_receipt_sequence_positive"),
+            models.CheckConstraint(condition=_VOID_CONSISTENT, name="goods_receipt_void_consistent"),
         ]
-        indexes = [models.Index(fields=("purchase", "received_at"), name="purchase_receipt_time_idx")]
+        indexes = [models.Index(fields=("requisition", "received_at"), name="goods_receipt_time_idx")]
 
 
-class PurchaseReceiptLine(models.Model):
-    """Accepted and rejected units of one purchase line in one goods receipt."""
+class GoodsReceiptLine(models.Model):
+    """Accepted and rejected units of one requisition line in one goods receipt."""
 
-    receipt = models.ForeignKey(PurchaseReceipt, related_name="lines", on_delete=models.PROTECT)
-    purchase_item = models.ForeignKey("labs.PurchaseItem", related_name="receipt_lines", on_delete=models.PROTECT)
+    receipt = models.ForeignKey(GoodsReceipt, related_name="lines", on_delete=models.PROTECT)
+    requisition_item = models.ForeignKey(
+        "labs.RequisitionItem", related_name="receipt_lines", on_delete=models.PROTECT
+    )
     quantity_accepted = models.PositiveIntegerField(default=0)
     quantity_rejected = models.PositiveIntegerField(default=0)
     serial_numbers = models.JSONField(default=list, blank=True)
@@ -149,34 +152,34 @@ class PurchaseReceiptLine(models.Model):
                 condition=Q(discrepancy=ReceiptDiscrepancy.NONE)
                 | ~Q(received_description="")
                 | ~Q(condition_notes=""),
-                name="purchase_receipt_line_deviation_described",
+                name="goods_receipt_line_deviation_described",
             ),
             models.CheckConstraint(
                 condition=~Q(discrepancy__in=[ReceiptDiscrepancy.WRONG_ITEM, ReceiptDiscrepancy.OVER_DELIVERY])
                 | Q(quantity_accepted=0),
-                name="purchase_receipt_line_reject_only_deviation",
+                name="goods_receipt_line_reject_only_deviation",
             ),
-            models.UniqueConstraint(fields=("receipt", "purchase_item"), name="purchase_receipt_line_item_uniq"),
+            models.UniqueConstraint(fields=("receipt", "requisition_item"), name="goods_receipt_line_item_uniq"),
             models.CheckConstraint(
                 condition=Q(quantity_accepted__gte=1) | Q(quantity_rejected__gte=1),
-                name="purchase_receipt_line_nonempty",
+                name="goods_receipt_line_nonempty",
             ),
         ]
-        indexes = [models.Index(fields=("purchase_item",), name="purchase_receipt_line_item_idx")]
+        indexes = [models.Index(fields=("requisition_item",), name="goods_receipt_line_item_idx")]
 
 
-class PurchaseDocument(models.Model):
-    """An immutable evidence file attached to a purchase (and optionally to one goods receipt)."""
+class RequisitionDocument(models.Model):
+    """An immutable evidence file attached to a requisition (and optionally to one goods receipt)."""
 
-    purchase = models.ForeignKey("labs.Purchase", related_name="documents", on_delete=models.PROTECT)
+    requisition = models.ForeignKey("labs.Requisition", related_name="documents", on_delete=models.PROTECT)
     receipt = models.ForeignKey(
-        PurchaseReceipt,
+        GoodsReceipt,
         related_name="documents",
         null=True,
         blank=True,
         on_delete=models.PROTECT,
     )
-    document_type = models.CharField(max_length=32, choices=PurchaseDocumentType.choices)
+    document_type = models.CharField(max_length=32, choices=RequisitionDocumentType.choices)
     reference_number = models.CharField(
         max_length=100,
         blank=True,
@@ -192,7 +195,7 @@ class PurchaseDocument(models.Model):
     sha256 = models.CharField(max_length=64)
     uploaded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        related_name="purchase_documents_uploaded",
+        related_name="requisition_documents_uploaded",
         null=True,
         on_delete=models.SET_NULL,
     )
@@ -200,7 +203,7 @@ class PurchaseDocument(models.Model):
     voided_at = models.DateTimeField(null=True, blank=True)
     voided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        related_name="purchase_documents_voided",
+        related_name="requisition_documents_voided",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
@@ -219,15 +222,17 @@ class PurchaseDocument(models.Model):
         ordering = ("uploaded_at", "id")
         constraints = [
             models.UniqueConstraint(
-                fields=("purchase", "sha256"),
+                fields=("requisition", "sha256"),
                 condition=Q(voided_at__isnull=True),
-                name="purchase_document_active_sha_uniq",
+                name="requisition_document_active_sha_uniq",
             ),
-            models.CheckConstraint(condition=Q(size__gt=0), name="purchase_document_size_positive"),
-            models.CheckConstraint(condition=Q(sha256__regex=r"^[0-9a-f]{64}$"), name="purchase_document_sha256_hex"),
-            models.CheckConstraint(condition=_VOID_CONSISTENT, name="purchase_document_void_consistent"),
+            models.CheckConstraint(condition=Q(size__gt=0), name="requisition_document_size_positive"),
+            models.CheckConstraint(
+                condition=Q(sha256__regex=r"^[0-9a-f]{64}$"), name="requisition_document_sha256_hex"
+            ),
+            models.CheckConstraint(condition=_VOID_CONSISTENT, name="requisition_document_void_consistent"),
         ]
         indexes = [
-            models.Index(fields=("purchase", "uploaded_at"), name="purchase_document_time_idx"),
-            models.Index(fields=("receipt",), name="purchase_document_receipt_idx"),
+            models.Index(fields=("requisition", "uploaded_at"), name="requisition_document_time_idx"),
+            models.Index(fields=("receipt",), name="rqn_document_receipt_idx"),
         ]

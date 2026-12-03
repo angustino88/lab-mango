@@ -1,8 +1,8 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 579,
-  "generated_at": "2026-12-02",
+  "total_endpoints": 580,
+  "generated_at": "2026-12-03",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -3085,7 +3085,7 @@
       "method": "POST",
       "operation_id": "agent_heartbeat",
       "summary": "Record agent heartbeat",
-      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme). The body may repeat agent_uid; if present it must equal X-Agent-Id.",
+      "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the agentSignatureAuth security scheme); the signed X-Agent-Id identifies the agent.",
       "tags": [
         "Agents"
       ],
@@ -3102,10 +3102,6 @@
         "schema": {
           "type": "object",
           "properties": {
-            "agent_uid": {
-              "type": "string",
-              "format": "uuid"
-            },
             "agent_version": {
               "type": "string",
               "description": "Current running agent version; updates AgentIdentity.agent_version when non-empty.",
@@ -3114,7 +3110,6 @@
           }
         },
         "example_payload": {
-          "agent_uid": "123e4567-e89b-12d3-a456-426614174000",
           "agent_version": "string"
         }
       },
@@ -9909,7 +9904,7 @@
       "method": "GET",
       "operation_id": "labs_analytics_finance_expense_type_breakdown_retrieve",
       "summary": "Get Analytics Finance Expense Type Breakdown",
-      "description": "Actual cash flow by expense type and source; purchases use procurement.\n\nNo purchase commitment/allocation reporting. Same inclusive month window,\ntimezone boundaries, signed refunds, access, no-FX and no-dedup semantics.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
+      "description": "Actual cash flow by expense type and source; requisitions use procurement.\n\nNo requisition commitment/allocation reporting. Same inclusive month window,\ntimezone boundaries, signed refunds, access, no-FX and no-dedup semantics.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
       "tags": [
         "Analytics"
       ],
@@ -41360,7 +41355,6 @@
                     "log_label": {
                       "type": "string",
                       "readOnly": true,
-                      "title": "Previous / legacy label",
                       "description": "Label that already existed on the asset before it was registered."
                     },
                     "owner": {
@@ -41886,7 +41880,6 @@
             },
             "log_label": {
               "type": "string",
-              "title": "Previous / legacy label",
               "description": "Label that already existed on the asset before it was registered.",
               "maxLength": 255
             },
@@ -42180,7 +42173,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -62908,7 +62900,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -63399,7 +63390,6 @@
             },
             "log_label": {
               "type": "string",
-              "title": "Previous / legacy label",
               "description": "Label that already existed on the asset before it was registered.",
               "maxLength": 255
             },
@@ -63672,7 +63662,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -64515,7 +64504,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -65007,7 +64995,6 @@
             },
             "log_label": {
               "type": "string",
-              "title": "Previous / legacy label",
               "description": "Label that already existed on the asset before it was registered.",
               "maxLength": 255
             },
@@ -65280,7 +65267,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -66030,7 +66016,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -66796,7 +66781,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -71550,7 +71534,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -72041,7 +72024,6 @@
             },
             "log_label": {
               "type": "string",
-              "title": "Previous / legacy label",
               "description": "Label that already existed on the asset before it was registered.",
               "maxLength": 255
             },
@@ -72318,7 +72300,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -72968,7 +72949,6 @@
             },
             "log_label": {
               "type": "string",
-              "title": "Previous / legacy label",
               "description": "Label that already existed on the asset before it was registered.",
               "maxLength": 255
             },
@@ -73241,7 +73221,6 @@
                   "log_label": {
                     "type": "string",
                     "readOnly": true,
-                    "title": "Previous / legacy label",
                     "description": "Label that already existed on the asset before it was registered."
                   },
                   "owner": {
@@ -75974,7 +75953,7 @@
           "name": "expense_type",
           "in": "query",
           "required": false,
-          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `service` - Service (legacy)\n* `other` - Other",
+          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other",
           "schema": {
             "enum": [
               "rent",
@@ -75985,7 +75964,6 @@
               "service_contract",
               "license_fee",
               "insurance",
-              "service",
               "other"
             ],
             "type": "string",
@@ -76391,11 +76369,10 @@
                 "service_contract",
                 "license_fee",
                 "insurance",
-                "service",
                 "other"
               ],
               "type": "string",
-              "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `service` - Service (legacy)\n* `other` - Other"
+              "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
             },
             "supplier": {
               "type": "string",
@@ -77702,6 +77679,398 @@
         },
         "404": {
           "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/goods-receipts",
+      "method": "GET",
+      "operation_id": "labs_goods_receipts_retrieve",
+      "summary": "Get Goods Receipts",
+      "description": "Goods receipts across all requisitions (Receiving Management), newest delivery first.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        {
+          "name": "state",
+          "in": "query",
+          "required": false,
+          "description": "* `active` - active\n* `voided` - voided\n* `awaiting_signature` - awaiting_signature",
+          "schema": {
+            "enum": [
+              "active",
+              "voided",
+              "awaiting_signature"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "A goods receipt in the cross-requisition register, with the requisition it belongs to.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "receipt_number": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "sequence": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Receipt number within the requisition (1, 2, ...)."
+                    },
+                    "received_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "description": "When the goods physically arrived."
+                    },
+                    "received_by_name": {
+                      "type": "string",
+                      "readOnly": true,
+                      "description": "Person who physically took delivery, if not the recording user."
+                    },
+                    "carrier": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "delivery_note_number": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "notes": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "recorded_by": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "required": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "recorded_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "is_voided": {
+                      "type": "boolean",
+                      "readOnly": true
+                    },
+                    "voided_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "voided_by": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "required": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "void_reason": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "document_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "record_fingerprint": {
+                      "type": "string",
+                      "description": "SHA-256 of the printed receipt record; printed on every page of the PDF.",
+                      "readOnly": true
+                    },
+                    "signed_record_count": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "record_url": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "requisition": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "carrier",
+                    "delivery_note_number",
+                    "document_ids",
+                    "id",
+                    "is_voided",
+                    "lines",
+                    "notes",
+                    "receipt_number",
+                    "received_at",
+                    "received_by_name",
+                    "record_fingerprint",
+                    "record_url",
+                    "recorded_at",
+                    "recorded_by",
+                    "requisition",
+                    "sequence",
+                    "signed_record_count",
+                    "void_reason",
+                    "voided_at",
+                    "voided_by"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "receipt_number": "string",
+                "sequence": 1,
+                "received_at": "2026-10-20T12:00:00Z",
+                "received_by_name": "string",
+                "carrier": "string",
+                "delivery_note_number": "string",
+                "notes": "string",
+                "recorded_by": {
+                  "type": null,
+                  "description": null
+                },
+                "recorded_at": "2026-10-20T12:00:00Z",
+                "is_voided": true,
+                "voided_at": "2026-10-20T12:00:00Z",
+                "voided_by": {
+                  "type": null,
+                  "description": null
+                },
+                "void_reason": "string",
+                "lines": [
+                  {}
+                ],
+                "document_ids": [
+                  {}
+                ],
+                "record_fingerprint": "string",
+                "signed_record_count": 1,
+                "record_url": "string",
+                "requisition": {}
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "The requested page does not exist (page beyond the last page).",
           "content_type": "application/json",
           "schema": {
             "type": "object",
@@ -97569,11 +97938,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchase-items/{purchase_item_id}/resources",
+      "endpoint": "/api/labs/requisition-items/{requisition_item_id}/resources",
       "method": "GET",
-      "operation_id": "labs_purchase_items_resources_retrieve_by_purchase_item_id",
-      "summary": "Get Purchase Items Resources by Purchase Item ID",
-      "description": "List and allocate physical resources to a purchase line.",
+      "operation_id": "labs_requisition_items_resources_retrieve_by_requisition_item_id",
+      "summary": "Get Requisition Items Resources by Requisition Item ID",
+      "description": "List and allocate physical resources to a requisition line.",
       "tags": [
         "Procurement"
       ],
@@ -97600,7 +97969,7 @@
           }
         },
         {
-          "name": "purchase_item_id",
+          "name": "requisition_item_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -97647,7 +98016,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "purchase_item": {
+                    "requisition_item": {
                       "type": "object",
                       "additionalProperties": {
                         "type": "object",
@@ -97696,7 +98065,7 @@
                     "acquisition_price",
                     "created_at",
                     "id",
-                    "purchase_item",
+                    "requisition_item",
                     "resource",
                     "resource_kind"
                   ]
@@ -97718,7 +98087,7 @@
             "data": [
               {
                 "id": 1,
-                "purchase_item": {},
+                "requisition_item": {},
                 "resource": {},
                 "resource_kind": {},
                 "acquisition_price": {
@@ -97839,17 +98208,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchase-items/{purchase_item_id}/resources",
+      "endpoint": "/api/labs/requisition-items/{requisition_item_id}/resources",
       "method": "POST",
-      "operation_id": "labs_purchase_items_resources_create_by_purchase_item_id",
-      "summary": "Create Purchase Items Resources by Purchase Item ID",
-      "description": "List and allocate physical resources to a purchase line.",
+      "operation_id": "labs_requisition_items_resources_create_by_requisition_item_id",
+      "summary": "Create Requisition Items Resources by Requisition Item ID",
+      "description": "List and allocate physical resources to a requisition line.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_item_id",
+          "name": "requisition_item_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -97869,7 +98238,7 @@
         "description": "",
         "schema": {
           "type": "object",
-          "description": "Allocate a physical or license resource to a purchase item using its stable resource_kind.",
+          "description": "Allocate a physical or license resource to a requisition item using its stable resource_kind.",
           "properties": {
             "resource_kind": {
               "allOf": [
@@ -97965,7 +98334,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase_item": {
+                  "requisition_item": {
                     "type": "object",
                     "additionalProperties": {
                       "oneOf": [
@@ -98042,7 +98411,7 @@
                   "acquisition_price",
                   "created_at",
                   "id",
-                  "purchase_item",
+                  "requisition_item",
                   "resource",
                   "resource_kind"
                 ]
@@ -98055,7 +98424,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase_item": {},
+              "requisition_item": {},
               "resource": {},
               "resource_kind": {},
               "acquisition_price": {
@@ -98228,10 +98597,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchase-priorities",
+      "endpoint": "/api/labs/requisition-priorities",
       "method": "GET",
-      "operation_id": "labs_purchase_priorities_retrieve",
-      "summary": "Get Purchase Priorities",
+      "operation_id": "labs_requisition_priorities_retrieve",
+      "summary": "Get Requisition Priorities",
       "description": "Cross-feature API foundation without domain-specific behavior.",
       "tags": [
         "Procurement"
@@ -98358,11 +98727,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases",
+      "endpoint": "/api/labs/requisitions",
       "method": "GET",
-      "operation_id": "labs_purchases_retrieve",
-      "summary": "Get Purchases",
-      "description": "List and create procurement purchase orders.",
+      "operation_id": "labs_requisitions_retrieve",
+      "summary": "Get Requisitions",
+      "description": "List and create requisitions.",
       "tags": [
         "Procurement"
       ],
@@ -98427,6 +98796,10 @@
                       "type": "integer",
                       "readOnly": true
                     },
+                    "requisition_number": {
+                      "type": "string",
+                      "readOnly": true
+                    },
                     "supplier": {
                       "type": "string",
                       "description": "Suggested supplier (optional); the company chooses the vendor.",
@@ -98442,7 +98815,7 @@
                       "readOnly": true,
                       "description": "Reference of this request in the company procurement system (PR / ticket number)."
                     },
-                    "purchase_date": {
+                    "request_date": {
                       "type": "string",
                       "format": "date"
                     },
@@ -98540,8 +98913,9 @@
                     "id",
                     "item_count",
                     "lines_total",
-                    "purchase_date",
                     "purchase_order_number",
+                    "request_date",
+                    "requisition_number",
                     "status",
                     "updated_at"
                   ]
@@ -98563,10 +98937,11 @@
             "data": [
               {
                 "id": 1,
+                "requisition_number": "string",
                 "supplier": "string",
                 "purchase_order_number": "string",
                 "company_request_number": "string",
-                "purchase_date": "2026-10-20",
+                "request_date": "2026-10-20",
                 "needed_by_date": "2026-10-20",
                 "sourcing_channel": {},
                 "channel": {},
@@ -98697,11 +99072,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases",
+      "endpoint": "/api/labs/requisitions",
       "method": "POST",
-      "operation_id": "labs_purchases_create",
-      "summary": "Create Purchases",
-      "description": "List and create procurement purchase orders.",
+      "operation_id": "labs_requisitions_create",
+      "summary": "Create Requisitions",
+      "description": "List and create requisitions.",
       "tags": [
         "Procurement"
       ],
@@ -98723,6 +99098,10 @@
               "type": "integer",
               "readOnly": true
             },
+            "requisition_number": {
+              "type": "string",
+              "readOnly": true
+            },
             "supplier": {
               "type": "string",
               "description": "Suggested supplier (optional); the company chooses the vendor.",
@@ -98738,7 +99117,7 @@
               "readOnly": true,
               "description": "Reference of this request in the company procurement system (PR / ticket number)."
             },
-            "purchase_date": {
+            "request_date": {
               "type": "string",
               "format": "date"
             },
@@ -98871,7 +99250,7 @@
                 },
                 "currency": {
                   "type": "string",
-                  "description": "Purchase currency code."
+                  "description": "Requisition currency code."
                 }
               },
               "required": [
@@ -98963,18 +99342,20 @@
             "id",
             "item_count",
             "lines_total",
-            "purchase_date",
             "purchase_order_number",
+            "request_date",
+            "requisition_number",
             "status",
             "updated_at"
           ]
         },
         "example_payload": {
           "id": 1,
+          "requisition_number": "string",
           "supplier": "string",
           "purchase_order_number": "string",
           "company_request_number": "string",
-          "purchase_date": "2026-10-20",
+          "request_date": "2026-10-20",
           "needed_by_date": "2026-10-20",
           "sourcing_channel": {},
           "channel": {
@@ -99026,6 +99407,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "description": "Suggested supplier (optional); the company chooses the vendor.",
@@ -99041,7 +99426,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date"
                   },
@@ -99150,8 +99535,9 @@
                   "id",
                   "item_count",
                   "lines_total",
-                  "purchase_date",
                   "purchase_order_number",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "updated_at"
                 ]
@@ -99164,10 +99550,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "sourcing_channel": {},
               "channel": {},
@@ -99297,17 +99684,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}",
       "method": "GET",
-      "operation_id": "labs_purchases_retrieve_by_purchase_id",
-      "summary": "Get Purchases by Purchase ID",
+      "operation_id": "labs_requisitions_retrieve_by_requisition_id",
+      "summary": "Get Requisitions by Requisition ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -99332,6 +99719,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -99347,7 +99738,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -99504,9 +99895,10 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
                   "receiving",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -99524,10 +99916,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
@@ -99614,17 +100007,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/actions/change-status",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/change-status",
       "method": "POST",
-      "operation_id": "labs_purchases_actions_change_status_create_by_purchase_id",
-      "summary": "Change Status Purchases by Purchase ID",
-      "description": "Move a purchase through its lifecycle: draft -> ordered, or cancel with a reason.",
+      "operation_id": "labs_requisitions_actions_change_status_create_by_requisition_id",
+      "summary": "Change Status Requisitions by Requisition ID",
+      "description": "Move a requisition through its lifecycle: draft -> ordered, or cancel with a reason.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -99704,6 +100097,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -99719,7 +100116,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -99876,9 +100273,10 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
                   "receiving",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -99896,10 +100294,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
@@ -100145,17 +100544,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/actions/revise-prices",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/revise-prices",
       "method": "POST",
-      "operation_id": "labs_purchases_actions_revise_prices_create_by_purchase_id",
-      "summary": "Revise Prices Purchases by Purchase ID",
+      "operation_id": "labs_requisitions_actions_revise_prices_create_by_requisition_id",
+      "summary": "Revise Prices Requisitions by Requisition ID",
       "description": "Record prices that became known after ordering (e.g. from the invoice); a reason is mandatory.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -100255,6 +100654,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -100270,7 +100673,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -100427,9 +100830,10 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
                   "receiving",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -100447,10 +100851,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
@@ -100696,17 +101101,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/actions/update-references",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/update-references",
       "method": "POST",
-      "operation_id": "labs_purchases_actions_update_references_create_by_purchase_id",
-      "summary": "Update References Purchases by Purchase ID",
+      "operation_id": "labs_requisitions_actions_update_references_create_by_requisition_id",
+      "summary": "Update References Requisitions by Requisition ID",
       "description": "Record company-side references (request/ticket number, PO number, vendor) once the request was sent.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -100769,6 +101174,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -100784,7 +101193,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -100941,9 +101350,10 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
                   "receiving",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -100961,10 +101371,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "submitted_at": "2026-10-20T12:00:00Z",
               "total": {},
@@ -101210,17 +101621,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/audit-events",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/audit-events",
       "method": "GET",
-      "operation_id": "labs_purchases_audit_events_retrieve_by_purchase_id",
-      "summary": "Get Purchases Audit Events by Purchase ID",
-      "description": "Hash-chained audit trail of every change to the purchase, oldest first.",
+      "operation_id": "labs_requisitions_audit_events_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Audit Events by Requisition ID",
+      "description": "Hash-chained audit trail of every change to the requisition, oldest first.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -101421,17 +101832,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/audit-integrity",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/audit-integrity",
       "method": "GET",
-      "operation_id": "labs_purchases_audit_integrity_retrieve_by_purchase_id",
-      "summary": "Get Purchases Audit Integrity by Purchase ID",
+      "operation_id": "labs_requisitions_audit_integrity_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Audit Integrity by Requisition ID",
       "description": "Recompute the audit hash chain and report whether any event was altered, removed or inserted.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -101460,14 +101871,6 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "hashed_event_count": {
-                    "type": "integer",
-                    "readOnly": true
-                  },
-                  "legacy_event_count": {
-                    "type": "integer",
-                    "readOnly": true
-                  },
                   "first_broken_event_id": {
                     "type": "integer",
                     "readOnly": true,
@@ -101481,10 +101884,8 @@
                 "required": [
                   "event_count",
                   "first_broken_event_id",
-                  "hashed_event_count",
                   "head_hash",
-                  "is_valid",
-                  "legacy_event_count"
+                  "is_valid"
                 ]
               }
             },
@@ -101496,8 +101897,6 @@
             "data": {
               "is_valid": true,
               "event_count": 1,
-              "hashed_event_count": 1,
-              "legacy_event_count": 1,
               "first_broken_event_id": 1,
               "head_hash": "string"
             }
@@ -101559,17 +101958,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/documents",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/documents",
       "method": "GET",
-      "operation_id": "labs_purchases_documents_retrieve_by_purchase_id",
-      "summary": "Get Purchases Documents by Purchase ID",
-      "description": "List (including voided) and upload evidence documents of a purchase.",
+      "operation_id": "labs_requisitions_documents_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Documents by Requisition ID",
+      "description": "List (including voided) and upload evidence documents of a requisition.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -101814,17 +102213,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/documents",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/documents",
       "method": "POST",
-      "operation_id": "labs_purchases_documents_create_by_purchase_id",
-      "summary": "Create Purchases Documents by Purchase ID",
-      "description": "List (including voided) and upload evidence documents of a purchase.",
+      "operation_id": "labs_requisitions_documents_create_by_requisition_id",
+      "summary": "Create Requisitions Documents by Requisition ID",
+      "description": "List (including voided) and upload evidence documents of a requisition.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -102335,10 +102734,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/documents/{document_id}/actions/void",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/documents/{document_id}/actions/void",
       "method": "POST",
-      "operation_id": "labs_purchases_documents_actions_void_create_by_purchase_id_document_id",
-      "summary": "Void Purchases Documents by Purchase ID Document ID",
+      "operation_id": "labs_requisitions_documents_actions_void_create_by_requisition_id_document_id",
+      "summary": "Void Requisitions Documents by Requisition ID Document ID",
       "description": "Void (never delete) a document recorded by mistake; a reason is mandatory.",
       "tags": [
         "Procurement"
@@ -102354,7 +102753,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -102814,10 +103213,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/documents/{document_id}/download",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/documents/{document_id}/download",
       "method": "GET",
-      "operation_id": "labs_purchases_documents_download_retrieve_by_purchase_id_document_id",
-      "summary": "Get Purchases Documents Download by Purchase ID Document ID",
+      "operation_id": "labs_requisitions_documents_download_retrieve_by_requisition_id_document_id",
+      "summary": "Get Requisitions Documents Download by Requisition ID Document ID",
       "description": "Download an evidence document (voided documents stay downloadable for audit).",
       "tags": [
         "Procurement"
@@ -102833,7 +103232,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -103068,17 +103467,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/draft",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/draft",
       "method": "PATCH",
-      "operation_id": "labs_purchases_draft_partial_update_by_purchase_id",
-      "summary": "Update Purchases Draft by Purchase ID",
+      "operation_id": "labs_requisitions_draft_partial_update_by_requisition_id",
+      "summary": "Update Requisitions Draft by Requisition ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -103124,7 +103523,7 @@
               "format": "date",
               "nullable": true
             },
-            "purchase_date": {
+            "request_date": {
               "type": "string",
               "format": "date"
             },
@@ -103163,7 +103562,7 @@
           "needed_by_date": "2026-10-20",
           "sourcing_channel": "company_procurement",
           "loan_return_date": "2026-10-20",
-          "purchase_date": "2026-10-20",
+          "request_date": "2026-10-20",
           "purchase_order_number": "string",
           "total": {
             "amount": "string",
@@ -103187,6 +103586,10 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
                   "supplier": {
                     "type": "string",
                     "readOnly": true,
@@ -103202,7 +103605,7 @@
                     "readOnly": true,
                     "description": "Reference of this request in the company procurement system (PR / ticket number)."
                   },
-                  "purchase_date": {
+                  "request_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true
@@ -103264,8 +103667,9 @@
                   "loan_return_date",
                   "needed_by_date",
                   "notes",
-                  "purchase_date",
                   "purchase_order_number",
+                  "request_date",
+                  "requisition_number",
                   "status",
                   "supplier",
                   "total",
@@ -103280,10 +103684,11 @@
           "example_payload": {
             "data": {
               "id": 1,
+              "requisition_number": "string",
               "supplier": "string",
               "purchase_order_number": "string",
               "company_request_number": "string",
-              "purchase_date": "2026-10-20",
+              "request_date": "2026-10-20",
               "needed_by_date": "2026-10-20",
               "total": {},
               "status": {},
@@ -103509,11 +103914,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items",
       "method": "GET",
-      "operation_id": "labs_purchases_items_retrieve_by_purchase_id",
-      "summary": "Get Purchases Items by Purchase ID",
-      "description": "List and create allocated purchase cost lines.",
+      "operation_id": "labs_requisitions_items_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Items by Requisition ID",
+      "description": "List and create allocated requisition cost lines.",
       "tags": [
         "Procurement"
       ],
@@ -103540,7 +103945,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -103587,7 +103992,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "purchase": {
+                    "requisition": {
                       "type": "object",
                       "additionalProperties": {
                         "type": "object",
@@ -103674,11 +104079,11 @@
                     "line_value",
                     "notes",
                     "priority",
-                    "purchase",
                     "purpose",
                     "quantity",
                     "quantity_accepted",
                     "quantity_rejected",
+                    "requisition",
                     "unit",
                     "unit_price"
                   ]
@@ -103700,7 +104105,7 @@
             "data": [
               {
                 "id": 1,
-                "purchase": {},
+                "requisition": {},
                 "description": "string",
                 "quantity": 1,
                 "unit": "string",
@@ -103829,17 +104234,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items",
       "method": "POST",
-      "operation_id": "labs_purchases_items_create_by_purchase_id",
-      "summary": "Create Purchases Items by Purchase ID",
-      "description": "List and create allocated purchase cost lines.",
+      "operation_id": "labs_requisitions_items_create_by_requisition_id",
+      "summary": "Create Requisitions Items by Requisition ID",
+      "description": "List and create allocated requisition cost lines.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -103978,7 +104383,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {},
                     "readOnly": true
@@ -104082,11 +104487,11 @@
                   "line_value",
                   "notes",
                   "priority",
-                  "purchase",
                   "purpose",
                   "quantity",
                   "quantity_accepted",
                   "quantity_rejected",
+                  "requisition",
                   "unit",
                   "unit_price"
                 ]
@@ -104099,7 +104504,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "description": "string",
               "quantity": 1,
               "unit": "string",
@@ -104280,17 +104685,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/draft",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/draft",
       "method": "GET",
-      "operation_id": "labs_purchases_items_draft_retrieve_by_purchase_id",
-      "summary": "Get Purchases Items Draft by Purchase ID",
+      "operation_id": "labs_requisitions_items_draft_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Items Draft by Requisition ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -104318,7 +104723,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "purchase": {
+                    "requisition": {
                       "type": "object",
                       "additionalProperties": {
                         "type": "object",
@@ -104409,11 +104814,11 @@
                     "line_value",
                     "notes",
                     "priority",
-                    "purchase",
                     "purpose",
                     "quantity",
                     "quantity_accepted",
                     "quantity_rejected",
+                    "requisition",
                     "unit",
                     "unit_price",
                     "version"
@@ -104429,7 +104834,7 @@
             "data": [
               {
                 "id": 1,
-                "purchase": {},
+                "requisition": {},
                 "description": "string",
                 "quantity": 1,
                 "unit": "string",
@@ -104506,17 +104911,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/draft",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/draft",
       "method": "POST",
-      "operation_id": "labs_purchases_items_draft_create_by_purchase_id",
-      "summary": "Create Purchases Items Draft by Purchase ID",
+      "operation_id": "labs_requisitions_items_draft_create_by_requisition_id",
+      "summary": "Create Requisitions Items Draft by Requisition ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -104621,7 +105026,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {},
                     "readOnly": true
@@ -104729,11 +105134,11 @@
                   "line_value",
                   "notes",
                   "priority",
-                  "purchase",
                   "purpose",
                   "quantity",
                   "quantity_accepted",
                   "quantity_rejected",
+                  "requisition",
                   "unit",
                   "unit_price",
                   "version"
@@ -104747,7 +105152,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "description": "string",
               "quantity": 1,
               "unit": "string",
@@ -104982,10 +105387,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/{item_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/{item_id}",
       "method": "GET",
-      "operation_id": "labs_purchases_items_retrieve_by_purchase_id_item_id",
-      "summary": "Get Purchases Items by Purchase ID Item ID",
+      "operation_id": "labs_requisitions_items_retrieve_by_requisition_id_item_id",
+      "summary": "Get Requisitions Items by Requisition ID Item ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
@@ -105001,7 +105406,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -105027,7 +105432,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {},
                     "readOnly": true
@@ -105135,11 +105540,11 @@
                   "line_value",
                   "notes",
                   "priority",
-                  "purchase",
                   "purpose",
                   "quantity",
                   "quantity_accepted",
                   "quantity_rejected",
+                  "requisition",
                   "unit",
                   "unit_price",
                   "version"
@@ -105153,7 +105558,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "description": "string",
               "quantity": 1,
               "unit": "string",
@@ -105229,10 +105634,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/{item_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/{item_id}",
       "method": "PATCH",
-      "operation_id": "labs_purchases_items_partial_update_by_purchase_id_item_id",
-      "summary": "Update Purchases Items by Purchase ID Item ID",
+      "operation_id": "labs_requisitions_items_partial_update_by_requisition_id_item_id",
+      "summary": "Update Requisitions Items by Requisition ID Item ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
@@ -105248,7 +105653,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -105348,7 +105753,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {},
                     "readOnly": true
@@ -105456,11 +105861,11 @@
                   "line_value",
                   "notes",
                   "priority",
-                  "purchase",
                   "purpose",
                   "quantity",
                   "quantity_accepted",
                   "quantity_rejected",
+                  "requisition",
                   "unit",
                   "unit_price",
                   "version"
@@ -105474,7 +105879,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "description": "string",
               "quantity": 1,
               "unit": "string",
@@ -105709,10 +106114,10 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/items/{item_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/items/{item_id}",
       "method": "DELETE",
-      "operation_id": "labs_purchases_items_destroy_by_purchase_id_item_id",
-      "summary": "Delete Purchases Items by Purchase ID Item ID",
+      "operation_id": "labs_requisitions_items_destroy_by_requisition_id_item_id",
+      "summary": "Delete Requisitions Items by Requisition ID Item ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
@@ -105728,7 +106133,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -105922,17 +106327,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts",
       "method": "GET",
-      "operation_id": "labs_purchases_receipts_retrieve_by_purchase_id",
-      "summary": "Get Purchases Receipts by Purchase ID",
-      "description": "List goods receipts (GRN) and record a delivery against the purchase order.",
+      "operation_id": "labs_requisitions_receipts_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Receipts by Requisition ID",
+      "description": "List goods receipts (GRN) and record a delivery against the requisition.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -105966,7 +106371,7 @@
                     "sequence": {
                       "type": "integer",
                       "readOnly": true,
-                      "description": "Receipt number within the purchase (1, 2, ...)."
+                      "description": "Receipt number within the requisition (1, 2, ...)."
                     },
                     "received_at": {
                       "type": "string",
@@ -106186,17 +106591,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts",
       "method": "POST",
-      "operation_id": "labs_purchases_receipts_create_by_purchase_id",
-      "summary": "Create Purchases Receipts by Purchase ID",
-      "description": "List goods receipts (GRN) and record a delivery against the purchase order.",
+      "operation_id": "labs_requisitions_receipts_create_by_requisition_id",
+      "summary": "Create Requisitions Receipts by Requisition ID",
+      "description": "List goods receipts (GRN) and record a delivery against the requisition.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -106303,7 +106708,7 @@
                 "type": "integer",
                 "minimum": 1
               },
-              "description": "Documents uploaded to this purchase beforehand; at least one must prove delivery.",
+              "description": "Documents uploaded to this requisition beforehand; at least one must prove delivery.",
               "maxItems": 50,
               "minItems": 1
             }
@@ -106360,7 +106765,7 @@
                   "sequence": {
                     "type": "integer",
                     "readOnly": true,
-                    "description": "Receipt number within the purchase (1, 2, ...)."
+                    "description": "Receipt number within the requisition (1, 2, ...)."
                   },
                   "received_at": {
                     "type": "string",
@@ -106759,17 +107164,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts/{receipt_id}",
       "method": "GET",
-      "operation_id": "labs_purchases_receipts_retrieve_by_purchase_id_receipt_id",
-      "summary": "Get Purchases Receipts by Purchase ID Receipt ID",
+      "operation_id": "labs_requisitions_receipts_retrieve_by_requisition_id_receipt_id",
+      "summary": "Get Requisitions Receipts by Requisition ID Receipt ID",
       "description": "HTTP mapping for domain commands and selector projections.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "receipt_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -106778,7 +107183,7 @@
           }
         },
         {
-          "name": "receipt_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -106810,7 +107215,7 @@
                   "sequence": {
                     "type": "integer",
                     "readOnly": true,
-                    "description": "Receipt number within the purchase (1, 2, ...)."
+                    "description": "Receipt number within the requisition (1, 2, ...)."
                   },
                   "received_at": {
                     "type": "string",
@@ -107050,17 +107455,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}/actions/void",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/actions/void",
       "method": "POST",
-      "operation_id": "labs_purchases_receipts_actions_void_create_by_purchase_id_receipt_id",
-      "summary": "Void Purchases Receipts by Purchase ID Receipt ID",
+      "operation_id": "labs_requisitions_receipts_actions_void_create_by_requisition_id_receipt_id",
+      "summary": "Void Requisitions Receipts by Requisition ID Receipt ID",
       "description": "Reverse a goods receipt recorded by mistake (a reason is mandatory; the receipt stays on record).",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "receipt_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107069,7 +107474,7 @@
           }
         },
         {
-          "name": "receipt_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107126,7 +107531,7 @@
                   "sequence": {
                     "type": "integer",
                     "readOnly": true,
-                    "description": "Receipt number within the purchase (1, 2, ...)."
+                    "description": "Receipt number within the requisition (1, 2, ...)."
                   },
                   "received_at": {
                     "type": "string",
@@ -107525,17 +107930,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/receipts/{receipt_id}/record",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/record",
       "method": "GET",
-      "operation_id": "labs_purchases_receipts_record_retrieve_by_purchase_id_receipt_id",
-      "summary": "Get Purchases Receipts Record by Purchase ID Receipt ID",
+      "operation_id": "labs_requisitions_receipts_record_retrieve_by_requisition_id_receipt_id",
+      "summary": "Get Requisitions Receipts Record by Requisition ID Receipt ID",
       "description": "Printable goods-receipt record (PDF) for the delivering and receiving parties to sign.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "receipt_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107544,7 +107949,7 @@
           }
         },
         {
-          "name": "receipt_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107726,17 +108131,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/request-form",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/request-form",
       "method": "GET",
-      "operation_id": "labs_purchases_request_form_retrieve_by_purchase_id",
-      "summary": "Get Purchases Request Form by Purchase ID",
-      "description": "Printable purchase request (phiếu đề nghị mua hàng) the lab sends to the company's procurement.",
+      "operation_id": "labs_requisitions_request_form_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Request Form by Requisition ID",
+      "description": "Printable requisition (phiếu đề nghị mua hàng) the lab sends to the company's procurement.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107748,7 +108153,7 @@
       "request_body": null,
       "responses": {
         "200": {
-          "description": "Bilingual purchase request form to send to company procurement",
+          "description": "Bilingual requisition form to send to company procurement",
           "content_type": "application/pdf",
           "schema": {
             "type": "string",
@@ -107918,11 +108323,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/transactions",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/transactions",
       "method": "GET",
-      "operation_id": "labs_purchases_transactions_retrieve_by_purchase_id",
-      "summary": "Get Purchases Transactions by Purchase ID",
-      "description": "List and create purchase payments or refunds.",
+      "operation_id": "labs_requisitions_transactions_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Transactions by Requisition ID",
+      "description": "List and create requisition payments or refunds.",
       "tags": [
         "Procurement"
       ],
@@ -107949,7 +108354,7 @@
           }
         },
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -107996,7 +108401,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "purchase": {
+                    "requisition": {
                       "type": "object",
                       "additionalProperties": {
                         "type": "object",
@@ -108046,8 +108451,8 @@
                     "created_at",
                     "id",
                     "notes",
-                    "purchase",
                     "reference",
+                    "requisition",
                     "settled_at",
                     "total",
                     "transaction_type"
@@ -108070,7 +108475,7 @@
             "data": [
               {
                 "id": 1,
-                "purchase": {},
+                "requisition": {},
                 "transaction_type": {},
                 "total": {},
                 "settled_at": "2026-10-20T12:00:00Z",
@@ -108190,17 +108595,17 @@
       }
     },
     {
-      "endpoint": "/api/labs/purchases/{purchase_id}/transactions",
+      "endpoint": "/api/labs/requisitions/{requisition_id}/transactions",
       "method": "POST",
-      "operation_id": "labs_purchases_transactions_create_by_purchase_id",
-      "summary": "Create Purchases Transactions by Purchase ID",
-      "description": "List and create purchase payments or refunds.",
+      "operation_id": "labs_requisitions_transactions_create_by_requisition_id",
+      "summary": "Create Requisitions Transactions by Requisition ID",
+      "description": "List and create requisition payments or refunds.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
         {
-          "name": "purchase_id",
+          "name": "requisition_id",
           "in": "path",
           "required": true,
           "description": "",
@@ -108220,7 +108625,7 @@
         "description": "",
         "schema": {
           "type": "object",
-          "description": "Write payload (RW-1). The purchase is taken from the URL, never from the body.",
+          "description": "Write payload (RW-1). The requisition is taken from the URL, never from the body.",
           "properties": {
             "transaction_type": {
               "enum": [
@@ -108253,7 +108658,7 @@
                   ]
                 }
               ],
-              "description": "In the purchase's currency.",
+              "description": "In the requisition's currency.",
               "type": "object",
               "properties": {
                 "amount": {
@@ -108318,7 +108723,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "purchase": {
+                  "requisition": {
                     "type": "object",
                     "additionalProperties": {
                       "oneOf": [
@@ -108376,8 +108781,8 @@
                   "created_at",
                   "id",
                   "notes",
-                  "purchase",
                   "reference",
+                  "requisition",
                   "settled_at",
                   "total",
                   "transaction_type"
@@ -108391,7 +108796,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "purchase": {},
+              "requisition": {},
               "transaction_type": {},
               "total": {},
               "settled_at": "2026-10-20T12:00:00Z",
@@ -117059,7 +117464,7 @@
           "name": "expense_type",
           "in": "query",
           "required": false,
-          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `service` - Service (legacy)\n* `other` - Other",
+          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other",
           "schema": {
             "enum": [
               "rent",
@@ -117070,7 +117475,6 @@
               "service_contract",
               "license_fee",
               "insurance",
-              "service",
               "other"
             ],
             "type": "string",
@@ -117447,11 +117851,10 @@
                 "service_contract",
                 "license_fee",
                 "insurance",
-                "service",
                 "other"
               ],
               "type": "string",
-              "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `service` - Service (legacy)\n* `other` - Other"
+              "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
             },
             "supplier": {
               "type": "string",
@@ -145419,11 +145822,10 @@
                 "success",
                 "error",
                 "warning",
-                "info",
-                "announcement"
+                "info"
               ],
               "type": "string",
-              "description": "* `success` - Success\n* `error` - Error\n* `warning` - Warning\n* `info` - Info\n* `announcement` - Announcement"
+              "description": "* `success` - Success\n* `error` - Error\n* `warning` - Warning\n* `info` - Info"
             },
             "expires_at": {
               "type": "string",
@@ -146745,13 +147147,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/canned-responses",
+      "endpoint": "/api/service-desk/admin/canned-responses",
       "method": "GET",
-      "operation_id": "support_admin_canned_responses_retrieve",
-      "summary": "Get Admin Canned Responses",
+      "operation_id": "service_desk_admin_canned_responses_retrieve",
+      "summary": "Get Service Desk Admin Canned Responses",
       "description": "List all canned responses or create a new one.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -146995,13 +147397,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/canned-responses",
+      "endpoint": "/api/service-desk/admin/canned-responses",
       "method": "POST",
-      "operation_id": "support_admin_canned_responses_create",
-      "summary": "Create Admin Canned Responses",
+      "operation_id": "service_desk_admin_canned_responses_create",
+      "summary": "Create Service Desk Admin Canned Responses",
       "description": "List all canned responses or create a new one.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -147385,13 +147787,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/canned-responses/{response_id}",
+      "endpoint": "/api/service-desk/admin/canned-responses/{response_id}",
       "method": "PATCH",
-      "operation_id": "support_admin_canned_responses_partial_update_by_response_id",
-      "summary": "Update Admin Canned Responses by Response ID",
+      "operation_id": "service_desk_admin_canned_responses_partial_update_by_response_id",
+      "summary": "Update Service Desk Admin Canned Responses by Response ID",
       "description": "Update or delete a canned response.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -147783,13 +148185,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/canned-responses/{response_id}",
+      "endpoint": "/api/service-desk/admin/canned-responses/{response_id}",
       "method": "DELETE",
-      "operation_id": "support_admin_canned_responses_destroy_by_response_id",
-      "summary": "Delete Admin Canned Responses by Response ID",
+      "operation_id": "service_desk_admin_canned_responses_destroy_by_response_id",
+      "summary": "Delete Service Desk Admin Canned Responses by Response ID",
       "description": "Update or delete a canned response.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -147972,13 +148374,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/settings",
+      "endpoint": "/api/service-desk/admin/settings",
       "method": "GET",
-      "operation_id": "support_admin_settings_retrieve",
-      "summary": "Get Admin Settings",
-      "description": "View and update global Support Desk configuration settings.",
+      "operation_id": "service_desk_admin_settings_retrieve",
+      "summary": "Get Service Desk Admin Settings",
+      "description": "View and update global Service Desk configuration settings.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -148259,13 +148661,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/settings",
+      "endpoint": "/api/service-desk/admin/settings",
       "method": "PATCH",
-      "operation_id": "support_admin_settings_partial_update",
-      "summary": "Update Admin Settings",
-      "description": "View and update global Support Desk configuration settings.",
+      "operation_id": "service_desk_admin_settings_partial_update",
+      "summary": "Update Service Desk Admin Settings",
+      "description": "View and update global Service Desk configuration settings.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -148735,13 +149137,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/transitions",
+      "endpoint": "/api/service-desk/admin/transitions",
       "method": "GET",
-      "operation_id": "support_admin_transitions_retrieve",
-      "summary": "Get Admin Transitions",
+      "operation_id": "service_desk_admin_transitions_retrieve",
+      "summary": "Get Service Desk Admin Transitions",
       "description": "List all status transitions or define a new allowed transition.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -149000,13 +149402,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/transitions",
+      "endpoint": "/api/service-desk/admin/transitions",
       "method": "POST",
-      "operation_id": "support_admin_transitions_create",
-      "summary": "Create Admin Transitions",
+      "operation_id": "service_desk_admin_transitions_create",
+      "summary": "Create Service Desk Admin Transitions",
       "description": "List all status transitions or define a new allowed transition.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -149413,13 +149815,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/transitions/{transition_id}",
+      "endpoint": "/api/service-desk/admin/transitions/{transition_id}",
       "method": "PATCH",
-      "operation_id": "support_admin_transitions_partial_update_by_transition_id",
-      "summary": "Update Admin Transitions by Transition ID",
+      "operation_id": "service_desk_admin_transitions_partial_update_by_transition_id",
+      "summary": "Update Service Desk Admin Transitions by Transition ID",
       "description": "Update or remove a status transition.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -149822,13 +150224,13 @@
       }
     },
     {
-      "endpoint": "/api/support/admin/transitions/{transition_id}",
+      "endpoint": "/api/service-desk/admin/transitions/{transition_id}",
       "method": "DELETE",
-      "operation_id": "support_admin_transitions_destroy_by_transition_id",
-      "summary": "Delete Admin Transitions by Transition ID",
+      "operation_id": "service_desk_admin_transitions_destroy_by_transition_id",
+      "summary": "Delete Service Desk Admin Transitions by Transition ID",
       "description": "Update or remove a status transition.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -150011,13 +150413,13 @@
       }
     },
     {
-      "endpoint": "/api/support/attachments/{attachment_id}/download",
+      "endpoint": "/api/service-desk/attachments/{attachment_id}/download",
       "method": "GET",
-      "operation_id": "support_attachments_download_retrieve_by_attachment_id",
-      "summary": "Get Attachments Download by Attachment ID",
+      "operation_id": "service_desk_attachments_download_retrieve_by_attachment_id",
+      "summary": "Get Service Desk Attachments Download by Attachment ID",
       "description": "Download an attachment file with security verification.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -150095,7 +150497,7 @@
           }
         },
         "403": {
-          "description": "Restricted attachment requires support staff",
+          "description": "Restricted attachment requires service desk staff",
           "content_type": "application/json",
           "schema": {
             "type": "object",
@@ -150309,13 +150711,13 @@
       }
     },
     {
-      "endpoint": "/api/support/canned-responses",
+      "endpoint": "/api/service-desk/canned-responses",
       "method": "GET",
-      "operation_id": "support_canned_responses_retrieve",
-      "summary": "Get Canned Responses",
+      "operation_id": "service_desk_canned_responses_retrieve",
+      "summary": "Get Service Desk Canned Responses",
       "description": "Canned responses the calling agent may use; ``?ticket=KEY`` renders the placeholders.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [],
       "request_body": null,
@@ -150559,13 +150961,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories",
+      "endpoint": "/api/service-desk/categories",
       "method": "GET",
-      "operation_id": "support_categories_retrieve",
-      "summary": "Get Categories",
+      "operation_id": "service_desk_categories_retrieve",
+      "summary": "Get Service Desk Categories",
       "description": "List all categories or create a new category.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -150820,13 +151222,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories",
+      "endpoint": "/api/service-desk/categories",
       "method": "POST",
-      "operation_id": "support_categories_create",
-      "summary": "Create Categories",
+      "operation_id": "service_desk_categories_create",
+      "summary": "Create Service Desk Categories",
       "description": "List all categories or create a new category.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -151242,13 +151644,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories/options",
+      "endpoint": "/api/service-desk/categories/options",
       "method": "GET",
-      "operation_id": "support_categories_options_retrieve",
-      "summary": "Get Categories Options",
+      "operation_id": "service_desk_categories_options_retrieve",
+      "summary": "Get Service Desk Categories Options",
       "description": "Options selector endpoint for active categories.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -151445,13 +151847,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories/{category_id}",
+      "endpoint": "/api/service-desk/categories/{category_id}",
       "method": "PATCH",
-      "operation_id": "support_categories_partial_update_by_category_id",
-      "summary": "Update Categories by Category ID",
+      "operation_id": "service_desk_categories_partial_update_by_category_id",
+      "summary": "Update Service Desk Categories by Category ID",
       "description": "Update or delete a category.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -151873,13 +152275,13 @@
       }
     },
     {
-      "endpoint": "/api/support/categories/{category_id}",
+      "endpoint": "/api/service-desk/categories/{category_id}",
       "method": "DELETE",
-      "operation_id": "support_categories_destroy_by_category_id",
-      "summary": "Delete Categories by Category ID",
+      "operation_id": "service_desk_categories_destroy_by_category_id",
+      "summary": "Delete Service Desk Categories by Category ID",
       "description": "Update or delete a category.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -152062,13 +152464,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels",
+      "endpoint": "/api/service-desk/labels",
       "method": "GET",
-      "operation_id": "support_labels_retrieve",
-      "summary": "Get Labels",
+      "operation_id": "service_desk_labels_retrieve",
+      "summary": "Get Service Desk Labels",
       "description": "List all labels or create a new label.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -152282,13 +152684,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels",
+      "endpoint": "/api/service-desk/labels",
       "method": "POST",
-      "operation_id": "support_labels_create",
-      "summary": "Create Labels",
+      "operation_id": "service_desk_labels_create",
+      "summary": "Create Service Desk Labels",
       "description": "List all labels or create a new label.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -152641,13 +153043,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels/options",
+      "endpoint": "/api/service-desk/labels/options",
       "method": "GET",
-      "operation_id": "support_labels_options_retrieve",
-      "summary": "Get Labels Options",
+      "operation_id": "service_desk_labels_options_retrieve",
+      "summary": "Get Service Desk Labels Options",
       "description": "Options selector endpoint for labels.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -152844,13 +153246,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels/{label_id}",
+      "endpoint": "/api/service-desk/labels/{label_id}",
       "method": "PATCH",
-      "operation_id": "support_labels_partial_update_by_label_id",
-      "summary": "Update Labels by Label ID",
+      "operation_id": "service_desk_labels_partial_update_by_label_id",
+      "summary": "Update Service Desk Labels by Label ID",
       "description": "Rename, recolour or delete a label.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -153209,13 +153611,13 @@
       }
     },
     {
-      "endpoint": "/api/support/labels/{label_id}",
+      "endpoint": "/api/service-desk/labels/{label_id}",
       "method": "DELETE",
-      "operation_id": "support_labels_destroy_by_label_id",
-      "summary": "Delete Labels by Label ID",
+      "operation_id": "service_desk_labels_destroy_by_label_id",
+      "summary": "Delete Service Desk Labels by Label ID",
       "description": "Rename, recolour or delete a label.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -153398,13 +153800,13 @@
       }
     },
     {
-      "endpoint": "/api/support/people/options",
+      "endpoint": "/api/service-desk/people/options",
       "method": "GET",
-      "operation_id": "support_people_options_retrieve",
-      "summary": "Get People Options",
-      "description": "Find active people for assignment and watcher selection in Support Desk.",
+      "operation_id": "service_desk_people_options_retrieve",
+      "summary": "Get Service Desk People Options",
+      "description": "Find active people for assignment and watcher selection in Service Desk.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -153611,13 +154013,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities",
+      "endpoint": "/api/service-desk/priorities",
       "method": "GET",
-      "operation_id": "support_priorities_retrieve",
-      "summary": "Get Priorities",
+      "operation_id": "service_desk_priorities_retrieve",
+      "summary": "Get Service Desk Priorities",
       "description": "List all priorities or create a new priority.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -153884,13 +154286,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities",
+      "endpoint": "/api/service-desk/priorities",
       "method": "POST",
-      "operation_id": "support_priorities_create",
-      "summary": "Create Priorities",
+      "operation_id": "service_desk_priorities_create",
+      "summary": "Create Service Desk Priorities",
       "description": "List all priorities or create a new priority.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -154340,13 +154742,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities/options",
+      "endpoint": "/api/service-desk/priorities/options",
       "method": "GET",
-      "operation_id": "support_priorities_options_retrieve",
-      "summary": "Get Priorities Options",
+      "operation_id": "service_desk_priorities_options_retrieve",
+      "summary": "Get Service Desk Priorities Options",
       "description": "Options selector endpoint for active priorities.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -154543,13 +154945,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities/{priority_id}",
+      "endpoint": "/api/service-desk/priorities/{priority_id}",
       "method": "PATCH",
-      "operation_id": "support_priorities_partial_update_by_priority_id",
-      "summary": "Update Priorities by Priority ID",
+      "operation_id": "service_desk_priorities_partial_update_by_priority_id",
+      "summary": "Update Service Desk Priorities by Priority ID",
       "description": "Update or delete a priority.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -155007,13 +155409,13 @@
       }
     },
     {
-      "endpoint": "/api/support/priorities/{priority_id}",
+      "endpoint": "/api/service-desk/priorities/{priority_id}",
       "method": "DELETE",
-      "operation_id": "support_priorities_destroy_by_priority_id",
-      "summary": "Delete Priorities by Priority ID",
+      "operation_id": "service_desk_priorities_destroy_by_priority_id",
+      "summary": "Delete Service Desk Priorities by Priority ID",
       "description": "Update or delete a priority.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -155196,13 +155598,13 @@
       }
     },
     {
-      "endpoint": "/api/support/resources/{resource_type}/{resource_id}/tickets",
+      "endpoint": "/api/service-desk/resources/{resource_type}/{resource_id}/tickets",
       "method": "GET",
-      "operation_id": "support_resources_tickets_retrieve_by_resource_type_resource_id",
-      "summary": "Get Resources Tickets by Resource Type Resource ID",
+      "operation_id": "service_desk_resources_tickets_retrieve_by_resource_type_resource_id",
+      "summary": "Get Service Desk Resources Tickets by Resource Type Resource ID",
       "description": "Retrieve full incident history and open/total counts for a traceable lab resource.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -155433,13 +155835,13 @@
       }
     },
     {
-      "endpoint": "/api/support/statuses",
+      "endpoint": "/api/service-desk/statuses",
       "method": "GET",
-      "operation_id": "support_statuses_retrieve",
-      "summary": "Get Statuses",
+      "operation_id": "service_desk_statuses_retrieve",
+      "summary": "Get Service Desk Statuses",
       "description": "List all workflow statuses or create a new status.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -155696,13 +156098,13 @@
       }
     },
     {
-      "endpoint": "/api/support/statuses",
+      "endpoint": "/api/service-desk/statuses",
       "method": "POST",
-      "operation_id": "support_statuses_create",
-      "summary": "Create Statuses",
+      "operation_id": "service_desk_statuses_create",
+      "summary": "Create Service Desk Statuses",
       "description": "List all workflow statuses or create a new status.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -156135,13 +156537,13 @@
       }
     },
     {
-      "endpoint": "/api/support/statuses/options",
+      "endpoint": "/api/service-desk/statuses/options",
       "method": "GET",
-      "operation_id": "support_statuses_options_retrieve",
-      "summary": "Get Statuses Options",
+      "operation_id": "service_desk_statuses_options_retrieve",
+      "summary": "Get Service Desk Statuses Options",
       "description": "Options selector endpoint for active statuses.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -156354,13 +156756,13 @@
       }
     },
     {
-      "endpoint": "/api/support/statuses/{status_id}",
+      "endpoint": "/api/service-desk/statuses/{status_id}",
       "method": "PATCH",
-      "operation_id": "support_statuses_partial_update_by_status_id",
-      "summary": "Update Statuses by Status ID",
+      "operation_id": "service_desk_statuses_partial_update_by_status_id",
+      "summary": "Update Service Desk Statuses by Status ID",
       "description": "Update a workflow status.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -156793,13 +157195,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams",
+      "endpoint": "/api/service-desk/teams",
       "method": "GET",
-      "operation_id": "support_teams_retrieve",
-      "summary": "Get Teams",
-      "description": "List all support teams or create a new team.",
+      "operation_id": "service_desk_teams_retrieve",
+      "summary": "Get Service Desk Teams",
+      "description": "List all service desk teams or create a new team.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": null,
@@ -157054,13 +157456,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams",
+      "endpoint": "/api/service-desk/teams",
       "method": "POST",
-      "operation_id": "support_teams_create",
-      "summary": "Create Teams",
-      "description": "List all support teams or create a new team.",
+      "operation_id": "service_desk_teams_create",
+      "summary": "Create Service Desk Teams",
+      "description": "List all service desk teams or create a new team.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [],
       "request_body": {
@@ -157479,13 +157881,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams/options",
+      "endpoint": "/api/service-desk/teams/options",
       "method": "GET",
-      "operation_id": "support_teams_options_retrieve",
-      "summary": "Get Teams Options",
+      "operation_id": "service_desk_teams_options_retrieve",
+      "summary": "Get Service Desk Teams Options",
       "description": "Options selector endpoint for active teams.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -157682,13 +158084,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams/{team_id}",
+      "endpoint": "/api/service-desk/teams/{team_id}",
       "method": "PATCH",
-      "operation_id": "support_teams_partial_update_by_team_id",
-      "summary": "Update Teams by Team ID",
-      "description": "Update or delete a support team.",
+      "operation_id": "service_desk_teams_partial_update_by_team_id",
+      "summary": "Update Service Desk Teams by Team ID",
+      "description": "Update or delete a service desk team.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -158106,13 +158508,13 @@
       }
     },
     {
-      "endpoint": "/api/support/teams/{team_id}",
+      "endpoint": "/api/service-desk/teams/{team_id}",
       "method": "DELETE",
-      "operation_id": "support_teams_destroy_by_team_id",
-      "summary": "Delete Teams by Team ID",
-      "description": "Update or delete a support team.",
+      "operation_id": "service_desk_teams_destroy_by_team_id",
+      "summary": "Delete Service Desk Teams by Team ID",
+      "description": "Update or delete a service desk team.",
       "tags": [
-        "Support Desk Administration"
+        "Service Desk Administration"
       ],
       "parameters": [
         {
@@ -158295,13 +158697,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets",
+      "endpoint": "/api/service-desk/tickets",
       "method": "GET",
-      "operation_id": "support_tickets_retrieve",
-      "summary": "Get Tickets",
-      "description": "List support tickets with rich filtering, or create a new support ticket.",
+      "operation_id": "service_desk_tickets_retrieve",
+      "summary": "Get Service Desk Tickets",
+      "description": "List service desk tickets with rich filtering, or create a new service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -158409,6 +158811,15 @@
           "schema": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        {
+          "name": "overdue",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "boolean"
           }
         },
         {
@@ -159143,13 +159554,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets",
+      "endpoint": "/api/service-desk/tickets",
       "method": "POST",
-      "operation_id": "support_tickets_create",
-      "summary": "Create Tickets",
-      "description": "List support tickets with rich filtering, or create a new support ticket.",
+      "operation_id": "service_desk_tickets_create",
+      "summary": "Create Service Desk Tickets",
+      "description": "List service desk tickets with rich filtering, or create a new service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [],
       "request_body": {
@@ -160111,13 +160522,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/stats",
+      "endpoint": "/api/service-desk/tickets/stats",
       "method": "GET",
-      "operation_id": "support_tickets_stats_retrieve",
-      "summary": "Get Tickets Stats",
+      "operation_id": "service_desk_tickets_stats_retrieve",
+      "summary": "Get Service Desk Tickets Stats",
       "description": "Agent dashboard: open workload, SLA health, throughput, CSAT.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -160144,7 +160555,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "Aggregate statistics and SLA metrics for the agent support queue dashboard.",
+                "description": "Aggregate statistics and SLA metrics for the agent service desk queue dashboard.",
                 "properties": {
                   "window_days": {
                     "type": "integer",
@@ -160161,6 +160572,10 @@
                   "mine_open": {
                     "type": "integer",
                     "description": "Total number of open tickets assigned to the calling agent."
+                  },
+                  "overdue": {
+                    "type": "integer",
+                    "description": "Unfinished tickets past their resolution SLA (running, SLA-bound types) or their due date; the same tickets the list returns for `overdue=true`."
                   },
                   "by_state": {
                     "type": "object",
@@ -160257,6 +160672,7 @@
                   "csat_responses",
                   "mine_open",
                   "open_total",
+                  "overdue",
                   "reopened",
                   "resolved",
                   "sla",
@@ -160275,6 +160691,7 @@
               "open_total": 1,
               "unassigned": 1,
               "mine_open": 1,
+              "overdue": 1,
               "by_state": {},
               "by_type": {},
               "by_priority": [
@@ -160512,13 +160929,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}",
+      "endpoint": "/api/service-desk/tickets/{key}",
       "method": "GET",
-      "operation_id": "support_tickets_retrieve_by_key",
-      "summary": "Get Tickets by Key",
+      "operation_id": "service_desk_tickets_retrieve_by_key",
+      "summary": "Get Service Desk Tickets by Key",
       "description": "Retrieve full ticket projection or update mutable fields.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -161171,13 +161588,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}",
+      "endpoint": "/api/service-desk/tickets/{key}",
       "method": "PATCH",
-      "operation_id": "support_tickets_partial_update_by_key",
-      "summary": "Update Tickets by Key",
+      "operation_id": "service_desk_tickets_partial_update_by_key",
+      "summary": "Update Service Desk Tickets by Key",
       "description": "Retrieve full ticket projection or update mutable fields.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -162058,13 +162475,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/actions/assign",
+      "endpoint": "/api/service-desk/tickets/{key}/actions/assign",
       "method": "POST",
-      "operation_id": "support_tickets_actions_assign_create_by_key",
-      "summary": "Assign Tickets by Key",
-      "description": "Assign or reassign a support ticket to an agent.",
+      "operation_id": "service_desk_tickets_actions_assign_create_by_key",
+      "summary": "Assign Service Desk Tickets by Key",
+      "description": "Assign or reassign a service desk ticket to an agent.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -162852,13 +163269,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/actions/submit-csat",
+      "endpoint": "/api/service-desk/tickets/{key}/actions/submit-csat",
       "method": "POST",
-      "operation_id": "support_tickets_actions_submit_csat_create_by_key",
-      "summary": "Submit Csat Tickets by Key",
+      "operation_id": "service_desk_tickets_actions_submit_csat_create_by_key",
+      "summary": "Submit Csat Service Desk Tickets by Key",
       "description": "Requester satisfaction rating (1-5) for a resolved ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -163647,13 +164064,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/actions/transition",
+      "endpoint": "/api/service-desk/tickets/{key}/actions/transition",
       "method": "POST",
-      "operation_id": "support_tickets_actions_transition_create_by_key",
-      "summary": "Transition Tickets by Key",
+      "operation_id": "service_desk_tickets_actions_transition_create_by_key",
+      "summary": "Transition Service Desk Tickets by Key",
       "description": "Execute a validated lifecycle status transition on a ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -164485,13 +164902,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/activity",
+      "endpoint": "/api/service-desk/tickets/{key}/activity",
       "method": "GET",
-      "operation_id": "support_tickets_activity_retrieve_by_key",
-      "summary": "Get Tickets Activity by Key",
-      "description": "Read the immutable audit trail of a support ticket.",
+      "operation_id": "service_desk_tickets_activity_retrieve_by_key",
+      "summary": "Get Service Desk Tickets Activity by Key",
+      "description": "Read the immutable audit trail of a service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -164736,13 +165153,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/attachments",
+      "endpoint": "/api/service-desk/tickets/{key}/attachments",
       "method": "POST",
-      "operation_id": "support_tickets_attachments_create_by_key",
-      "summary": "Create Tickets Attachments by Key",
+      "operation_id": "service_desk_tickets_attachments_create_by_key",
+      "summary": "Create Service Desk Tickets Attachments by Key",
       "description": "Upload a file attachment to a ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -164820,7 +165237,7 @@
                   },
                   "is_restricted": {
                     "type": "boolean",
-                    "description": "Restricted attachments are visible only to support agents and administrators."
+                    "description": "Restricted attachments are visible only to service desk agents and administrators."
                   },
                   "scan_status": {
                     "allOf": [
@@ -165149,13 +165566,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/attachments/{attachment_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/attachments/{attachment_id}",
       "method": "DELETE",
-      "operation_id": "support_tickets_attachments_destroy_by_key_attachment_id",
-      "summary": "Delete Tickets Attachments by Key Attachment ID",
+      "operation_id": "service_desk_tickets_attachments_destroy_by_key_attachment_id",
+      "summary": "Delete Service Desk Tickets Attachments by Key Attachment ID",
       "description": "Soft-delete an attachment from a ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -165347,13 +165764,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/comments",
+      "endpoint": "/api/service-desk/tickets/{key}/comments",
       "method": "GET",
-      "operation_id": "support_tickets_comments_retrieve_by_key",
-      "summary": "Get Tickets Comments by Key",
+      "operation_id": "service_desk_tickets_comments_retrieve_by_key",
+      "summary": "Get Service Desk Tickets Comments by Key",
       "description": "List comments visible to current actor, or post a new comment.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -165606,13 +166023,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/comments",
+      "endpoint": "/api/service-desk/tickets/{key}/comments",
       "method": "POST",
-      "operation_id": "support_tickets_comments_create_by_key",
-      "summary": "Create Tickets Comments by Key",
+      "operation_id": "service_desk_tickets_comments_create_by_key",
+      "summary": "Create Service Desk Tickets Comments by Key",
       "description": "List comments visible to current actor, or post a new comment.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -166003,13 +166420,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/comments/{comment_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/comments/{comment_id}",
       "method": "PATCH",
-      "operation_id": "support_tickets_comments_partial_update_by_key_comment_id",
-      "summary": "Update Tickets Comments by Key Comment ID",
+      "operation_id": "service_desk_tickets_comments_partial_update_by_key_comment_id",
+      "summary": "Update Service Desk Tickets Comments by Key Comment ID",
       "description": "Edit or soft-delete a comment within the allowed edit window.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -166392,13 +166809,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/comments/{comment_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/comments/{comment_id}",
       "method": "DELETE",
-      "operation_id": "support_tickets_comments_destroy_by_key_comment_id",
-      "summary": "Delete Tickets Comments by Key Comment ID",
+      "operation_id": "service_desk_tickets_comments_destroy_by_key_comment_id",
+      "summary": "Delete Service Desk Tickets Comments by Key Comment ID",
       "description": "Edit or soft-delete a comment within the allowed edit window.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -166590,13 +167007,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/links",
+      "endpoint": "/api/service-desk/tickets/{key}/links",
       "method": "GET",
-      "operation_id": "support_tickets_links_retrieve_by_key",
-      "summary": "Get Tickets Links by Key",
+      "operation_id": "service_desk_tickets_links_retrieve_by_key",
+      "summary": "Get Service Desk Tickets Links by Key",
       "description": "Link this ticket to another (relates to / duplicates / blocks / caused by).",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -166851,13 +167268,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/links",
+      "endpoint": "/api/service-desk/tickets/{key}/links",
       "method": "POST",
-      "operation_id": "support_tickets_links_create_by_key",
-      "summary": "Create Tickets Links by Key",
+      "operation_id": "service_desk_tickets_links_create_by_key",
+      "summary": "Create Service Desk Tickets Links by Key",
       "description": "Link this ticket to another (relates to / duplicates / blocks / caused by).",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -167249,13 +167666,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/links/{link_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/links/{link_id}",
       "method": "DELETE",
-      "operation_id": "support_tickets_links_destroy_by_key_link_id",
-      "summary": "Delete Tickets Links by Key Link ID",
+      "operation_id": "service_desk_tickets_links_destroy_by_key_link_id",
+      "summary": "Delete Service Desk Tickets Links by Key Link ID",
       "description": "Remove a ticket link.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -167447,13 +167864,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/resources",
+      "endpoint": "/api/service-desk/tickets/{key}/resources",
       "method": "POST",
-      "operation_id": "support_tickets_resources_create_by_key",
-      "summary": "Create Tickets Resources by Key",
-      "description": "Link or unlink a Lab Mango resource on a support ticket.",
+      "operation_id": "service_desk_tickets_resources_create_by_key",
+      "summary": "Create Service Desk Tickets Resources by Key",
+      "description": "Link or unlink a Lab Mango resource on a service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -167873,13 +168290,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/resources",
+      "endpoint": "/api/service-desk/tickets/{key}/resources",
       "method": "DELETE",
-      "operation_id": "support_tickets_resources_destroy_by_key",
-      "summary": "Delete Tickets Resources by Key",
-      "description": "Link or unlink a Lab Mango resource on a support ticket.",
+      "operation_id": "service_desk_tickets_resources_destroy_by_key",
+      "summary": "Delete Service Desk Tickets Resources by Key",
+      "description": "Link or unlink a Lab Mango resource on a service desk ticket.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -168168,13 +168585,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/watchers",
+      "endpoint": "/api/service-desk/tickets/{key}/watchers",
       "method": "POST",
-      "operation_id": "support_tickets_watchers_create_by_key",
-      "summary": "Create Tickets Watchers by Key",
+      "operation_id": "service_desk_tickets_watchers_create_by_key",
+      "summary": "Create Service Desk Tickets Watchers by Key",
       "description": "Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -168521,13 +168938,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/watchers",
+      "endpoint": "/api/service-desk/tickets/{key}/watchers",
       "method": "DELETE",
-      "operation_id": "support_tickets_watchers_destroy_by_key",
-      "summary": "Delete Tickets Watchers by Key",
+      "operation_id": "service_desk_tickets_watchers_destroy_by_key",
+      "summary": "Delete Service Desk Tickets Watchers by Key",
       "description": "Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -168816,13 +169233,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs",
       "method": "GET",
-      "operation_id": "support_tickets_work_logs_retrieve_by_key",
-      "summary": "Get Tickets Work Logs by Key",
+      "operation_id": "service_desk_tickets_work_logs_retrieve_by_key",
+      "summary": "Get Service Desk Tickets Work Logs by Key",
       "description": "List or log effort on a ticket visible to the caller.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -169193,13 +169610,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs",
       "method": "POST",
-      "operation_id": "support_tickets_work_logs_create_by_key",
-      "summary": "Create Tickets Work Logs by Key",
+      "operation_id": "service_desk_tickets_work_logs_create_by_key",
+      "summary": "Create Service Desk Tickets Work Logs by Key",
       "description": "List or log effort on a ticket visible to the caller.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -169614,13 +170031,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs/{work_log_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs/{work_log_id}",
       "method": "GET",
-      "operation_id": "support_tickets_work_logs_retrieve_by_key_work_log_id",
-      "summary": "Get Tickets Work Logs by Key Work Log ID",
-      "description": "Retrieve an entry, or allow its author or support staff to change it.",
+      "operation_id": "service_desk_tickets_work_logs_retrieve_by_key_work_log_id",
+      "summary": "Get Service Desk Tickets Work Logs by Key Work Log ID",
+      "description": "Retrieve an entry, or allow its author or service desk staff to change it.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -169895,13 +170312,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs/{work_log_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs/{work_log_id}",
       "method": "PATCH",
-      "operation_id": "support_tickets_work_logs_partial_update_by_key_work_log_id",
-      "summary": "Update Tickets Work Logs by Key Work Log ID",
-      "description": "Retrieve an entry, or allow its author or support staff to change it.",
+      "operation_id": "service_desk_tickets_work_logs_partial_update_by_key_work_log_id",
+      "summary": "Update Service Desk Tickets Work Logs by Key Work Log ID",
+      "description": "Retrieve an entry, or allow its author or service desk staff to change it.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -170375,13 +170792,13 @@
       }
     },
     {
-      "endpoint": "/api/support/tickets/{key}/work-logs/{work_log_id}",
+      "endpoint": "/api/service-desk/tickets/{key}/work-logs/{work_log_id}",
       "method": "DELETE",
-      "operation_id": "support_tickets_work_logs_destroy_by_key_work_log_id",
-      "summary": "Delete Tickets Work Logs by Key Work Log ID",
-      "description": "Retrieve an entry, or allow its author or support staff to change it.",
+      "operation_id": "service_desk_tickets_work_logs_destroy_by_key_work_log_id",
+      "summary": "Delete Service Desk Tickets Work Logs by Key Work Log ID",
+      "description": "Retrieve an entry, or allow its author or service desk staff to change it.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -170635,13 +171052,13 @@
       }
     },
     {
-      "endpoint": "/api/support/work-logs",
+      "endpoint": "/api/service-desk/work-logs",
       "method": "GET",
-      "operation_id": "support_work_logs_retrieve",
-      "summary": "Get Work Logs",
+      "operation_id": "service_desk_work_logs_retrieve",
+      "summary": "Get Service Desk Work Logs",
       "description": "Paginated work log entries matching the report scope and filters.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -171081,13 +171498,13 @@
       }
     },
     {
-      "endpoint": "/api/support/work-logs/contributors",
+      "endpoint": "/api/service-desk/work-logs/contributors",
       "method": "GET",
-      "operation_id": "support_work_logs_contributors_retrieve",
-      "summary": "Get Work Logs Contributors",
+      "operation_id": "service_desk_work_logs_contributors_retrieve",
+      "summary": "Get Service Desk Work Logs Contributors",
       "description": "Paginated totals by contributor, ordered by effort.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {
@@ -171485,13 +171902,13 @@
       }
     },
     {
-      "endpoint": "/api/support/work-logs/summary",
+      "endpoint": "/api/service-desk/work-logs/summary",
       "method": "GET",
-      "operation_id": "support_work_logs_summary_retrieve",
-      "summary": "Get Work Logs Summary",
+      "operation_id": "service_desk_work_logs_summary_retrieve",
+      "summary": "Get Service Desk Work Logs Summary",
       "description": "Totals for all entries in a report, independent of pagination.",
       "tags": [
-        "Support Desk"
+        "Service Desk"
       ],
       "parameters": [
         {

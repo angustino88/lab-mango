@@ -20,7 +20,7 @@ class SyncState(models.Model):
         verbose_name_plural = "routing sync states"
         constraints = [
             models.CheckConstraint(
-                condition=Q(entity_type__in=("equipment", "agent_keys", "users", "agents")),
+                condition=Q(entity_type__in=("users", "agents")),
                 name="routing_sync_stream_valid",
             ),
         ]

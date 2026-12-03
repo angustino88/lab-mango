@@ -24,7 +24,7 @@ precondition semantics: response standard RW-5, RW-6, ACT-3. Tests: `testing.ins
 | Overlapping time windows on one resource | every writer locks the resource row, then checks overlap | `bench_bookings/application/locks.py` (`lock_benches`) |
 | Check dependents, then delete or retire | the delete locks the parent row that every dependent writer also locks | `delete_bench` and `lock_benches` both lock `Bench` |
 | Read-modify-write of a number or field | `.update(field=F("field") + 1)`, or `select_for_update()` before the read | |
-| Two users edit the same record (lost update) | version column + conditional update; 0 rows → conflict | `support_desk/.../assign_ticket.py` |
+| Two users edit the same record (lost update) | version column + conditional update; 0 rows → conflict | `service_desk/.../assign_ticket.py` |
 | Several workers take jobs from one table | `select_for_update(skip_locked=True)` + lease expiry | `bench_bookings/application/notification_delivery.py` (`claim_one`) |
 
 Rules:
@@ -47,7 +47,7 @@ Rules:
 | State transition | same target → no-op; terminal or disallowed → conflict (ACT-3) | `ensure_booking_status_transition` |
 | Client-initiated create or non-idempotent action | `Idempotency-Key` (RW-6), stored with a unique constraint covering the scope (actor + operation) and the key, plus a hash of the request body | target; no compliant implementation yet |
 | Task or handler | write keyed on a natural key (`update_or_create`) or a deterministic event id | analytics `update_or_create`; `record_notification` uses `uuid5` |
-| Outbox insert | unique (event id, recipient, channel) + `get_or_create` | `support_desk/models/outbox.py` |
+| Outbox insert | unique (event id, recipient, channel) + `get_or_create` | `service_desk/models/outbox.py` |
 
 Rules:
 - The idempotency key is looked up and inserted in the same transaction. If two requests with the same key race,

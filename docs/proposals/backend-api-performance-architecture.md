@@ -48,7 +48,7 @@ Load testing the `computing_table` weighted scenario (`GET /api/labs/equipment`,
 | Equipment List | `api:read:labs:equipment:inventory:global:{hash}` | `15s` | Same `labs:equipment:inventory` signals + explicit `.update()` bumps | Execute queryset (`X-Cache: BYPASS`) |
 | Benches List (user-scoped), Summary & Filters | `api:read:labs:benches:{user_id\|global}:{hash}` | `15s` / `60s` | `Bench`, `BenchFavorite`, `BenchType`, `BenchGroup`, `EquipmentAssignment`, `ResourceDowntime` signals | Execute queryset (`X-Cache: BYPASS`) |
 | Rooms & Stations Lists/Summaries | `api:read:labs:locations:global:{hash}` | `15s` / `60s` | `Room`, `Station`, slots, geo, `EquipmentAssignment`, `ResourceDowntime` signals + explicit bump on `RoomSlot.bulk_create()` | Execute queryset (`X-Cache: BYPASS`) |
-| Licenses List & Filters | `api:read:labs:licenses:global:{hash}` | `15s` / `60s` | `License`, `LicenseAssignment`, `LicenseAgreement`, `PurchaseItemResource` signals | Execute queryset (`X-Cache: BYPASS`) |
+| Licenses List & Filters | `api:read:labs:licenses:global:{hash}` | `15s` / `60s` | `License`, `LicenseAssignment`, `LicenseAgreement`, `RequisitionItemResource` signals | Execute queryset (`X-Cache: BYPASS`) |
 | Generic Reference Collections (`core/common/api/reference_views.py`) | `api:read:ref:{key}:global:{hash}` | `60s` | `post_save`/`post_delete`/`m2m_changed` signals on `resource.model` + post-commit bump on `POST` | Execute queryset (`X-Cache: BYPASS`) |
 | Pagination `COUNT(*)` (`core/common/api/pagination.py`) | `api:count:{namespace}:v{ver}:{sql_and_params_hash}` | `15s` | Same namespace version as owning view; not cached when a bound parameter is a Python `now()` (it would never hit) | Run `SELECT COUNT(*)` directly |
 

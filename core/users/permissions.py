@@ -55,7 +55,7 @@ class LabsPermission(models.TextChoices):
         "Add lab reference data: lab projects and bench, location and license catalogs",
     )
     AGENT_MANAGE = "agent.manage", "Read, register, grant, revoke and decommission agents"
-    SUPPORT_HANDLE = "support.handle", "Handle support tickets as an agent"
+    SERVICE_DESK_HANDLE = "service_desk.handle", "Handle service desk tickets as an agent"
 
     # Lab Administrator
     EQUIPMENT_REFERENCE_MANAGE = (
@@ -65,7 +65,7 @@ class LabsPermission(models.TextChoices):
     LICENSE_CHECK_MANAGE = "license_check.manage", "Change which license checks agents run"
     WORKBOOK_IMPORT = "workbook.import", "Import the lab data workbook"
     TELEMETRY_PROFILE_APPROVE = "telemetry_profile.approve", "Approve telemetry device profiles after their bench test"
-    SUPPORT_ADMINISTER = "support.administer", "Administer the support desk"
+    SERVICE_DESK_ADMINISTER = "service_desk.administer", "Administer the service desk"
     DIRECTORY_READ = "directory.read", "Read user groups and their members"
 
 
@@ -90,7 +90,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[LabsPermission]] = {
             _P.ASSESSMENT_READ_ANY,
             _P.REFERENCE_DATA_IMPORT,
             _P.AGENT_MANAGE,
-            _P.SUPPORT_HANDLE,
+            _P.SERVICE_DESK_HANDLE,
         }
     ),
     LabsRole.ADMIN: frozenset(
@@ -99,7 +99,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[LabsPermission]] = {
             _P.LICENSE_CHECK_MANAGE,
             _P.WORKBOOK_IMPORT,
             _P.TELEMETRY_PROFILE_APPROVE,
-            _P.SUPPORT_ADMINISTER,
+            _P.SERVICE_DESK_ADMINISTER,
             _P.DIRECTORY_READ,
         }
     ),

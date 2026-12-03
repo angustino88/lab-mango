@@ -8,15 +8,10 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
-from core.labs.models import (
-    EquipmentCategory,
-    EquipmentKind,
-    RoutingChange,
-    RoutingEntity,
-    SyncState,
-)
+from core.labs.models import EquipmentCategory, EquipmentKind
 from core.routing.application.publish import RoutingChangeInput, _apply_change
 from core.routing.exceptions import RoutingPublishError
+from core.routing.models import RoutingChange, RoutingEntity, SyncState
 from core.routing.public import publish_agent_identity, publish_user_identity
 from tests.factories import create_computing_equipment
 

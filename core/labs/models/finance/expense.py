@@ -33,6 +33,7 @@ EXPENSE_RESOURCE_MODELS = {
     ("labs", "license"),
 }
 
+
 class ExpenseType(models.TextChoices):
     RENT = "rent", _("Rent")
     UTILITIES = "utilities", _("Utilities")
@@ -42,7 +43,6 @@ class ExpenseType(models.TextChoices):
     SERVICE_CONTRACT = "service_contract", _("Service contract")
     LICENSE_FEE = "license_fee", _("License fee")
     INSURANCE = "insurance", _("Insurance")
-    SERVICE = "service", _("Service (legacy)")
     OTHER = "other", _("Other")
 
 
@@ -60,11 +60,11 @@ class ExpenseQuerySet(models.QuerySet):
 
 
 class Expense(TimeStampedModel, UserStampedModel):
-    """A cost of a lab resource AFTER purchase: rent, calibration, repair, license fee ...
+    """A cost of a lab resource AFTER requisition: rent, calibration, repair, license fee ...
 
     `amount` is the agreed amount per billing period, or the total amount for a
     one-time expense. It is not the amount already paid (see ExpensePayment).
-    The purchase price of an asset is NOT an expense: use Purchase.
+    The purchase price of an asset is NOT an expense: use Requisition.
     """
 
     resource_type = models.ForeignKey(

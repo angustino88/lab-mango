@@ -19,7 +19,7 @@ from django.utils import timezone
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from core.labs.models import RoutingChange, RoutingEntity
+from core.routing.models import RoutingChange, RoutingEntity
 from core.users.backends import EntraSessionBackend
 from core.users.features.auth.aad_login.service import (
     AADAuthError,

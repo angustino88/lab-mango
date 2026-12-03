@@ -41,11 +41,11 @@ Do not restate those rules elsewhere; cite them by rule ID.
 - `/options` endpoints return only `id`, `sku`, `name`; `sku` is a stable string or `null`; search is `q`;
   one shared base in `core/common/api`; enums get no `/options` (OPT-1 to OPT-13). Route naming, lookup classes
   and the route ledger: `docs/architecture/decisions/002-catalog-and-selector-api.md`.
-- Retry-prone creates and non-idempotent actions (bookings, assignments, purchases, ticket creation) accept
+- Retry-prone creates and non-idempotent actions (bookings, assignments, requisitions, ticket creation) accept
   `Idempotency-Key` with RW-6 semantics: replay → original status and body + `Idempotency-Replayed: true`;
   same key, different body → `422 idempotency_key_reuse`; still running → `409 request_in_progress`.
   Implementation: `write-safety.instructions.md` section 3. The existing body-field `idempotency_key` in
-  `support_desk` tickets is drift (header required, no body hash, no scope).
+  `service_desk` tickets is drift (header required, no body hash, no scope).
 - Records edited by more than one user use a strong `ETag` from a version counter and require `If-Match` on
   `PUT`/`PATCH`/`DELETE`: missing → `428`, stale → `412` (RW-5, request standard WRT-9). Never derive the ETag
   from `updated_at` (STR-9).

@@ -109,7 +109,7 @@ class GroupSerializer(serializers.ModelSerializer):
         model = Group
         fields = ("id", "name")
         read_only_fields = fields
-        # Distinct schema name: other apps (users, support desk) have their own group-like components.
+        # Distinct schema name: other apps (users, service desk) have their own group-like components.
         ref_name = "LabsGroupReference"
 
 

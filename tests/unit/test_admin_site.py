@@ -228,7 +228,7 @@ def test_kinds_can_still_be_added_under_a_provisioned_category(client):
         ("Equipment", "equipment"),
         ("EquipmentCategory", "equipment categories"),
         ("ComputingActivity", "computing activities"),
-        ("PurchasePriority", "purchase priorities"),
+        ("RequisitionPriority", "requisition priorities"),
     ],
 )
 def test_admin_list_names_use_correct_plurals(model_name, plural):

@@ -45,8 +45,6 @@ _LOOKUP_MODELS: dict[str, tuple[type[Model], str]] = {
     "customers": (SampleCustomer, "name"),
     "characteristics": (SampleCharacteristic, "name"),
     "technical_users": (TechnicalUser, "username"),
-    # Template v1 kept station types in Lookups; v2 has its own sheet.
-    "station_types": (StationType, "name"),
 }
 
 

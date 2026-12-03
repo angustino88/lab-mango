@@ -167,7 +167,7 @@ def mark_stale_computing_activities_offline(*, now: datetime | None = None) -> i
     """Mark non-offline agent-reported activities offline after a strict 10-minute timeout.
 
     Rows without an agent heartbeat are deliberately excluded: they may represent
-    coordinator-only or legacy state, not an agent whose liveness is known. A sweep
+    coordinator-entered state, not an agent whose liveness is known. A sweep
     may serialize with an in-flight report; the report's later heartbeat refresh
     makes the row eligible only after a future cutoff passes.
     """

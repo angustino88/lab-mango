@@ -20,7 +20,7 @@ from core.labs.models import (
     EquipmentManufacturer,
     EquipmentProductModel,
     EquipmentType,
-    PurchaseItemResource,
+    RequisitionItemResource,
     ResourceServiceRecord,
 )
 from core.labs.models.resource.base.downtime import condition_expression
@@ -85,7 +85,7 @@ def with_display_status(queryset):
 
 def with_equipment_info(queryset):
     """Project canonical equipment acquisition data onto base or category queries."""
-    acquisition = PurchaseItemResource.objects.filter(
+    acquisition = RequisitionItemResource.objects.filter(
         resource_content_type_filter(Equipment, field_name="resource_type"),
         resource_id=OuterRef("pk"),
     )
@@ -96,7 +96,7 @@ def with_equipment_info(queryset):
         latest_calibration_at=Subquery(calibration.values("performed_at")[:1]),
         latest_calibration_due_at=Subquery(calibration.values("next_due_at")[:1]),
         acquisition_price=Subquery(acquisition.values("acquisition_price")[:1]),
-        acquisition_currency=Subquery(acquisition.values("purchase_item__purchase__currency")[:1]),
+        acquisition_currency=Subquery(acquisition.values("requisition_item__requisition__currency")[:1]),
         has_active_assignment=Exists(
             EquipmentAssignment.objects.filter(
                 equipment_id=OuterRef("pk"),
@@ -348,7 +348,9 @@ def bench_computers(*, bench_ids) -> dict[int, list[dict[str, Any]]]:
             equipment__kind__category__monitored=True,
         )
         .order_by("bench_id", "position", "equipment__name", "equipment_id")
-        .values("bench_id", "equipment_id", "equipment__sku", "equipment__name", "equipment__computing_profile__hostname")
+        .values(
+            "bench_id", "equipment_id", "equipment__sku", "equipment__name", "equipment__computing_profile__hostname"
+        )
     )
     computers: dict[int, list[dict[str, Any]]] = {}
     for row in rows:
@@ -364,7 +366,15 @@ def bench_computers(*, bench_ids) -> dict[int, list[dict[str, Any]]]:
 
 
 # Typed foreign keys and the computing profile read by the equipment collection (step 6).
-TYPED_JOINS = ("material", "size", "resolution", "protocol", "customer", "computing_profile__technical_user", "activity")
+TYPED_JOINS = (
+    "material",
+    "size",
+    "resolution",
+    "protocol",
+    "customer",
+    "computing_profile__technical_user",
+    "activity",
+)
 TYPED_PREFETCHES = ("interfaces", "characteristics")
 
 

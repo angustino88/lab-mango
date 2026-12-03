@@ -14,14 +14,14 @@ Adding a channel means adding a ``SourcingChannel`` value and one ``ChannelPolic
 
 from dataclasses import dataclass
 
-from core.labs.models import PurchaseDocumentType, PurchaseStatus, SourcingChannel
+from core.labs.models import RequisitionDocumentType, RequisitionStatus, SourcingChannel
 
 _D, _S, _O, _R, _C = (
-    PurchaseStatus.DRAFT,
-    PurchaseStatus.SUBMITTED,
-    PurchaseStatus.ORDERED,
-    PurchaseStatus.RECEIVED,
-    PurchaseStatus.CANCELLED,
+    RequisitionStatus.DRAFT,
+    RequisitionStatus.SUBMITTED,
+    RequisitionStatus.ORDERED,
+    RequisitionStatus.RECEIVED,
+    RequisitionStatus.CANCELLED,
 )
 
 
@@ -38,7 +38,7 @@ class ChannelPolicy:
     commit_evidence: frozenset[str]
     status_labels: dict[str, str]
     action_labels: dict[str, str]
-    # Name of the counterparty stored in ``Purchase.supplier`` (vendor, donor, source unit, lender).
+    # Name of the counterparty stored in ``Requisition.supplier`` (vendor, donor, source unit, lender).
     counterparty_label: str
     # Signature blocks (Vietnamese, English) of the printed request form and goods-receipt record.
     request_signatures: tuple[tuple[str, str], ...]
@@ -84,7 +84,7 @@ POLICIES: dict[str, ChannelPolicy] = {
             _RECEIVER,
             _INSPECTOR,
         ),
-        request_title=("PHIẾU ĐỀ NGHỊ MUA HÀNG", "PURCHASE REQUEST"),
+        request_title=("PHIẾU ĐỀ NGHỊ MUA HÀNG", "PURCHASE REQUISITION"),
         uses_company_references=True,
     ),
     SourcingChannel.DIRECT_PURCHASE: ChannelPolicy(
@@ -95,10 +95,10 @@ POLICIES: dict[str, ChannelPolicy] = {
         commit_status=_O,
         commit_evidence=frozenset(
             {
-                PurchaseDocumentType.QUOTATION,
-                PurchaseDocumentType.PURCHASE_ORDER,
-                PurchaseDocumentType.ORDER_CONFIRMATION,
-                PurchaseDocumentType.CONTRACT,
+                RequisitionDocumentType.QUOTATION,
+                RequisitionDocumentType.PURCHASE_ORDER,
+                RequisitionDocumentType.ORDER_CONFIRMATION,
+                RequisitionDocumentType.CONTRACT,
             }
         ),
         status_labels={**_COMMON_STATUS, _O: "Ordered by lab"},
@@ -111,7 +111,7 @@ POLICIES: dict[str, ChannelPolicy] = {
             _INSPECTOR,
             _LAB_MANAGER,
         ),
-        request_title=("PHIẾU ĐỀ NGHỊ MUA HÀNG (LAB TỰ MUA)", "DIRECT PURCHASE REQUEST"),
+        request_title=("PHIẾU ĐỀ NGHỊ MUA HÀNG (LAB TỰ MUA)", "DIRECT PURCHASE REQUISITION"),
     ),
     SourcingChannel.DONATION: ChannelPolicy(
         channel=SourcingChannel.DONATION,
@@ -119,7 +119,7 @@ POLICIES: dict[str, ChannelPolicy] = {
         transitions={_D: frozenset({_O, _C}), _O: frozenset({_C}), _R: frozenset(), _C: frozenset()},
         receivable=frozenset({_O}),
         commit_status=_O,
-        commit_evidence=frozenset({PurchaseDocumentType.DONATION_AGREEMENT, PurchaseDocumentType.CONTRACT}),
+        commit_evidence=frozenset({RequisitionDocumentType.DONATION_AGREEMENT, RequisitionDocumentType.CONTRACT}),
         status_labels={**_COMMON_STATUS, _O: "Donation accepted"},
         action_labels={_O: "Accept donation", _C: "Cancel"},
         counterparty_label="Donor",
@@ -133,7 +133,7 @@ POLICIES: dict[str, ChannelPolicy] = {
         transitions={_D: frozenset({_O, _C}), _O: frozenset({_C}), _R: frozenset(), _C: frozenset()},
         receivable=frozenset({_O}),
         commit_status=_O,
-        commit_evidence=frozenset({PurchaseDocumentType.TRANSFER_RECORD}),
+        commit_evidence=frozenset({RequisitionDocumentType.TRANSFER_RECORD}),
         status_labels={**_COMMON_STATUS, _O: "Transfer approved"},
         action_labels={_O: "Approve transfer", _C: "Cancel"},
         counterparty_label="Source unit",
@@ -147,7 +147,7 @@ POLICIES: dict[str, ChannelPolicy] = {
         transitions={_D: frozenset({_O, _C}), _O: frozenset({_C}), _R: frozenset(), _C: frozenset()},
         receivable=frozenset({_O}),
         commit_status=_O,
-        commit_evidence=frozenset({PurchaseDocumentType.LOAN_AGREEMENT, PurchaseDocumentType.CONTRACT}),
+        commit_evidence=frozenset({RequisitionDocumentType.LOAN_AGREEMENT, RequisitionDocumentType.CONTRACT}),
         status_labels={**_COMMON_STATUS, _O: "Loan agreed"},
         action_labels={_O: "Confirm loan", _C: "Cancel"},
         counterparty_label="Lender",

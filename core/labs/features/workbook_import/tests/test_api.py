@@ -325,42 +325,6 @@ def test_create_only_refuses_an_existing_asset_tag(post_workbook):
     assert errors and errors[0]["sheet"] == "Rooms" and errors[0]["row"] == 4
 
 
-def test_retired_status_columns_are_ignored_with_warnings(post_workbook):
-    sheets = {
-        "Rooms": (
-            ["Asset Tag (SKU) *", "Name", "Status", "Data Check"],
-            [["RM-V1", "Old room", "Maintenance", "OK"], ["RM-V2", "Reserved room", "Reserved", "OK"]],
-        ),
-        "Equipment Kinds": (["Category *", "Name *", "Active"], [["Power", "PSU", "Yes"]]),
-        "Equipment": (
-            ["Asset Tag (SKU) *", "Name", "Category *", "Kind *", "Status", "Purchase Price"],
-            [
-                ["PSU-1", "Supply", "Power", "PSU", "Broken", 100],
-            ],
-        ),
-        "Power": (
-            ["Asset Tag *", "Name", "Manufacturer", "Product Model", "Channels", "Power Rating (W)"],
-            [["PSU-1", "=formula", None, None, 3, 300]],
-        ),
-        "Licenses": (["Asset Tag (SKU) *"], [["LIC-1"]]),
-        "Summary": (["x"], [["y"]]),
-    }
-
-    response = post_workbook(sheets, apply=True)
-
-    assert response.status_code == 200, response.json()
-    warnings = {(p["sheet"], p["code"]) for p in _problems(response, "warning")}
-    assert ("Licenses", "sheet_not_imported") in warnings
-    assert ("Rooms", "column_not_imported") in warnings
-    assert ("Equipment", "column_not_imported") in warnings
-    assert ("Power", "column_not_imported") not in warnings  # v1 auto columns (Name ...) are skipped silently
-    room = Room.objects.get(sku="RM-V1")
-    assert not ResourceDowntime.objects.for_resource(room).exists()
-    psu = Equipment.objects.get(sku="PSU-1")
-    assert psu.channels == 3 and psu.power_rating == 300
-    assert not ResourceDowntime.objects.for_resource(psu).exists()
-
-
 def test_only_labs_administrators_can_import(api_client, categories):
     coordinator = grant_labs_role(cast(Any, UserFactory(username="coord1")), "coord")
     api_client.force_authenticate(user=coordinator)

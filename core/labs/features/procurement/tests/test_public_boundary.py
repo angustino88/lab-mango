@@ -29,33 +29,85 @@ def _imports(path: Path) -> set[str]:
 
 # Goods receipt, evidence documents, lifecycle and audit surface (receiving workflow).
 RECEIVING_COMMANDS = {
-    "POLICIES", "ChannelPolicy", "allowed_transitions", "channel_policy",
-    "ALLOWED_TRANSITIONS", "LinePriceInput", "ReceiptLineInput", "RecordGoodsReceiptInput",
-    "RevisePurchasePricingInput", "TransitionPurchaseStatusInput", "UploadPurchaseDocumentInput",
-    "VoidGoodsReceiptInput", "VoidPurchaseDocumentInput", "record_goods_receipt", "revise_purchase_pricing",
-    "transition_purchase_status", "update_purchase_references", "UpdatePurchaseReferencesInput", "upload_purchase_document", "void_goods_receipt", "void_purchase_document",
+    "POLICIES",
+    "ChannelPolicy",
+    "allowed_transitions",
+    "channel_policy",
+    "LinePriceInput",
+    "ReceiptLineInput",
+    "RecordGoodsReceiptInput",
+    "ReviseRequisitionPricingInput",
+    "TransitionRequisitionStatusInput",
+    "UploadRequisitionDocumentInput",
+    "VoidGoodsReceiptInput",
+    "VoidRequisitionDocumentInput",
+    "record_goods_receipt",
+    "revise_requisition_pricing",
+    "transition_requisition_status",
+    "update_requisition_references",
+    "UpdateRequisitionReferencesInput",
+    "upload_requisition_document",
+    "void_goods_receipt",
+    "void_requisition_document",
 }
 RECEIVING_QUERIES = {
-    "AuditChainVerification", "ReceivingSummary", "get_purchase_receipt", "get_receiving_summary",
-    "list_purchase_audit_events", "list_purchase_documents", "list_purchase_receipts",
-    "open_verified_purchase_document", "receipt_fingerprint", "list_purchase_request_lines", "purchase_request_fingerprint", "receipt_record_payload", "signed_record_count",
-    "verify_purchase_audit_chain",
+    "AuditChainVerification",
+    "RECEIPT_STATES",
+    "list_all_goods_receipts",
+    "ReceivingSummary",
+    "get_goods_receipt",
+    "get_receiving_summary",
+    "list_requisition_audit_events",
+    "list_requisition_documents",
+    "list_goods_receipts",
+    "open_verified_requisition_document",
+    "receipt_fingerprint",
+    "list_requisition_lines",
+    "requisition_fingerprint",
+    "receipt_record_payload",
+    "signed_record_count",
+    "verify_requisition_audit_chain",
 }
 
 
 def test_public_surface_exports_application_queries_and_exception():
-    # Surface approved by the owner, including the purchase-draft workflow.
-    assert _exports(FEATURE_ROOT / "public.py") == {
-        "ProcurementCashFlowAggregate", "aggregate_procurement_cash_flow",
-        "CreateDraftLineInput", "CreatePurchaseInput", "CreatePurchaseItemInput", "CreatePurchaseItemResourceInput",
-        "CreatePurchaseTransactionInput", "DeleteDraftLineInput", "DraftLineInput", "PurchaseLineInput",
-        "UpdateDraftLineInput", "UpdatePurchaseDraftInput",
-        "create_draft_line", "create_purchase", "create_purchase_item", "create_purchase_item_resource",
-        "create_purchase_transaction", "delete_draft_line", "item_etag", "purchase_etag", "update_draft_line",
-        "update_purchase_draft",
-        "get_purchase", "get_purchase_item", "list_purchase_item_resources", "list_purchase_items",
-        "list_purchase_priorities", "list_purchase_transactions", "list_purchases",
-    } | RECEIVING_COMMANDS | RECEIVING_QUERIES
+    # Surface approved by the owner, including the requisition-draft workflow.
+    assert (
+        _exports(FEATURE_ROOT / "public.py")
+        == {
+            "ProcurementCashFlowAggregate",
+            "aggregate_procurement_cash_flow",
+            "CreateDraftLineInput",
+            "CreateRequisitionInput",
+            "CreateRequisitionItemInput",
+            "CreateRequisitionItemResourceInput",
+            "CreateRequisitionTransactionInput",
+            "DeleteDraftLineInput",
+            "DraftLineInput",
+            "RequisitionLineInput",
+            "UpdateDraftLineInput",
+            "UpdateRequisitionDraftInput",
+            "create_draft_line",
+            "create_requisition",
+            "create_requisition_item",
+            "create_requisition_item_resource",
+            "create_requisition_transaction",
+            "delete_draft_line",
+            "item_etag",
+            "requisition_etag",
+            "update_draft_line",
+            "update_requisition_draft",
+            "get_requisition",
+            "get_requisition_item",
+            "list_requisition_item_resources",
+            "list_requisition_items",
+            "list_requisition_priorities",
+            "list_requisition_transactions",
+            "list_requisitions",
+        }
+        | RECEIVING_COMMANDS
+        | RECEIVING_QUERIES
+    )
 
 
 def test_api_adapters_use_public_and_have_no_direct_model_workflows():
@@ -68,40 +120,72 @@ def test_api_adapters_use_public_and_have_no_direct_model_workflows():
     assert "core.labs.models" not in imports
     assert "public." in source
     assert "transaction.atomic" not in source
-    assert "class PurchaseItemResourceListCreateAPIView" in source
-    assert "class PurchaseTransactionListCreateAPIView" in source
-    assert not source.startswith("from rest_framework.request import Request\nfrom rest_framework.response import Response\nfrom")
+    assert "class RequisitionItemResourceListCreateAPIView" in source
+    assert "class RequisitionTransactionListCreateAPIView" in source
+    assert not source.startswith(
+        "from rest_framework.request import Request\nfrom rest_framework.response import Response\nfrom"
+    )
 
 
 def test_layer_packages_have_explicit_exports():
     application = {
-        "CreateDraftLineInput", "CreatePurchaseInput", "CreatePurchaseItemInput", "CreatePurchaseItemResourceInput",
-        "CreatePurchaseTransactionInput", "DeleteDraftLineInput", "DraftLineInput", "PurchaseLineInput",
-        "UpdateDraftLineInput", "UpdatePurchaseDraftInput",
-        "create_draft_line", "create_purchase", "create_purchase_item", "create_purchase_item_resource",
-        "create_purchase_transaction", "delete_draft_line", "item_etag", "purchase_etag", "update_draft_line",
-        "update_purchase_draft",
+        "CreateDraftLineInput",
+        "CreateRequisitionInput",
+        "CreateRequisitionItemInput",
+        "CreateRequisitionItemResourceInput",
+        "CreateRequisitionTransactionInput",
+        "DeleteDraftLineInput",
+        "DraftLineInput",
+        "RequisitionLineInput",
+        "UpdateDraftLineInput",
+        "UpdateRequisitionDraftInput",
+        "create_draft_line",
+        "create_requisition",
+        "create_requisition_item",
+        "create_requisition_item_resource",
+        "create_requisition_transaction",
+        "delete_draft_line",
+        "item_etag",
+        "requisition_etag",
+        "update_draft_line",
+        "update_requisition_draft",
     }
     assert _exports(FEATURE_ROOT / "application" / "__init__.py") == application | RECEIVING_COMMANDS
     # The facade may only re-export what commands.py declares.
     assert set(_exports(FEATURE_ROOT / "application" / "commands.py")) == application
     selectors = {
-        "get_purchase", "get_purchase_item", "list_purchase_item_resources", "list_purchase_items",
-        "list_purchase_priorities", "list_purchase_transactions", "list_purchases",
+        "get_requisition",
+        "get_requisition_item",
+        "list_requisition_item_resources",
+        "list_requisition_items",
+        "list_requisition_priorities",
+        "list_requisition_transactions",
+        "list_requisitions",
     }
     assert set(_exports(FEATURE_ROOT / "queries" / "selectors.py")) == selectors
     assert _exports(FEATURE_ROOT / "queries" / "__init__.py") == selectors | RECEIVING_QUERIES | {
-        "ProcurementCashFlowAggregate", "aggregate_procurement_cash_flow",
+        "ProcurementCashFlowAggregate",
+        "aggregate_procurement_cash_flow",
     }
 
 
 def test_exception_contract_is_stable_and_implementation_free():
     exceptions = FEATURE_ROOT / "exceptions.py"
     assert _exports(exceptions) == {
-        "PurchaseAllocationConflict", "PurchaseDraftConflict", "PurchaseDraftValidationFailed",
-        "PurchaseETagRequired", "PurchaseMachineWriteForbidden", "PurchaseNotFound", "PurchasePreconditionFailed",
-        "PurchaseDocumentConflict", "PurchaseDocumentIntegrityFailed", "PurchaseDocumentRejected",
-        "PurchaseEvidenceRequired", "PurchaseLocked", "PurchaseReceiptConflict", "PurchaseTransitionNotAllowed",
+        "RequisitionAllocationConflict",
+        "RequisitionDraftConflict",
+        "RequisitionDraftValidationFailed",
+        "RequisitionETagRequired",
+        "RequisitionMachineWriteForbidden",
+        "RequisitionNotFound",
+        "RequisitionPreconditionFailed",
+        "RequisitionDocumentConflict",
+        "RequisitionDocumentIntegrityFailed",
+        "RequisitionDocumentRejected",
+        "RequisitionEvidenceRequired",
+        "RequisitionLocked",
+        "GoodsReceiptConflict",
+        "RequisitionTransitionNotAllowed",
     }
     assert not any(".application" in module or ".queries" in module for module in _imports(exceptions))
 
@@ -110,9 +194,16 @@ def test_commands_have_frozen_inputs_and_keyword_only_actor():
     commands = _module(FEATURE_ROOT / "application" / "commands.py")
     classes = [node for node in commands.body if isinstance(node, ast.ClassDef)]
     assert {node.name for node in classes} == {
-        "CreateDraftLineInput", "CreatePurchaseInput", "CreatePurchaseItemInput", "CreatePurchaseItemResourceInput",
-        "CreatePurchaseTransactionInput", "DeleteDraftLineInput", "DraftLineInput", "PurchaseLineInput",
-        "UpdateDraftLineInput", "UpdatePurchaseDraftInput",
+        "CreateDraftLineInput",
+        "CreateRequisitionInput",
+        "CreateRequisitionItemInput",
+        "CreateRequisitionItemResourceInput",
+        "CreateRequisitionTransactionInput",
+        "DeleteDraftLineInput",
+        "DraftLineInput",
+        "RequisitionLineInput",
+        "UpdateDraftLineInput",
+        "UpdateRequisitionDraftInput",
     }
     for cls in classes:
         assert any(
@@ -128,7 +219,10 @@ def test_commands_have_frozen_inputs_and_keyword_only_actor():
 
     functions = [node for node in commands.body if isinstance(node, ast.FunctionDef)]
     assert {node.name for node in functions} >= {
-        "create_purchase", "create_purchase_item", "create_purchase_item_resource", "create_purchase_transaction",
+        "create_requisition",
+        "create_requisition_item",
+        "create_requisition_item_resource",
+        "create_requisition_transaction",
     }
     for function in functions:
         if function.name.startswith(("create_", "update_", "delete_")):
@@ -140,13 +234,19 @@ def test_receiving_commands_have_frozen_inputs_and_keyword_only_actor():
     for cls in (node for node in module.body if isinstance(node, ast.ClassDef)):
         assert any(
             isinstance(decorator, ast.Call)
-            and any(keyword.arg == "frozen" and getattr(keyword.value, "value", False) for keyword in decorator.keywords)
+            and any(
+                keyword.arg == "frozen" and getattr(keyword.value, "value", False) for keyword in decorator.keywords
+            )
             for decorator in cls.decorator_list
         ), cls.name
     commands = {
-        "record_goods_receipt", "revise_purchase_pricing", "transition_purchase_status", "update_purchase_references",
-        "upload_purchase_document",
-        "void_goods_receipt", "void_purchase_document",
+        "record_goods_receipt",
+        "revise_requisition_pricing",
+        "transition_requisition_status",
+        "update_requisition_references",
+        "upload_requisition_document",
+        "void_goods_receipt",
+        "void_requisition_document",
     }
     functions = {node.name: node for node in module.body if isinstance(node, ast.FunctionDef)}
     for name in commands:

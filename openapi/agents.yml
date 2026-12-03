@@ -489,8 +489,8 @@ paths:
     post:
       operationId: agent_heartbeat
       description: Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature
-        headers (see the agentSignatureAuth security scheme). The body may repeat
-        agent_uid; if present it must equal X-Agent-Id.
+        headers (see the agentSignatureAuth security scheme); the signed X-Agent-Id
+        identifies the agent.
       summary: Record agent heartbeat
       tags:
       - Agents
@@ -1847,9 +1847,6 @@ components:
     AgentHeartbeatRequest:
       type: object
       properties:
-        agent_uid:
-          type: string
-          format: uuid
         agent_version:
           type: string
           description: Current running agent version; updates AgentIdentity.agent_version

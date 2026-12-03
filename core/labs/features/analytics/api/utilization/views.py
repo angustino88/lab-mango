@@ -1,4 +1,4 @@
-"""Legacy utilization parsing, defaults and query calls remain compatible."""
+"""Utilization over a date range: bench efficiency, projects, users and timeframes."""
 
 from datetime import datetime
 from typing import ClassVar
@@ -27,7 +27,7 @@ from .serializers import (
 )
 
 
-class _LegacyRangeAPIView(FeatureAPIView):
+class _DateRangeAPIView(FeatureAPIView):
     schema_tags = ("Analytics",)
     default_top: ClassVar[int | None] = 5
     ranked: ClassVar[bool] = True
@@ -40,8 +40,8 @@ class _LegacyRangeAPIView(FeatureAPIView):
                 "bad_request", code="missing_dates", errors={"date": ["from_date_time and to_date_time are required."]}
             )
         try:
-            from_dt = datetime.fromisoformat(from_str.replace(" ", "+"))
-            to_dt = datetime.fromisoformat(to_str.replace(" ", "+"))
+            from_dt = datetime.fromisoformat(from_str)
+            to_dt = datetime.fromisoformat(to_str)
         except ValueError:
             return self.respond_problem(
                 "bad_request", code="invalid_date_format", errors={"date": ["Invalid ISO datetime format."]}
@@ -54,7 +54,7 @@ class _LegacyRangeAPIView(FeatureAPIView):
         return self.respond_data(self.query(from_date_time=from_dt, to_date_time=to_dt, sort_order=order, top_n=top_n))
 
 
-class LabEfficiencyAPIView(_LegacyRangeAPIView):
+class LabEfficiencyAPIView(_DateRangeAPIView):
     """Efficiency and duration utilization for computing assets in laboratory benches."""
 
     default_top = None
@@ -66,7 +66,7 @@ class LabEfficiencyAPIView(_LegacyRangeAPIView):
     )
 
 
-class ProjectUsageAPIView(_LegacyRangeAPIView):
+class ProjectUsageAPIView(_DateRangeAPIView):
     """Aggregate duration and booking consumption grouped by project."""
 
     query = staticmethod(get_project_utilization)
@@ -77,7 +77,7 @@ class ProjectUsageAPIView(_LegacyRangeAPIView):
     )
 
 
-class UserLabUsageAPIView(_LegacyRangeAPIView):
+class UserLabUsageAPIView(_DateRangeAPIView):
     """Existing session usage report."""
 
     query = staticmethod(get_user_utilization)
@@ -88,7 +88,7 @@ class UserLabUsageAPIView(_LegacyRangeAPIView):
     )
 
 
-class UserBookingEfficiencyAPIView(_LegacyRangeAPIView):
+class UserBookingEfficiencyAPIView(_DateRangeAPIView):
     """Existing booking-duration report."""
 
     query = staticmethod(get_user_booking_compliance)
@@ -99,7 +99,7 @@ class UserBookingEfficiencyAPIView(_LegacyRangeAPIView):
     )
 
 
-class LabUsageTimeframeAPIView(_LegacyRangeAPIView):
+class LabUsageTimeframeAPIView(_DateRangeAPIView):
     """Aggregate utilization partitioned across 12 daily 2-hour interval buckets."""
 
     ranked = False

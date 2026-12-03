@@ -3,6 +3,7 @@
 from unittest.mock import Mock
 
 import pytest
+from django.db.models import F
 from django.http import QueryDict
 from rest_framework import serializers
 
@@ -87,7 +88,7 @@ def test_apply_preserves_queryset_and_combines_filters(spec):
     search = queryset.filter.call_args_list[3].args[0]
     assert search.connector == "OR"
     assert search.children == [("sku__icontains", "abc"), ("name__icontains", "abc")]
-    queryset.order_by.assert_called_once_with("-created", "pk")
+    queryset.order_by.assert_called_once_with(F("created").desc(nulls_last=True), F("pk").asc())
 
 
 def test_metadata_has_public_fields_without_orm_lookups(spec):
@@ -130,7 +131,7 @@ def test_general_filter_spec_has_no_resource_fields():
     queryset.filter.return_value = queryset
     spec.apply(queryset, serializer.validated_data)
     queryset.filter.assert_called_once_with(enabled=False)
-    queryset.order_by.assert_called_once_with("code", "pk")
+    queryset.order_by.assert_called_once_with(F("code").asc(nulls_last=True), F("pk").asc())
 
 
 @pytest.mark.parametrize("values,expected", [({}, False), ({"flag": False}, True), ({"flag": True}, True)])
@@ -147,9 +148,7 @@ def test_distinct_only_for_supplied_filter(values, expected):
         queryset.filter.assert_not_called()
 
 
-@pytest.mark.parametrize(
-    "values,expected", [({}, False), ({"q": "x"}, True)]
-)
+@pytest.mark.parametrize("values,expected", [({}, False), ({"q": "x"}, True)])
 def test_search_distinct_only_for_nonempty_search(values, expected):
     spec = FilterSpec([], search_fields=("name",), search_distinct=True)
     queryset = Mock()
@@ -171,7 +170,7 @@ class _PlainBooleanQuery(serializers.Serializer):
 )
 def test_strict_boolean_absent_query_param_stays_absent(raw, expected):
     # Regression: an absent boolean in a QueryDict became False and was rejected,
-    # which made GET /api/support/tickets fail with 400 when called without filters.
+    # which made GET /api/service-desk/tickets fail with 400 when called without filters.
     serializer = _PlainBooleanQuery(data=QueryDict(raw))
     assert serializer.is_valid(), serializer.errors
     assert serializer.validated_data == expected

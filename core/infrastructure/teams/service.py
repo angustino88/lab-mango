@@ -77,7 +77,7 @@ def post_teams_json(
                     result = TeamsPostResult(False, False, TeamsPostCode.HTTP_FAILED, status_code)
             finally:
                 response.close()
-    except (requests.Timeout, requests.ConnectionError):
+    except requests.Timeout, requests.ConnectionError:
         result = TeamsPostResult(False, True, TeamsPostCode.RETRYABLE_TRANSPORT)
     except requests.RequestException:
         result = TeamsPostResult(False, False, TeamsPostCode.REQUEST_FAILED)
@@ -85,15 +85,3 @@ def post_teams_json(
     if not result.sent:
         logger.warning("Teams webhook POST outcome: code=%s status=%s", result.code.value, result.status_code)
     return result
-
-
-def send_ms_teams_notification(url: str, payload: dict) -> bool:
-    """Compatibility wrapper for OTP delivery; returns whether Teams accepted it."""
-    result = post_teams_json(
-        url,
-        payload,
-        timeout=(3.0, 5.0),
-        proxy_policy=TeamsProxyPolicy.EXPLICIT,
-    )
-    # Preserve the legacy endpoint's exact-success contract for existing OTP callers.
-    return result.sent and result.status_code == 200

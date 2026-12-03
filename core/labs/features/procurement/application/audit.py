@@ -1,9 +1,9 @@
-"""Tamper-evident purchase audit trail (hash chain per purchase).
+"""Tamper-evident requisition audit trail (hash chain per requisition).
 
-Every purchase mutation appends one ``PurchaseAuditEvent`` in the same transaction as the change. The event
-stores ``event_hash = sha256(prev_hash || canonical_json(payload))`` where ``prev_hash`` is the previous hashed
-event of the same purchase. Callers hold the purchase row lock (``SELECT ... FOR UPDATE``), which serializes
-appends per purchase so the chain cannot fork. A PostgreSQL trigger rejects updates and deletes.
+Every requisition mutation appends one ``RequisitionAuditEvent`` in the same transaction as the change. The event
+stores ``event_hash = sha256(prev_hash || canonical_json(payload))`` where ``prev_hash`` is the previous
+event of the same requisition. Callers hold the requisition row lock (``SELECT ... FOR UPDATE``), which serializes
+appends per requisition so the chain cannot fork. A PostgreSQL trigger rejects updates and deletes.
 """
 
 import json
@@ -12,7 +12,7 @@ from typing import Any
 from django.utils import timezone
 
 from core.labs.features.procurement.queries.audit import canonical_json, compute_event_hash, event_payload
-from core.labs.models import Purchase, PurchaseAuditEvent
+from core.labs.models import Requisition, RequisitionAuditEvent
 
 
 def actor_ref(actor: Any) -> str:
@@ -28,9 +28,9 @@ def _json_safe(value: Any) -> Any:
     return None if value is None else json.loads(canonical_json(value))
 
 
-def record_purchase_audit(
+def record_requisition_audit(
     *,
-    purchase: Purchase,
+    requisition: Requisition,
     action: str,
     actor: Any,
     request_id: str,
@@ -40,17 +40,16 @@ def record_purchase_audit(
     entity_type: str = "",
     entity_id: int | None = None,
     reason: str = "",
-) -> PurchaseAuditEvent:
-    """Append one hashed audit event. The caller MUST hold the purchase row lock."""
+) -> RequisitionAuditEvent:
+    """Append one hashed audit event. The caller MUST hold the requisition row lock."""
     previous = (
-        PurchaseAuditEvent.objects.filter(purchase_id=purchase.pk)
-        .exclude(event_hash="")
+        RequisitionAuditEvent.objects.filter(requisition_id=requisition.pk)
         .order_by("-id")
         .values_list("event_hash", flat=True)
         .first()
     )
-    event = PurchaseAuditEvent(
-        purchase=purchase,
+    event = RequisitionAuditEvent(
+        requisition=requisition,
         item_id=item_id,
         action=action,
         entity_type=entity_type,
@@ -69,4 +68,4 @@ def record_purchase_audit(
     return event
 
 
-__all__ = ["actor_ref", "record_purchase_audit"]
+__all__ = ["actor_ref", "record_requisition_audit"]

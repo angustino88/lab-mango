@@ -39,7 +39,6 @@ paths:
           - service_contract
           - license_fee
           - insurance
-          - service
           - other
           type: string
           minLength: 1
@@ -58,8 +57,6 @@ paths:
           * `license_fee` - License fee
 
           * `insurance` - Insurance
-
-          * `service` - Service (legacy)
 
           * `other` - Other'
       - in: query
@@ -393,7 +390,6 @@ paths:
           - service_contract
           - license_fee
           - insurance
-          - service
           - other
           type: string
           minLength: 1
@@ -412,8 +408,6 @@ paths:
           * `license_fee` - License fee
 
           * `insurance` - Insurance
-
-          * `service` - Service (legacy)
 
           * `other` - Other'
       - in: query
@@ -947,7 +941,6 @@ components:
       - service_contract
       - license_fee
       - insurance
-      - service
       - other
       type: string
       description: '* `rent` - Rent
@@ -965,8 +958,6 @@ components:
         * `license_fee` - License fee
 
         * `insurance` - Insurance
-
-        * `service` - Service (legacy)
 
         * `other` - Other'
     ExpenseWrite:

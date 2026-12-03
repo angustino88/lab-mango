@@ -1,0 +1,6713 @@
+openapi: 3.0.3
+info:
+  title: LabMango API
+  version: 1.0.0
+  description: LabMango Backend REST API
+paths:
+  /api/service-desk/admin/canned-responses:
+    get:
+      operationId: service_desk_admin_canned_responses_retrieve
+      description: List all canned responses or create a new one.
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponseListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Admin Canned Responses
+    post:
+      operationId: service_desk_admin_canned_responses_create
+      description: List all canned responses or create a new one.
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCannedResponseCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminCannedResponseCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminCannedResponseCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCannedResponseCreateSerializersCannedResponseDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Admin Canned Responses
+  /api/service-desk/admin/canned-responses/{response_id}:
+    patch:
+      operationId: service_desk_admin_canned_responses_partial_update_by_response_id
+      description: Update or delete a canned response.
+      parameters:
+      - in: path
+        name: response_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCannedResponseUpdateSerializersCannedResponseDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Admin Canned Responses by Response ID
+    delete:
+      operationId: service_desk_admin_canned_responses_destroy_by_response_id
+      description: Update or delete a canned response.
+      parameters:
+      - in: path
+        name: response_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Admin Canned Responses by Response ID
+  /api/service-desk/admin/settings:
+    get:
+      operationId: service_desk_admin_settings_retrieve
+      description: View and update global Service Desk configuration settings.
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSettingsDetailSerializersServiceDeskSettingsDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Admin Settings
+    patch:
+      operationId: service_desk_admin_settings_partial_update
+      description: View and update global Service Desk configuration settings.
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSettingsUpdateSerializersServiceDeskSettingsDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Admin Settings
+  /api/service-desk/admin/transitions:
+    get:
+      operationId: service_desk_admin_transitions_retrieve
+      description: List all status transitions or define a new allowed transition.
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Admin Transitions
+    post:
+      operationId: service_desk_admin_transitions_create
+      description: List all status transitions or define a new allowed transition.
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminTransitionCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminTransitionCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminTransitionCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTransitionCreateSerializersStatusTransitionDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Admin Transitions
+  /api/service-desk/admin/transitions/{transition_id}:
+    patch:
+      operationId: service_desk_admin_transitions_partial_update_by_transition_id
+      description: Update or remove a status transition.
+      parameters:
+      - in: path
+        name: transition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTransitionUpdateSerializersStatusTransitionDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Admin Transitions by Transition ID
+    delete:
+      operationId: service_desk_admin_transitions_destroy_by_transition_id
+      description: Update or remove a status transition.
+      parameters:
+      - in: path
+        name: transition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Admin Transitions by Transition ID
+  /api/service-desk/attachments/{attachment_id}/download:
+    get:
+      operationId: service_desk_attachments_download_retrieve_by_attachment_id
+      description: Download an attachment file with security verification.
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Clean attachment binary (stored content type)
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Restricted attachment requires service desk staff
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Attachment is missing, deleted, hidden, or has no binary
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Attachment scan is pending
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Attachment is quarantined as infected
+      summary: Get Service Desk Attachments Download by Attachment ID
+  /api/service-desk/canned-responses:
+    get:
+      operationId: service_desk_canned_responses_retrieve
+      description: Canned responses the calling agent may use; ``?ticket=KEY`` renders
+        the placeholders.
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Canned Responses
+  /api/service-desk/categories:
+    get:
+      operationId: service_desk_categories_retrieve
+      description: List all categories or create a new category.
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryListSerializersCategoryListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Categories
+    post:
+      operationId: service_desk_categories_create
+      description: List all categories or create a new category.
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCategoryCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminCategoryCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminCategoryCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryCreateSerializersCategoryDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Categories
+  /api/service-desk/categories/{category_id}:
+    patch:
+      operationId: service_desk_categories_partial_update_by_category_id
+      description: Update or delete a category.
+      parameters:
+      - in: path
+        name: category_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryUpdateSerializersCategoryDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Categories by Category ID
+    delete:
+      operationId: service_desk_categories_destroy_by_category_id
+      description: Update or delete a category.
+      parameters:
+      - in: path
+        name: category_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Categories by Category ID
+  /api/service-desk/categories/options:
+    get:
+      operationId: service_desk_categories_options_retrieve
+      description: Options selector endpoint for active categories.
+      parameters:
+      - in: query
+        name: include_ids
+        schema:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 50
+          uniqueItems: true
+        description: Comma-separated positive integers (at most 50) of retired rows
+          to include.
+        style: form
+        explode: false
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 1
+        description: Search text (1 to 100 characters).
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogOptionList'
+          description: Standard selector options list
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Invalid selector query parameters (invalid_query) or result
+            cap exceeded (too_many_results).
+        '304':
+          description: Not modified
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Access denied by the existing API-key or authenticated-user
+            permission policy.
+      x-owner: tickets
+      summary: Get Service Desk Categories Options
+  /api/service-desk/labels:
+    get:
+      operationId: service_desk_labels_retrieve
+      description: List all labels or create a new label.
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLabelListSerializersLabelListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Labels
+    post:
+      operationId: service_desk_labels_create
+      description: List all labels or create a new label.
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminLabelCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminLabelCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminLabelCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLabelCreateSerializersLabelDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Labels
+  /api/service-desk/labels/{label_id}:
+    patch:
+      operationId: service_desk_labels_partial_update_by_label_id
+      description: Rename, recolour or delete a label.
+      parameters:
+      - in: path
+        name: label_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminLabelUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminLabelUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminLabelUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLabelUpdateSerializersLabelDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Labels by Label ID
+    delete:
+      operationId: service_desk_labels_destroy_by_label_id
+      description: Rename, recolour or delete a label.
+      parameters:
+      - in: path
+        name: label_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Labels by Label ID
+  /api/service-desk/labels/options:
+    get:
+      operationId: service_desk_labels_options_retrieve
+      description: Options selector endpoint for labels.
+      parameters:
+      - in: query
+        name: include_ids
+        schema:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 50
+          uniqueItems: true
+        description: Comma-separated positive integers (at most 50) of retired rows
+          to include.
+        style: form
+        explode: false
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 1
+        description: Search text (1 to 100 characters).
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogOptionList'
+          description: Standard selector options list
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Invalid selector query parameters (invalid_query) or result
+            cap exceeded (too_many_results).
+        '304':
+          description: Not modified
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Access denied by the existing API-key or authenticated-user
+            permission policy.
+      x-owner: tickets
+      summary: Get Service Desk Labels Options
+  /api/service-desk/people/options:
+    get:
+      operationId: service_desk_people_options_retrieve
+      description: Find active people for assignment and watcher selection in Service
+        Desk.
+      parameters:
+      - in: query
+        name: include_ids
+        schema:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 50
+          uniqueItems: true
+        description: Comma-separated positive integers (at most 50) of retired rows
+          to include.
+        style: form
+        explode: false
+      - in: query
+        name: is_assignee
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 1
+        description: Search text (1 to 100 characters).
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogOptionList'
+          description: Standard selector options list
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Invalid selector query parameters (invalid_query) or result
+            cap exceeded (too_many_results).
+        '304':
+          description: Not modified
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Access denied by the existing API-key or authenticated-user
+            permission policy.
+      x-owner: tickets
+      summary: Get Service Desk People Options
+  /api/service-desk/priorities:
+    get:
+      operationId: service_desk_priorities_retrieve
+      description: List all priorities or create a new priority.
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPriorityListSerializersPriorityListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Priorities
+    post:
+      operationId: service_desk_priorities_create
+      description: List all priorities or create a new priority.
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminPriorityCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminPriorityCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminPriorityCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPriorityCreateSerializersPriorityDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Priorities
+  /api/service-desk/priorities/{priority_id}:
+    patch:
+      operationId: service_desk_priorities_partial_update_by_priority_id
+      description: Update or delete a priority.
+      parameters:
+      - in: path
+        name: priority_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPriorityUpdateSerializersPriorityDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Priorities by Priority ID
+    delete:
+      operationId: service_desk_priorities_destroy_by_priority_id
+      description: Update or delete a priority.
+      parameters:
+      - in: path
+        name: priority_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Priorities by Priority ID
+  /api/service-desk/priorities/options:
+    get:
+      operationId: service_desk_priorities_options_retrieve
+      description: Options selector endpoint for active priorities.
+      parameters:
+      - in: query
+        name: include_ids
+        schema:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 50
+          uniqueItems: true
+        description: Comma-separated positive integers (at most 50) of retired rows
+          to include.
+        style: form
+        explode: false
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 1
+        description: Search text (1 to 100 characters).
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogOptionList'
+          description: Standard selector options list
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Invalid selector query parameters (invalid_query) or result
+            cap exceeded (too_many_results).
+        '304':
+          description: Not modified
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Access denied by the existing API-key or authenticated-user
+            permission policy.
+      x-owner: tickets
+      summary: Get Service Desk Priorities Options
+  /api/service-desk/resources/{resource_type}/{resource_id}/tickets:
+    get:
+      operationId: service_desk_resources_tickets_retrieve_by_resource_type_resource_id
+      description: Retrieve full incident history and open/total counts for a traceable
+        lab resource.
+      parameters:
+      - in: path
+        name: resource_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: resource_type
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceTicketSummarySerializersResourceTicketSummaryDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Resources Tickets by Resource Type Resource ID
+  /api/service-desk/statuses:
+    get:
+      operationId: service_desk_statuses_retrieve
+      description: List all workflow statuses or create a new status.
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStatusListSerializersStatusListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Statuses
+    post:
+      operationId: service_desk_statuses_create
+      description: List all workflow statuses or create a new status.
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminStatusCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminStatusCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminStatusCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStatusCreateSerializersStatusDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Statuses
+  /api/service-desk/statuses/{status_id}:
+    patch:
+      operationId: service_desk_statuses_partial_update_by_status_id
+      description: Update a workflow status.
+      parameters:
+      - in: path
+        name: status_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminStatusUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminStatusUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminStatusUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStatusUpdateSerializersStatusDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Statuses by Status ID
+  /api/service-desk/statuses/options:
+    get:
+      operationId: service_desk_statuses_options_retrieve
+      description: Options selector endpoint for active statuses.
+      parameters:
+      - in: query
+        name: include_ids
+        schema:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 50
+          uniqueItems: true
+        description: Comma-separated positive integers (at most 50) of retired rows
+          to include.
+        style: form
+        explode: false
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 1
+        description: Search text (1 to 100 characters).
+      - in: query
+        name: system_state
+        schema:
+          enum:
+          - open
+          - active
+          - waiting
+          - done
+          type: string
+          minLength: 1
+        description: '* `open` - Open
+
+          * `active` - Active
+
+          * `waiting` - Waiting
+
+          * `done` - Done'
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogOptionList'
+          description: Standard selector options list
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Invalid selector query parameters (invalid_query) or result
+            cap exceeded (too_many_results).
+        '304':
+          description: Not modified
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Access denied by the existing API-key or authenticated-user
+            permission policy.
+      x-owner: tickets
+      summary: Get Service Desk Statuses Options
+  /api/service-desk/teams:
+    get:
+      operationId: service_desk_teams_retrieve
+      description: List all service desk teams or create a new team.
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTeamListSerializersTeamListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Teams
+    post:
+      operationId: service_desk_teams_create
+      description: List all service desk teams or create a new team.
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminTeamCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminTeamCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminTeamCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTeamCreateSerializersTeamDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Teams
+  /api/service-desk/teams/{team_id}:
+    patch:
+      operationId: service_desk_teams_partial_update_by_team_id
+      description: Update or delete a service desk team.
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTeamUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTeamUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTeamUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTeamUpdateSerializersTeamDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Teams by Team ID
+    delete:
+      operationId: service_desk_teams_destroy_by_team_id
+      description: Update or delete a service desk team.
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Teams by Team ID
+  /api/service-desk/teams/options:
+    get:
+      operationId: service_desk_teams_options_retrieve
+      description: Options selector endpoint for active teams.
+      parameters:
+      - in: query
+        name: include_ids
+        schema:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 50
+          uniqueItems: true
+        description: Comma-separated positive integers (at most 50) of retired rows
+          to include.
+        style: form
+        explode: false
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 1
+        description: Search text (1 to 100 characters).
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogOptionList'
+          description: Standard selector options list
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Invalid selector query parameters (invalid_query) or result
+            cap exceeded (too_many_results).
+        '304':
+          description: Not modified
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Access denied by the existing API-key or authenticated-user
+            permission policy.
+      x-owner: tickets
+      summary: Get Service Desk Teams Options
+  /api/service-desk/tickets:
+    get:
+      operationId: service_desk_tickets_retrieve
+      description: List service desk tickets with rich filtering, or create a new
+        service desk ticket.
+      parameters:
+      - in: query
+        name: assignee_id
+        schema:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
+      - in: query
+        name: category_id
+        schema:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: external_reference
+        schema:
+          type: string
+          maxLength: 128
+          minLength: 1
+      - in: query
+        name: impact
+        schema:
+          type: string
+          maxLength: 1
+          minLength: 1
+      - in: query
+        name: key
+        schema:
+          type: string
+          maxLength: 32
+          minLength: 1
+      - in: query
+        name: label
+        schema:
+          type: string
+          maxLength: 50
+          minLength: 1
+      - in: query
+        name: no_team
+        schema:
+          type: boolean
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_path
+        schema:
+          type: string
+          maxLength: 255
+          minLength: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: parent_key
+        schema:
+          type: string
+          maxLength: 32
+          minLength: 1
+      - in: query
+        name: priority_id
+        schema:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+          minLength: 1
+      - in: query
+        name: requester_id
+        schema:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
+      - in: query
+        name: resolution_code
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+      - in: query
+        name: resolution_due_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: resolution_due_before
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: resource_id
+        schema:
+          type: string
+          maxLength: 64
+          minLength: 1
+      - in: query
+        name: resource_type
+        schema:
+          type: string
+          maxLength: 50
+          minLength: 1
+      - in: query
+        name: source
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+      - in: query
+        name: status
+        schema:
+          type: string
+          maxLength: 50
+          minLength: 1
+      - in: query
+        name: status_id
+        schema:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
+      - in: query
+        name: system_state
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+      - in: query
+        name: team_id
+        schema:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
+      - in: query
+        name: ticket_type
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+      - in: query
+        name: unassigned
+        schema:
+          type: boolean
+      - in: query
+        name: updated_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: updated_before
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: urgency
+        schema:
+          type: string
+          maxLength: 1
+          minLength: 1
+      - in: query
+        name: watcher_id
+        schema:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketListSerializersTicketListPaginatedResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets
+    post:
+      operationId: service_desk_tickets_create
+      description: List service desk tickets with rich filtering, or create a new
+        service desk ticket.
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCreateSerializersTicketDetailDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Tickets
+  /api/service-desk/tickets/{key}:
+    get:
+      operationId: service_desk_tickets_retrieve_by_key
+      description: Retrieve full ticket projection or update mutable fields.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetailSerializersTicketDetailDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets by Key
+    patch:
+      operationId: service_desk_tickets_partial_update_by_key
+      description: Retrieve full ticket projection or update mutable fields.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketUpdateSerializersTicketDetailDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Tickets by Key
+  /api/service-desk/tickets/{key}/actions/assign:
+    post:
+      operationId: service_desk_tickets_actions_assign_create_by_key
+      description: Assign or reassign a service desk ticket to an agent.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketAssignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketAssignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketAssignRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketAssignSerializersTicketDetailDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Assign Service Desk Tickets by Key
+  /api/service-desk/tickets/{key}/actions/submit-csat:
+    post:
+      operationId: service_desk_tickets_actions_submit_csat_create_by_key
+      description: Requester satisfaction rating (1-5) for a resolved ticket.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsatRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CsatRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CsatRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCsatSerializersTicketDetailDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Submit Csat Service Desk Tickets by Key
+  /api/service-desk/tickets/{key}/actions/transition:
+    post:
+      operationId: service_desk_tickets_actions_transition_create_by_key
+      description: Execute a validated lifecycle status transition on a ticket.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTransitionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketTransitionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketTransitionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransitionSerializersTicketDetailDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Transition Service Desk Tickets by Key
+  /api/service-desk/tickets/{key}/activity:
+    get:
+      operationId: service_desk_tickets_activity_retrieve_by_key
+      description: Read the immutable audit trail of a service desk ticket.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets Activity by Key
+  /api/service-desk/tickets/{key}/attachments:
+    post:
+      operationId: service_desk_tickets_attachments_create_by_key
+      description: Upload a file attachment to a ticket.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentUploadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AttachmentUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketAttachmentCreateSerializersTicketAttachmentDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Tickets Attachments by Key
+  /api/service-desk/tickets/{key}/attachments/{attachment_id}:
+    delete:
+      operationId: service_desk_tickets_attachments_destroy_by_key_attachment_id
+      description: Soft-delete an attachment from a ticket.
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Attachments by Key Attachment ID
+  /api/service-desk/tickets/{key}/comments:
+    get:
+      operationId: service_desk_tickets_comments_retrieve_by_key
+      description: List comments visible to current actor, or post a new comment.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets Comments by Key
+    post:
+      operationId: service_desk_tickets_comments_create_by_key
+      description: List comments visible to current actor, or post a new comment.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommentCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCommentCreateSerializersTicketCommentDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Tickets Comments by Key
+  /api/service-desk/tickets/{key}/comments/{comment_id}:
+    patch:
+      operationId: service_desk_tickets_comments_partial_update_by_key_comment_id
+      description: Edit or soft-delete a comment within the allowed edit window.
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCommentUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCommentUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCommentUpdateRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCommentUpdateSerializersTicketCommentDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Tickets Comments by Key Comment ID
+    delete:
+      operationId: service_desk_tickets_comments_destroy_by_key_comment_id
+      description: Edit or soft-delete a comment within the allowed edit window.
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Comments by Key Comment ID
+  /api/service-desk/tickets/{key}/links:
+    get:
+      operationId: service_desk_tickets_links_retrieve_by_key
+      description: Link this ticket to another (relates to / duplicates / blocks /
+        caused by).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets Links by Key
+    post:
+      operationId: service_desk_tickets_links_create_by_key
+      description: Link this ticket to another (relates to / duplicates / blocks /
+        caused by).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketLinkRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketLinkRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketLinkRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketLinkCreateSerializersTicketLinkDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Tickets Links by Key
+  /api/service-desk/tickets/{key}/links/{link_id}:
+    delete:
+      operationId: service_desk_tickets_links_destroy_by_key_link_id
+      description: Remove a ticket link.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: link_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Links by Key Link ID
+  /api/service-desk/tickets/{key}/resources:
+    post:
+      operationId: service_desk_tickets_resources_create_by_key
+      description: Link or unlink a Lab Mango resource on a service desk ticket.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkResourceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LinkResourceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LinkResourceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketResourceLinkCreateSerializersTicketResourceLinkDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Tickets Resources by Key
+    delete:
+      operationId: service_desk_tickets_resources_destroy_by_key
+      description: Link or unlink a Lab Mango resource on a service desk ticket.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Resources by Key
+  /api/service-desk/tickets/{key}/watchers:
+    post:
+      operationId: service_desk_tickets_watchers_create_by_key
+      description: Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents
+        may manage other users via ``user_id``.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatcherRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WatcherRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WatcherRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketWatcherAddSerializersWatcherDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Tickets Watchers by Key
+    delete:
+      operationId: service_desk_tickets_watchers_destroy_by_key
+      description: Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents
+        may manage other users via ``user_id``.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Watchers by Key
+  /api/service-desk/tickets/{key}/work-logs:
+    get:
+      operationId: service_desk_tickets_work_logs_retrieve_by_key
+      description: List or log effort on a ticket visible to the caller.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketWorkLogListWorkLogsTicketWorkLogPaginatedResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets Work Logs by Key
+    post:
+      operationId: service_desk_tickets_work_logs_create_by_key
+      description: List or log effort on a ticket visible to the caller.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID replay key valid for 24 hours.
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkLogRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current work log ETag.
+            Idempotency-Replayed:
+              schema:
+                type: boolean
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketWorkLogCreateWorkLogsTicketWorkLogDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Service Desk Tickets Work Logs by Key
+  /api/service-desk/tickets/{key}/work-logs/{work_log_id}:
+    get:
+      operationId: service_desk_tickets_work_logs_retrieve_by_key_work_log_id
+      description: Retrieve an entry, or allow its author or service desk staff to
+        change it.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: work_log_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current work log ETag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketWorkLogDetailWorkLogsTicketWorkLogDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets Work Logs by Key Work Log ID
+    patch:
+      operationId: service_desk_tickets_work_logs_partial_update_by_key_work_log_id
+      description: Retrieve an entry, or allow its author or service desk staff to
+        change it.
+      parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: Current work log ETag.
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: work_log_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkLogRequest'
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkLogRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current work log ETag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketWorkLogUpdateWorkLogsTicketWorkLogDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Service Desk Tickets Work Logs by Key Work Log ID
+    delete:
+      operationId: service_desk_tickets_work_logs_destroy_by_key_work_log_id
+      description: Retrieve an entry, or allow its author or service desk staff to
+        change it.
+      parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: Current work log ETag.
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: work_log_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Work Logs by Key Work Log ID
+  /api/service-desk/tickets/stats:
+    get:
+      operationId: service_desk_tickets_stats_retrieve
+      description: 'Agent dashboard: open workload, SLA health, throughput, CSAT.'
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 30
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceDeskQueueStatsSerializersQueueStatsDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets Stats
+  /api/service-desk/work-logs:
+    get:
+      operationId: service_desk_work_logs_retrieve
+      description: Paginated work log entries matching the report scope and filters.
+      parameters:
+      - in: query
+        name: author_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: scope
+        schema:
+          enum:
+          - mine
+          - team
+          - ticket
+          type: string
+          default: mine
+          minLength: 1
+        description: '* `mine` - mine
+
+          * `team` - team
+
+          * `ticket` - ticket'
+      - in: query
+        name: started_after
+        schema:
+          type: string
+          format: date-time
+        description: Inclusive lower bound.
+      - in: query
+        name: started_before
+        schema:
+          type: string
+          format: date-time
+        description: Exclusive upper bound.
+      - in: query
+        name: team_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: ticket_key
+        schema:
+          type: string
+          maxLength: 32
+          minLength: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkLogReportListWorkLogsWorkLogReportEntryPaginatedResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Work Logs
+  /api/service-desk/work-logs/contributors:
+    get:
+      operationId: service_desk_work_logs_contributors_retrieve
+      description: Paginated totals by contributor, ordered by effort.
+      parameters:
+      - in: query
+        name: author_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: scope
+        schema:
+          enum:
+          - mine
+          - team
+          - ticket
+          type: string
+          default: mine
+          minLength: 1
+        description: '* `mine` - mine
+
+          * `team` - team
+
+          * `ticket` - ticket'
+      - in: query
+        name: started_after
+        schema:
+          type: string
+          format: date-time
+        description: Inclusive lower bound.
+      - in: query
+        name: started_before
+        schema:
+          type: string
+          format: date-time
+        description: Exclusive upper bound.
+      - in: query
+        name: team_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: ticket_key
+        schema:
+          type: string
+          maxLength: 32
+          minLength: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkLogContributorsWorkLogsWorkLogContributorPaginatedResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Work Logs Contributors
+  /api/service-desk/work-logs/summary:
+    get:
+      operationId: service_desk_work_logs_summary_retrieve
+      description: Totals for all entries in a report, independent of pagination.
+      parameters:
+      - in: query
+        name: author_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: scope
+        schema:
+          enum:
+          - mine
+          - team
+          - ticket
+          type: string
+          default: mine
+          minLength: 1
+        description: '* `mine` - mine
+
+          * `team` - team
+
+          * `ticket` - ticket'
+      - in: query
+        name: started_after
+        schema:
+          type: string
+          format: date-time
+        description: Inclusive lower bound.
+      - in: query
+        name: started_before
+        schema:
+          type: string
+          format: date-time
+        description: Exclusive upper bound.
+      - in: query
+        name: team_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: ticket_key
+        schema:
+          type: string
+          maxLength: 32
+          minLength: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkLogReportSummaryWorkLogsWorkLogReportSummaryDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Work Logs Summary
+components:
+  schemas:
+    AdminCannedResponseCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+        team_id:
+          type: integer
+          nullable: true
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - body
+      - title
+    AdminCannedResponseCreateSerializersCannedResponseDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/CannedResponse'
+      required:
+      - data
+    AdminCannedResponseListSerializersCannedResponseListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CannedResponse'
+      required:
+      - data
+    AdminCannedResponseUpdateSerializersCannedResponseDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/CannedResponse'
+      required:
+      - data
+    AdminCategoryCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        code:
+          oneOf:
+          - type: string
+            pattern: ^[-a-zA-Z0-9_]*$
+            maxLength: 50
+            default: ''
+          - type: string
+            maxLength: 0
+        default_team_id:
+          type: integer
+          nullable: true
+        description:
+          type: string
+          default: ''
+        sort_order:
+          type: integer
+          default: 0
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - name
+    AdminCategoryCreateSerializersCategoryDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Category'
+      required:
+      - data
+    AdminCategoryListSerializersCategoryListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+      required:
+      - data
+    AdminCategoryUpdateSerializersCategoryDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Category'
+      required:
+      - data
+    AdminLabelCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        color_hex:
+          oneOf:
+          - type: string
+            default: ''
+            pattern: ^(#[0-9A-Fa-f]{6})?$
+          - type: string
+            maxLength: 0
+      required:
+      - name
+    AdminLabelCreateSerializersLabelDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Label'
+      required:
+      - data
+    AdminLabelListSerializersLabelListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Label'
+      required:
+      - data
+    AdminLabelUpdateSerializersLabelDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Label'
+      required:
+      - data
+    AdminPriorityCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        rank:
+          type: integer
+          minimum: 1
+        code:
+          oneOf:
+          - type: string
+            pattern: ^[-a-zA-Z0-9_]*$
+            maxLength: 50
+            default: ''
+          - type: string
+            maxLength: 0
+        color_hex:
+          oneOf:
+          - type: string
+            default: ''
+            pattern: ^(#[0-9A-Fa-f]{6})?$
+          - type: string
+            maxLength: 0
+        response_target_minutes:
+          type: integer
+          minimum: 1
+          nullable: true
+        resolution_target_minutes:
+          type: integer
+          minimum: 1
+          nullable: true
+        is_default:
+          type: boolean
+          default: false
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - name
+      - rank
+    AdminPriorityCreateSerializersPriorityDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Priority'
+      required:
+      - data
+    AdminPriorityListSerializersPriorityListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Priority'
+      required:
+      - data
+    AdminPriorityUpdateSerializersPriorityDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Priority'
+      required:
+      - data
+    AdminSettingsDetailSerializersServiceDeskSettingsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/ServiceDeskSettings'
+      required:
+      - data
+    AdminSettingsUpdateSerializersServiceDeskSettingsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/ServiceDeskSettings'
+      required:
+      - data
+    AdminStatusCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        color_hex:
+          oneOf:
+          - type: string
+            default: ''
+            pattern: ^(#[0-9A-Fa-f]{6})?$
+          - type: string
+            maxLength: 0
+        is_final:
+          type: boolean
+          default: false
+        is_sla_paused:
+          type: boolean
+          default: false
+        system_state:
+          $ref: '#/components/schemas/SystemStateEnum'
+        is_initial:
+          type: boolean
+          default: false
+        is_active:
+          type: boolean
+          default: true
+        sort_order:
+          type: integer
+          default: 0
+      required:
+      - name
+      - system_state
+    AdminStatusCreateSerializersStatusDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Status'
+      required:
+      - data
+    AdminStatusListSerializersStatusListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Status'
+      required:
+      - data
+    AdminStatusUpdateSerializersStatusDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Status'
+      required:
+      - data
+    AdminTeamCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        code:
+          oneOf:
+          - type: string
+            pattern: ^[-a-zA-Z0-9_]*$
+            maxLength: 50
+            default: ''
+          - type: string
+            maxLength: 0
+        description:
+          type: string
+          default: ''
+        lead_id:
+          type: integer
+          nullable: true
+        member_ids:
+          type: array
+          items:
+            type: integer
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - name
+    AdminTeamCreateSerializersTeamDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Team'
+      required:
+      - data
+    AdminTeamListSerializersTeamListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Team'
+      required:
+      - data
+    AdminTeamUpdateSerializersTeamDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Team'
+      required:
+      - data
+    AdminTransitionCreate:
+      type: object
+      properties:
+        from_status_id:
+          type: integer
+        to_status_id:
+          type: integer
+        allowed_roles:
+          type: array
+          items:
+            type: string
+        is_reason_required:
+          type: boolean
+          default: false
+        is_resolution_required:
+          type: boolean
+          default: false
+      required:
+      - from_status_id
+      - to_status_id
+    AdminTransitionCreateSerializersStatusTransitionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/StatusTransition'
+      required:
+      - data
+    AdminTransitionListSerializersStatusTransitionListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusTransition'
+      required:
+      - data
+    AdminTransitionUpdateSerializersStatusTransitionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/StatusTransition'
+      required:
+      - data
+    AttachmentUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+        comment_id:
+          type: integer
+          nullable: true
+        is_restricted:
+          type: boolean
+          default: false
+      required:
+      - file
+    AvailableTicketTransition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        system_state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_final:
+          type: boolean
+          readOnly: true
+        is_sla_paused:
+          type: boolean
+          readOnly: true
+        is_reason_required:
+          type: boolean
+          readOnly: true
+        is_resolution_required:
+          type: boolean
+          readOnly: true
+        is_reopen:
+          type: boolean
+          readOnly: true
+      required:
+      - id
+      - is_final
+      - is_reason_required
+      - is_reopen
+      - is_resolution_required
+      - is_sla_paused
+      - status
+      - system_state
+      x-embedded-resource: true
+    BlankEnum:
+      enum:
+      - ''
+    CannedResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+        team:
+          allOf:
+          - $ref: '#/components/schemas/TeamSummary'
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          default: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body
+      - created_at
+      - id
+      - team
+      - title
+      - updated_at
+    CannedResponseListSerializersCannedResponseListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CannedResponse'
+      required:
+      - data
+    CatalogOption:
+      type: object
+      description: 'Standard selector dropdown item: exactly {id, sku, name} (OPT-2,
+        OPT-4).'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+          nullable: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+      - sku
+    CatalogOptionList:
+      type: object
+      description: Enveloped list of selector options.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogOption'
+          readOnly: true
+      required:
+      - data
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        code:
+          description: Stable machine-readable identifier (exposed as 'sku' by the
+            options API).
+          oneOf:
+          - type: string
+            maxLength: 50
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        description:
+          type: string
+        default_team:
+          allOf:
+          - $ref: '#/components/schemas/TeamSummary'
+          readOnly: true
+          nullable: true
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - default_team
+      - id
+      - name
+    Choice:
+      type: object
+      description: ENU-1 ``{value, label}``.
+      properties:
+        value:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+      required:
+      - label
+      - value
+    CommentCreateRequest:
+      type: object
+      properties:
+        body:
+          type: string
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/VisibilityEnum'
+          default: public
+      required:
+      - body
+    CsatRequest:
+      type: object
+      properties:
+        score:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          default: ''
+      required:
+      - score
+    Label:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 50
+        color_hex:
+          type: string
+          description: Optional '#RRGGBB' badge colour.
+          maxLength: 7
+      required:
+      - id
+      - name
+    LinkResourceRequest:
+      type: object
+      properties:
+        resource_type:
+          $ref: '#/components/schemas/ResourceTypeEnum'
+        resource_id:
+          type: string
+          maxLength: 64
+      required:
+      - resource_id
+      - resource_type
+    LinkTypeEnum:
+      enum:
+      - relates_to
+      - duplicates
+      - blocks
+      - caused_by
+      type: string
+      description: '* `relates_to` - Relates To
+
+        * `duplicates` - Duplicates
+
+        * `blocks` - Blocks
+
+        * `caused_by` - Caused By'
+    LinkedResource:
+      type: object
+      description: REL-13 polymorphic relation to the linked resource; ``id`` is the
+        resource's own identifier.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/ResourceTypeEnum'
+          readOnly: true
+      required:
+      - id
+      - name
+      - type
+    LinkedResourceItem:
+      type: object
+      properties:
+        resource_type:
+          $ref: '#/components/schemas/ResourceTypeEnum'
+        resource_id:
+          type: string
+          maxLength: 64
+      required:
+      - resource_id
+      - resource_type
+    PatchedAdminCannedResponseUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+        team_id:
+          type: integer
+        clear_team:
+          type: boolean
+        is_active:
+          type: boolean
+    PatchedAdminCategoryUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        code:
+          oneOf:
+          - type: string
+            maxLength: 50
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        default_team_id:
+          type: integer
+        clear_default_team:
+          type: boolean
+        description:
+          type: string
+        sort_order:
+          type: integer
+        is_active:
+          type: boolean
+    PatchedAdminLabelUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        color_hex:
+          oneOf:
+          - type: string
+            pattern: ^(#[0-9A-Fa-f]{6})?$
+          - type: string
+            maxLength: 0
+    PatchedAdminPriorityUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        rank:
+          type: integer
+          minimum: 1
+        code:
+          oneOf:
+          - type: string
+            maxLength: 50
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        color_hex:
+          oneOf:
+          - type: string
+            pattern: ^(#[0-9A-Fa-f]{6})?$
+          - type: string
+            maxLength: 0
+        response_target_minutes:
+          type: integer
+          minimum: 1
+        resolution_target_minutes:
+          type: integer
+          minimum: 1
+        clear_response_target:
+          type: boolean
+        clear_resolution_target:
+          type: boolean
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+    PatchedAdminSettingsUpdate:
+      type: object
+      properties:
+        reopen_window_days:
+          type: integer
+        auto_close_days:
+          type: integer
+        max_attachment_size_bytes:
+          type: integer
+        allowed_attachment_extensions:
+          type: array
+          items:
+            type: string
+        max_attachments_per_ticket:
+          type: integer
+        comment_edit_window_minutes:
+          type: integer
+        can_requesters_set_priority:
+          type: boolean
+        is_sla_enabled:
+          type: boolean
+        sla_at_risk_percent:
+          type: integer
+          maximum: 100
+          minimum: 1
+        is_csat_enabled:
+          type: boolean
+        csat_window_days:
+          type: integer
+          minimum: 0
+        default_ticket_type:
+          $ref: '#/components/schemas/TicketTypeEnum'
+    PatchedAdminStatusUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        color_hex:
+          oneOf:
+          - type: string
+            pattern: ^(#[0-9A-Fa-f]{6})?$
+          - type: string
+            maxLength: 0
+        is_final:
+          type: boolean
+        is_sla_paused:
+          type: boolean
+        system_state:
+          $ref: '#/components/schemas/SystemStateEnum'
+        is_initial:
+          type: boolean
+        is_active:
+          type: boolean
+        sort_order:
+          type: integer
+    PatchedAdminTeamUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+        lead_id:
+          type: integer
+        clear_lead:
+          type: boolean
+        member_ids:
+          type: array
+          items:
+            type: integer
+        is_active:
+          type: boolean
+    PatchedAdminTransitionUpdate:
+      type: object
+      properties:
+        allowed_roles:
+          type: array
+          items:
+            type: string
+        is_reason_required:
+          type: boolean
+        is_resolution_required:
+          type: boolean
+    PatchedCommentUpdateRequest:
+      type: object
+      properties:
+        body:
+          type: string
+    PatchedTicketUpdateRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+        subject:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        category_id:
+          type: integer
+        priority_id:
+          type: integer
+        ticket_type:
+          $ref: '#/components/schemas/TicketTypeEnum'
+        impact:
+          oneOf:
+          - $ref: '#/components/schemas/UrgencyEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        urgency:
+          oneOf:
+          - $ref: '#/components/schemas/UrgencyEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        external_reference:
+          type: string
+          maxLength: 128
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        team_id:
+          type: integer
+          nullable: true
+        labels:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+        parent_key:
+          type: string
+          nullable: true
+          maxLength: 32
+    PatchedWorkLogRequest:
+      type: object
+      properties:
+        time_spent_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 1
+        started_at:
+          type: string
+          format: date-time
+        description:
+          type: string
+          maxLength: 4000
+    Priority:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 50
+        code:
+          description: Stable machine-readable identifier.
+          oneOf:
+          - type: string
+            maxLength: 50
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        rank:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Lower rank indicates higher urgency (1=Critical)
+        color_hex:
+          type: string
+          description: Optional '#RRGGBB' badge colour.
+          maxLength: 7
+        response_target_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: 'SLA: minutes allowed until the first agent response (empty
+            = no target).'
+        resolution_target_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: 'SLA: minutes allowed until the ticket is resolved (empty =
+            no target).'
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - rank
+    ProblemDetail:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        request_id:
+          type: string
+      required:
+      - code
+      - details
+      - message
+      - request_id
+    ProblemResponseEnvelope:
+      type: object
+      description: Document the envelope emitted by ResponseContract.respond_problem().
+      properties:
+        error:
+          $ref: '#/components/schemas/ProblemDetail'
+      required:
+      - error
+    QueueStats:
+      type: object
+      description: Aggregate statistics and SLA metrics for the agent service desk
+        queue dashboard.
+      properties:
+        window_days:
+          type: integer
+          description: Window in days used for recent throughput metrics.
+        open_total:
+          type: integer
+          description: Total number of active, non-done tickets.
+        unassigned:
+          type: integer
+          description: Total number of tickets without an assignee.
+        mine_open:
+          type: integer
+          description: Total number of open tickets assigned to the calling agent.
+        overdue:
+          type: integer
+          description: Unfinished tickets past their resolution SLA (running, SLA-bound
+            types) or their due date; the same tickets the list returns for `overdue=true`.
+        by_state:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Ticket count grouped by system state.
+        by_type:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Open ticket count grouped by ticket type.
+        by_priority:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueStatsPriorityItem'
+          description: Breakdown of open tickets by priority.
+        by_team:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueStatsTeamItem'
+          description: Breakdown of open tickets by team.
+        by_assignee:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueStatsAssigneeItem'
+          description: Breakdown of open tickets by assignee (top 20).
+        sla:
+          allOf:
+          - $ref: '#/components/schemas/QueueStatsSla'
+          description: Current SLA breach and pause counters.
+        created:
+          type: integer
+          description: Total tickets created within the window.
+        resolved:
+          type: integer
+          description: Total tickets resolved within the window.
+        reopened:
+          type: integer
+          description: Total tickets reopened within the window.
+        avg_first_response_minutes:
+          type: number
+          format: double
+          nullable: true
+          description: Average first response time in minutes.
+        avg_resolution_minutes:
+          type: number
+          format: double
+          nullable: true
+          description: Average resolution time in minutes.
+        csat_average:
+          type: number
+          format: double
+          nullable: true
+          description: Average CSAT rating within the window (1.0 to 5.0).
+        csat_responses:
+          type: integer
+          description: Number of CSAT ratings submitted within the window.
+      required:
+      - avg_first_response_minutes
+      - avg_resolution_minutes
+      - by_assignee
+      - by_priority
+      - by_state
+      - by_team
+      - by_type
+      - created
+      - csat_average
+      - csat_responses
+      - mine_open
+      - open_total
+      - overdue
+      - reopened
+      - resolved
+      - sla
+      - unassigned
+      - window_days
+    QueueStatsAssigneeItem:
+      type: object
+      properties:
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          description: The assigned user (REL-14).
+        count:
+          type: integer
+          description: Number of open tickets assigned to this user.
+      required:
+      - assignee
+      - count
+    QueueStatsPriorityItem:
+      type: object
+      properties:
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The ticket priority (REL-14).
+        rank:
+          type: integer
+          description: Rank of the priority for ordering.
+        count:
+          type: integer
+          description: Number of open tickets with this priority.
+      required:
+      - count
+      - priority
+      - rank
+    QueueStatsSla:
+      type: object
+      properties:
+        response_breached:
+          type: integer
+          description: Count of tickets that breached response SLA.
+        resolution_breached:
+          type: integer
+          description: Count of tickets that breached resolution SLA.
+        overdue_resolution:
+          type: integer
+          description: Count of open tickets overdue for resolution.
+        paused:
+          type: integer
+          description: Count of tickets currently in SLA pause.
+      required:
+      - overdue_resolution
+      - paused
+      - resolution_breached
+      - response_breached
+    QueueStatsTeamItem:
+      type: object
+      properties:
+        team:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          nullable: true
+          readOnly: true
+          description: The service desk team, or null if unassigned (REL-14).
+        count:
+          type: integer
+          description: Number of open tickets assigned to this team.
+      required:
+      - count
+      - team
+    Relation:
+      type: object
+      description: REL-3 relation ``{id, name}`` to any model row; ``name`` follows
+        ``relation_name``.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+    ResolutionCodeEnum:
+      enum:
+      - fixed
+      - workaround
+      - cannot_reproduce
+      - duplicate
+      - wont_fix
+      - user_error
+      - vendor
+      - fulfilled
+      - partially_fulfilled
+      - guidance_provided
+      - change_implemented
+      - declined
+      - withdrawn
+      type: string
+      description: '* `fixed` - Fixed
+
+        * `workaround` - Workaround
+
+        * `cannot_reproduce` - Cannot Reproduce
+
+        * `duplicate` - Duplicate
+
+        * `wont_fix` - Wont Fix
+
+        * `user_error` - User Error
+
+        * `vendor` - Vendor
+
+        * `fulfilled` - Fulfilled
+
+        * `partially_fulfilled` - Partially Fulfilled
+
+        * `guidance_provided` - Guidance Provided
+
+        * `change_implemented` - Change Implemented
+
+        * `declined` - Declined
+
+        * `withdrawn` - Withdrawn'
+    ResourceTicketDTOItem:
+      type: object
+      description: A ticket row of the resource's ticket summary (REL-15).
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        subject:
+          type: string
+        status_name:
+          type: string
+        system_state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        priority_name:
+          type: string
+        priority_rank:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        is_link_active:
+          type: boolean
+      required:
+      - created_at
+      - id
+      - is_link_active
+      - key
+      - priority_name
+      - priority_rank
+      - status_name
+      - subject
+      - system_state
+      x-embedded-resource: true
+    ResourceTicketSummary:
+      type: object
+      properties:
+        open_count:
+          type: integer
+        total_count:
+          type: integer
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceTicketDTOItem'
+      required:
+      - open_count
+      - tickets
+      - total_count
+    ResourceTicketSummarySerializersResourceTicketSummaryDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/ResourceTicketSummary'
+      required:
+      - data
+    ResourceTypeEnum:
+      enum:
+      - room
+      - station
+      - bench
+      - equipment
+      - license
+      type: string
+      description: '* `room` - Room
+
+        * `station` - Station
+
+        * `bench` - Bench
+
+        * `equipment` - Equipment
+
+        * `license` - License'
+    ServiceDeskQueueStatsSerializersQueueStatsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/QueueStats'
+      required:
+      - data
+    ServiceDeskSettings:
+      type: object
+      properties:
+        reopen_window_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Days after resolution during which a requester may reopen a
+            ticket.
+        auto_close_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Days after resolution before auto-closing a ticket (0 to disable).
+        max_attachment_size_bytes:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: Maximum allowed attachment size in bytes (default 25 MB).
+        allowed_attachment_extensions:
+          description: List of permitted file extensions with dots, e.g. ['.png',
+            '.pdf'].
+        max_attachments_per_ticket:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Maximum number of attachments allowed on a single ticket.
+        comment_edit_window_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Minutes after creation during which an author may edit/delete
+            their comment.
+        can_requesters_set_priority:
+          type: boolean
+          readOnly: true
+        is_sla_enabled:
+          type: boolean
+          readOnly: true
+        sla_at_risk_percent:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: A ticket is 'at risk' once this percentage of its SLA window
+            has elapsed.
+        is_csat_enabled:
+          type: boolean
+          readOnly: true
+        csat_window_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Days after resolution during which the requester can submit
+            a satisfaction rating.
+        default_ticket_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - can_requesters_set_priority
+      - default_ticket_type
+      - is_csat_enabled
+      - is_sla_enabled
+      - updated_at
+    SourceEnum:
+      enum:
+      - web
+      - email
+      - phone
+      - walk_in
+      - api
+      type: string
+      description: '* `web` - Web
+
+        * `email` - Email
+
+        * `phone` - Phone
+
+        * `walk_in` - Walk In
+
+        * `api` - Api'
+    Status:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 50
+        system_state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        color_hex:
+          type: string
+          description: Optional '#RRGGBB' badge colour.
+          maxLength: 7
+        is_initial:
+          type: boolean
+        is_final:
+          type: boolean
+          description: Terminal status (e.g. Closed). Entering it stamps closed_at;
+            auto-close moves tickets here.
+        is_sla_paused:
+          type: boolean
+          readOnly: true
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_sla_paused
+      - name
+      - system_state
+    StatusTransition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        from_status:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        from_status_id:
+          type: integer
+          writeOnly: true
+        to_status:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        to_status_id:
+          type: integer
+          writeOnly: true
+        allowed_roles:
+          description: List of roles allowed to trigger this transition, e.g. ['agent',
+            'admin'].
+        is_reason_required:
+          type: boolean
+          readOnly: true
+        is_resolution_required:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - from_status
+      - from_status_id
+      - id
+      - is_reason_required
+      - is_resolution_required
+      - to_status
+      - to_status_id
+    SystemStateEnum:
+      enum:
+      - open
+      - active
+      - waiting
+      - done
+      type: string
+      description: '* `open` - Open
+
+        * `active` - Active
+
+        * `waiting` - Waiting
+
+        * `done` - Done'
+    Team:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        code:
+          type: string
+          description: Stable machine-readable identifier used by the options API.
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+        lead:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - lead
+      - members
+      - name
+    TeamSummary:
+      type: object
+      description: REL-3 relation to a team; the code is read from the team catalog.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+      required:
+      - id
+      - name
+    TicketActivity:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        event_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        actor_name:
+          type: string
+          maxLength: 255
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+        payload: {}
+        correlation_key:
+          type: string
+          readOnly: true
+      required:
+      - actor_name
+      - correlation_key
+      - event_type
+      - id
+      - occurred_at
+      x-embedded-resource: true
+    TicketActivityListSerializersTicketActivityListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketActivity'
+      required:
+      - data
+    TicketAssignRequest:
+      type: object
+      properties:
+        assignee_id:
+          type: integer
+          nullable: true
+        version:
+          type: integer
+          nullable: true
+      required:
+      - assignee_id
+    TicketAssignSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
+    TicketAttachment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        filename:
+          type: string
+          maxLength: 255
+        content_type:
+          type: string
+          maxLength: 100
+        size:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        is_restricted:
+          type: boolean
+          description: Restricted attachments are visible only to service desk agents
+            and administrators.
+        scan_status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        uploaded_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        download_url:
+          type: string
+          readOnly: true
+      required:
+      - content_type
+      - created_at
+      - download_url
+      - filename
+      - id
+      - scan_status
+      - size
+      - uploaded_by
+      x-embedded-resource: true
+    TicketAttachmentCreateSerializersTicketAttachmentDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketAttachment'
+      required:
+      - data
+    TicketComment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        body:
+          type: string
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        edited_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - author
+      - body
+      - created_at
+      - id
+      - visibility
+      x-embedded-resource: true
+    TicketCommentCreateSerializersTicketCommentDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketComment'
+      required:
+      - data
+    TicketCommentListSerializersTicketCommentListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketComment'
+      required:
+      - data
+    TicketCommentUpdateSerializersTicketCommentDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketComment'
+      required:
+      - data
+    TicketCreateRequest:
+      type: object
+      properties:
+        subject:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        category_id:
+          type: integer
+          nullable: true
+          description: 'Optional: resolves to a matching active category or General
+            when omitted.'
+        priority_id:
+          type: integer
+          nullable: true
+          description: 'Optional: derived from impact/urgency, then the default priority,
+            when omitted.'
+        ticket_type:
+          $ref: '#/components/schemas/TicketTypeEnum'
+        impact:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/UrgencyEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        urgency:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/UrgencyEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SourceEnum'
+          default: web
+        external_reference:
+          type: string
+          default: ''
+          maxLength: 128
+        page_path:
+          type: string
+          default: ''
+          description: Optional relative web app route (e.g. /booking-calendar) where
+            the ticket was opened.
+          maxLength: 255
+        client_context:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 64
+          description: Optional non-sensitive client diagnostics (browser, os, viewport,
+            theme, app_version, language).
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        team_id:
+          type: integer
+          nullable: true
+        labels:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+        parent_key:
+          type: string
+          nullable: true
+          maxLength: 32
+        watcher_ids:
+          type: array
+          items:
+            type: integer
+        linked_resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkedResourceItem'
+        assignee_id:
+          type: integer
+          nullable: true
+        on_behalf_of_id:
+          type: integer
+          nullable: true
+        idempotency_key:
+          type: string
+          nullable: true
+          maxLength: 128
+      required:
+      - description
+      - subject
+    TicketCreateSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
+    TicketCsatSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
+    TicketDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        key:
+          type: string
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        subject:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        ticket_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        impact:
+          oneOf:
+          - $ref: '#/components/schemas/UrgencyEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        urgency:
+          oneOf:
+          - $ref: '#/components/schemas/UrgencyEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        external_reference:
+          type: string
+          description: Reference in an external system (vendor RMA / case number,
+            legacy Jira key...).
+          maxLength: 128
+        page_path:
+          type: string
+          description: Optional web app route path where the ticket or feedback was
+            submitted.
+          maxLength: 255
+        client_context:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          description: Requester/agent-set target date, independent of the SLA.
+        category:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        requester:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        team:
+          allOf:
+          - $ref: '#/components/schemas/TeamSummary'
+          readOnly: true
+          nullable: true
+        labels:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        parent:
+          allOf:
+          - $ref: '#/components/schemas/TicketRef'
+          readOnly: true
+          nullable: true
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketRef'
+          readOnly: true
+        ticket_links:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        watchers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Watcher'
+          readOnly: true
+        status_system_state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_status_final:
+          type: boolean
+          readOnly: true
+        available_transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailableTicketTransition'
+          readOnly: true
+        is_watching:
+          type: boolean
+          readOnly: true
+        can_submit_csat:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_activity_at:
+          type: string
+          format: date-time
+        first_response_at:
+          type: string
+          format: date-time
+          nullable: true
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        resolved_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        reopen_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        resolution_code:
+          oneOf:
+          - $ref: '#/components/schemas/ResolutionCodeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        resolution_summary:
+          type: string
+        root_cause:
+          type: string
+        csat_score:
+          type: integer
+          maximum: 5
+          minimum: 1
+          nullable: true
+        csat_comment:
+          type: string
+        csat_submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        sla:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        resource_links:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketResourceLink'
+          readOnly: true
+        comments:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        activities:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - activities
+      - assignee
+      - attachments
+      - available_transitions
+      - can_submit_csat
+      - category
+      - children
+      - client_context
+      - comments
+      - created_at
+      - created_by
+      - description
+      - id
+      - is_status_final
+      - is_watching
+      - key
+      - labels
+      - number
+      - parent
+      - priority
+      - requester
+      - resolved_by
+      - resource_links
+      - sla
+      - source
+      - status
+      - status_system_state
+      - subject
+      - team
+      - ticket_links
+      - ticket_type
+      - updated_at
+      - watchers
+    TicketDetailSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
+    TicketLink:
+      type: object
+      description: A link seen from one ticket's point of view (``direction`` + the
+        other ticket).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        link_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        direction:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        ticket:
+          allOf:
+          - $ref: '#/components/schemas/TicketRef'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - direction
+      - id
+      - label
+      - link_type
+      - ticket
+      x-embedded-resource: true
+    TicketLinkCreateSerializersTicketLinkDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketLink'
+      required:
+      - data
+    TicketLinkListSerializersTicketLinkListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketLink'
+      required:
+      - data
+    TicketLinkRequest:
+      type: object
+      properties:
+        target_key:
+          type: string
+          maxLength: 32
+        link_type:
+          $ref: '#/components/schemas/LinkTypeEnum'
+      required:
+      - link_type
+      - target_key
+    TicketList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        key:
+          type: string
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        subject:
+          type: string
+          maxLength: 200
+        ticket_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        impact:
+          oneOf:
+          - $ref: '#/components/schemas/UrgencyEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        urgency:
+          oneOf:
+          - $ref: '#/components/schemas/UrgencyEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        category:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        requester:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        team:
+          allOf:
+          - $ref: '#/components/schemas/TeamSummary'
+          readOnly: true
+          nullable: true
+        labels:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          description: Requester/agent-set target date, independent of the SLA.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_activity_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        sla:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - assignee
+      - category
+      - created_at
+      - id
+      - key
+      - labels
+      - number
+      - priority
+      - requester
+      - sla
+      - source
+      - status
+      - subject
+      - team
+      - ticket_type
+      - updated_at
+    TicketListSerializersTicketListPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/TicketListSerializersTicketListPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketList'
+      required:
+      - data
+      - meta
+    TicketListSerializersTicketListPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketListSerializersTicketListPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketListSerializersTicketListPagination'
+      required:
+      - pagination
+    TicketRef:
+      type: object
+      description: 'REL-3 relation to another ticket; ``name`` is ``"<key>: <subject>"``.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+    TicketResourceLink:
+      type: object
+      description: A resource link owned by the ticket (REL-15).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        resource:
+          allOf:
+          - $ref: '#/components/schemas/LinkedResource'
+          readOnly: true
+        snapshot:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        is_active:
+          type: boolean
+        linked_at:
+          type: string
+          format: date-time
+          readOnly: true
+        linked_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        unlinked_at:
+          type: string
+          format: date-time
+          nullable: true
+        unlinked_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        unlink_reason:
+          type: string
+        badge:
+          type: string
+          readOnly: true
+      required:
+      - badge
+      - id
+      - linked_at
+      - linked_by
+      - resource
+      - snapshot
+      - unlinked_by
+      x-embedded-resource: true
+    TicketResourceLinkCreateSerializersTicketResourceLinkDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketResourceLink'
+      required:
+      - data
+    TicketTransitionRequest:
+      type: object
+      properties:
+        to_status_id:
+          type: integer
+        version:
+          type: integer
+        reason:
+          type: string
+          default: ''
+        resolution_summary:
+          type: string
+          default: ''
+        root_cause:
+          type: string
+          default: ''
+        resolution_code:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/ResolutionCodeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+      required:
+      - to_status_id
+      - version
+    TicketTransitionSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
+    TicketTypeEnum:
+      enum:
+      - incident
+      - service_request
+      - problem
+      - change
+      - question
+      - bug
+      - feature_request
+      - feedback
+      type: string
+      description: '* `incident` - Incident
+
+        * `service_request` - Service Request
+
+        * `problem` - Problem
+
+        * `change` - Change
+
+        * `question` - Question
+
+        * `bug` - Bug
+
+        * `feature_request` - Feature Request
+
+        * `feedback` - Feedback'
+    TicketUpdateSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
+    TicketWatcherAddSerializersWatcherDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Watcher'
+      required:
+      - data
+    TicketWorkLog:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        time_spent_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 1
+          description: Effort spent in whole minutes (1 to 14,400).
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        can_manage:
+          type: boolean
+          readOnly: true
+        etag:
+          type: string
+          readOnly: true
+      required:
+      - author
+      - can_manage
+      - created_at
+      - description
+      - etag
+      - id
+      - started_at
+      - time_spent_minutes
+      - updated_at
+      x-embedded-resource: true
+    TicketWorkLogCreateWorkLogsTicketWorkLogDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketWorkLog'
+      required:
+      - data
+    TicketWorkLogDetailWorkLogsTicketWorkLogDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketWorkLog'
+      required:
+      - data
+    TicketWorkLogListWorkLogsTicketWorkLogPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/TicketWorkLogListWorkLogsTicketWorkLogPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketWorkLog'
+      required:
+      - data
+      - meta
+    TicketWorkLogListWorkLogsTicketWorkLogPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketWorkLogListWorkLogsTicketWorkLogPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketWorkLogListWorkLogsTicketWorkLogPagination'
+      required:
+      - pagination
+    TicketWorkLogUpdateWorkLogsTicketWorkLogDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketWorkLog'
+      required:
+      - data
+    UrgencyEnum:
+      enum:
+      - '1'
+      - '2'
+      - '3'
+      type: string
+      description: '* `1` - High
+
+        * `2` - Medium
+
+        * `3` - Low'
+    UserReference:
+      type: object
+      description: 'REL-3 user relation ``{id, username, display_name}``.
+
+
+        Every user field (owner, creator, actor, auditor, borrower, ...) has this
+        one shape, so a client can show the
+
+        display name and still offer the username. ``display_name`` is the display
+        name, then the full name, then the
+
+        username. Duck-typed so any feature may use it without importing users.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+      required:
+      - display_name
+      - id
+      - username
+    VisibilityEnum:
+      enum:
+      - public
+      - internal
+      type: string
+      description: '* `public` - public
+
+        * `internal` - internal'
+    Watcher:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - user
+    WatcherRequest:
+      type: object
+      properties:
+        user_id:
+          type: integer
+          nullable: true
+          description: Defaults to the caller.
+    WorkLogContributor:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        total_minutes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        entry_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        ticket_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+      required:
+      - entry_count
+      - id
+      - name
+      - ticket_count
+      - total_minutes
+      x-embedded-resource: true
+    WorkLogContributorsWorkLogsWorkLogContributorPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/WorkLogContributorsWorkLogsWorkLogContributorPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkLogContributor'
+      required:
+      - data
+      - meta
+    WorkLogContributorsWorkLogsWorkLogContributorPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    WorkLogContributorsWorkLogsWorkLogContributorPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/WorkLogContributorsWorkLogsWorkLogContributorPagination'
+      required:
+      - pagination
+    WorkLogReportEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        time_spent_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 1
+          description: Effort spent in whole minutes (1 to 14,400).
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        can_manage:
+          type: boolean
+          readOnly: true
+        etag:
+          type: string
+          readOnly: true
+        ticket:
+          allOf:
+          - $ref: '#/components/schemas/WorkLogTicket'
+          readOnly: true
+      required:
+      - author
+      - can_manage
+      - created_at
+      - description
+      - etag
+      - id
+      - started_at
+      - ticket
+      - time_spent_minutes
+      - updated_at
+      x-embedded-resource: true
+    WorkLogReportListWorkLogsWorkLogReportEntryPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/WorkLogReportListWorkLogsWorkLogReportEntryPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkLogReportEntry'
+      required:
+      - data
+      - meta
+    WorkLogReportListWorkLogsWorkLogReportEntryPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    WorkLogReportListWorkLogsWorkLogReportEntryPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/WorkLogReportListWorkLogsWorkLogReportEntryPagination'
+      required:
+      - pagination
+    WorkLogReportSummary:
+      type: object
+      properties:
+        total_minutes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        my_minutes:
+          type: integer
+          minimum: 0
+          readOnly: true
+        entry_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        ticket_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        contributor_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+      required:
+      - contributor_count
+      - entry_count
+      - my_minutes
+      - ticket_count
+      - total_minutes
+    WorkLogReportSummaryWorkLogsWorkLogReportSummaryDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/WorkLogReportSummary'
+      required:
+      - data
+    WorkLogRequest:
+      type: object
+      properties:
+        time_spent_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 1
+        started_at:
+          type: string
+          format: date-time
+        description:
+          type: string
+          maxLength: 4000
+      required:
+      - time_spent_minutes
+    WorkLogTicket:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        key:
+          type: string
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - key
+      - subject
+      x-embedded-resource: true
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+- url: ''
+  description: Local Development Server
+tags:
+- name: Service Desk
+  description: Service Desk endpoints
+- name: Service Desk Administration
+  description: Service Desk Administration endpoints

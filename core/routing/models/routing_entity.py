@@ -19,7 +19,7 @@ class RoutingEntity(models.Model):
         db_table = "labs_routingentity"
         constraints = [
             models.CheckConstraint(
-                condition=Q(entity_type__in=("equipment", "agent_keys", "users", "agents")),
+                condition=Q(entity_type__in=("users", "agents")),
                 name="routing_entity_stream_valid",
             ),
             models.UniqueConstraint(

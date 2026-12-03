@@ -29,7 +29,6 @@ from core.common.cache import (
     reset_cache_circuit_breaker,
     safe_cache_get,
     singleflight_fetch,
-    singleflight_get_or_set,
 )
 from tests.factories import ComputingEquipmentFactory, UserFactory
 
@@ -127,7 +126,7 @@ def test_waiter_takes_over_when_owner_finishes_without_caching():
     _run_threads(
         4,
         lambda: results.append(
-            singleflight_get_or_set("sf:nocache", builder, timeout=30, cache_predicate=lambda v: v["cacheable"])
+            singleflight_fetch("sf:nocache", builder, timeout=30, cache_predicate=lambda v: v["cacheable"])
         ),
     )
     assert len(results) == 4

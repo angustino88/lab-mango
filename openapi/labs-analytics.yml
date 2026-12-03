@@ -163,10 +163,11 @@ paths:
   /api/labs/analytics/finance/expense-type-breakdown:
     get:
       operationId: labs_analytics_finance_expense_type_breakdown_retrieve
-      description: 'Actual cash flow by expense type and source; purchases use procurement.
+      description: 'Actual cash flow by expense type and source; requisitions use
+        procurement.
 
 
-        No purchase commitment/allocation reporting. Same inclusive month window,
+        No requisition commitment/allocation reporting. Same inclusive month window,
 
         timezone boundaries, signed refunds, access, no-FX and no-dedup semantics.
 
@@ -1228,8 +1229,8 @@ components:
           type: integer
         expense_type:
           type: string
-          description: Expense-owned type, or procurement for purchases with no expense
-            type.
+          description: Expense-owned type, or procurement for requisitions with no
+            expense type.
         source:
           allOf:
           - $ref: '#/components/schemas/Choice'

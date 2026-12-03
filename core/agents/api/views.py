@@ -521,8 +521,7 @@ class AgentHeartbeatAPIView(APIView):
         summary="Record agent heartbeat",
         description=(
             "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
-            "(see the agentSignatureAuth security scheme). The body may repeat agent_uid; if present it "
-            "must equal X-Agent-Id."
+            "(see the agentSignatureAuth security scheme); the signed X-Agent-Id identifies the agent."
         ),
         request=AgentHeartbeatRequestSerializer,
         responses={
@@ -545,14 +544,6 @@ class AgentHeartbeatAPIView(APIView):
         if not isinstance(principal, AgentPrincipal):  # guaranteed by IsAuthenticatedAgent
             raise AuthenticationFailed("Agent request authentication failed.")
         identity = principal.identity
-        body_uid = req_serializer.validated_data.get("agent_uid")
-        if body_uid is not None and body_uid != identity.agent_uid:
-            return _error_response(
-                status.HTTP_400_BAD_REQUEST,
-                "invalid_request",
-                "agent_uid does not match the authenticated agent.",
-                request,
-            )
         try:
             seen_at = record_agent_heartbeat(
                 identity,

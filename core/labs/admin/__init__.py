@@ -21,7 +21,7 @@ from core.labs.admin.equipment import (
     EquipmentProductModelAdmin,
     EquipmentTypeAdmin,
 )
-from core.labs.admin.organisation import PurchasePriorityAdmin
+from core.labs.admin.organisation import RequisitionPriorityAdmin
 
 __all__ = [
     "EquipmentCategoryAdmin",
@@ -29,5 +29,5 @@ __all__ = [
     "EquipmentManufacturerAdmin",
     "EquipmentProductModelAdmin",
     "EquipmentTypeAdmin",
-    "PurchasePriorityAdmin",
+    "RequisitionPriorityAdmin",
 ]

@@ -1,6 +1,6 @@
 # Reference data provisioning framework
 
-> Status: Partially implemented. The shared declaration, registry, provisioner, marker model, command, post-migrate hook and deletion guard exist. Registered today: equipment categories (declaration) and the Support Desk baseline configuration (provisioner).
+> Status: Partially implemented. The shared declaration, registry, provisioner, marker model, command, post-migrate hook and deletion guard exist. Registered today: equipment categories (declaration) and the Service Desk baseline configuration (provisioner).
 > Owner: shared core framework; each owning app or feature declares its own lists.
 > Scope: any Django model in the application that needs baseline rows.
 
@@ -56,7 +56,7 @@ The framework consists of these small parts:
 3. **Provisioner** (`provision_reference_lists(lists, *, using)`) in `core/reference_data/provisioning.py`. It creates missing identities idempotently, validates identity uniqueness, and uses the caller's database alias.
 4. **Run-once marker** (`SeededReferenceList`) in `core/reference_data/models.py`. A database row records successful `SEED_ONCE` completion per list key; provisioning rows and marker are written atomically.
 5. **Command** (`provision_reference_data --database`) in `core/reference_data/management/commands/`. It provisions registered declarations and provisioners (`provision_registered_reference_data`). The equipment-specific command remains a compatibility alias.
-6. **Provisioners** (`register_reference_provisioner(key, fn)`) in `core/reference_data/registry.py`, for baselines a single-identity `ReferenceList` cannot express, such as linked rows. A provisioner is called as `fn(using=alias)` after the declarations and must be idempotent. The Support Desk registers `core/support_desk/features/tickets/defaults.py`: it creates the default status workflow with its transitions, four priorities with SLA targets and a `General` category, each group only while its table is empty.
+6. **Provisioners** (`register_reference_provisioner(key, fn)`) in `core/reference_data/registry.py`, for baselines a single-identity `ReferenceList` cannot express, such as linked rows. A provisioner is called as `fn(using=alias)` after the declarations and must be idempotent. The Service Desk registers `core/service_desk/features/tickets/defaults.py`: it creates the default status workflow with its transitions, four priorities with SLA targets and a `General` category, each group only while its table is empty.
 7. **Post-migrate hook** (`provision_after_migrate`) in `core/reference_data/signals.py`, connected for this app only so it runs once per `migrate`.
 
 Deletion protection for `ENSURE_PRESENT` lists is explicit and opt-in:

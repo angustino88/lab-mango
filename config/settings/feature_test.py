@@ -1,8 +1,8 @@
 """Fresh-schema feature tests only, never a deployment/migration configuration.
 
 Requires an explicitly provisioned loopback PostgreSQL cluster and synthetic
-role. This bypasses the legacy migration graph to test current model behavior;
-it does not validate a migration or data-transfer path for existing databases.
+role. It builds the schema from the current models instead of running migrations;
+it does not validate the migrations.
 """
 
 from .test import *  # noqa: F403
