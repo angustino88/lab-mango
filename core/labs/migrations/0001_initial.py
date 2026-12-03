@@ -1030,6 +1030,35 @@ class Migration(migrations.Migration):
                         to=settings.AUTH_USER_MODEL,
                     ),
                 ),
+                ("layout_version", models.PositiveIntegerField(db_default=0, default=0, editable=False)),
+                (
+                    "shelf_count",
+                    models.PositiveSmallIntegerField(
+                        db_default=0, default=0, validators=[django.core.validators.MaxValueValidator(4)]
+                    ),
+                ),
+                (
+                    "surface_depth_mm",
+                    models.IntegerField(
+                        blank=True,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(100),
+                            django.core.validators.MaxValueValidator(10000),
+                        ],
+                    ),
+                ),
+                (
+                    "surface_width_mm",
+                    models.IntegerField(
+                        blank=True,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(100),
+                            django.core.validators.MaxValueValidator(10000),
+                        ],
+                    ),
+                ),
             ],
             options={
                 "verbose_name_plural": "benches",
@@ -2273,6 +2302,10 @@ class Migration(migrations.Migration):
                         verbose_name="Last modified by",
                     ),
                 ),
+                ("layout_level", models.SmallIntegerField(blank=True, null=True)),
+                ("layout_rotation_deg", models.SmallIntegerField(db_default=0, default=0)),
+                ("layout_x_mm", models.IntegerField(blank=True, null=True)),
+                ("layout_y_mm", models.IntegerField(blank=True, null=True)),
             ],
             options={
                 "base_manager_name": "all_placements",
@@ -11564,6 +11597,47 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("layout_x_mm__isnull", True),
+                    models.Q(("bench__isnull", False), ("unassigned_at__isnull", True)),
+                    _connector="OR",
+                ),
+                name="equipment_placement_layout_bench_only",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("layout_level__isnull", True),
+                        ("layout_rotation_deg", 0),
+                        ("layout_x_mm__isnull", True),
+                        ("layout_y_mm__isnull", True),
+                    ),
+                    models.Q(
+                        ("layout_level__isnull", False), ("layout_x_mm__isnull", False), ("layout_y_mm__isnull", False)
+                    ),
+                    _connector="OR",
+                ),
+                name="equipment_placement_layout_complete",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("layout_level__range", (0, 4)),
+                    ("layout_x_mm__range", (0, 10000)),
+                    ("layout_y_mm__range", (0, 10000)),
+                    ("layout_rotation_deg__range", (0, 359)),
+                ),
+                name="equipment_placement_layout_range",
+            ),
+        ),
+        migrations.AddConstraint(
             model_name="stationslot",
             constraint=models.UniqueConstraint(
                 fields=("station", "position_index"), name="uniq_station_slot_position"
@@ -11978,6 +12052,28 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("lifecycle_status__in", ["planned", "in_service", "retired"])),
                 name="bench_lifecycle_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("surface_depth_mm__isnull", True), ("surface_width_mm__isnull", True)),
+                    models.Q(
+                        ("surface_depth_mm__isnull", False),
+                        ("surface_depth_mm__range", (100, 10000)),
+                        ("surface_width_mm__isnull", False),
+                        ("surface_width_mm__range", (100, 10000)),
+                    ),
+                    _connector="OR",
+                ),
+                name="bench_surface_complete",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("shelf_count__range", (0, 4))), name="bench_shelf_count_valid"
             ),
         ),
         migrations.AddIndex(

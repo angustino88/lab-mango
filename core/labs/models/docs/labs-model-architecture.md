@@ -97,6 +97,7 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
 
 - `Bench` is a resource with optional protected group/type and setup-location station/slot references; it does not inherit the physical-location hierarchy. Its station-slot FK is one-to-one and protected. Placement/capacity compatibility rules are checked in model/feature validation and application commands.
 - `surface_width_mm` and `surface_depth_mm` are a nullable pair (100–10000 mm). A missing pair uses the docked slot dimensions when available, otherwise the default work surface. A bench has zero to four shelves and a `layout_version` for changes to saved device positions.
+- The initial Labs migration creates the bench and assignment layout fields and installs their validated checks on a fresh database, following ADR 010.
 - `BenchGroup` and `BenchType` have unique names. `BenchFavorite` joins a user and bench, uniquely per pair, cascading when either parent is removed.
 - Feature commands use row locking for contested placement operations; this is application behavior, not a general property of the model.
 

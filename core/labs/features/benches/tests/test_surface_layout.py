@@ -5,6 +5,7 @@ from threading import Barrier
 
 import pytest
 from django.db import close_old_connections, connection, connections
+from django.db.migrations.recorder import MigrationRecorder
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -287,27 +288,24 @@ def test_overlap_warns_only_for_same_level_and_publishes_after_commit(
     ]
 
 
-@pytest.mark.django_db(transaction=True)
-def test_layout_migration_preserves_preexisting_bench_and_supports_reverse():
-    from django.db.migrations.executor import MigrationExecutor
-
-    old = ("labs", "0001_initial")
-    new = ("labs", "0003_validate_bench_surface_layout")
-    executor = MigrationExecutor(connection)
-    leaf_nodes = executor.loader.graph.leaf_nodes()
-    try:
-        executor.migrate([old])
-        old_bench = executor.loader.project_state([old]).apps.get_model("labs", "Bench")
-        pk = old_bench.objects.create(sku="LAY-MIG", name="Legacy workbench").pk
-        MigrationExecutor(connection).migrate([new])
-        upgraded = Bench.objects.get(pk=pk)
-        assert (upgraded.layout_version, upgraded.shelf_count, upgraded.surface_width_mm) == (0, 0, None)
-        MigrationExecutor(connection).migrate([old])
-        assert old_bench.objects.get(pk=pk).name == "Legacy workbench"
-        MigrationExecutor(connection).migrate([new])
-        assert Bench.objects.get(pk=pk).layout_version == 0
-    finally:
-        MigrationExecutor(connection).migrate(leaf_nodes)
+def test_initial_labs_migration_installs_validated_layout_constraints():
+    assert {name for app, name in MigrationRecorder(connection).applied_migrations() if app == "labs"} == {
+        "0001_initial"
+    }
+    expected = {
+        "bench_surface_complete",
+        "bench_shelf_count_valid",
+        "equipment_placement_layout_bench_only",
+        "equipment_placement_layout_complete",
+        "equipment_placement_layout_range",
+    }
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT conname, convalidated FROM pg_constraint "
+            "WHERE conrelid IN (%s::regclass, %s::regclass) AND conname = ANY(%s)",
+            [Bench._meta.db_table, EquipmentAssignment._meta.db_table, sorted(expected)],
+        )
+        assert dict(cursor.fetchall()) == dict.fromkeys(expected, True)
 
 
 @pytest.mark.django_db(transaction=True)
