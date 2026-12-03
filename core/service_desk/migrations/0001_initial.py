@@ -1,22 +1,72 @@
-"""Initial Service Desk schema, part 1 (ADR 010, regenerated 2026-12-02; no deployed database).
+"""Initial Service Desk schema (ADR 010, regenerated 2026-12-03 as one file per app; no deployed database).
 
 Hand-written: pg_trgm for the label search index (first).
+Hand-written (last): the ticket number sequence and the insert-only TicketActivity trigger.
 """
 
+import django.contrib.postgres.indexes
 import django.core.validators
+import django.db.models.deletion
+import django.db.models.functions.text
 import django.utils.timezone
+from django.conf import settings
 from django.db import migrations, models
+
+
+def create_ticket_number_sequence(apps, schema_editor):
+    """PostgreSQL-only: native sequence backing ``Ticket.number`` (SQLite uses a MAX()+1 fallback)."""
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("CREATE SEQUENCE IF NOT EXISTS ticket_number_seq START WITH 1;")
+
+
+def drop_ticket_number_sequence(apps, schema_editor):
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("DROP SEQUENCE IF EXISTS ticket_number_seq;")
+
+
+def create_activity_immutability_trigger(apps, schema_editor):
+    """TicketActivity rows are insert-only."""
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("""
+            CREATE OR REPLACE FUNCTION prevent_ticket_activity_modification()
+            RETURNS TRIGGER AS $$
+            BEGIN
+                RAISE EXCEPTION 'TicketActivity records are immutable and cannot be updated or deleted.';
+            END;
+            $$ LANGUAGE plpgsql;
+
+            DROP TRIGGER IF EXISTS trg_prevent_ticket_activity_update ON service_desk_ticketactivity;
+            CREATE TRIGGER trg_prevent_ticket_activity_update
+            BEFORE UPDATE ON service_desk_ticketactivity
+            FOR EACH ROW EXECUTE FUNCTION prevent_ticket_activity_modification();
+
+            DROP TRIGGER IF EXISTS trg_prevent_ticket_activity_delete ON service_desk_ticketactivity;
+            CREATE TRIGGER trg_prevent_ticket_activity_delete
+            BEFORE DELETE ON service_desk_ticketactivity
+            FOR EACH ROW EXECUTE FUNCTION prevent_ticket_activity_modification();
+        """)
+
+
+def drop_activity_immutability_trigger(apps, schema_editor):
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("""
+            DROP TRIGGER IF EXISTS trg_prevent_ticket_activity_update ON service_desk_ticketactivity;
+            DROP TRIGGER IF EXISTS trg_prevent_ticket_activity_delete ON service_desk_ticketactivity;
+            DROP FUNCTION IF EXISTS prevent_ticket_activity_modification();
+        """)
 
 
 class Migration(migrations.Migration):
     initial = True
 
-    dependencies = []
+    dependencies = [
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+    ]
 
     operations = [
         migrations.RunSQL("CREATE EXTENSION IF NOT EXISTS pg_trgm;", reverse_sql=migrations.RunSQL.noop),
         migrations.CreateModel(
-            name="CannedResponse",
+            name="TicketStatus",
             fields=[
                 (
                     "id",
@@ -27,189 +77,54 @@ class Migration(migrations.Migration):
                         verbose_name="ID",
                     ),
                 ),
-                ("title", models.CharField(max_length=120)),
-                ("body", models.TextField()),
-                ("is_active", models.BooleanField(db_index=True, default=True)),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-            ],
-            options={
-                "verbose_name": "Canned Response",
-                "verbose_name_plural": "Canned Responses",
-                "ordering": ["title", "id"],
-            },
-        ),
-        migrations.CreateModel(
-            name="NotificationOutbox",
-            fields=[
+                ("name", models.CharField(max_length=50, unique=True)),
                 (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("event_id", models.CharField(db_index=True, max_length=64)),
-                (
-                    "channel",
-                    models.CharField(
-                        choices=[("email", "Email"), ("in_app", "In_App")],
-                        max_length=20,
-                    ),
-                ),
-                ("payload", models.JSONField(default=dict)),
-                (
-                    "status",
+                    "system_state",
                     models.CharField(
                         choices=[
-                            ("pending", "Pending"),
-                            ("sent", "Sent"),
-                            ("failed", "Failed"),
+                            ("open", "Open"),
+                            ("active", "Active"),
+                            ("waiting", "Waiting"),
+                            ("done", "Done"),
                         ],
                         db_index=True,
-                        default="pending",
+                        default="open",
                         max_length=20,
                     ),
                 ),
-                ("attempts", models.PositiveIntegerField(default=0)),
                 (
-                    "next_attempt_at",
-                    models.DateTimeField(db_index=True, default=django.utils.timezone.now),
-                ),
-                ("sent_at", models.DateTimeField(blank=True, null=True)),
-                ("error_message", models.TextField(blank=True, default="")),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-            ],
-            options={
-                "verbose_name": "Notification Outbox Entry",
-                "verbose_name_plural": "Notification Outbox Entries",
-                "ordering": ["created_at", "id"],
-            },
-        ),
-        migrations.CreateModel(
-            name="TicketCategory",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("name", models.CharField(max_length=100)),
-                (
-                    "code",
-                    models.SlugField(
+                    "color_hex",
+                    models.CharField(
                         blank=True,
                         default="",
-                        help_text="Stable machine-readable identifier (exposed as 'sku' by the options API).",
+                        help_text="Optional '#RRGGBB' badge colour.",
+                        max_length=7,
                     ),
                 ),
-                ("description", models.TextField(blank=True, default="")),
+                ("is_initial", models.BooleanField(default=False)),
+                (
+                    "is_final",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Terminal status (e.g. Closed). Entering it stamps closed_at; auto-close moves tickets here.",
+                    ),
+                ),
+                (
+                    "pauses_sla",
+                    models.BooleanField(
+                        default=False,
+                        help_text="While a ticket is in this status (e.g. Waiting for Customer) SLA clocks are paused.",
+                    ),
+                ),
                 ("is_active", models.BooleanField(db_index=True, default=True)),
                 ("sort_order", models.PositiveIntegerField(default=0)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
             ],
             options={
-                "verbose_name": "Ticket Category",
-                "verbose_name_plural": "Ticket Categories",
-                "ordering": ["sort_order", "name", "id"],
-            },
-        ),
-        migrations.CreateModel(
-            name="TicketLabel",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("name", models.CharField(max_length=50)),
-                (
-                    "color_hex",
-                    models.CharField(
-                        blank=True,
-                        default="",
-                        help_text="Optional '#RRGGBB' badge colour.",
-                        max_length=7,
-                    ),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-            ],
-            options={
-                "verbose_name": "Ticket Label",
-                "verbose_name_plural": "Ticket Labels",
-                "ordering": ["name", "id"],
-            },
-        ),
-        migrations.CreateModel(
-            name="TicketPriority",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("name", models.CharField(max_length=50)),
-                (
-                    "code",
-                    models.SlugField(
-                        blank=True,
-                        default="",
-                        help_text="Stable machine-readable identifier.",
-                    ),
-                ),
-                (
-                    "color_hex",
-                    models.CharField(
-                        blank=True,
-                        default="",
-                        help_text="Optional '#RRGGBB' badge colour.",
-                        max_length=7,
-                    ),
-                ),
-                (
-                    "rank",
-                    models.PositiveIntegerField(help_text="Lower rank indicates higher urgency (1=Critical)"),
-                ),
-                (
-                    "response_target_minutes",
-                    models.PositiveIntegerField(
-                        blank=True,
-                        help_text="SLA: minutes allowed until the first agent response (empty = no target).",
-                        null=True,
-                    ),
-                ),
-                (
-                    "resolution_target_minutes",
-                    models.PositiveIntegerField(
-                        blank=True,
-                        help_text="SLA: minutes allowed until the ticket is resolved (empty = no target).",
-                        null=True,
-                    ),
-                ),
-                ("is_default", models.BooleanField(default=False)),
-                ("is_active", models.BooleanField(db_index=True, default=True)),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-            ],
-            options={
-                "verbose_name": "Ticket Priority",
-                "verbose_name_plural": "Ticket Priorities",
-                "ordering": ["rank", "name", "id"],
+                "verbose_name": "Ticket Status",
+                "verbose_name_plural": "Ticket Statuses",
+                "ordering": ["sort_order", "id"],
             },
         ),
         migrations.CreateModel(
@@ -320,113 +235,20 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "updated_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Service Desk Settings",
                 "verbose_name_plural": "Service Desk Settings",
-            },
-        ),
-        migrations.CreateModel(
-            name="TicketStatus",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("name", models.CharField(max_length=50, unique=True)),
-                (
-                    "system_state",
-                    models.CharField(
-                        choices=[
-                            ("open", "Open"),
-                            ("active", "Active"),
-                            ("waiting", "Waiting"),
-                            ("done", "Done"),
-                        ],
-                        db_index=True,
-                        default="open",
-                        max_length=20,
-                    ),
-                ),
-                (
-                    "color_hex",
-                    models.CharField(
-                        blank=True,
-                        default="",
-                        help_text="Optional '#RRGGBB' badge colour.",
-                        max_length=7,
-                    ),
-                ),
-                ("is_initial", models.BooleanField(default=False)),
-                (
-                    "is_final",
-                    models.BooleanField(
-                        default=False,
-                        help_text="Terminal status (e.g. Closed). Entering it stamps closed_at; auto-close moves tickets here.",
-                    ),
-                ),
-                (
-                    "pauses_sla",
-                    models.BooleanField(
-                        default=False,
-                        help_text="While a ticket is in this status (e.g. Waiting for Customer) SLA clocks are paused.",
-                    ),
-                ),
-                ("is_active", models.BooleanField(db_index=True, default=True)),
-                ("sort_order", models.PositiveIntegerField(default=0)),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-            ],
-            options={
-                "verbose_name": "Ticket Status",
-                "verbose_name_plural": "Ticket Statuses",
-                "ordering": ["sort_order", "id"],
-            },
-        ),
-        migrations.CreateModel(
-            name="TicketStatusTransition",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "allowed_roles",
-                    models.JSONField(
-                        default=list,
-                        help_text="List of roles allowed to trigger this transition, e.g. ['agent', 'admin'].",
-                    ),
-                ),
-                (
-                    "requires_reason",
-                    models.BooleanField(
-                        default=False,
-                        help_text="Whether this transition requires a reason from the actor.",
-                    ),
-                ),
-                (
-                    "requires_resolution",
-                    models.BooleanField(
-                        default=False,
-                        help_text="Whether this transition requires a resolution summary.",
-                    ),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-            ],
-            options={
-                "verbose_name": "Ticket Status Transition",
-                "verbose_name_plural": "Ticket Status Transitions",
-                "ordering": ["from_status__sort_order", "to_status__sort_order", "id"],
             },
         ),
         migrations.CreateModel(
@@ -450,11 +272,76 @@ class Migration(migrations.Migration):
                 ("is_active", models.BooleanField(db_index=True, default=True)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "lead",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="Receives SLA breach escalations for tickets owned by this team.",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="led_service_desk_teams",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "members",
+                    models.ManyToManyField(
+                        blank=True,
+                        help_text="Agents who work this team's queue and are notified about new tickets.",
+                        related_name="service_desk_teams",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Service Desk Team",
                 "verbose_name_plural": "Service Desk Teams",
                 "ordering": ["name", "id"],
+            },
+        ),
+        migrations.CreateModel(
+            name="CannedResponse",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("title", models.CharField(max_length=120)),
+                ("body", models.TextField()),
+                ("is_active", models.BooleanField(db_index=True, default=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "created_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "team",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="Restrict to one team's agents; empty means available to every agent.",
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="canned_responses",
+                        to="service_desk.servicedeskteam",
+                    ),
+                ),
+            ],
+            options={
+                "verbose_name": "Canned Response",
+                "verbose_name_plural": "Canned Responses",
+                "ordering": ["title", "id"],
             },
         ),
         migrations.CreateModel(
@@ -652,6 +539,63 @@ class Migration(migrations.Migration):
                         unique=True,
                     ),
                 ),
+                (
+                    "assignee",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="assigned_tickets",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "created_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="created_tickets",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "parent",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="Parent ticket (one level of sub-tickets only).",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="children",
+                        to="service_desk.ticket",
+                    ),
+                ),
+                (
+                    "requester",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="requested_tickets",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "resolved_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="resolved_tickets",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "team",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="tickets",
+                        to="service_desk.servicedeskteam",
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Service Desk Ticket",
@@ -714,11 +658,132 @@ class Migration(migrations.Migration):
                     "correlation_id",
                     models.CharField(blank=True, default="", max_length=64),
                 ),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "ticket",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="activities",
+                        to="service_desk.ticket",
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Ticket Activity",
                 "verbose_name_plural": "Ticket Activities",
                 "ordering": ["occurred_at", "id"],
+            },
+        ),
+        migrations.CreateModel(
+            name="TicketCategory",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                (
+                    "code",
+                    models.SlugField(
+                        blank=True,
+                        default="",
+                        help_text="Stable machine-readable identifier (exposed as 'sku' by the options API).",
+                    ),
+                ),
+                ("description", models.TextField(blank=True, default="")),
+                ("is_active", models.BooleanField(db_index=True, default=True)),
+                ("sort_order", models.PositiveIntegerField(default=0)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "default_team",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="Tickets created in this category are routed to this team unless one is specified.",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="default_categories",
+                        to="service_desk.servicedeskteam",
+                    ),
+                ),
+            ],
+            options={
+                "verbose_name": "Ticket Category",
+                "verbose_name_plural": "Ticket Categories",
+                "ordering": ["sort_order", "name", "id"],
+            },
+        ),
+        migrations.AddField(
+            model_name="ticket",
+            name="category",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="tickets",
+                to="service_desk.ticketcategory",
+            ),
+        ),
+        migrations.CreateModel(
+            name="TicketComment",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("body", models.TextField()),
+                (
+                    "visibility",
+                    models.CharField(
+                        choices=[("public", "Public"), ("internal", "Internal")],
+                        default="public",
+                        max_length=20,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
+                ("edited_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "deleted_at",
+                    models.DateTimeField(blank=True, db_index=True, null=True),
+                ),
+                (
+                    "author",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="service_desk_comments",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "ticket",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="comments",
+                        to="service_desk.ticket",
+                    ),
+                ),
+            ],
+            options={
+                "verbose_name": "Ticket Comment",
+                "verbose_name_plural": "Ticket Comments",
+                "ordering": ["created_at", "id"],
             },
         ),
         migrations.CreateModel(
@@ -767,6 +832,32 @@ class Migration(migrations.Migration):
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
                 ("deleted_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "ticket",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="attachments",
+                        to="service_desk.ticket",
+                    ),
+                ),
+                (
+                    "uploaded_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="service_desk_attachments",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "comment",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="attachments",
+                        to="service_desk.ticketcomment",
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Ticket Attachment",
@@ -775,7 +866,7 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="TicketComment",
+            name="TicketLabel",
             fields=[
                 (
                     "id",
@@ -786,27 +877,41 @@ class Migration(migrations.Migration):
                         verbose_name="ID",
                     ),
                 ),
-                ("body", models.TextField()),
+                ("name", models.CharField(max_length=50)),
                 (
-                    "visibility",
+                    "color_hex",
                     models.CharField(
-                        choices=[("public", "Public"), ("internal", "Internal")],
-                        default="public",
-                        max_length=20,
+                        blank=True,
+                        default="",
+                        help_text="Optional '#RRGGBB' badge colour.",
+                        max_length=7,
                     ),
                 ),
-                ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
-                ("edited_at", models.DateTimeField(blank=True, null=True)),
-                (
-                    "deleted_at",
-                    models.DateTimeField(blank=True, db_index=True, null=True),
-                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
             ],
             options={
-                "verbose_name": "Ticket Comment",
-                "verbose_name_plural": "Ticket Comments",
-                "ordering": ["created_at", "id"],
+                "verbose_name": "Ticket Label",
+                "verbose_name_plural": "Ticket Labels",
+                "ordering": ["name", "id"],
+                "indexes": [
+                    django.contrib.postgres.indexes.GinIndex(
+                        fields=["name"],
+                        name="ticket_label_name_trgm_idx",
+                        opclasses=["gin_trgm_ops"],
+                    )
+                ],
+                "constraints": [
+                    models.UniqueConstraint(
+                        django.db.models.functions.text.Lower("name"),
+                        name="unique_ticket_label_name_ci",
+                    )
+                ],
             },
+        ),
+        migrations.AddField(
+            model_name="ticket",
+            name="labels",
+            field=models.ManyToManyField(blank=True, related_name="tickets", to="service_desk.ticketlabel"),
         ),
         migrations.CreateModel(
             name="TicketLink",
@@ -833,12 +938,115 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "created_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "source",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="outgoing_links",
+                        to="service_desk.ticket",
+                    ),
+                ),
+                (
+                    "target",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="incoming_links",
+                        to="service_desk.ticket",
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Ticket Link",
                 "verbose_name_plural": "Ticket Links",
                 "ordering": ["created_at", "id"],
             },
+        ),
+        migrations.CreateModel(
+            name="TicketPriority",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=50)),
+                (
+                    "code",
+                    models.SlugField(
+                        blank=True,
+                        default="",
+                        help_text="Stable machine-readable identifier.",
+                    ),
+                ),
+                (
+                    "color_hex",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Optional '#RRGGBB' badge colour.",
+                        max_length=7,
+                    ),
+                ),
+                (
+                    "rank",
+                    models.PositiveIntegerField(help_text="Lower rank indicates higher urgency (1=Critical)"),
+                ),
+                (
+                    "response_target_minutes",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        help_text="SLA: minutes allowed until the first agent response (empty = no target).",
+                        null=True,
+                    ),
+                ),
+                (
+                    "resolution_target_minutes",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        help_text="SLA: minutes allowed until the ticket is resolved (empty = no target).",
+                        null=True,
+                    ),
+                ),
+                ("is_default", models.BooleanField(default=False)),
+                ("is_active", models.BooleanField(db_index=True, default=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+            ],
+            options={
+                "verbose_name": "Ticket Priority",
+                "verbose_name_plural": "Ticket Priorities",
+                "ordering": ["rank", "name", "id"],
+                "constraints": [
+                    models.UniqueConstraint(
+                        condition=models.Q(("is_active", True)),
+                        fields=("name",),
+                        name="unique_active_ticket_priority_name",
+                    )
+                ],
+            },
+        ),
+        migrations.AddField(
+            model_name="ticket",
+            name="priority",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="tickets",
+                to="service_desk.ticketpriority",
+            ),
         ),
         migrations.CreateModel(
             name="TicketResourceLink",
@@ -878,11 +1086,103 @@ class Migration(migrations.Migration):
                 ("is_active", models.BooleanField(db_index=True, default=True)),
                 ("unlinked_at", models.DateTimeField(blank=True, null=True)),
                 ("unlink_reason", models.TextField(blank=True, default="")),
+                (
+                    "linked_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "ticket",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="resource_links",
+                        to="service_desk.ticket",
+                    ),
+                ),
+                (
+                    "unlinked_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Ticket Resource Link",
                 "verbose_name_plural": "Ticket Resource Links",
                 "ordering": ["-linked_at", "id"],
+            },
+        ),
+        migrations.AddField(
+            model_name="ticket",
+            name="status",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="tickets",
+                to="service_desk.ticketstatus",
+            ),
+        ),
+        migrations.CreateModel(
+            name="TicketStatusTransition",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "allowed_roles",
+                    models.JSONField(
+                        default=list,
+                        help_text="List of roles allowed to trigger this transition, e.g. ['agent', 'admin'].",
+                    ),
+                ),
+                (
+                    "requires_reason",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Whether this transition requires a reason from the actor.",
+                    ),
+                ),
+                (
+                    "requires_resolution",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Whether this transition requires a resolution summary.",
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "from_status",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="outgoing_transitions",
+                        to="service_desk.ticketstatus",
+                    ),
+                ),
+                (
+                    "to_status",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="incoming_transitions",
+                        to="service_desk.ticketstatus",
+                    ),
+                ),
+            ],
+            options={
+                "verbose_name": "Ticket Status Transition",
+                "verbose_name_plural": "Ticket Status Transitions",
+                "ordering": ["from_status__sort_order", "to_status__sort_order", "id"],
             },
         ),
         migrations.CreateModel(
@@ -898,6 +1198,32 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "added_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "ticket",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="watchers",
+                        to="service_desk.ticket",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="watched_tickets",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Ticket Watcher",
@@ -946,6 +1272,22 @@ class Migration(migrations.Migration):
                 ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
                 ("version", models.PositiveIntegerField(default=1)),
+                (
+                    "author",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="service_desk_work_logs",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "ticket",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="work_logs",
+                        to="service_desk.ticket",
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Ticket Work Log",
@@ -969,6 +1311,255 @@ class Migration(migrations.Migration):
                 ("request_hash", models.CharField(max_length=64)),
                 ("response_body", models.JSONField()),
                 ("expires_at", models.DateTimeField(db_index=True)),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "ticket",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="service_desk.ticket",
+                    ),
+                ),
             ],
         ),
+        migrations.CreateModel(
+            name="NotificationOutbox",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("event_id", models.CharField(db_index=True, max_length=64)),
+                (
+                    "channel",
+                    models.CharField(
+                        choices=[("email", "Email"), ("in_app", "In_App")],
+                        max_length=20,
+                    ),
+                ),
+                ("payload", models.JSONField(default=dict)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("sent", "Sent"),
+                            ("failed", "Failed"),
+                        ],
+                        db_index=True,
+                        default="pending",
+                        max_length=20,
+                    ),
+                ),
+                ("attempts", models.PositiveIntegerField(default=0)),
+                (
+                    "next_attempt_at",
+                    models.DateTimeField(db_index=True, default=django.utils.timezone.now),
+                ),
+                ("sent_at", models.DateTimeField(blank=True, null=True)),
+                ("error_message", models.TextField(blank=True, default="")),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "recipient",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "verbose_name": "Notification Outbox Entry",
+                "verbose_name_plural": "Notification Outbox Entries",
+                "ordering": ["created_at", "id"],
+                "indexes": [
+                    models.Index(
+                        fields=["status", "next_attempt_at"],
+                        name="idx_outbox_status_attempt",
+                    )
+                ],
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("event_id", "recipient", "channel"),
+                        name="unique_outbox_event_recipient_channel",
+                    )
+                ],
+            },
+        ),
+        migrations.AddConstraint(
+            model_name="servicedeskteam",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("is_active", True)),
+                fields=("code",),
+                name="unique_active_sd_team_code",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="servicedeskteam",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("is_active", True)),
+                fields=("name",),
+                name="unique_active_sd_team_name",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="cannedresponse",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("is_active", True)),
+                fields=("title", "team"),
+                name="unique_active_canned_response_title_team",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="ticketactivity",
+            index=models.Index(fields=["ticket", "occurred_at"], name="idx_activity_ticket_occurred"),
+        ),
+        migrations.AddConstraint(
+            model_name="ticketcategory",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("is_active", True)),
+                fields=("name",),
+                name="unique_active_ticket_category_name",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="ticketcomment",
+            index=models.Index(fields=["ticket", "created_at"], name="idx_comment_ticket_created"),
+        ),
+        migrations.AddIndex(
+            model_name="ticketattachment",
+            index=models.Index(fields=["ticket", "created_at"], name="idx_att_ticket_created"),
+        ),
+        migrations.AddIndex(
+            model_name="ticketlink",
+            index=models.Index(fields=["target", "link_type"], name="idx_ticket_link_target"),
+        ),
+        migrations.AddConstraint(
+            model_name="ticketlink",
+            constraint=models.UniqueConstraint(fields=("source", "target", "link_type"), name="unique_ticket_link"),
+        ),
+        migrations.AddConstraint(
+            model_name="ticketlink",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("source", models.F("target")), _negated=True),
+                name="ticket_link_no_self_reference",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="ticketresourcelink",
+            index=models.Index(
+                fields=["resource_type", "resource_id", "ticket"],
+                name="idx_res_link_lookup",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="ticketresourcelink",
+            index=models.Index(fields=["ticket", "is_active"], name="idx_res_link_ticket_active"),
+        ),
+        migrations.AddConstraint(
+            model_name="ticketresourcelink",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("is_active", True)),
+                fields=("ticket", "resource_type", "resource_id"),
+                name="unique_active_ticket_resource_link",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="ticket",
+            index=models.Index(fields=["status", "priority", "created_at"], name="idx_ticket_queue"),
+        ),
+        migrations.AddIndex(
+            model_name="ticket",
+            index=models.Index(fields=["assignee", "status"], name="idx_ticket_assignee_status"),
+        ),
+        migrations.AddIndex(
+            model_name="ticket",
+            index=models.Index(fields=["requester", "created_at"], name="idx_ticket_req_created"),
+        ),
+        migrations.AddIndex(
+            model_name="ticket",
+            index=models.Index(fields=["category"], name="idx_ticket_category"),
+        ),
+        migrations.AddIndex(
+            model_name="ticket",
+            index=models.Index(fields=["team", "status"], name="idx_ticket_team_status"),
+        ),
+        migrations.AddIndex(
+            model_name="ticket",
+            index=models.Index(fields=["resolution_due_at"], name="idx_ticket_resolution_due"),
+        ),
+        migrations.AddIndex(
+            model_name="ticket",
+            index=models.Index(fields=["response_due_at"], name="idx_ticket_response_due"),
+        ),
+        migrations.AddConstraint(
+            model_name="ticket",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("csat_score__isnull", True),
+                    models.Q(("csat_score__gte", 1), ("csat_score__lte", 5)),
+                    _connector="OR",
+                ),
+                name="ticket_csat_score_1_to_5",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="ticket",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("parent", models.F("pk")), _negated=True),
+                name="ticket_parent_not_self",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="ticket",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("page_path", ""), ("page_path__startswith", "/"), _connector="OR"),
+                name="ticket_page_path_relative",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="ticketstatustransition",
+            constraint=models.UniqueConstraint(
+                fields=("from_status", "to_status"),
+                name="unique_ticket_status_transition",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="ticketwatcher",
+            index=models.Index(fields=["user", "ticket"], name="idx_watcher_user_ticket"),
+        ),
+        migrations.AddConstraint(
+            model_name="ticketwatcher",
+            constraint=models.UniqueConstraint(fields=("ticket", "user"), name="unique_ticket_watcher"),
+        ),
+        migrations.AddIndex(
+            model_name="ticketworklog",
+            index=models.Index(
+                fields=["ticket", "-started_at", "-id"],
+                name="idx_work_log_ticket_started",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="ticketworklog",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("time_spent_minutes__gte", 1), ("time_spent_minutes__lte", 14400)),
+                name="work_log_minutes_range",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="ticketworklogcreatereceipt",
+            constraint=models.UniqueConstraint(fields=("actor", "key"), name="work_log_create_replay_scope"),
+        ),
+        migrations.RunPython(create_ticket_number_sequence, drop_ticket_number_sequence),
+        migrations.RunPython(create_activity_immutability_trigger, drop_activity_immutability_trigger),
     ]

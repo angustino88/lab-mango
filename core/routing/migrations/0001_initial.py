@@ -25,10 +25,7 @@ class Migration(migrations.Migration):
                 (
                     "entity_type",
                     models.CharField(
-                        choices=[
-                            ("users", "Users"),
-                            ("agents", "Agents"),
-                        ],
+                        choices=[("users", "Users"), ("agents", "Agents")],
                         max_length=32,
                     ),
                 ),
@@ -60,12 +57,7 @@ class Migration(migrations.Migration):
                 ],
                 "constraints": [
                     models.CheckConstraint(
-                        condition=models.Q(
-                            (
-                                "entity_type__in",
-                                ("users", "agents"),
-                            )
-                        ),
+                        condition=models.Q(("entity_type__in", ("users", "agents"))),
                         name="routing_change_stream_valid",
                     ),
                     models.CheckConstraint(
@@ -112,10 +104,7 @@ class Migration(migrations.Migration):
                 (
                     "entity_type",
                     models.CharField(
-                        choices=[
-                            ("users", "Users"),
-                            ("agents", "Agents"),
-                        ],
+                        choices=[("users", "Users"), ("agents", "Agents")],
                         max_length=32,
                     ),
                 ),
@@ -130,12 +119,7 @@ class Migration(migrations.Migration):
                 "db_table": "labs_routingentity",
                 "constraints": [
                     models.CheckConstraint(
-                        condition=models.Q(
-                            (
-                                "entity_type__in",
-                                ("users", "agents"),
-                            )
-                        ),
+                        condition=models.Q(("entity_type__in", ("users", "agents"))),
                         name="routing_entity_stream_valid",
                     ),
                     models.UniqueConstraint(
@@ -169,10 +153,7 @@ class Migration(migrations.Migration):
                 (
                     "entity_type",
                     models.CharField(
-                        choices=[
-                            ("users", "Users"),
-                            ("agents", "Agents"),
-                        ],
+                        choices=[("users", "Users"), ("agents", "Agents")],
                         max_length=32,
                         primary_key=True,
                         serialize=False,
@@ -188,12 +169,7 @@ class Migration(migrations.Migration):
                 "ordering": ("entity_type",),
                 "constraints": [
                     models.CheckConstraint(
-                        condition=models.Q(
-                            (
-                                "entity_type__in",
-                                ("users", "agents"),
-                            )
-                        ),
+                        condition=models.Q(("entity_type__in", ("users", "agents"))),
                         name="routing_sync_stream_valid",
                     )
                 ],

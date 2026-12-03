@@ -1,4 +1,4 @@
-"""Initial users schema (ADR 010, regenerated 2026-12-02; no deployed database).
+"""Initial users schema (ADR 010, regenerated 2026-12-03 as one file per app; no deployed database).
 
 Hand-written: PostgreSQL triggers that make RoleAuditEvent append-only (no UPDATE or DELETE).
 """
