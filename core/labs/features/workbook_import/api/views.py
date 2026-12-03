@@ -41,6 +41,7 @@ from ..queries.sheets import (
     CHOICE_LISTS,
     FIRST_DATA_ROW,
     HEADER_ROW,
+    IDENTIFIER,
     LISTS_SHEET,
     MAX_DATA_ROWS,
     SHEETS,
@@ -239,6 +240,7 @@ def _template_layouts(
                         width=column.width,
                         choices=column.choices,
                         read_only=sheet.read_only,
+                        number_format="@" if column.kind == IDENTIFIER else None,
                     )
                     for column in columns
                 ),

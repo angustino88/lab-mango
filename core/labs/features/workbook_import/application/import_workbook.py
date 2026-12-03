@@ -6,23 +6,25 @@ import hashlib
 from dataclasses import dataclass
 from typing import Any
 
-from django.db import connection, transaction
+from django.db import OperationalError, connection, transaction
 
 from ..contracts import MODE_CREATE, MODES, ImportReport, SheetRows
 from ..exceptions import WorkbookImportNotAllowed, WorkbookRejected
 from ..queries.sheets import SHEETS
 from .context import ImportRun
 from .equipment import import_equipment
+from .licenses import import_licenses
 from .policies import can_import_workbook
 from .progress import ProgressTracker
 from .references import import_references
 from .spaces import import_spaces
 
 _IMPORT_LOCK_KEY = "labs.workbook_import.apply"
+_CONCURRENT_WRITE_STATES = frozenset({"40001", "40P01"})
 
 
 def _acquire_apply_lock() -> None:
-    """Serialize concurrent multi-sheet workbook applies on one advisory lock to prevent cross-sheet deadlocks."""
+    """Serialize workbook applies and license checks across dependent sheets."""
     if connection.vendor != "postgresql":
         return
     number = int.from_bytes(hashlib.sha256(_IMPORT_LOCK_KEY.encode()).digest()[:8], "big", signed=True)
@@ -54,9 +56,8 @@ def import_workbook(command: ImportWorkbookInput, *, actor: Any) -> ImportReport
     (references created earlier in the file are visible to later sheets). Applying a workbook with any error
     raises ``WorkbookRejected`` with the full report and saves nothing.
 
-    Race guard: a transaction-scoped advisory lock serializes concurrent multi-sheet ``apply`` runs so two
-    administrators importing overlapping workbooks never deadlock across sheets, backed by every owning
-    feature's row locks and active-SKU, slot and placement constraints.
+    Race guard: a transaction-scoped advisory lock serializes applies and license checks. Each owning
+    feature also enforces its invariants using row locks and database constraints.
     """
     if not can_import_workbook(actor):
         raise WorkbookImportNotAllowed("Only Labs administrators can import workbooks.")
@@ -77,27 +78,36 @@ def import_workbook(command: ImportWorkbookInput, *, actor: Any) -> ImportReport
     try:
         try:
             with transaction.atomic():
-                if not command.dry_run:
+                run.bind(command.sheets, SHEETS)
+                if not command.dry_run or run.rows("licenses") or run.rows("license_assignments"):
                     if tracker is not None:
                         tracker.waiting_lock()
                     _acquire_apply_lock()
-                run.bind(command.sheets, SHEETS)
                 run.start_progress()
                 if not run.bound:
                     run.problem("Workbook", "No sheet of the data template was found in the file.", code="no_sheets")
                 import_references(run)
                 import_spaces(run)
                 import_equipment(run)
+                import_licenses(run)
                 if tracker is not None:
                     tracker.finalizing()
                 if command.dry_run or not report.valid:
                     raise _Rollback
         except _Rollback:
             run.discard_written_files()
-    except Exception:
-        if tracker is not None:
-            tracker.fail()
-        raise
+    except Exception as error:
+        run.discard_written_files()
+        sqlstate = getattr(error.__cause__, "sqlstate", None)
+        if not isinstance(error, OperationalError) or sqlstate not in _CONCURRENT_WRITE_STATES:
+            if tracker is not None:
+                tracker.fail()
+            raise
+        run.problem(
+            "Workbook",
+            "A concurrent write interrupted the import. Run Check again and retry Apply.",
+            code="concurrent_write",
+        )
     if not command.dry_run and not report.valid:
         if tracker is not None:
             tracker.fail("Nothing was imported: the workbook has errors.")

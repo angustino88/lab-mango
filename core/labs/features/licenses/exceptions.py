@@ -1,5 +1,7 @@
 """Stable business errors for license workflows."""
 
+from collections.abc import Mapping
+from typing import Any
 
 from core.common.domain.errors import Conflict
 
@@ -23,6 +25,19 @@ class LicenseConflict(Conflict):
 
     code = "license_conflict"
     default_message = "The license write conflicts with an existing license or its current use."
+
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        code: str | None = None,
+        details: Mapping[str, Any] | None = None,
+        field: str | None = None,
+        reason: str | None = None,
+    ) -> None:
+        super().__init__(message, code=code, details=details)
+        self.field = field
+        self.reason = reason or self.code
 
 
 __all__ = ["InvalidLicenseStatus", "LicenseAlreadyAssigned", "LicenseConflict"]

@@ -1,8 +1,10 @@
 """License-owned lookup queries (ADR 002)."""
 
+from collections.abc import Collection
 from typing import Any
 
-from django.db.models import CharField, Q, QuerySet, Value
+from django.db.models import CharField, Model, Q, QuerySet, Value
+from django.db.models.functions import Lower
 
 from core.labs.models.resource.license.license import (
     LicenseCategory,
@@ -13,6 +15,25 @@ from core.labs.models.resource.license.license import (
 )
 from core.reference_data.contracts import ReferenceResource
 from core.reference_data.public import get_reference, list_references
+
+_CATALOG_MODELS: dict[str, type[Model]] = {
+    "vendor": LicenseVendor,
+    "product": LicenseProduct,
+    "type": LicenseType,
+    "category": LicenseCategory,
+    "restriction": LicenseRestriction,
+}
+
+
+def license_catalog_entries(
+    field: str, *, names: Collection[str] | None = None, limit: int | None = None
+) -> list[tuple[int, str, str | None]]:
+    """Return (ID, name, product vendor name) for the workbook's catalog references."""
+    entries = _CATALOG_MODELS[field]._default_manager.order_by("name", "pk")
+    if names is not None:
+        entries = entries.alias(normalized_name=Lower("name")).filter(normalized_name__in={n.lower() for n in names})
+    vendor = "vendor__name" if field == "product" else Value(None, output_field=CharField())
+    return list(entries.values_list("pk", "name", vendor)[:limit])
 
 
 def list_catalog_references(resource: ReferenceResource, *, actor: Any, filters: dict[str, Any]) -> QuerySet:

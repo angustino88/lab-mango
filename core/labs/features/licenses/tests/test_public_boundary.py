@@ -59,9 +59,11 @@ def test_public_module_exports_license_commands_and_queries():
         "list_license_category_summary",
         "get_license_for_mapping",
         "license_images",
+        "license_catalog_entries",
         "license_mapping_rows",
         "list_license_status_history",
         "list_licenses",
+        "lock_license_workbook_targets",
         "unassign_license",
         "update_license",
     }
@@ -117,7 +119,7 @@ def test_layer_package_exports_are_explicit_and_legacy_modules_absent():
     assert not (FEATURE_ROOT / "services").exists()
     assert not (FEATURE_ROOT / "selectors.py").exists()
     assert set(_exports(FEATURE_ROOT / "application" / "assignments.py")) == {
-        "AssignLicenseInput", "UnassignLicenseInput", "assign_license", "unassign_license",
+        "AssignLicenseInput", "UnassignLicenseInput", "assign_license", "lock_license_workbook_targets", "unassign_license",
     }
     assert set(_exports(FEATURE_ROOT / "application" / "status.py")) == {
         "ChangeLicenseStatusInput", "change_license_status",
