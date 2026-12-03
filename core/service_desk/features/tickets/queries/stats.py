@@ -7,6 +7,7 @@ from django.db.models import Avg, Count, F, Q
 from django.utils import timezone
 
 from core.service_desk.contracts import NON_SLA_TICKET_TYPES, SystemState
+from core.service_desk.features.tickets.queries.list_tickets import overdue_q
 from core.service_desk.models.ticket import Ticket
 
 
@@ -68,6 +69,7 @@ def get_queue_stats(*, viewer: Any, days: int = 30) -> dict[str, Any]:
         "open_total": open_qs.count(),
         "unassigned": open_qs.filter(assignee__isnull=True).count(),
         "mine_open": open_qs.filter(assignee=viewer).count(),
+        "overdue": Ticket.objects.filter(overdue_q(now)).count(),
         "by_state": by_state,
         "by_type": by_type,
         "by_priority": [

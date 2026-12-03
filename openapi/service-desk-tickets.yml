@@ -1965,6 +1965,10 @@ paths:
           type: string
           minLength: 1
       - in: query
+        name: overdue
+        schema:
+          type: boolean
+      - in: query
         name: page
         schema:
           type: integer
@@ -4863,6 +4867,10 @@ components:
         mine_open:
           type: integer
           description: Total number of open tickets assigned to the calling agent.
+        overdue:
+          type: integer
+          description: Unfinished tickets past their resolution SLA (running, SLA-bound
+            types) or their due date; the same tickets the list returns for `overdue=true`.
         by_state:
           type: object
           additionalProperties:
@@ -4932,6 +4940,7 @@ components:
       - csat_responses
       - mine_open
       - open_total
+      - overdue
       - reopened
       - resolved
       - sla

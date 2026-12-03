@@ -77,6 +77,13 @@ TICKET_FILTERS = FilterSpec(
             label="Unassigned Only",
         ),
         Filter(
+            name="overdue",
+            field=StrictBooleanField(required=False),
+            lookup="is_overdue",
+            kind="exact",
+            label="Overdue",
+        ),
+        Filter(
             name="ticket_type",
             field=serializers.CharField(required=False, max_length=20),
             lookup="ticket_type",

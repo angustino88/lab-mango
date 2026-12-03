@@ -744,6 +744,10 @@ class QueueStatsSerializer(serializers.Serializer):
     open_total = serializers.IntegerField(help_text="Total number of active, non-done tickets.")
     unassigned = serializers.IntegerField(help_text="Total number of tickets without an assignee.")
     mine_open = serializers.IntegerField(help_text="Total number of open tickets assigned to the calling agent.")
+    overdue = serializers.IntegerField(
+        help_text="Unfinished tickets past their resolution SLA (running, SLA-bound types) or their due date; "
+        "the same tickets the list returns for `overdue=true`."
+    )
     by_state = serializers.DictField(
         child=serializers.IntegerField(), help_text="Ticket count grouped by system state."
     )

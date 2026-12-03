@@ -158814,6 +158814,15 @@
           }
         },
         {
+          "name": "overdue",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
           "name": "page",
           "in": "query",
           "required": false,
@@ -160564,6 +160573,10 @@
                     "type": "integer",
                     "description": "Total number of open tickets assigned to the calling agent."
                   },
+                  "overdue": {
+                    "type": "integer",
+                    "description": "Unfinished tickets past their resolution SLA (running, SLA-bound types) or their due date; the same tickets the list returns for `overdue=true`."
+                  },
                   "by_state": {
                     "type": "object",
                     "additionalProperties": {
@@ -160659,6 +160672,7 @@
                   "csat_responses",
                   "mine_open",
                   "open_total",
+                  "overdue",
                   "reopened",
                   "resolved",
                   "sla",
@@ -160677,6 +160691,7 @@
               "open_total": 1,
               "unassigned": 1,
               "mine_open": 1,
+              "overdue": 1,
               "by_state": {},
               "by_type": {},
               "by_priority": [
