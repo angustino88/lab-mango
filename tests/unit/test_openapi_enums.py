@@ -17,6 +17,8 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "082749b0f1f9e6a6": "AuditResultInputEnum",
         "39d29be5c7b9d988": "BookingStatusEnum",
         "b0a8218aeff7f4b7": "ComputingActivityStatusEnum",
+        "5bf7e65c894126b4": "DcimLinkTypeEnum",  # power, fiber, copper, cooling
+        "e8c28118270632a3": "DcimNodeKindEnum",  # ups, pdu, busway, crac, crah, cable_tray, patch_panel
         "6ad861436ae881f9": "DowntimeResourceTypeEnum",
         "e220e692b2cc64ba": "DowntimeStateEnum",
         "7a6b331729276340": "EquipmentConditionEnum",
@@ -26,6 +28,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "e730152b58b8fe8b": "InstallLocationTypeEnum",  # telemetry target: room, station, bench, equipment
         "9bee396392663d06": "KindEnum",  # downtime: planned, unplanned (kept as before)
         "c23a21501f38221e": "LicenseStatusEnum",
+        "a05ce7d616071a8e": "LinkTypeEnum",  # service-desk ticket link: relates_to..caused_by (kept as before)
         "ff5970c909e77bf2": "ModeEnum",  # routing sync: delta, reset
         "3fe8f10cd5e5cd70": "OpEnum",  # routing sync change op: upsert, delete
         "fb89ba41b64cbdd8": "RequisitionStatusEnum",  # draft, submitted (sent to company), ordered, received, cancelled

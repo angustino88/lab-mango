@@ -1,0 +1,65 @@
+"""Public facade for the DCIM facility topology feature."""
+
+from .application import (
+    bootstrap_room_topology,
+    create_dcim_containment_zone,
+    create_dcim_link,
+    create_dcim_node,
+    delete_dcim_containment_zone,
+    delete_dcim_link,
+    delete_dcim_node,
+    update_dcim_containment_zone,
+    update_dcim_link,
+    update_dcim_node,
+)
+from .contracts import (
+    BootstrapRoomTopologyInput,
+    CreateDcimContainmentZoneInput,
+    CreateDcimLinkInput,
+    CreateDcimNodeInput,
+    DeleteDcimContainmentZoneInput,
+    DeleteDcimLinkInput,
+    DeleteDcimNodeInput,
+    UpdateDcimContainmentZoneInput,
+    UpdateDcimLinkInput,
+    UpdateDcimNodeInput,
+)
+from .exceptions import DcimTopologyConflict, DcimTopologyNotFound, DcimTopologyValidationError
+from .queries import (
+    compute_dew_point_c,
+    get_dcim_containment_zone,
+    get_dcim_link,
+    get_dcim_node,
+    get_room_dcim_topology,
+)
+
+__all__ = (
+    "BootstrapRoomTopologyInput",
+    "CreateDcimContainmentZoneInput",
+    "CreateDcimLinkInput",
+    "CreateDcimNodeInput",
+    "DcimTopologyConflict",
+    "DcimTopologyNotFound",
+    "DcimTopologyValidationError",
+    "DeleteDcimContainmentZoneInput",
+    "DeleteDcimLinkInput",
+    "DeleteDcimNodeInput",
+    "UpdateDcimContainmentZoneInput",
+    "UpdateDcimLinkInput",
+    "UpdateDcimNodeInput",
+    "bootstrap_room_topology",
+    "compute_dew_point_c",
+    "create_dcim_containment_zone",
+    "create_dcim_link",
+    "create_dcim_node",
+    "delete_dcim_containment_zone",
+    "delete_dcim_link",
+    "delete_dcim_node",
+    "get_dcim_containment_zone",
+    "get_dcim_link",
+    "get_dcim_node",
+    "get_room_dcim_topology",
+    "update_dcim_containment_zone",
+    "update_dcim_link",
+    "update_dcim_node",
+)

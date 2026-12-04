@@ -348,6 +348,22 @@ paths:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1rooms
   /api/labs/dashboard/summary:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1summary
+  /api/labs/dcim-containment-zones/{zone_id}:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1dcim-containment-zones~1{zone_id}
+  /api/labs/dcim-links/{link_id}:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1dcim-links~1{link_id}
+  /api/labs/dcim-nodes/{node_id}:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1dcim-nodes~1{node_id}
+  /api/labs/rooms/{room_id}/dcim-containment-zones:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-containment-zones
+  /api/labs/rooms/{room_id}/dcim-links:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-links
+  /api/labs/rooms/{room_id}/dcim-nodes:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-nodes
+  /api/labs/rooms/{room_id}/dcim-topology:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-topology
+  /api/labs/rooms/{room_id}/dcim-topology/actions/bootstrap:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-topology~1actions~1bootstrap
   /api/labs/departments:
     $ref: ./labs-equipment.yml#/paths/~1api~1labs~1departments
   /api/labs/departments/{department_id}:
@@ -878,6 +894,8 @@ tags:
   description: Benches endpoints
 - name: Dashboard
   description: Dashboard endpoints
+- name: Dcim Topology
+  description: Dcim Topology endpoints
 - name: Downtime
   description: Downtime endpoints
 - name: Equipment

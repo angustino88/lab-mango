@@ -8,6 +8,7 @@ from core.labs.admin import (  # noqa: F401  (imported for registration side eff
     auditing,
     benches,
     bookings,
+    dcim_topology,
     equipment,
     licenses,
     locations,
