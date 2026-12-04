@@ -366,6 +366,9 @@ class DeviceSerializer(AppModelSerializer):
         help_text="online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its "
         "gateway). Separate from state and from the equipment's status."
     )
+    last_probe = serializers.DictField(
+        read_only=True, help_text="Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+    )
 
     class Meta:
         model = TelemetryDevice
@@ -392,6 +395,9 @@ class DeviceSerializer(AppModelSerializer):
             "first_seen_at",
             "last_seen_at",
             "connectivity",
+            "scan_requested_at",
+            "last_probe",
+            "last_probe_at",
             "created_at",
             "updated_at",
         )
@@ -651,6 +657,68 @@ class HistorySerializer(serializers.Serializer):
     @extend_schema_field(ChoiceReferenceSerializer)
     def get_resolution(self, obj) -> dict[str, str] | None:
         return to_choice_reference(obj["resolution"], [("raw", "Raw readings"), *TelemetryRollupResolution.choices])
+
+
+# ---- energy consumption (metering only) ---------------------------------------------------------
+
+ENERGY_INTERVALS = [("hour", "Per hour"), ("day", "Per day")]
+
+
+class EnergyQuerySerializer(serializers.Serializer):
+    interval = serializers.ChoiceField(
+        choices=ENERGY_INTERVALS, required=False, default="day", help_text="hour (≤ 31 d) or day (≤ 731 d)."
+    )
+    metric = serializers.SlugField(required=False, default="energy_wh", help_text="A counter metric key.")
+    include_descendants = serializers.BooleanField(
+        required=False, default=True, help_text="Include what is placed inside (default yes)."
+    )
+
+    def get_fields(self):
+        # `from` and `to` are Python keywords, so they are declared here.
+        fields = super().get_fields()
+        fields["from"] = serializers.DateTimeField(required=False, help_text="Start; default 7 local days ago.")
+        fields["to"] = serializers.DateTimeField(required=False, help_text="End (exclusive); default now.")
+        return fields
+
+
+class EnergyBucketSerializer(serializers.Serializer):
+    starts_at = serializers.DateTimeField(source="at", help_text="Hour, or local midnight per day.")
+    value = serializers.DecimalField(max_digits=18, decimal_places=4)
+
+
+class EnergyTargetSerializer(serializers.Serializer):
+    target = serializers.SerializerMethodField()
+    value = serializers.DecimalField(max_digits=18, decimal_places=4)
+
+    @extend_schema_field(TargetSerializer)
+    def get_target(self, obj) -> dict | None:
+        return target_reference(obj["target"])
+
+
+class EnergySerializer(serializers.Serializer):
+    target = TargetSerializer()
+    metric = serializers.SerializerMethodField()
+    unit = serializers.CharField(source="metric.unit")
+    interval = serializers.SerializerMethodField()
+    starts_at = serializers.DateTimeField(source="from")
+    ends_at = serializers.DateTimeField(source="to")
+    consumption = serializers.DecimalField(
+        source="total", max_digits=18, decimal_places=4, help_text="Consumed over the period, in `unit`."
+    )
+    channel_count = serializers.IntegerField(help_text="Meter channels that contributed.")
+    buckets = EnergyBucketSerializer(many=True)
+    targets = EnergyTargetSerializer(many=True, help_text="Per metered target, largest first (≤ 50).")
+
+    class Meta:
+        ref_name = "TelemetryEnergy"
+
+    @extend_schema_field(_METRIC_RELATION)
+    def get_metric(self, obj) -> dict:
+        return _metric_reference(obj["metric"])
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_interval(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj["interval"], ENERGY_INTERVALS)
 
 
 # ---- thresholds and the room scene (§7.5) ------------------------------------------------------

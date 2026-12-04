@@ -838,7 +838,24 @@ paths:
         by one and attributed through the channel''s binding, never through ids in
         the body. Replays are safe:
 
-        an already stored `sample_id` reports `duplicate`.'
+        an already stored `sample_id` reports `duplicate`.
+
+
+        With an `Idempotency-Key`, a retry of the same batch within 24 h gets the
+        first response again
+
+        (`Idempotency-Replayed: true`); the key reused with a different body is `409`.
+        Race guard: two
+
+        concurrent first sends of one key both run, and `sample_id` deduplication
+        keeps that harmless.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: UUID per batch; reuse it on retry with the same body to get the
+          first response.
       tags:
       - Agents
       requestBody:
@@ -2034,6 +2051,12 @@ components:
           type: string
           default: ''
           maxLength: 120
+        probe:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          description: 'Scan findings, only when the configuration listed the device
+            in `scans` (Modbus: {unit_ids: [...]}); at most 8 KiB.'
       required:
       - device_uid
       - kind
@@ -2256,11 +2279,17 @@ components:
           additionalProperties:
             $ref: '#/components/schemas/GatewayConfigProfile'
           description: Keyed by profile reference.
+        scans:
+          type: array
+          items:
+            $ref: '#/components/schemas/GatewayConfigScan'
+          description: Sources to probe; answer through discovery with `probe`.
       required:
       - config_version
       - poll_interval_s
       - profiles
       - push_interval_s
+      - scans
       - scope
       - sources
     GatewayConfigChannel:
@@ -2292,6 +2321,21 @@ components:
       required:
       - protocol
       - read_map
+    GatewayConfigScan:
+      type: object
+      properties:
+        device_uid:
+          type: string
+        kind:
+          type: string
+          description: Source kind, e.g. modbus_tcp.
+        address:
+          type: string
+          description: Where to reach it (host or last seen address).
+      required:
+      - address
+      - device_uid
+      - kind
     GatewayConfigScope:
       type: object
       properties:

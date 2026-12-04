@@ -1,5 +1,6 @@
 """Live pushes, stored level and connectivity changes, and alerts (proposal §6.9, §7.4, §7.5, §12)."""
 
+import json
 from datetime import timedelta
 from decimal import Decimal
 
@@ -12,7 +13,7 @@ from core.labs.features.telemetry.application.health import sweep_connectivity
 from core.labs.features.telemetry.application.levels import evaluate_levels
 from core.labs.features.telemetry.public import IngestReading, ingest_samples
 from core.labs.models.telemetry import TelemetryDevice, TelemetryLatest, TelemetryTarget, TelemetryTargetLevel
-from core.websocket.features.telemetry.handler import _can_view
+from core.websocket.features.telemetry.handler import OPERATOR, READER, _access, _listen_redis
 from core.websocket.models import Notification
 
 from .test_configuration_api import _client
@@ -87,10 +88,44 @@ def test_connectivity_changes_are_announced_once_and_offline_alerts(
     assert Notification.objects.filter(message__startswith="Gateway offline").exists()
 
 
-def test_telemetry_websocket_requires_lab_operations_and_an_existing_resource(setup):
+def test_telemetry_websocket_admits_operators_and_dashboard_readers_of_rooms_and_stations(setup):
     operator = _client("ws-coord", "coord").handler._force_user
     member = _client("ws-member", "member").handler._force_user
-    room = setup["room"].pk
-    assert async_to_sync(_can_view)(operator.pk, "room", room) is True
-    assert async_to_sync(_can_view)(member.pk, "room", room) is False
-    assert async_to_sync(_can_view)(operator.pk, "room", 999999) is False
+    room, station = setup["room"].pk, setup["station"].pk
+    assert async_to_sync(_access)(operator.pk, "room", room) == OPERATOR
+    assert async_to_sync(_access)(member.pk, "room", room) == READER
+    assert async_to_sync(_access)(member.pk, "station", station) == READER
+    assert async_to_sync(_access)(member.pk, "equipment", setup["gateway_equipment_id"]) is None
+    assert async_to_sync(_access)(operator.pk, "room", 999999) is None
+
+
+def test_readers_receive_readings_and_levels_but_not_device_connectivity(monkeypatch):
+    messages = [{"type": live.LATEST}, {"type": live.CONNECTIVITY}, {"type": live.STATUS_CHANGED}]
+
+    async def subscribe(channel):
+        for message in messages:
+            yield message
+
+    monkeypatch.setattr("core.websocket.features.telemetry.handler.pubsub.subscribe", subscribe)
+    sent = []
+
+    async def send(event):
+        sent.append(json.loads(event["text"])["type"])
+
+    async_to_sync(_listen_redis)(send, "ch", allowed=frozenset({live.LATEST, live.STATUS_CHANGED}))
+    assert sent == [live.LATEST, live.STATUS_CHANGED]
+    sent.clear()
+    async_to_sync(_listen_redis)(send, "ch", allowed=None)
+    assert len(sent) == 3
+
+
+def test_dashboard_readers_read_the_scene_without_device_configuration(setup):
+    _ingest(setup, setup["meter_uid"], [IngestReading(setup["power"], Decimal("5"))])
+    path = f"/api/labs/telemetry/rooms/{setup['room'].pk}/scene"
+    member = _client("scene-member", "member").get(path)
+    assert member.status_code == 200, member.body
+    assert member.body["stations"][0]["metrics"]["power_w"]["value"] == "5.0000"
+    assert (member.body["devices"], member.body["gateway"]) == ([], None)
+    operator = setup["coord"].get(path).body
+    assert operator["devices"] and operator["gateway"] is not None
+    assert _client("scene-member-2", "member").get("/api/labs/telemetry/sources").status_code == 403

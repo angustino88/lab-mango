@@ -52,6 +52,13 @@ class DeviceStateConflict(Conflict):
     default_message = "This action is not allowed for the device in its current state."
 
 
+class NoGatewayForSource(Conflict):
+    """No claimed gateway reaches this source (none covers where it is installed, none reported it)."""
+
+    code = "telemetry_no_gateway_for_source"
+    default_message = "No gateway reaches this device yet. Give a gateway a scope that covers where it is installed."
+
+
 class ModbusAddressInUse(Conflict):
     """Another source already uses this network address and port (`telemetry_modbus_address_uniq`)."""
 

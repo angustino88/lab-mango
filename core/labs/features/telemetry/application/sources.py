@@ -9,7 +9,7 @@ import ipaddress
 import re
 from dataclasses import dataclass
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
 from core.labs.features.telemetry.contracts import TargetRef
@@ -18,11 +18,13 @@ from core.labs.features.telemetry.exceptions import (
     DeviceAlreadyRegistered,
     DeviceStateConflict,
     ModbusAddressInUse,
+    NoGatewayForSource,
 )
 from core.labs.models import Equipment
 from core.labs.models.telemetry import (
     SOURCE_KINDS,
     ChannelTargetBinding,
+    GatewayScopeBinding,
     ModbusFraming,
     ModbusSourceSettings,
     SerialInterface,
@@ -277,6 +279,48 @@ def retire_device(command: RetireDeviceInput, *, actor) -> TelemetryDevice:
     return device
 
 
+def gateway_reaching(device: TelemetryDevice) -> TelemetryDevice | None:
+    """The claimed gateway that polls a source: the one covering where it is installed, else its reporter."""
+    placement = placement_of(device.installed_at_id)
+    if placement is not None:
+        scope = (
+            GatewayScopeBinding.objects.select_related("gateway", "target")
+            .filter(valid_to__isnull=True, gateway__state=TelemetryDeviceState.CLAIMED)
+            .filter(
+                models.Q(target__room_id=placement.room_id)
+                | models.Q(target__station_id=placement.station_id, target__station_id__isnull=False)
+            )
+            .order_by("-target__station_id")  # a station gateway is closer than the room's
+            .first()
+        )
+        if scope is not None:
+            return scope.gateway
+    reporter = device.reported_by
+    if reporter is not None and reporter.state == TelemetryDeviceState.CLAIMED:
+        return reporter
+    return None
+
+
+@transaction.atomic
+def request_scan(device_id: int, *, actor) -> TelemetryDevice:
+    """Ask the gateway that reaches a source to probe it (§7.3). Idempotent: a pending request is kept as is.
+
+    The gateway sees the request in its configuration (`scans`), which is bumped so it re-pulls at once, and
+    answers through discovery with `probe`; that clears the request.
+    """
+    device = _lock_source(device_id)
+    if device.state == TelemetryDeviceState.RETIRED:
+        raise DeviceStateConflict("A retired device cannot be scanned.")
+    gateway = gateway_reaching(device)
+    if gateway is None:
+        raise NoGatewayForSource()
+    if device.scan_requested_at is None:
+        device.scan_requested_at = timezone.now()
+        device.save(actor=actor, update_fields=["scan_requested_at", "modified", "last_modified_by"])
+        TelemetryDevice.objects.filter(pk=gateway.pk).update(config_version=models.F("config_version") + 1)
+    return device
+
+
 __all__ = [
     "ClaimSourceInput",
     "ModbusSettingsInput",
@@ -286,6 +330,8 @@ __all__ = [
     "claim_source",
     "normalize_device_uid",
     "register_source",
+    "gateway_reaching",
+    "request_scan",
     "retire_device",
     "update_source",
 ]

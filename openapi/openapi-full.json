@@ -1299,7 +1299,17 @@
     "/agent/telemetry/samples/bulk": {
       "post": {
         "operationId": "agent_telemetry_samples_bulk_create",
-        "description": "Readings from a gateway's sources. Each operation is one source's poll cycle; readings are judged one\nby one and attributed through the channel's binding, never through ids in the body. Replays are safe:\nan already stored `sample_id` reports `duplicate`.",
+        "description": "Readings from a gateway's sources. Each operation is one source's poll cycle; readings are judged one\nby one and attributed through the channel's binding, never through ids in the body. Replays are safe:\nan already stored `sample_id` reports `duplicate`.\n\nWith an `Idempotency-Key`, a retry of the same batch within 24 h gets the first response again\n(`Idempotency-Replayed: true`); the key reused with a different body is `409`. Race guard: two\nconcurrent first sends of one key both run, and `sample_id` deduplication keeps that harmless.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID per batch; reuse it on retry with the same body to get the first response."
+          }
+        ],
         "tags": [
           "Agents"
         ],
@@ -36563,7 +36573,7 @@
     "/api/labs/telemetry/rooms/{room_id}/scene": {
       "get": {
         "operationId": "labs_telemetry_rooms_scene_retrieve_by_room_id",
-        "description": "Current values and server-computed levels of a room and its stations for the 3D view (≤ 200 stations).\nLayout stays on `/api/labs/rooms/{id}/mapping`; merge by station id. Refetch on reconnect and whenever\n`thresholds_version` changes.",
+        "description": "Current values and server-computed levels of a room and its stations for the 3D view (≤ 200 stations).\nLayout stays on `/api/labs/rooms/{id}/mapping`; merge by station id. Refetch on reconnect and whenever\n`thresholds_version` changes.\n\nDashboard readers read it too (owner decision 2026-12-04), so every 3D view shows the same levels. Device\nconfiguration is operator data: for anyone without `lab_operations.manage`, `devices` is empty and\n`gateway` is null.",
         "parameters": [
           {
             "in": "path",
@@ -36909,6 +36919,66 @@
         "summary": "Bind Target Telemetry Sources by Device ID"
       }
     },
+    "/api/labs/telemetry/sources/{device_id}/actions/request-scan": {
+      "post": {
+        "operationId": "labs_telemetry_sources_actions_request_scan_create_by_device_id",
+        "description": "Ask the gateway that reaches this source to probe it; the result arrives as the device's `last_probe`.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetrySourceRequestScanSerializersDeviceDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Request Scan Telemetry Sources by Device ID"
+      }
+    },
     "/api/labs/telemetry/sources/{device_id}/channels": {
       "get": {
         "operationId": "labs_telemetry_sources_channels_retrieve_by_device_id",
@@ -37160,6 +37230,136 @@
           }
         },
         "summary": "Get Telemetry Targets by Target Type Resource ID"
+      }
+    },
+    "/api/labs/telemetry/targets/{target_type}/{resource_id}/energy": {
+      "get": {
+        "operationId": "labs_telemetry_targets_energy_retrieve_by_target_type_resource_id",
+        "description": "Energy consumed by this room, station, bench or equipment item, per hour or day (metering, no cost).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Start; default 7 local days ago."
+          },
+          {
+            "in": "query",
+            "name": "include_descendants",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "Include what is placed inside (default yes)."
+          },
+          {
+            "in": "query",
+            "name": "interval",
+            "schema": {
+              "enum": [
+                "hour",
+                "day"
+              ],
+              "type": "string",
+              "default": "day",
+              "minLength": 1
+            },
+            "description": "hour (≤ 31 d) or day (≤ 731 d).\n\n* `hour` - Per hour\n* `day` - Per day"
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "schema": {
+              "type": "string",
+              "default": "energy_wh",
+              "pattern": "^[-a-zA-Z0-9_]+$",
+              "minLength": 1
+            },
+            "description": "A counter metric key."
+          },
+          {
+            "in": "path",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "target_type",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "End (exclusive); default now."
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryTargetEnergySerializersEnergyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Telemetry Targets Energy by Target Type Resource ID"
       }
     },
     "/api/labs/telemetry/targets/{target_type}/{resource_id}/history": {
@@ -54591,6 +54791,25 @@
             "readOnly": true,
             "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
           },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -54614,6 +54833,8 @@
           "id",
           "install_location",
           "kind",
+          "last_probe",
+          "last_probe_at",
           "last_seen_address",
           "last_seen_at",
           "manufacturer",
@@ -54624,6 +54845,7 @@
           "reported_by",
           "role",
           "room",
+          "scan_requested_at",
           "scope",
           "state",
           "updated_at"
@@ -55187,6 +55409,25 @@
             "readOnly": true,
             "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
           },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -55218,6 +55459,8 @@
           "id",
           "install_location",
           "kind",
+          "last_probe",
+          "last_probe_at",
           "last_seen_address",
           "last_seen_at",
           "manufacturer",
@@ -55228,6 +55471,7 @@
           "reported_by",
           "role",
           "room",
+          "scan_requested_at",
           "scope",
           "state",
           "updated_at"
@@ -55549,6 +55793,12 @@
             "type": "string",
             "default": "",
             "maxLength": 120
+          },
+          "probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "nullable": true,
+            "description": "Scan findings, only when the configuration listed the device in `scans` (Modbus: {unit_ids: [...]}); at most 8 KiB."
           }
         },
         "required": [
@@ -56312,6 +56562,47 @@
         },
         "required": [
           "labs"
+        ]
+      },
+      "EnergyBucket": {
+        "type": "object",
+        "properties": {
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Hour, or local midnight per day."
+          },
+          "value": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$"
+          }
+        },
+        "required": [
+          "starts_at",
+          "value"
+        ]
+      },
+      "EnergyTarget": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryTarget"
+              }
+            ],
+            "readOnly": true
+          },
+          "value": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$"
+          }
+        },
+        "required": [
+          "target",
+          "value"
         ]
       },
       "EnrollAgentRequest": {
@@ -62745,6 +63036,13 @@
               "$ref": "#/components/schemas/GatewayConfigProfile"
             },
             "description": "Keyed by profile reference."
+          },
+          "scans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayConfigScan"
+            },
+            "description": "Sources to probe; answer through discovery with `probe`."
           }
         },
         "required": [
@@ -62752,6 +63050,7 @@
           "poll_interval_s",
           "profiles",
           "push_interval_s",
+          "scans",
           "scope",
           "sources"
         ]
@@ -62795,6 +63094,27 @@
         "required": [
           "protocol",
           "read_map"
+        ]
+      },
+      "GatewayConfigScan": {
+        "type": "object",
+        "properties": {
+          "device_uid": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Source kind, e.g. modbus_tcp."
+          },
+          "address": {
+            "type": "string",
+            "description": "Where to reach it (host or last seen address)."
+          }
+        },
+        "required": [
+          "address",
+          "device_uid",
+          "kind"
         ]
       },
       "GatewayConfigScope": {
@@ -78992,6 +79312,25 @@
             "readOnly": true,
             "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
           },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -79015,6 +79354,8 @@
           "id",
           "install_location",
           "kind",
+          "last_probe",
+          "last_probe_at",
           "last_seen_address",
           "last_seen_at",
           "manufacturer",
@@ -79025,11 +79366,80 @@
           "reported_by",
           "role",
           "room",
+          "scan_requested_at",
           "scope",
           "state",
           "updated_at"
         ],
         "x-embedded-resource": true
+      },
+      "TelemetryEnergy": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/TelemetryTarget"
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Relation `{id, name}`; `id` is the metric key.",
+            "readOnly": true
+          },
+          "unit": {
+            "type": "string"
+          },
+          "interval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consumption": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$",
+            "description": "Consumed over the period, in `unit`."
+          },
+          "channel_count": {
+            "type": "integer",
+            "description": "Meter channels that contributed."
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnergyBucket"
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnergyTarget"
+            },
+            "description": "Per metered target, largest first (≤ 50)."
+          }
+        },
+        "required": [
+          "buckets",
+          "channel_count",
+          "consumption",
+          "ends_at",
+          "interval",
+          "metric",
+          "starts_at",
+          "target",
+          "targets",
+          "unit"
+        ]
       },
       "TelemetryGatewayBindScopeSerializersScopeBindingDetailResponse": {
         "type": "object",
@@ -79673,6 +80083,18 @@
           "data"
         ]
       },
+      "TelemetrySourceRequestScanSerializersDeviceDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DeviceDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "TelemetrySourceUpdateSerializersDeviceDetailDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -79703,6 +80125,18 @@
           "id",
           "name",
           "type"
+        ]
+      },
+      "TelemetryTargetEnergySerializersEnergyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TelemetryEnergy"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "TelemetryTargetHistorySerializersHistoryDetailResponse": {

@@ -30,7 +30,11 @@ pytestmark = pytest.mark.django_db
 MEMBER_READ_FEATURES = ("dashboard", "leaderboard", "bench_bookings")
 MEMBER_WRITE_FEATURES = ("bench_bookings",)
 ADMIN_ONLY_FEATURES = ("workbook_import",)
-MEMBER_READ_ROUTES = ("api/labs/benches/booking-choices",)
+MEMBER_READ_ROUTES = (
+    "api/labs/benches/booking-choices",
+    # Room scene for the 3D view: readers approved by the owner 2026-12-04 (devices hidden from them).
+    "api/labs/telemetry/rooms/<int:room_id>/scene",
+)
 _factory = APIRequestFactory()
 _URS_IDS = itertools.count(880000)
 

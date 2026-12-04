@@ -8,12 +8,13 @@ from drf_api_contracts import OperationContract, ResponseContract
 
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PAGE_QUERY_PARAMS, PageNumberQuerySerializer, with_page_query
-from core.labs.features.base import CommandAPIView, operation
+from core.labs.features.base import DASHBOARD_ACCESS, CommandAPIView, operation
 from core.labs.features.telemetry import application as commands
 from core.labs.features.telemetry import queries
-from core.labs.features.telemetry.queries import readings
+from core.labs.features.telemetry.queries import energy, readings
 from core.labs.features.telemetry.queries.scene import room_scene
 from core.labs.models.telemetry import TelemetryThreshold
+from core.users.public import LabsPermission, has_permission
 
 from .serializers import (
     BindTargetSerializer,
@@ -26,6 +27,8 @@ from .serializers import (
     DeviceProfileListQuerySerializer,
     DeviceProfileSerializer,
     DeviceSerializer,
+    EnergyQuerySerializer,
+    EnergySerializer,
     GatewayCreateSerializer,
     GatewayUpdateSerializer,
     HistoryQuerySerializer,
@@ -168,6 +171,15 @@ class DeviceRetireAPIView(TelemetryAPIView):
     def handle_post(self, request, device_id, **kwargs):
         command = commands.RetireDeviceInput(device_id)
         return self._execute(lambda: commands.retire_device(command, actor=self.acting_user), project=_device)
+
+
+class SourceScanRequestAPIView(TelemetryAPIView):
+    """Ask the gateway that reaches this source to probe it; the result arrives as the device's `last_probe`."""
+
+    post_contract = operation("TelemetrySourceRequestScan", DeviceDetailSerializer)
+
+    def handle_post(self, request, device_id, **kwargs):
+        return self._execute(lambda: commands.request_scan(device_id, actor=self.acting_user), project=_device)
 
 
 class GatewayCreateAPIView(TelemetryAPIView):
@@ -407,6 +419,28 @@ class TargetHistoryAPIView(TelemetryAPIView):
         )
 
 
+class TargetEnergyAPIView(TelemetryAPIView):
+    """Energy consumed by this room, station, bench or equipment item, per hour or day (metering, no cost)."""
+
+    get_contract = _read_operation("TelemetryTargetEnergy", EnergySerializer, EnergyQuerySerializer)
+
+    def handle_get(self, request, target_type, resource_id, **kwargs):
+        values, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(
+            lambda: energy.consumption(
+                target_type=target_type,
+                resource_id=resource_id,
+                start=values.get("from"),
+                end=values.get("to"),
+                interval=values["interval"],
+                metric=values["metric"],
+                include_descendants=values["include_descendants"],
+            )
+        )
+
+
 # ---- thresholds and the room scene (§7.5) ------------------------------------------------------
 
 
@@ -464,9 +498,15 @@ class ThresholdDetailAPIView(TelemetryAPIView):
 class RoomSceneAPIView(TelemetryAPIView):
     """Current values and server-computed levels of a room and its stations for the 3D view (≤ 200 stations).
     Layout stays on `/api/labs/rooms/{id}/mapping`; merge by station id. Refetch on reconnect and whenever
-    `thresholds_version` changes."""
+    `thresholds_version` changes.
 
+    Dashboard readers read it too (owner decision 2026-12-04), so every 3D view shows the same levels. Device
+    configuration is operator data: for anyone without `lab_operations.manage`, `devices` is empty and
+    `gateway` is null."""
+
+    permission_classes = DASHBOARD_ACCESS
     get_contract = operation("TelemetryRoomScene", SceneSerializer)
 
     def handle_get(self, request, room_id, **kwargs):
-        return self._execute(lambda: room_scene(room_id=room_id))
+        is_operator = has_permission(request.user, LabsPermission.LAB_OPERATIONS_MANAGE)
+        return self._execute(lambda: room_scene(room_id=room_id, include_devices=is_operator))

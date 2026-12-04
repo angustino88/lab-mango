@@ -111,6 +111,13 @@ class TelemetryDevice(TimeStampedModel, UserStampedModel):
         help_text="Last connectivity published (health sweep); the live value is derived on read.",
     )
     connectivity_changed_at = models.DateTimeField(null=True, blank=True)
+    scan_requested_at = models.DateTimeField(
+        null=True, blank=True, help_text="Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+    )
+    last_probe = models.JSONField(
+        default=dict, blank=True, help_text="Sources: kind-specific probe findings (Modbus: unit IDs that answered)."
+    )
+    last_probe_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         app_label = "labs"

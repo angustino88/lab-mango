@@ -10,8 +10,13 @@ Discovery (`record_discoveries`) is an idempotent upsert keyed by the unique `de
 `discovered` source; a discovered one refreshes its address and reporter; a claimed or retired one is only
 reported back as `known` and never changed or reassigned. Race guard: concurrent first reports of one UID meet
 the unique constraint and fall back to the existing row.
+
+Scans (§7.3): a source with `scan_requested_at` is listed in the configuration's `scans`; the gateway answers
+through discovery with `probe`, which is stored on the source and clears the request. On a claimed source only
+the probe is written, and only from the gateway that reaches it.
 """
 
+import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -34,9 +39,10 @@ from core.labs.models.telemetry import (
 from ..queries.devices import channel_queryset, list_devices
 from ..queries.placement import resolve_placement
 from .gateways import gateway_uid
-from .sources import normalize_device_uid
+from .sources import gateway_reaching, normalize_device_uid
 
 MAX_DISCOVERIES = 200
+MAX_PROBE_BYTES = 8192
 
 
 def authenticated_gateway(equipment_id: int) -> TelemetryDevice:
@@ -154,7 +160,22 @@ def gateway_config(equipment_id: int) -> dict[str, Any]:
             for source in sources
         ],
         "profiles": profiles,
+        "scans": _pending_scans(gateway, sources),
     }
+
+
+def _pending_scans(gateway: TelemetryDevice, sources: list[TelemetryDevice]) -> list[dict[str, Any]]:
+    """Sources staff asked this gateway to probe: claimed ones in its scope and discovered ones it reported."""
+    claimed = [source for source in sources if source.scan_requested_at is not None]
+    discovered = TelemetryDevice.objects.filter(
+        reported_by=gateway, state=TelemetryDeviceState.DISCOVERED, scan_requested_at__isnull=False
+    ).order_by("pk")
+    scans = []
+    for source in [*claimed, *discovered]:
+        settings = getattr(source, "modbus_settings", None)
+        address = settings.network_host if settings is not None and settings.network_host else source.last_seen_address
+        scans.append({"device_uid": source.device_uid, "kind": source.kind, "address": address})
+    return scans
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,6 +185,7 @@ class DiscoveredDevice:
     address: str = ""
     manufacturer: str = ""
     model: str = ""
+    probe: dict[str, Any] | None = None
 
 
 @dataclass(slots=True)
@@ -186,6 +208,9 @@ def record_discoveries(*, gateway_equipment_id: int, devices: list[DiscoveredDev
         if device.kind not in SOURCE_KINDS or not uid:
             results.append(DiscoveryResult(uid or device.device_uid, "rejected", [{"code": "unsupported_kind"}]))
             continue
+        if device.probe is not None and len(json.dumps(device.probe)) > MAX_PROBE_BYTES:
+            results.append(DiscoveryResult(uid, "rejected", [{"code": "probe_too_large"}]))
+            continue
         results.append(_upsert(gateway=gateway, uid=uid, device=device, now=now))
     TelemetryDevice.objects.filter(pk=gateway.pk).update(last_seen_at=now)
     return results
@@ -207,18 +232,40 @@ def _upsert(*, gateway: TelemetryDevice, uid: str, device: DiscoveredDevice, now
                         reported_by=gateway,
                         last_seen_address=device.address[:255],
                         first_seen_at=now,
+                        last_probe=device.probe or {},
+                        last_probe_at=now if device.probe is not None else None,
                     )
                 return DiscoveryResult(uid, "discovered")
             except IntegrityError:
                 existing = TelemetryDevice.objects.select_for_update().get(device_uid=uid)
         if existing.state != TelemetryDeviceState.DISCOVERED or existing.role != TelemetryDeviceRole.SOURCE:
+            # A claimed source is never changed by discovery, except for the probe staff asked this gateway for.
+            is_requested = (
+                device.probe is not None
+                and existing.state == TelemetryDeviceState.CLAIMED
+                and existing.scan_requested_at is not None
+                and getattr(gateway_reaching(existing), "pk", None) == gateway.pk
+            )
+            if is_requested:
+                _store_probe(existing, device.probe, now)
+                existing.save(update_fields=["last_probe", "last_probe_at", "scan_requested_at", "modified"])
             return DiscoveryResult(uid, "known")
         existing.reported_by = gateway
         existing.last_seen_address = device.address[:255]
         existing.manufacturer = existing.manufacturer or device.manufacturer[:120]
         existing.model = existing.model or device.model[:120]
-        existing.save(update_fields=["reported_by", "last_seen_address", "manufacturer", "model", "modified"])
+        fields = ["reported_by", "last_seen_address", "manufacturer", "model", "modified"]
+        if device.probe is not None:
+            _store_probe(existing, device.probe, now)
+            fields += ["last_probe", "last_probe_at", "scan_requested_at"]
+        existing.save(update_fields=fields)
         return DiscoveryResult(uid, "refreshed")
+
+
+def _store_probe(device: TelemetryDevice, probe: dict[str, Any], now: datetime) -> None:
+    device.last_probe = probe
+    device.last_probe_at = now
+    device.scan_requested_at = None
 
 
 __all__ = [

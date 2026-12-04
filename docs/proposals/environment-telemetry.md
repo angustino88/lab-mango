@@ -12,9 +12,12 @@
 > dashboard's former constants) and stored target levels; operator latest, history, thresholds and room scene
 > endpoints; live push on `ws/telemetry/{type}/{id}` and operator notifications for critical levels and offline
 > gateways.
-> Pending: the collector service (slice 6, separate repository) and §12 extensions. The scene and live push are
-> operator-only (`lab_operations.manage`); opening them to `dashboard.read` readers is an access-control change
-> awaiting the owner's decision (readers keep client-side thresholds). As-built deviations: §12.2.
+> Backend completion (2026-12-04): ingest `Idempotency-Key` replay and the 256 KiB limit; scan requests
+> (`request-scan`, configuration `scans`, discovery `probe`); the room scene and room/station live push for
+> `dashboard.read` readers (owner decision 2026-12-04; device configuration stays operator-only); energy
+> metering (`energy_wh` counter, exact counter rollups, `…/targets/{type}/{id}/energy`).
+> Pending: the collector service (slice 6, separate repository); D8-C (agent identity purpose) and equipment
+> self-reporting, deferred by the owner; energy cost and other §12 extensions. As-built deviations: §12.2.
 
 Field devices (sensors, meters, converters, other network devices) measure power, temperature, humidity
 and, later, other metrics. A **gateway** (collector software with a Lab Mango identity) reads them and pushes
@@ -775,7 +778,7 @@ Authorization (deny-by-default, object-scoped):
 | Extension | Attaches at |
 |---|---|
 | Threshold alerts (bands per metric/target; `power_w > Station.power_capacity_w`) | rule table in telemetry, evaluated after commit; notify via `core.websocket` |
-| Energy for expenses | `energy_wh` counter metric + channels; money logic is its own T2 change |
+| Energy for expenses | Metering **implemented** (`energy_wh`, consumption endpoint); tariffs and cost are their own T2 change |
 | New source kinds (SNMP PDU, IPMI, HTTP/JSON devices) | kind + settings table + channel addressing + collector adapter (D6) |
 | Equipment self-reporting (TP4) | `equipment_agent` gateway + `agent_self` source; needs D8-C |
 | New target types (rack, building) | one nullable FK on `TelemetryTarget` + placement rule (D5) |
@@ -807,6 +810,22 @@ Authorization (deny-by-default, object-scoped):
   `PATCH /api/labs/telemetry/gateways/{id}` (intervals).
 - **WebSocket message types are singular**: `telemetry.latest`, `telemetry.status_changed`,
   `telemetry.connectivity`, plus `heartbeat`.
+- **Scene and push for readers**: `dashboard.read` holders read `/telemetry/rooms/{id}/scene` with `devices`
+  empty and `gateway` null, and may open `ws/telemetry/room|station/{id}`, receiving `telemetry.latest` and
+  `telemetry.status_changed` only (`telemetry.connectivity` names devices). Bench and equipment channels stay
+  operator-only.
+- **Ingest replay** (`Idempotency-Key`, optional UUID): the first response is cached for 24 h per gateway and
+  key and returned with `Idempotency-Replayed: true`; the key with another body is `409
+  idempotency_key_reused`. Concurrent first sends both run, which `sample_id` deduplication makes harmless.
+- **Scans**: `POST /telemetry/sources/{id}/actions/request-scan` marks the source and bumps the config version of
+  the gateway that reaches it (the covering scope, else the reporter; none → `409
+  telemetry_no_gateway_for_source`). The configuration lists `scans: [{device_uid, kind, address}]`; the gateway
+  answers through discovery with `probe` (≤ 8 KiB), stored as `last_probe`/`last_probe_at`. On a claimed source
+  discovery writes only a requested probe, and only from the gateway that reaches it.
+- **Energy**: a counter's rollup `delta` is the rise since the channel's previous reading (looked up to an hour
+  back), a drop counting as a reset, so buckets add up exactly. `GET …/targets/{type}/{id}/energy?interval=hour|day`
+  (hour ≤ 31 d, day ≤ 731 d by local day) returns `consumption`, buckets and the per-target breakdown; descendants
+  are included by default. Readings and rollups are attributed as when measured.
 - **Power thresholds** default to percentages of `power_capacity_w` (warning 80 %, critical 95 %); a station
   without a capacity is judged only by absolute bounds, if any.
 

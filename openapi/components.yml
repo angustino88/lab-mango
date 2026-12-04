@@ -5523,6 +5523,24 @@ components:
           description: online, stale, offline or unknown; derived from last_seen_at
             (and, for a source, from its gateway). Separate from state and from the
             equipment's status.
+        scan_requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: 'Sources: staff asked its gateway to probe it; cleared when
+            a probe arrives.'
+        last_probe:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: 'Sources: what the latest scan found (Modbus: `unit_ids` that
+            answered).'
+        last_probe_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -5543,6 +5561,8 @@ components:
       - id
       - install_location
       - kind
+      - last_probe
+      - last_probe_at
       - last_seen_address
       - last_seen_at
       - manufacturer
@@ -5553,6 +5573,7 @@ components:
       - reported_by
       - role
       - room
+      - scan_requested_at
       - scope
       - state
       - updated_at
@@ -5938,6 +5959,24 @@ components:
           description: online, stale, offline or unknown; derived from last_seen_at
             (and, for a source, from its gateway). Separate from state and from the
             equipment's status.
+        scan_requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: 'Sources: staff asked its gateway to probe it; cleared when
+            a probe arrives.'
+        last_probe:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: 'Sources: what the latest scan found (Modbus: `unit_ids` that
+            answered).'
+        last_probe_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -5964,6 +6003,8 @@ components:
       - id
       - install_location
       - kind
+      - last_probe
+      - last_probe_at
       - last_seen_address
       - last_seen_at
       - manufacturer
@@ -5974,6 +6015,7 @@ components:
       - reported_by
       - role
       - room
+      - scan_requested_at
       - scope
       - state
       - updated_at
@@ -6217,6 +6259,12 @@ components:
           type: string
           default: ''
           maxLength: 120
+        probe:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          description: 'Scan findings, only when the configuration listed the device
+            in `scans` (Modbus: {unit_ids: [...]}); at most 8 KiB.'
       required:
       - device_uid
       - kind
@@ -6781,6 +6829,34 @@ components:
           readOnly: true
       required:
       - labs
+    EnergyBucket:
+      type: object
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+          description: Hour, or local midnight per day.
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - starts_at
+      - value
+    EnergyTarget:
+      type: object
+      properties:
+        target:
+          allOf:
+          - $ref: '#/components/schemas/TelemetryTarget'
+          readOnly: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - target
+      - value
     EnrollAgentRequest:
       type: object
       properties:
@@ -11421,11 +11497,17 @@ components:
           additionalProperties:
             $ref: '#/components/schemas/GatewayConfigProfile'
           description: Keyed by profile reference.
+        scans:
+          type: array
+          items:
+            $ref: '#/components/schemas/GatewayConfigScan'
+          description: Sources to probe; answer through discovery with `probe`.
       required:
       - config_version
       - poll_interval_s
       - profiles
       - push_interval_s
+      - scans
       - scope
       - sources
     GatewayConfigChannel:
@@ -11457,6 +11539,21 @@ components:
       required:
       - protocol
       - read_map
+    GatewayConfigScan:
+      type: object
+      properties:
+        device_uid:
+          type: string
+        kind:
+          type: string
+          description: Source kind, e.g. modbus_tcp.
+        address:
+          type: string
+          description: Where to reach it (host or last seen address).
+      required:
+      - address
+      - device_uid
+      - kind
     GatewayConfigScope:
       type: object
       properties:
@@ -23432,6 +23529,24 @@ components:
           description: online, stale, offline or unknown; derived from last_seen_at
             (and, for a source, from its gateway). Separate from state and from the
             equipment's status.
+        scan_requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: 'Sources: staff asked its gateway to probe it; cleared when
+            a probe arrives.'
+        last_probe:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: 'Sources: what the latest scan found (Modbus: `unit_ids` that
+            answered).'
+        last_probe_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -23452,6 +23567,8 @@ components:
       - id
       - install_location
       - kind
+      - last_probe
+      - last_probe_at
       - last_seen_address
       - last_seen_at
       - manufacturer
@@ -23462,10 +23579,61 @@ components:
       - reported_by
       - role
       - room
+      - scan_requested_at
       - scope
       - state
       - updated_at
       x-embedded-resource: true
+    TelemetryEnergy:
+      type: object
+      properties:
+        target:
+          $ref: '#/components/schemas/TelemetryTarget'
+        metric:
+          type: object
+          additionalProperties: {}
+          description: Relation `{id, name}`; `id` is the metric key.
+          readOnly: true
+        unit:
+          type: string
+        interval:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        consumption:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          description: Consumed over the period, in `unit`.
+        channel_count:
+          type: integer
+          description: Meter channels that contributed.
+        buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnergyBucket'
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnergyTarget'
+          description: "Per metered target, largest first (\u2264 50)."
+      required:
+      - buckets
+      - channel_count
+      - consumption
+      - ends_at
+      - interval
+      - metric
+      - starts_at
+      - target
+      - targets
+      - unit
     TelemetryGatewayBindScopeSerializersScopeBindingDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -23906,6 +24074,14 @@ components:
           $ref: '#/components/schemas/DeviceDetail'
       required:
       - data
+    TelemetrySourceRequestScanSerializersDeviceDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/DeviceDetail'
+      required:
+      - data
     TelemetrySourceUpdateSerializersDeviceDetailDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -23929,6 +24105,14 @@ components:
       - id
       - name
       - type
+    TelemetryTargetEnergySerializersEnergyDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TelemetryEnergy'
+      required:
+      - data
     TelemetryTargetHistorySerializersHistoryDetailResponse:
       type: object
       description: Base serializer for successful API responses.

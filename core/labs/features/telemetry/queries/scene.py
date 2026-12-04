@@ -31,7 +31,8 @@ def _capacity(value) -> Decimal | None:
     return Decimal(value) if value else None
 
 
-def room_scene(*, room_id: int) -> dict[str, Any]:
+def room_scene(*, room_id: int, include_devices: bool = True) -> dict[str, Any]:
+    """The room scene; without `include_devices` (dashboard readers) `devices` is empty and `gateway` null."""
     room = Room.objects.filter(pk=room_id).first()
     if room is None:
         raise TargetNotFound()
@@ -96,7 +97,7 @@ def room_scene(*, room_id: int) -> dict[str, Any]:
             }
         )
 
-    devices = list(list_devices(room_id=room_id))
+    devices = list(list_devices(room_id=room_id)) if include_devices else []
     for device in devices:
         device.live_connectivity = connectivity(device, now=now)
     gateway = next((device for device in devices if device.role == TelemetryDeviceRole.GATEWAY), None)

@@ -3,10 +3,12 @@
 import hashlib
 import json
 from typing import Any
+from uuid import UUID
 
+from django.core.cache import cache
 from django.utils.cache import patch_vary_headers
 from drf_api_contracts import OperationContract, ResponseContract
-from drf_spectacular.utils import OpenApiResponse
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -14,7 +16,7 @@ from core.agents.api.authentication import IsAuthenticatedAgent
 from core.agents.api.observation_authentication import ObservationSignatureAuthentication
 from core.common.api.command_views import CommandAPIView
 from core.common.api.strict_json import StrictObjectJSONParser
-from core.common.domain.errors import BadRequest
+from core.common.domain.errors import BadRequest, Conflict
 from core.labs.features.telemetry.public import (
     DiscoveredDevice,
     IngestOperation,
@@ -91,16 +93,48 @@ class TelemetryIngestResultSerializer(serializers.Serializer):
     config_version = serializers.IntegerField(help_text="Re-pull the configuration when this is newer.")
 
 
+MAX_INGEST_BYTES = 262144
+REPLAY_FOR_S = 24 * 3600
+
+
+def _idempotency_key(raw: str | None) -> str | None:
+    if raw is None:
+        return None
+    try:
+        if len(raw) > 64:
+            raise ValueError
+        key = UUID(raw)
+        if str(key) != raw.lower():
+            raise ValueError
+    except TypeError, ValueError:
+        raise BadRequest("Idempotency-Key must be a UUID.", code="invalid_idempotency_key") from None
+    return str(key)
+
+
 class AgentTelemetrySamplesAPIView(CommandAPIView):
     """Readings from a gateway's sources. Each operation is one source's poll cycle; readings are judged one
     by one and attributed through the channel's binding, never through ids in the body. Replays are safe:
-    an already stored `sample_id` reports `duplicate`."""
+    an already stored `sample_id` reports `duplicate`.
+
+    With an `Idempotency-Key`, a retry of the same batch within 24 h gets the first response again
+    (`Idempotency-Replayed: true`); the key reused with a different body is `409`. Race guard: two
+    concurrent first sends of one key both run, and `sample_id` deduplication keeps that harmless.
+    """
 
     authentication_classes = [ObservationSignatureAuthentication]
     permission_classes: Any = [IsAuthenticatedAgent]
     parser_classes = [StrictObjectJSONParser]
     schema_tags = ("Agents",)
     post_contract = OperationContract(
+        parameters=[
+            OpenApiParameter(
+                "Idempotency-Key",
+                str,
+                OpenApiParameter.HEADER,
+                required=False,
+                description="UUID per batch; reuse it on retry with the same body to get the first response.",
+            )
+        ],
         request=TelemetryBulkSerializer,
         success=ResponseContract.success("AgentTelemetryIngest", TelemetryIngestResultSerializer),
         bad_request=ResponseContract.problem(400),
@@ -121,6 +155,26 @@ class AgentTelemetrySamplesAPIView(CommandAPIView):
     def handle_post(self, request):
         if request.query_params:
             raise BadRequest("This endpoint accepts no query parameters.", code="invalid_query")
+        # The signature check already read the raw bytes; refuse oversized batches before decoding them.
+        if len(request.body) > MAX_INGEST_BYTES:
+            return self.respond_problem(
+                "payload_too_large", code="payload_too_large", detail="A batch may be at most 256 KiB."
+            )
+        key = _idempotency_key(request.headers.get("Idempotency-Key"))
+        equipment_id = request.user.identity.equipment_id
+        cache_key = f"telemetry:ingest:{equipment_id}:{key}" if key else None
+        digest = hashlib.sha256(request.body).hexdigest()
+        if cache_key is not None:
+            stored = cache.get(cache_key)
+            if stored is not None:
+                if stored["digest"] != digest:
+                    raise Conflict(
+                        "This Idempotency-Key was already used for a different batch.",
+                        code="idempotency_key_reused",
+                    )
+                response = Response(stored["data"], status=200)
+                response["Idempotency-Replayed"] = "true"
+                return response
         serializer, error = self.validate_request()
         if error is not None:
             return error
@@ -143,8 +197,10 @@ class AgentTelemetrySamplesAPIView(CommandAPIView):
             )
             for item in serializer.validated_data["operations"]
         ]
-        equipment_id = request.user.identity.equipment_id
-        return self._execute(lambda: ingest_samples(gateway_equipment_id=equipment_id, operations=operations))
+        response = self._execute(lambda: ingest_samples(gateway_equipment_id=equipment_id, operations=operations))
+        if cache_key is not None and response.status_code == 200:
+            cache.set(cache_key, {"digest": digest, "data": response.data}, REPLAY_FOR_S)
+        return response
 
 
 # ---- configuration -------------------------------------------------------------------------------
@@ -175,6 +231,12 @@ class GatewayConfigProfileSerializer(serializers.Serializer):
     read_map = serializers.DictField()
 
 
+class GatewayConfigScanSerializer(serializers.Serializer):
+    device_uid = serializers.CharField()
+    kind = serializers.CharField(help_text="Source kind, e.g. modbus_tcp.")
+    address = serializers.CharField(help_text="Where to reach it (host or last seen address).")
+
+
 class GatewayConfigSerializer(serializers.Serializer):
     config_version = serializers.IntegerField(help_text="Report it with every sample operation.")
     scope = GatewayConfigScopeSerializer()
@@ -182,6 +244,9 @@ class GatewayConfigSerializer(serializers.Serializer):
     push_interval_s = serializers.IntegerField()
     sources = GatewayConfigSourceSerializer(many=True)
     profiles = serializers.DictField(child=GatewayConfigProfileSerializer(), help_text="Keyed by profile reference.")
+    scans = GatewayConfigScanSerializer(
+        many=True, help_text="Sources to probe; answer through discovery with `probe`."
+    )
 
 
 class AgentTelemetryConfigAPIView(CommandAPIView):
@@ -235,6 +300,13 @@ class DiscoveredDeviceSerializer(serializers.Serializer):
     address = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
     model = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    probe = serializers.DictField(
+        required=False,
+        allow_null=True,
+        default=None,
+        help_text="Scan findings, only when the configuration listed the device in `scans` "
+        "(Modbus: {unit_ids: [...]}); at most 8 KiB.",
+    )
 
 
 class DiscoveryReportSerializer(serializers.Serializer):

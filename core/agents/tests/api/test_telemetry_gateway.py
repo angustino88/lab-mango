@@ -127,3 +127,51 @@ def test_discovered_devices_are_recorded_once_and_claimed_ones_never_change(room
     assert TelemetryDevice.objects.filter(device_uid="A4:CF:12:9B:00:99").count() == 1
     found.refresh_from_db()
     assert found.last_seen_address == "192.168.50.100"
+
+
+def test_staff_request_a_scan_the_gateway_probes_and_the_result_is_stored(room_gateway):
+    ctx = room_gateway
+    identity, key, coord = ctx["identity"], ctx["key"], ctx["coord"]
+    claimed = _source(coord, installed_at={"type": "station", "id": ctx["station"].pk}).body
+    scan = f"{BASE}/sources/{claimed['id']}/actions/request-scan"
+    assert coord.post(scan).status_code == 409  # no gateway covers the room yet
+
+    coord.post(
+        f"{BASE}/gateways/{ctx['gateway']['id']}/actions/bind-scope",
+        {"target_type": "room", "target_id": ctx["room"].pk},
+        format="json",
+    )
+    before = TelemetryDevice.objects.get(pk=ctx["gateway"]["id"]).config_version
+    requested = coord.post(scan)
+    assert requested.status_code == 200, requested.body
+    assert requested.body["scan_requested_at"] is not None
+    assert coord.post(scan).status_code == 200  # idempotent: still one pending request
+    assert TelemetryDevice.objects.get(pk=ctx["gateway"]["id"]).config_version == before + 1
+
+    config = _get(identity, key).json()["data"]
+    assert config["scans"] == [{"device_uid": claimed["device_uid"], "kind": "modbus_tcp", "address": "192.168.50.21"}]
+
+    # Discovery answers with the probe: stored on the claimed source, which is otherwise untouched.
+    probe = {"unit_ids": [1, 3]}
+    answer = _discover(
+        identity, key, [{"kind": "modbus_tcp", "device_uid": claimed["device_uid"], "address": "x", "probe": probe}]
+    )
+    assert answer.json()["data"]["results"][0]["status"] == "known"
+    device = coord.get(f"{BASE}/devices/{claimed['id']}").body
+    assert (device["last_probe"], device["scan_requested_at"]) == (probe, None)
+    assert device["last_probe_at"] is not None and device["last_seen_address"] == ""
+    assert _get(identity, key).json()["data"]["scans"] == []
+
+    # An unsolicited probe for a claimed source is ignored.
+    _discover(identity, key, [{"kind": "modbus_tcp", "device_uid": claimed["device_uid"], "probe": {"unit_ids": []}}])
+    assert coord.get(f"{BASE}/devices/{claimed['id']}").body["last_probe"] == probe
+
+    # A discovered device can be scanned through the gateway that reported it.
+    _discover(identity, key, [{"kind": "modbus_tcp", "device_uid": "a4-cf-12-9b-00-77", "address": "192.168.50.77"}])
+    found = TelemetryDevice.objects.get(device_uid="A4:CF:12:9B:00:77")
+    assert coord.post(f"{BASE}/sources/{found.pk}/actions/request-scan").status_code == 200
+    assert {"device_uid": found.device_uid, "kind": "modbus_tcp", "address": "192.168.50.77"} in _get(
+        identity, key
+    ).json()["data"]["scans"]
+    too_large = {"kind": "modbus_tcp", "device_uid": found.device_uid, "probe": {"blob": "x" * 9000}}
+    assert _discover(identity, key, [too_large]).json()["data"]["results"][0]["status"] == "rejected"

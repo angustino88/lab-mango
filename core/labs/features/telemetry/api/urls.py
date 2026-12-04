@@ -57,6 +57,11 @@ urlpatterns = [
         views.SourceBindTargetAPIView.as_view(),
         name="telemetry-source-bind-target",
     ),
+    path(
+        "telemetry/sources/<int:device_id>/actions/request-scan",
+        views.SourceScanRequestAPIView.as_view(),
+        name="telemetry-source-request-scan",
+    ),
     path("telemetry/channels/<int:channel_id>", views.ChannelDetailAPIView.as_view(), name="telemetry-channel-detail"),
     path(
         "telemetry/channels/<int:channel_id>/actions/bind-target",
@@ -82,5 +87,10 @@ urlpatterns = [
         "telemetry/targets/<str:target_type>/<int:resource_id>/history",
         views.TargetHistoryAPIView.as_view(),
         name="telemetry-target-history",
+    ),
+    path(
+        "telemetry/targets/<str:target_type>/<int:resource_id>/energy",
+        views.TargetEnergyAPIView.as_view(),
+        name="telemetry-target-energy",
     ),
 ]

@@ -34,6 +34,7 @@ from .sources import (
     UpdateSourceInput,
     claim_source,
     register_source,
+    request_scan,
     retire_device,
     update_source,
 )
@@ -74,6 +75,7 @@ __all__ = [
     "delete_threshold",
     "register_gateway",
     "register_source",
+    "request_scan",
     "retire_device",
     "unbind_channel",
     "update_channel",

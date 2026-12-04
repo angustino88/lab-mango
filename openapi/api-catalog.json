@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 571,
+  "total_endpoints": 573,
   "generated_at": "2026-12-04",
   "endpoints": [
     {
@@ -4389,6 +4389,14 @@
                       "description": "(max nesting depth reached)"
                     },
                     "description": "Keyed by profile reference."
+                  },
+                  "scans": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "description": "Sources to probe; answer through discovery with `probe`."
                   }
                 },
                 "required": [
@@ -4396,6 +4404,7 @@
                   "poll_interval_s",
                   "profiles",
                   "push_interval_s",
+                  "scans",
                   "scope",
                   "sources"
                 ]
@@ -4417,7 +4426,10 @@
               "sources": [
                 {}
               ],
-              "profiles": {}
+              "profiles": {},
+              "scans": [
+                {}
+              ]
             }
           }
         },
@@ -4743,6 +4755,15 @@
                     "type": "string",
                     "default": "",
                     "maxLength": 120
+                  },
+                  "probe": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "nullable": true,
+                    "description": "Scan findings, only when the configuration listed the device in `scans` (Modbus: {unit_ids: [...]}); at most 8 KiB."
                   }
                 },
                 "required": [
@@ -4763,7 +4784,8 @@
               "device_uid": "string",
               "address": "",
               "manufacturer": "",
-              "model": ""
+              "model": "",
+              "probe": {}
             }
           ]
         }
@@ -5129,11 +5151,21 @@
       "method": "POST",
       "operation_id": "agent_telemetry_samples_bulk_create",
       "summary": "Create Agent Telemetry Samples Bulk",
-      "description": "Readings from a gateway's sources. Each operation is one source's poll cycle; readings are judged one\nby one and attributed through the channel's binding, never through ids in the body. Replays are safe:\nan already stored `sample_id` reports `duplicate`.",
+      "description": "Readings from a gateway's sources. Each operation is one source's poll cycle; readings are judged one\nby one and attributed through the channel's binding, never through ids in the body. Replays are safe:\nan already stored `sample_id` reports `duplicate`.\n\nWith an `Idempotency-Key`, a retry of the same batch within 24 h gets the first response again\n(`Idempotency-Replayed: true`); the key reused with a different body is `409`. Race guard: two\nconcurrent first sends of one key both run, and `sample_id` deduplication keeps that harmless.",
       "tags": [
         "Agents"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": false,
+          "description": "UUID per batch; reuse it on retry with the same body to get the first response.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
@@ -128640,6 +128672,28 @@
                       "readOnly": true,
                       "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                     },
+                    "scan_requested_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                    },
+                    "last_probe": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true,
+                      "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                    },
+                    "last_probe_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -128663,6 +128717,8 @@
                     "id",
                     "install_location",
                     "kind",
+                    "last_probe",
+                    "last_probe_at",
                     "last_seen_address",
                     "last_seen_at",
                     "manufacturer",
@@ -128673,6 +128729,7 @@
                     "reported_by",
                     "role",
                     "room",
+                    "scan_requested_at",
                     "scope",
                     "state",
                     "updated_at"
@@ -128716,6 +128773,9 @@
                 "first_seen_at": "2026-10-20T12:00:00Z",
                 "last_seen_at": "2026-10-20T12:00:00Z",
                 "connectivity": {},
+                "scan_requested_at": "2026-10-20T12:00:00Z",
+                "last_probe": {},
+                "last_probe_at": "2026-10-20T12:00:00Z",
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z"
               }
@@ -129072,6 +129132,25 @@
                     "readOnly": true,
                     "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                   },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -129104,6 +129183,8 @@
                   "id",
                   "install_location",
                   "kind",
+                  "last_probe",
+                  "last_probe_at",
                   "last_seen_address",
                   "last_seen_at",
                   "manufacturer",
@@ -129114,6 +129195,7 @@
                   "reported_by",
                   "role",
                   "room",
+                  "scan_requested_at",
                   "scope",
                   "state",
                   "updated_at"
@@ -129148,6 +129230,9 @@
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
               "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -129678,6 +129763,25 @@
                     "readOnly": true,
                     "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                   },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -129710,6 +129814,8 @@
                   "id",
                   "install_location",
                   "kind",
+                  "last_probe",
+                  "last_probe_at",
                   "last_seen_address",
                   "last_seen_at",
                   "manufacturer",
@@ -129720,6 +129826,7 @@
                   "reported_by",
                   "role",
                   "room",
+                  "scan_requested_at",
                   "scope",
                   "state",
                   "updated_at"
@@ -129754,6 +129861,9 @@
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
               "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -130165,6 +130275,25 @@
                     "readOnly": true,
                     "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                   },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -130197,6 +130326,8 @@
                   "id",
                   "install_location",
                   "kind",
+                  "last_probe",
+                  "last_probe_at",
                   "last_seen_address",
                   "last_seen_at",
                   "manufacturer",
@@ -130207,6 +130338,7 @@
                   "reported_by",
                   "role",
                   "room",
+                  "scan_requested_at",
                   "scope",
                   "state",
                   "updated_at"
@@ -130241,6 +130373,9 @@
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
               "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -130572,6 +130707,25 @@
                     "readOnly": true,
                     "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                   },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -130604,6 +130758,8 @@
                   "id",
                   "install_location",
                   "kind",
+                  "last_probe",
+                  "last_probe_at",
                   "last_seen_address",
                   "last_seen_at",
                   "manufacturer",
@@ -130614,6 +130770,7 @@
                   "reported_by",
                   "role",
                   "room",
+                  "scan_requested_at",
                   "scope",
                   "state",
                   "updated_at"
@@ -130648,6 +130805,9 @@
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
               "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -131087,6 +131247,25 @@
                     "readOnly": true,
                     "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                   },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -131119,6 +131298,8 @@
                   "id",
                   "install_location",
                   "kind",
+                  "last_probe",
+                  "last_probe_at",
                   "last_seen_address",
                   "last_seen_at",
                   "manufacturer",
@@ -131129,6 +131310,7 @@
                   "reported_by",
                   "role",
                   "room",
+                  "scan_requested_at",
                   "scope",
                   "state",
                   "updated_at"
@@ -131163,6 +131345,9 @@
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
               "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -132048,7 +132233,7 @@
       "method": "GET",
       "operation_id": "labs_telemetry_rooms_scene_retrieve_by_room_id",
       "summary": "Get Telemetry Rooms Scene by Room ID",
-      "description": "Current values and server-computed levels of a room and its stations for the 3D view (≤ 200 stations).\nLayout stays on `/api/labs/rooms/{id}/mapping`; merge by station id. Refetch on reconnect and whenever\n`thresholds_version` changes.",
+      "description": "Current values and server-computed levels of a room and its stations for the 3D view (≤ 200 stations).\nLayout stays on `/api/labs/rooms/{id}/mapping`; merge by station id. Refetch on reconnect and whenever\n`thresholds_version` changes.\n\nDashboard readers read it too (owner decision 2026-12-04), so every 3D view shows the same levels. Device\nconfiguration is operator data: for anyone without `lab_operations.manage`, `devices` is empty and\n`gateway` is null.",
       "tags": [
         "Telemetry"
       ],
@@ -132675,6 +132860,25 @@
                     "readOnly": true,
                     "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                   },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -132707,6 +132911,8 @@
                   "id",
                   "install_location",
                   "kind",
+                  "last_probe",
+                  "last_probe_at",
                   "last_seen_address",
                   "last_seen_at",
                   "manufacturer",
@@ -132717,6 +132923,7 @@
                   "reported_by",
                   "role",
                   "room",
+                  "scan_requested_at",
                   "scope",
                   "state",
                   "updated_at"
@@ -132751,6 +132958,9 @@
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
               "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -133296,6 +133506,25 @@
                     "readOnly": true,
                     "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                   },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -133328,6 +133557,8 @@
                   "id",
                   "install_location",
                   "kind",
+                  "last_probe",
+                  "last_probe_at",
                   "last_seen_address",
                   "last_seen_at",
                   "manufacturer",
@@ -133338,6 +133569,7 @@
                   "reported_by",
                   "role",
                   "room",
+                  "scan_requested_at",
                   "scope",
                   "state",
                   "updated_at"
@@ -133372,6 +133604,9 @@
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
               "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -133824,6 +134059,25 @@
                     "readOnly": true,
                     "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                   },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -133856,6 +134110,8 @@
                   "id",
                   "install_location",
                   "kind",
+                  "last_probe",
+                  "last_probe_at",
                   "last_seen_address",
                   "last_seen_at",
                   "manufacturer",
@@ -133866,6 +134122,7 @@
                   "reported_by",
                   "role",
                   "room",
+                  "scan_requested_at",
                   "scope",
                   "state",
                   "updated_at"
@@ -133900,6 +134157,9 @@
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
               "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -134068,6 +134328,412 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/telemetry/sources/{device_id}/actions/request-scan",
+      "method": "POST",
+      "operation_id": "labs_telemetry_sources_actions_request_scan_create_by_device_id",
+      "summary": "Request Scan Telemetry Sources by Device ID",
+      "description": "Ask the gateway that reaches this source to probe it; the result arrives as the device's `last_probe`.",
+      "tags": [
+        "Telemetry"
+      ],
+      "parameters": [
+        {
+          "name": "device_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "role": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "device_uid": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Source: normalized MAC or serial. Gateway: its agent_uid."
+                  },
+                  "state": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "manufacturer": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "model": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "equipment": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "install_location": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "room": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "scope": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "modbus": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "channel_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "config_version": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "Gateways: bumped on any change to its config."
+                  },
+                  "config_version_applied": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Gateways: last config version the gateway reported using."
+                  },
+                  "poll_interval_s": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "Gateways: how often it polls its sources (seconds); sent in its configuration."
+                  },
+                  "push_interval_s": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "Gateways: how often it sends readings (seconds); sent in its configuration."
+                  },
+                  "reported_by": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "last_seen_address": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Informational address from the latest discovery report."
+                  },
+                  "first_seen_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "last_seen_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "connectivity": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+                  },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "channels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "channel_count",
+                  "channels",
+                  "config_version",
+                  "config_version_applied",
+                  "connectivity",
+                  "created_at",
+                  "device_uid",
+                  "equipment",
+                  "first_seen_at",
+                  "id",
+                  "install_location",
+                  "kind",
+                  "last_probe",
+                  "last_probe_at",
+                  "last_seen_address",
+                  "last_seen_at",
+                  "manufacturer",
+                  "modbus",
+                  "model",
+                  "poll_interval_s",
+                  "push_interval_s",
+                  "reported_by",
+                  "role",
+                  "room",
+                  "scan_requested_at",
+                  "scope",
+                  "state",
+                  "updated_at"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "role": {},
+              "kind": {},
+              "device_uid": "string",
+              "state": {},
+              "manufacturer": "string",
+              "model": "string",
+              "equipment": {},
+              "install_location": {},
+              "room": {},
+              "scope": {},
+              "modbus": {},
+              "channel_count": 1,
+              "config_version": 1,
+              "config_version_applied": 1,
+              "poll_interval_s": 1,
+              "push_interval_s": 1,
+              "reported_by": {},
+              "last_seen_address": "string",
+              "first_seen_at": "2026-10-20T12:00:00Z",
+              "last_seen_at": "2026-10-20T12:00:00Z",
+              "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z",
+              "channels": [
+                {}
+              ]
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -134749,6 +135415,25 @@
                     "readOnly": true,
                     "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
                   },
+                  "scan_requested_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+                  },
+                  "last_probe": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+                  },
+                  "last_probe_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -134781,6 +135466,8 @@
                   "id",
                   "install_location",
                   "kind",
+                  "last_probe",
+                  "last_probe_at",
                   "last_seen_address",
                   "last_seen_at",
                   "manufacturer",
@@ -134791,6 +135478,7 @@
                   "reported_by",
                   "role",
                   "room",
+                  "scan_requested_at",
                   "scope",
                   "state",
                   "updated_at"
@@ -134825,6 +135513,9 @@
               "first_seen_at": "2026-10-20T12:00:00Z",
               "last_seen_at": "2026-10-20T12:00:00Z",
               "connectivity": {},
+              "scan_requested_at": "2026-10-20T12:00:00Z",
+              "last_probe": {},
+              "last_probe_at": "2026-10-20T12:00:00Z",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "channels": [
@@ -135197,6 +135888,369 @@
           }
         },
         "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/telemetry/targets/{target_type}/{resource_id}/energy",
+      "method": "GET",
+      "operation_id": "labs_telemetry_targets_energy_retrieve_by_target_type_resource_id",
+      "summary": "Get Telemetry Targets Energy by Target Type Resource ID",
+      "description": "Energy consumed by this room, station, bench or equipment item, per hour or day (metering, no cost).",
+      "tags": [
+        "Telemetry"
+      ],
+      "parameters": [
+        {
+          "name": "from",
+          "in": "query",
+          "required": false,
+          "description": "Start; default 7 local days ago.",
+          "schema": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        {
+          "name": "include_descendants",
+          "in": "query",
+          "required": false,
+          "description": "Include what is placed inside (default yes).",
+          "schema": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        {
+          "name": "interval",
+          "in": "query",
+          "required": false,
+          "description": "hour (≤ 31 d) or day (≤ 731 d).\n\n* `hour` - Per hour\n* `day` - Per day",
+          "schema": {
+            "enum": [
+              "hour",
+              "day"
+            ],
+            "type": "string",
+            "default": "day",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "metric",
+          "in": "query",
+          "required": false,
+          "description": "A counter metric key.",
+          "schema": {
+            "type": "string",
+            "default": "energy_wh",
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "resource_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "target_type",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": false,
+          "description": "End (exclusive); default now.",
+          "schema": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "object",
+                    "description": "REL-13 polymorphic relation to a room, station, bench or equipment item.",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "metric": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "Relation `{id, name}`; `id` is the metric key.",
+                    "readOnly": true
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "interval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "starts_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ends_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "consumption": {
+                    "type": "string",
+                    "format": "decimal",
+                    "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$",
+                    "description": "Consumed over the period, in `unit`."
+                  },
+                  "channel_count": {
+                    "type": "integer",
+                    "description": "Meter channels that contributed."
+                  },
+                  "buckets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "description": "Per metered target, largest first (≤ 50)."
+                  }
+                },
+                "required": [
+                  "buckets",
+                  "channel_count",
+                  "consumption",
+                  "ends_at",
+                  "interval",
+                  "metric",
+                  "starts_at",
+                  "target",
+                  "targets",
+                  "unit"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "target": {
+                "type": null,
+                "description": null
+              },
+              "metric": {},
+              "unit": "string",
+              "interval": {},
+              "starts_at": "2026-10-20T12:00:00Z",
+              "ends_at": "2026-10-20T12:00:00Z",
+              "consumption": "string",
+              "channel_count": 1,
+              "buckets": [
+                {}
+              ],
+              "targets": [
+                {}
+              ]
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
           "description": "",
           "content_type": "application/json",
           "schema": {

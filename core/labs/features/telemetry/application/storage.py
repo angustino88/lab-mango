@@ -9,7 +9,10 @@ partition. All statements here are idempotent, so every job is safe to run twice
   is moved into its new partition in one transaction (create, copy, delete from default, attach), under a lock
   on the parent so no ingest runs half-way through.
 - `roll_up`: recomputes whole buckets touched by readings received since `since` and upserts them, so late or
-  replayed readings correct their buckets and a rerun changes nothing.
+  replayed readings correct their buckets and a rerun changes nothing. A counter's `delta` is the rise from the
+  channel's previous reading (looked up to an hour back) to the bucket's last one, counting a drop as a meter
+  reset (the new value is the rise since zero); summed over buckets it is the exact consumption, with no gap
+  between buckets. The bucket after a counter's touched bucket is recomputed as well.
 - `apply_retention`: drops whole expired day partitions (raw) and deletes expired rollups in batches.
 """
 
@@ -151,28 +154,62 @@ def default_partition_rows() -> int:
 
 
 _ROLLUP = f"""
-WITH touched AS (
-    SELECT DISTINCT channel_id, date_trunc(%(unit)s, observed_at AT TIME ZONE 'UTC') AS bucket
+WITH received AS (
+    SELECT channel_id, metric_id, date_trunc(%(unit)s, observed_at AT TIME ZONE 'UTC') AS bucket
     FROM {PARENT}
     WHERE received_at >= %(since)s AND observed_at >= %(oldest)s
+    GROUP BY 1, 2, 3
+),
+touched AS (
+    SELECT channel_id, bucket FROM received
+    UNION
+    -- A counter's next bucket starts from this bucket's last reading, so it is recomputed too.
+    SELECT received.channel_id, received.bucket + ('1 ' || %(unit)s)::interval
+    FROM received JOIN labs_metricdefinition m ON m.key = received.metric_id
+    WHERE m.kind = 'counter'
+),
+steps AS (
+    SELECT r.channel_id, r.target_id, r.metric_id, r.observed_at, r.value, t.bucket,
+           lag(r.value) OVER (PARTITION BY r.channel_id, t.bucket ORDER BY r.observed_at) AS previous
+    FROM {PARENT} r
+    JOIN touched t
+      ON t.channel_id = r.channel_id AND date_trunc(%(unit)s, r.observed_at AT TIME ZONE 'UTC') = t.bucket
+    WHERE r.observed_at >= %(oldest_bucket)s
+),
+grouped AS (
+    SELECT s.channel_id, s.bucket,
+           (array_agg(s.target_id ORDER BY s.observed_at DESC))[1] AS target_id,
+           (array_agg(s.metric_id ORDER BY s.observed_at DESC))[1] AS metric_id,
+           min(s.value) AS min, max(s.value) AS max, round(avg(s.value), 4) AS avg,
+           (array_agg(s.value ORDER BY s.observed_at DESC))[1] AS last,
+           (array_agg(s.value ORDER BY s.observed_at))[1] AS first,
+           sum(CASE WHEN s.previous IS NULL THEN 0
+                    WHEN s.value >= s.previous THEN s.value - s.previous
+                    ELSE s.value END) AS rise,
+           count(*) AS count
+    FROM steps s
+    GROUP BY s.channel_id, s.bucket
 )
 INSERT INTO labs_telemetryrollup
     (channel_id, target_id, metric_id, resolution, bucket_start, min, max, avg, last, delta, count)
-SELECT r.channel_id,
-       (array_agg(r.target_id ORDER BY r.observed_at DESC))[1],
-       (array_agg(r.metric_id ORDER BY r.observed_at DESC))[1],
-       %(resolution)s,
-       t.bucket AT TIME ZONE 'UTC',
-       min(r.value), max(r.value), round(avg(r.value), 4),
-       (array_agg(r.value ORDER BY r.observed_at DESC))[1],
-       CASE WHEN bool_or(m.kind = 'counter') THEN max(r.value) - min(r.value) END,
-       count(*)
-FROM {PARENT} r
-JOIN touched t
-  ON t.channel_id = r.channel_id AND date_trunc(%(unit)s, r.observed_at AT TIME ZONE 'UTC') = t.bucket
-JOIN labs_metricdefinition m ON m.key = r.metric_id
-WHERE r.observed_at >= %(oldest_bucket)s
-GROUP BY r.channel_id, t.bucket
+SELECT g.channel_id, g.target_id, g.metric_id, %(resolution)s, g.bucket AT TIME ZONE 'UTC',
+       g.min, g.max, g.avg, g.last,
+       CASE WHEN m.kind = 'counter' THEN
+           g.rise + CASE WHEN before.value IS NULL THEN 0
+                         WHEN g.first >= before.value THEN g.first - before.value
+                         ELSE g.first END
+       END,
+       g.count
+FROM grouped g
+JOIN labs_metricdefinition m ON m.key = g.metric_id
+LEFT JOIN LATERAL (
+    SELECT p.value FROM {PARENT} p
+    WHERE m.kind = 'counter' AND p.channel_id = g.channel_id
+      AND p.observed_at < g.bucket AT TIME ZONE 'UTC'
+      AND p.observed_at >= (g.bucket AT TIME ZONE 'UTC') - interval '1 hour'
+    ORDER BY p.observed_at DESC
+    LIMIT 1
+) before ON true
 ON CONFLICT (channel_id, resolution, bucket_start) DO UPDATE SET
     target_id = EXCLUDED.target_id, metric_id = EXCLUDED.metric_id, min = EXCLUDED.min, max = EXCLUDED.max,
     avg = EXCLUDED.avg, last = EXCLUDED.last, delta = EXCLUDED.delta, count = EXCLUDED.count

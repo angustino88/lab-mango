@@ -18,9 +18,11 @@ PATH = "/agent/telemetry/samples/bulk"
 BASE = "/api/labs/telemetry"
 
 
-def _post(identity, key, payload):
+def _post(identity, key, payload, idempotency_key=None):
     body = json.dumps(payload).encode()
     headers = signed_headers(key, identity.agent_uid, body, method="POST", path=PATH)
+    if idempotency_key:
+        headers["HTTP_IDEMPOTENCY_KEY"] = idempotency_key
     return APIClient().post(PATH, data=body, content_type="application/json", **headers)
 
 
@@ -116,3 +118,59 @@ def test_signed_gateway_submits_readings(enrolled):
         },
     )
     assert invalid.status_code in (400, 422), invalid.json()
+
+
+def test_a_retried_batch_with_its_idempotency_key_gets_the_first_response(enrolled):
+    identity, key, _ = enrolled
+    coord, admin = _client("idem-coord", "coord"), _client("idem-admin", "admin")
+    room = Room.objects.create(sku="IDEM-R1", name="Room")
+    station = Station.objects.create(sku="IDEM-S1", name="Station", room=room)
+    gateway = coord.post(
+        f"{BASE}/gateways", {"equipment_id": identity.equipment_id, "kind": "room_host"}, format="json"
+    ).body
+    coord.post(
+        f"{BASE}/gateways/{gateway['id']}/actions/bind-scope",
+        {"target_type": "room", "target_id": room.pk},
+        format="json",
+    )
+    meter = _approved_profile(coord, admin)
+    source = _source(coord, installed_at={"type": "station", "id": station.pk}).body
+    channel = coord.post(
+        f"{BASE}/sources/{source['id']}/channels",
+        {"unit_id": 1, "profile_id": meter["id"], "target_type": "station", "target_id": station.pk},
+        format="json",
+    ).body["channels"][0]
+
+    def batch(value):
+        return {
+            "mode": "partial",
+            "operations": [
+                {
+                    "data": {
+                        "device_uid": source["device_uid"],
+                        "sample_id": str(uuid.UUID(int=7)),
+                        "observed_at": timezone.now().isoformat(),
+                        "readings": [{"channel_id": channel["id"], "value": value}],
+                    }
+                }
+            ],
+        }
+
+    payload = batch("10")
+    batch_key = str(uuid.uuid4())
+    first = _post(identity, key, payload, batch_key)
+    assert first.status_code == 200, first.json()
+    assert first.json()["data"]["results"][0]["status"] == "accepted"
+
+    again = _post(identity, key, payload, batch_key)
+    assert again.status_code == 200
+    assert again["Idempotency-Replayed"] == "true"
+    assert again.json() == first.json()  # the first answer, not "duplicate"
+
+    reused = _post(identity, key, batch("11"), batch_key)
+    assert reused.status_code == 409
+    assert reused.json()["error"]["code"] == "idempotency_key_reused"
+
+    assert _post(identity, key, payload, "not-a-uuid").status_code == 400
+    oversized = _post(identity, key, {**payload, "padding": "x" * 262144})
+    assert oversized.status_code == 413
