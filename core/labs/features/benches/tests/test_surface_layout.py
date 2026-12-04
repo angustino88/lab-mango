@@ -289,9 +289,8 @@ def test_overlap_warns_only_for_same_level_and_publishes_after_commit(
 
 
 def test_initial_labs_migration_installs_validated_layout_constraints():
-    assert {name for app, name in MigrationRecorder(connection).applied_migrations() if app == "labs"} == {
-        "0001_initial"
-    }
+    applied = {name for app, name in MigrationRecorder(connection).applied_migrations() if app == "labs"}
+    assert "0001_initial" in applied
     expected = {
         "bench_surface_complete",
         "bench_shelf_count_valid",

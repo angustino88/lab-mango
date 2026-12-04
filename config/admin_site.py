@@ -102,6 +102,9 @@ ADMIN_SECTIONS: tuple[AdminSection, ...] = (
             "labs.Bench",
             "labs.Equipment",
             "labs.ComputingProfile",
+            "labs.DcimInfrastructureNode",
+            "labs.DcimTopologyLink",
+            "labs.DcimContainmentZone",
         ),
     ),
     AdminSection(

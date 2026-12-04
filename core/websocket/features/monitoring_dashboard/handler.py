@@ -23,6 +23,7 @@ def _can_view_monitoring(user_id: int, bench_id: str | None, is_dashboard: bool)
 
     try:
         from core.labs.models.resource.bench.bench import Bench
+
         return Bench.objects.filter(pk=bench_id, deleted_at__isnull=True).exists()
     except Exception:
         return False
@@ -80,7 +81,11 @@ async def _listen_redis(send, channel: str, user_id: int) -> None:
     """Subscribe to Redis and forward monitoring updates to WS client."""
     try:
         async for data in pubsub.subscribe(channel):
-            if data.get("event_type") == "bench_layout_updated" and not await _can_read_bench_layouts(user_id):
+            if data.get("event_type") in {
+                "bench_layout_updated",
+                "dcim_topology_updated",
+                "rack_layout_updated",
+            } and not await _can_read_bench_layouts(user_id):
                 continue
             await send({"type": "websocket.send", "text": json.dumps(data)})
     except asyncio.CancelledError:

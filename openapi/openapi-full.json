@@ -11059,6 +11059,516 @@
         "summary": "Get Dashboard Summary"
       }
     },
+    "/api/labs/dcim-containment-zones/{zone_id}": {
+      "patch": {
+        "operationId": "labs_dcim_containment_zones_partial_update_by_zone_id",
+        "description": "Update or remove a thermal containment zone.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "zone_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimContainmentZoneUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimContainmentZoneUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimContainmentZoneUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimContainmentZoneUpdateSerializersDcimContainmentZoneDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Dcim Containment Zones by Zone ID"
+      },
+      "delete": {
+        "operationId": "labs_dcim_containment_zones_destroy_by_zone_id",
+        "description": "Update or remove a thermal containment zone.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "zone_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Dcim Containment Zones by Zone ID"
+      }
+    },
+    "/api/labs/dcim-links/{link_id}": {
+      "patch": {
+        "operationId": "labs_dcim_links_partial_update_by_link_id",
+        "description": "Update or remove a DCIM topology link.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimLinkUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimLinkUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimLinkUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimLinkUpdateSerializersDcimLinkDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Dcim Links by Link ID"
+      },
+      "delete": {
+        "operationId": "labs_dcim_links_destroy_by_link_id",
+        "description": "Update or remove a DCIM topology link.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Dcim Links by Link ID"
+      }
+    },
+    "/api/labs/dcim-nodes/{node_id}": {
+      "patch": {
+        "operationId": "labs_dcim_nodes_partial_update_by_node_id",
+        "description": "Update or remove a facility infrastructure node.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimNodeUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimNodeUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimNodeUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimNodeUpdateSerializersDcimNodeDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Dcim Nodes by Node ID"
+      },
+      "delete": {
+        "operationId": "labs_dcim_nodes_destroy_by_node_id",
+        "description": "Update or remove a facility infrastructure node.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Dcim Nodes by Node ID"
+      }
+    },
     "/api/labs/departments": {
       "get": {
         "operationId": "labs_departments_retrieve",
@@ -33075,6 +33585,515 @@
         "summary": "Generate Slots Rooms by Room ID"
       }
     },
+    "/api/labs/rooms/{room_id}/dcim-containment-zones": {
+      "post": {
+        "operationId": "labs_rooms_dcim_containment_zones_create_by_room_id",
+        "description": "Create a hot/cold aisle thermal containment zone inside a room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimContainmentZoneCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimContainmentZoneCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimContainmentZoneCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimContainmentZoneCreateSerializersDcimContainmentZoneDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Rooms Dcim Containment Zones by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/dcim-links": {
+      "post": {
+        "operationId": "labs_rooms_dcim_links_create_by_room_id",
+        "description": "Create a directed power circuit, fiber/copper cable, or cooling loop inside a room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimLinkCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimLinkCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimLinkCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimLinkCreateSerializersDcimLinkDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Rooms Dcim Links by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/dcim-nodes": {
+      "post": {
+        "operationId": "labs_rooms_dcim_nodes_create_by_room_id",
+        "description": "Create a facility infrastructure node (UPS, PDU, Busway, CRAC/CRAH, Cable Tray, Patch Panel) in a room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimNodeCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimNodeCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimNodeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimNodeCreateSerializersDcimNodeDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Rooms Dcim Nodes by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/dcim-topology": {
+      "get": {
+        "operationId": "labs_rooms_dcim_topology_retrieve_by_room_id",
+        "description": "Read the complete 3D DCIM facility topology (power chain, cooling, cabling, containment) for one room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDcimTopologySerializersRoomDcimTopologyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Rooms Dcim Topology by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/dcim-topology/actions/bootstrap": {
+      "post": {
+        "operationId": "labs_rooms_dcim_topology_actions_bootstrap_create_by_room_id",
+        "description": "Idempotently scaffold a baseline 2N power chain, cooling units, fiber uplinks and containment for a room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRoomTopology"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRoomTopology"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRoomTopology"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDcimTopologyBootstrapSerializersRoomDcimTopologyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Bootstrap Rooms Dcim Topology by Room ID"
+      }
+    },
     "/api/labs/rooms/{room_id}/expenses": {
       "get": {
         "operationId": "labs_rooms_expenses_retrieve_by_room_id",
@@ -50023,6 +51042,18 @@
           "trend"
         ]
       },
+      "AshraeClassEnum": {
+        "enum": [
+          "recommended",
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "h1"
+        ],
+        "type": "string",
+        "description": "* `recommended` - ASHRAE Recommended (18–27 °C)\n* `a1` - Class A1 (15–32 °C)\n* `a2` - Class A2 (10–35 °C)\n* `a3` - Class A3 (5–40 °C)\n* `a4` - Class A4 (5–45 °C)\n* `h1` - Class H1 High-Density (18–22 °C)"
+      },
       "Asset": {
         "type": "object",
         "properties": {
@@ -53897,6 +54928,16 @@
           }
         ]
       },
+      "BootstrapRoomTopology": {
+        "type": "object",
+        "properties": {
+          "is_replace": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, replaces existing facility nodes, links, and containment zones in the room."
+          }
+        }
+      },
       "BuildingCatalogCreate": {
         "type": "object",
         "properties": {
@@ -56220,6 +57261,824 @@
           "display_name",
           "id",
           "username"
+        ]
+      },
+      "DcimContainmentZone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "room_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "code": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "zone_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "ashrae_class": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "x_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "y_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "width_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "depth_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "height_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "target_temp_min_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "readOnly": true
+          },
+          "target_temp_max_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "readOnly": true
+          },
+          "is_enclosed": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "ashrae_class",
+          "code",
+          "created_at",
+          "depth_mm",
+          "height_mm",
+          "id",
+          "is_enclosed",
+          "name",
+          "room_id",
+          "target_temp_max_c",
+          "target_temp_min_c",
+          "updated_at",
+          "width_mm",
+          "x_mm",
+          "y_mm",
+          "zone_type"
+        ],
+        "x-embedded-resource": true
+      },
+      "DcimContainmentZoneCreate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "zone_type": {
+            "$ref": "#/components/schemas/ZoneTypeEnum"
+          },
+          "ashrae_class": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AshraeClassEnum"
+              }
+            ],
+            "default": "recommended"
+          },
+          "x_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000,
+            "default": 0
+          },
+          "y_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000,
+            "default": 0
+          },
+          "width_mm": {
+            "type": "integer",
+            "maximum": 50000,
+            "minimum": 200,
+            "default": 2400
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 50000,
+            "minimum": 200,
+            "default": 1200
+          },
+          "height_mm": {
+            "type": "integer",
+            "maximum": 6000,
+            "minimum": 500,
+            "default": 2400
+          },
+          "target_temp_min_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "default": "18.00"
+          },
+          "target_temp_max_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "default": "27.00"
+          },
+          "is_enclosed": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "zone_type"
+        ]
+      },
+      "DcimContainmentZoneCreateSerializersDcimContainmentZoneDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimContainmentZone"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimContainmentZoneUpdateSerializersDcimContainmentZoneDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimContainmentZone"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "room_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "label": {
+            "type": "string",
+            "readOnly": true
+          },
+          "link_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "power_feed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "pathway": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "source_node_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "source_station_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "target_node_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "target_station_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rated_capacity_w": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "bandwidth_gbps": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
+            "readOnly": true,
+            "nullable": true
+          },
+          "source_port": {
+            "type": "string",
+            "readOnly": true
+          },
+          "target_port": {
+            "type": "string",
+            "readOnly": true
+          },
+          "waypoints_mm": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 100000,
+                "minimum": -100000
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "readOnly": true,
+            "maxItems": 32
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "bandwidth_gbps",
+          "created_at",
+          "id",
+          "label",
+          "link_type",
+          "pathway",
+          "power_feed",
+          "rated_capacity_w",
+          "room_id",
+          "source_node_id",
+          "source_port",
+          "source_station_id",
+          "target_node_id",
+          "target_port",
+          "target_station_id",
+          "updated_at",
+          "waypoints_mm"
+        ],
+        "x-embedded-resource": true
+      },
+      "DcimLinkCreate": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "default": "",
+            "maxLength": 64
+          },
+          "link_type": {
+            "$ref": "#/components/schemas/DcimLinkTypeEnum"
+          },
+          "power_feed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PowerFeedEnum"
+              }
+            ],
+            "default": "none"
+          },
+          "pathway": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PathwayEnum"
+              }
+            ],
+            "default": "overhead"
+          },
+          "source_node_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "source_station_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "target_node_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "target_station_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "rated_capacity_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "bandwidth_gbps": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
+            "nullable": true
+          },
+          "source_port": {
+            "type": "string",
+            "default": "",
+            "maxLength": 64
+          },
+          "target_port": {
+            "type": "string",
+            "default": "",
+            "maxLength": 64
+          },
+          "waypoints_mm": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 100000,
+                "minimum": -100000
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "maxItems": 32
+          }
+        },
+        "required": [
+          "link_type"
+        ]
+      },
+      "DcimLinkCreateSerializersDcimLinkDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimLink"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimLinkTypeEnum": {
+        "enum": [
+          "power",
+          "fiber",
+          "copper",
+          "cooling"
+        ],
+        "type": "string",
+        "description": "* `power` - Power circuit\n* `fiber` - Fiber optic trunk\n* `copper` - Copper patch\n* `cooling` - Chilled water / airflow loop"
+      },
+      "DcimLinkUpdateSerializersDcimLinkDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimLink"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "room_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "code": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "power_feed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "position_x_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "position_y_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "elevation_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "width_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "depth_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "height_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "orientation_degrees": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "rated_power_w": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rated_cooling_w": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "supply_air_temp_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "readOnly": true,
+            "nullable": true
+          },
+          "airflow_cfm": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "is_redundant": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "airflow_cfm",
+          "code",
+          "created_at",
+          "depth_mm",
+          "elevation_mm",
+          "height_mm",
+          "id",
+          "is_redundant",
+          "kind",
+          "metadata",
+          "name",
+          "orientation_degrees",
+          "position_x_mm",
+          "position_y_mm",
+          "power_feed",
+          "rated_cooling_w",
+          "rated_power_w",
+          "room_id",
+          "supply_air_temp_c",
+          "updated_at",
+          "width_mm"
+        ],
+        "x-embedded-resource": true
+      },
+      "DcimNodeCreate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DcimNodeKindEnum"
+          },
+          "power_feed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PowerFeedEnum"
+              }
+            ],
+            "default": "none"
+          },
+          "position_x_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000,
+            "default": 0
+          },
+          "position_y_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000,
+            "default": 0
+          },
+          "elevation_mm": {
+            "type": "integer",
+            "maximum": 10000,
+            "minimum": -2000,
+            "default": 0
+          },
+          "width_mm": {
+            "type": "integer",
+            "maximum": 20000,
+            "minimum": 100,
+            "default": 800
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 20000,
+            "minimum": 100,
+            "default": 800
+          },
+          "height_mm": {
+            "type": "integer",
+            "maximum": 6000,
+            "minimum": 50,
+            "default": 2000
+          },
+          "orientation_degrees": {
+            "type": "integer",
+            "maximum": 359,
+            "minimum": 0,
+            "default": 0
+          },
+          "rated_power_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "rated_cooling_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "supply_air_temp_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "nullable": true
+          },
+          "airflow_cfm": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "is_redundant": {
+            "type": "boolean",
+            "default": false
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name"
+        ]
+      },
+      "DcimNodeCreateSerializersDcimNodeDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimNode"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimNodeKindEnum": {
+        "enum": [
+          "ups",
+          "pdu",
+          "busway",
+          "crac",
+          "crah",
+          "cable_tray",
+          "patch_panel"
+        ],
+        "type": "string",
+        "description": "* `ups` - UPS\n* `pdu` - Floor PDU\n* `busway` - Overhead busway\n* `crac` - CRAC cooling unit\n* `crah` - CRAH cooling unit\n* `cable_tray` - Overhead cable tray\n* `patch_panel` - Core switch / patch panel"
+      },
+      "DcimNodeUpdateSerializersDcimNodeDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimNode"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimPowerSummary": {
+        "type": "object",
+        "properties": {
+          "capacity_w": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "it_load_w": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "feed_a_load_w": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "feed_b_load_w": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "estimated_pue": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "redundant_station_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unfed_station_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spof_station_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "capacity_w",
+          "estimated_pue",
+          "feed_a_load_w",
+          "feed_b_load_w",
+          "it_load_w",
+          "redundant_station_count",
+          "spof_station_ids",
+          "unfed_station_count"
+        ]
+      },
+      "DcimThermalSummary": {
+        "type": "object",
+        "properties": {
+          "cooling_capacity_w": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "heat_load_w": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "cooling_utilization_ratio": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "ashrae_compliant_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ashrae_excursion_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "avg_dew_point_c": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "max_inlet_temp_c": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ashrae_compliant_count",
+          "ashrae_excursion_count",
+          "avg_dew_point_c",
+          "cooling_capacity_w",
+          "cooling_utilization_ratio",
+          "heat_load_w",
+          "max_inlet_temp_c"
         ]
       },
       "DepartmentCatalogCreate": {
@@ -72223,6 +74082,220 @@
           }
         }
       },
+      "PatchedDcimContainmentZoneUpdate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "zone_type": {
+            "$ref": "#/components/schemas/ZoneTypeEnum"
+          },
+          "ashrae_class": {
+            "$ref": "#/components/schemas/AshraeClassEnum"
+          },
+          "x_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000
+          },
+          "y_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000
+          },
+          "width_mm": {
+            "type": "integer",
+            "maximum": 50000,
+            "minimum": 200
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 50000,
+            "minimum": 200
+          },
+          "height_mm": {
+            "type": "integer",
+            "maximum": 6000,
+            "minimum": 500
+          },
+          "target_temp_min_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$"
+          },
+          "target_temp_max_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$"
+          },
+          "is_enclosed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PatchedDcimLinkUpdate": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "link_type": {
+            "$ref": "#/components/schemas/DcimLinkTypeEnum"
+          },
+          "power_feed": {
+            "$ref": "#/components/schemas/PowerFeedEnum"
+          },
+          "pathway": {
+            "$ref": "#/components/schemas/PathwayEnum"
+          },
+          "source_node_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "source_station_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "target_node_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "target_station_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "rated_capacity_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "bandwidth_gbps": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
+            "nullable": true
+          },
+          "source_port": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "target_port": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "waypoints_mm": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 100000,
+                "minimum": -100000
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "maxItems": 32
+          }
+        }
+      },
+      "PatchedDcimNodeUpdate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DcimNodeKindEnum"
+          },
+          "power_feed": {
+            "$ref": "#/components/schemas/PowerFeedEnum"
+          },
+          "position_x_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000
+          },
+          "position_y_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000
+          },
+          "elevation_mm": {
+            "type": "integer",
+            "maximum": 10000,
+            "minimum": -2000
+          },
+          "width_mm": {
+            "type": "integer",
+            "maximum": 20000,
+            "minimum": 100
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 20000,
+            "minimum": 100
+          },
+          "height_mm": {
+            "type": "integer",
+            "maximum": 6000,
+            "minimum": 50
+          },
+          "orientation_degrees": {
+            "type": "integer",
+            "maximum": 359,
+            "minimum": 0
+          },
+          "rated_power_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "rated_cooling_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "supply_air_temp_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "nullable": true
+          },
+          "airflow_cfm": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "is_redundant": {
+            "type": "boolean"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
       "PatchedDraftLinePatchInput": {
         "type": "object",
         "properties": {
@@ -73174,6 +75247,15 @@
           }
         }
       },
+      "PathwayEnum": {
+        "enum": [
+          "overhead",
+          "underfloor",
+          "direct"
+        ],
+        "type": "string",
+        "description": "* `overhead` - Overhead ladder tray\n* `underfloor` - Raised-floor plenum\n* `direct` - Direct run"
+      },
       "PolicyHardwareId": {
         "type": "object",
         "properties": {
@@ -73188,6 +75270,16 @@
           "kind",
           "value"
         ]
+      },
+      "PowerFeedEnum": {
+        "enum": [
+          "none",
+          "feed_a",
+          "feed_b",
+          "dual"
+        ],
+        "type": "string",
+        "description": "* `none` - Unassigned\n* `feed_a` - Feed A\n* `feed_b` - Feed B\n* `dual` - Dual (A + B)"
       },
       "Priority": {
         "type": "object",
@@ -76919,6 +79011,74 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/Room"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RoomDcimTopology": {
+        "type": "object",
+        "properties": {
+          "room_id": {
+            "type": "integer"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DcimNode"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DcimLink"
+            }
+          },
+          "containment_zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DcimContainmentZone"
+            }
+          },
+          "power_summary": {
+            "$ref": "#/components/schemas/DcimPowerSummary"
+          },
+          "thermal_summary": {
+            "$ref": "#/components/schemas/DcimThermalSummary"
+          },
+          "can_edit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "can_edit",
+          "containment_zones",
+          "links",
+          "nodes",
+          "power_summary",
+          "room_id",
+          "thermal_summary"
+        ]
+      },
+      "RoomDcimTopologyBootstrapSerializersRoomDcimTopologyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomDcimTopology"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RoomDcimTopologySerializersRoomDcimTopologyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomDcimTopology"
           }
         },
         "required": [
@@ -85293,6 +87453,15 @@
         "required": [
           "file"
         ]
+      },
+      "ZoneTypeEnum": {
+        "enum": [
+          "cold_aisle",
+          "hot_aisle",
+          "ambient"
+        ],
+        "type": "string",
+        "description": "* `cold_aisle` - Cold aisle containment\n* `hot_aisle` - Hot aisle containment\n* `ambient` - Ambient room zone"
       }
     },
     "securitySchemes": {
@@ -85379,6 +87548,10 @@
     {
       "name": "Dashboard",
       "description": "Dashboard endpoints"
+    },
+    {
+      "name": "Dcim Topology",
+      "description": "Dcim Topology endpoints"
     },
     {
       "name": "Downtime",
