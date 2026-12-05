@@ -34,6 +34,10 @@ paths:
     $ref: ./agents.yml#/paths/~1agent~1session-logs
   /agent/storage-quotas:
     $ref: ./agents.yml#/paths/~1agent~1storage-quotas
+  /agent/telemetry/config:
+    $ref: ./agents.yml#/paths/~1agent~1telemetry~1config
+  /agent/telemetry/discoveries:
+    $ref: ./agents.yml#/paths/~1agent~1telemetry~1discoveries
   /agent/telemetry/samples/bulk:
     $ref: ./agents.yml#/paths/~1agent~1telemetry~1samples~1bulk
   /agent/users/actions/check-access:
@@ -348,6 +352,22 @@ paths:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1rooms
   /api/labs/dashboard/summary:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1summary
+  /api/labs/dcim-containment-zones/{zone_id}:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1dcim-containment-zones~1{zone_id}
+  /api/labs/dcim-links/{link_id}:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1dcim-links~1{link_id}
+  /api/labs/dcim-nodes/{node_id}:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1dcim-nodes~1{node_id}
+  /api/labs/rooms/{room_id}/dcim-containment-zones:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-containment-zones
+  /api/labs/rooms/{room_id}/dcim-links:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-links
+  /api/labs/rooms/{room_id}/dcim-nodes:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-nodes
+  /api/labs/rooms/{room_id}/dcim-topology:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-topology
+  /api/labs/rooms/{room_id}/dcim-topology/actions/bootstrap:
+    $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-topology~1actions~1bootstrap
   /api/labs/departments:
     $ref: ./labs-equipment.yml#/paths/~1api~1labs~1departments
   /api/labs/departments/{department_id}:
@@ -710,20 +730,36 @@ paths:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1devices~1{device_id}~1actions~1retire
   /api/labs/telemetry/gateways:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1gateways
+  /api/labs/telemetry/gateways/{device_id}:
+    $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1gateways~1{device_id}
   /api/labs/telemetry/gateways/{device_id}/actions/bind-scope:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1gateways~1{device_id}~1actions~1bind-scope
   /api/labs/telemetry/metrics:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1metrics
+  /api/labs/telemetry/rooms/{room_id}/scene:
+    $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1rooms~1{room_id}~1scene
   /api/labs/telemetry/sources:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1sources
   /api/labs/telemetry/sources/{device_id}:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1sources~1{device_id}
   /api/labs/telemetry/sources/{device_id}/actions/bind-target:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1sources~1{device_id}~1actions~1bind-target
+  /api/labs/telemetry/sources/{device_id}/actions/request-scan:
+    $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1sources~1{device_id}~1actions~1request-scan
   /api/labs/telemetry/sources/{device_id}/channels:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1sources~1{device_id}~1channels
   /api/labs/telemetry/targets/{target_type}/{resource_id}:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1targets~1{target_type}~1{resource_id}
+  /api/labs/telemetry/targets/{target_type}/{resource_id}/energy:
+    $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1targets~1{target_type}~1{resource_id}~1energy
+  /api/labs/telemetry/targets/{target_type}/{resource_id}/history:
+    $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1targets~1{target_type}~1{resource_id}~1history
+  /api/labs/telemetry/targets/{target_type}/{resource_id}/latest:
+    $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1targets~1{target_type}~1{resource_id}~1latest
+  /api/labs/telemetry/thresholds:
+    $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1thresholds
+  /api/labs/telemetry/thresholds/{threshold_id}:
+    $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1thresholds~1{threshold_id}
   /api/labs/workbook-imports/actions/apply:
     $ref: ./labs-workbook-import.yml#/paths/~1api~1labs~1workbook-imports~1actions~1apply
   /api/labs/workbook-imports/actions/check:
@@ -878,6 +914,8 @@ tags:
   description: Benches endpoints
 - name: Dashboard
   description: Dashboard endpoints
+- name: Dcim Topology
+  description: Dcim Topology endpoints
 - name: Downtime
   description: Downtime endpoints
 - name: Equipment

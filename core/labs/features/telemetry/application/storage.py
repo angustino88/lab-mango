@@ -20,6 +20,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from django.db import connection, transaction
@@ -221,7 +222,7 @@ def roll_up(*, resolution: str, since: datetime, now: datetime | None = None) ->
     now = now or timezone.now()
     oldest = now - LATE_READING_LIMIT - timedelta(minutes=5)
     unit = _UNITS[TelemetryRollupResolution(resolution)]
-    params = {
+    params: dict[str, Any] = {
         "unit": unit,
         "since": since,
         "oldest": oldest,

@@ -37,7 +37,12 @@ from .health import stale_after
 from .latest import FRESH_FOR
 from .placement import resolve_placement
 
-_RANK = {TelemetryLevel.UNKNOWN: 0, TelemetryLevel.OK: 1, TelemetryLevel.WARNING: 2, TelemetryLevel.CRITICAL: 3}
+_RANK: dict[str, int] = {
+    TelemetryLevel.UNKNOWN: 0,
+    TelemetryLevel.OK: 1,
+    TelemetryLevel.WARNING: 2,
+    TelemetryLevel.CRITICAL: 3,
+}
 
 
 def worst(levels: Iterable[str]) -> str:
@@ -145,7 +150,7 @@ def fresh_readings(*, now: datetime | None = None) -> list[FreshReading]:
     result = []
     for row in rows:
         placement = placements.get(row["target_id"])
-        if placement is None:
+        if placement is None or row["value"] is None:
             continue
         limit = stale_after(row["gateway__poll_interval_s"], row["gateway__push_interval_s"])
         result.append(

@@ -212,18 +212,6 @@ STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
 ]
 
-# LEADERBOARD
-# ------------------------------------------------------------------------------
-# Access Location of a remote session (Remote from Office / Home). A client computer name that starts with a
-# home prefix is the unresolved VPN address of a home session; any other name is an office computer. The
-# networks (CIDR) are used only for sessions without a computer name (docs/kpis.md).
-LEADERBOARD_HOME_HOST_PREFIXES = env.list("LEADERBOARD_HOME_HOST_PREFIXES", default=["10."])
-LEADERBOARD_OFFICE_NETWORKS = env.list("LEADERBOARD_OFFICE_NETWORKS", default=[])
-LEADERBOARD_VPN_NETWORKS = env.list("LEADERBOARD_VPN_NETWORKS", default=[])
-# Session Hours targets in hours per 30 days, scaled to the period; unset (0) uses the lab median.
-LEADERBOARD_MEMBER_SESSION_HOURS_TARGET = env.float("LEADERBOARD_MEMBER_SESSION_HOURS_TARGET", default=0)
-LEADERBOARD_BENCH_SESSION_HOURS_TARGET = env.float("LEADERBOARD_BENCH_SESSION_HOURS_TARGET", default=0)
-
 # REFERENCE DATA
 # ------------------------------------------------------------------------------
 # Provision registered baseline rows (equipment categories, the service desk workflow, ...) at the

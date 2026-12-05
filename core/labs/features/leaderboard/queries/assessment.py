@@ -1,12 +1,12 @@
-"""KPI assessment of one member or one bench: scorecard against targets, rating, strengths, development areas.
+"""KPI assessment of one user or one bench: scorecard against targets, rating, strengths, development areas.
 
-Read-only and derived from the leaderboard rows (``selectors``) and the shared scorecard (``scorecard``), so
-the assessment score is the score on the board. The previous period is the equal-length window just before
-the requested one.
+Read-only and derived from the leaderboard KPIs (``selectors``), so the assessment always agrees with the
+figures in the rankings. The previous period is the equal-length window just before the requested one.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -16,17 +16,10 @@ from django.db import models
 from core.labs.models import Bench
 
 from ..exceptions import ResourceNotFoundError
-from .scorecard import (
-    BENCH_KPIS,
-    MEMBER_KPIS,
-    AssessmentKpi,
-    KpiDefinition,
-    KpiStatus,
-    has_bench_evidence,
-    has_member_evidence,
-    score,
-)
 from .selectors import compute_leaderboard_lab, compute_leaderboard_persona
+
+# Fewer sessions plus bookings than this is not enough evidence for a rating.
+MIN_EVIDENCE = 3
 
 
 class AssessmentRating(models.TextChoices):
@@ -37,75 +30,157 @@ class AssessmentRating(models.TextChoices):
     INSUFFICIENT_DATA = "insufficient_data", "Insufficient data"
 
 
+class KpiStatus(models.TextChoices):
+    MET = "met", "On target"
+    NEAR = "near", "Near target"
+    BELOW = "below", "Below target"
+    NOT_APPLICABLE = "not_applicable", "Not applicable"
+
+
+class AssessmentKpi(models.TextChoices):
+    """KPI catalogue: definitions and formulas in docs/kpis.md."""
+
+    SHOW_UP_RATE = "show_up_rate", "Show-up Rate"
+    BOOKING_UTILIZATION_RATE = "booking_utilization_rate", "Booking Utilization Rate"
+    ACTIVE_TIME_RATIO = "active_time_ratio", "Active Time Ratio"
+    SLOT_ADHERENCE_RATE = "slot_adherence_rate", "Slot Adherence Rate"
+    EARLY_RELEASE_RATE = "early_release_rate", "Early Release Rate"
+    AD_HOC_SESSION_RATE = "ad_hoc_session_rate", "Ad-hoc Session Rate"
+    EXTENDED_HOURS_ACTIVITY = "extended_hours_activity", "Extended-Hours Activity"
+    WORKDAY_UTILIZATION_RATE = "workday_utilization_rate", "Workday Utilization Rate"
+    BENCH_UTILIZATION_RATE = "bench_utilization_rate", "Bench Utilization Rate"
+    BOOKING_OCCUPANCY_RATE = "booking_occupancy_rate", "Booking Occupancy Rate"
+
+
+@dataclass(frozen=True)
+class KpiDefinition:
+    kpi: AssessmentKpi
+    source: str  # key in the leaderboard row
+    target: float
+    near: float  # still "near target" up to here
+    weight: int
+    is_higher_better: bool = True
+
+    def status(self, value: float | None) -> str:
+        if value is None:
+            return KpiStatus.NOT_APPLICABLE
+        if self.is_higher_better:
+            return KpiStatus.MET if value >= self.target else KpiStatus.NEAR if value >= self.near else KpiStatus.BELOW
+        return KpiStatus.MET if value <= self.target else KpiStatus.NEAR if value <= self.near else KpiStatus.BELOW
+
+    def attainment(self, value: float) -> float:
+        """0..1: how far the value goes towards the target (capped at the target)."""
+        if self.is_higher_better:
+            return min(1.0, value / self.target) if self.target else 1.0
+        if value <= self.target:
+            return 1.0
+        return max(0.0, 1.0 - (value - self.target) / (1.0 - self.target))
+
+
 K = AssessmentKpi
+# Recognition only: reaching the threshold adds a strength, falling short is never a gap (no target, no weight).
+EXTENDED_HOURS_RECOGNITION = (K.EXTENDED_HOURS_ACTIVITY, "extended_hours_rate", 0.20)
+PERSONA_KPIS = (
+    KpiDefinition(K.SHOW_UP_RATE, "booking_compliance", target=0.90, near=0.75, weight=3),
+    KpiDefinition(K.BOOKING_UTILIZATION_RATE, "booking_utilization", target=0.75, near=0.50, weight=2),
+    KpiDefinition(K.ACTIVE_TIME_RATIO, "active_rate", target=0.80, near=0.60, weight=2),
+    KpiDefinition(K.SLOT_ADHERENCE_RATE, "slot_adherence", target=0.95, near=0.80, weight=1),
+    KpiDefinition(K.EARLY_RELEASE_RATE, "early_release_rate", target=0.80, near=0.50, weight=1),
+    KpiDefinition(K.AD_HOC_SESSION_RATE, "ad_hoc_rate", target=0.20, near=0.40, weight=1, is_higher_better=False),
+    KpiDefinition(K.WORKDAY_UTILIZATION_RATE, "usage_efficiency", target=0.50, near=0.25, weight=1),
+)
+BENCH_KPIS = (
+    KpiDefinition(K.BENCH_UTILIZATION_RATE, "utilization_rate", target=0.60, near=0.30, weight=3),
+    KpiDefinition(K.SHOW_UP_RATE, "booking_compliance", target=0.90, near=0.75, weight=2),
+    KpiDefinition(K.BOOKING_UTILIZATION_RATE, "booking_utilization", target=0.75, near=0.50, weight=2),
+    KpiDefinition(K.EARLY_RELEASE_RATE, "early_release_rate", target=0.80, near=0.50, weight=1),
+    KpiDefinition(K.BOOKING_OCCUPANCY_RATE, "booking_fill", target=0.50, near=0.25, weight=1),
+)
 
 
 def _pct(value: float) -> str:
     return f"{round(value * 100)}%"
 
 
-def _h(value: float | None) -> str:
-    return f"{round(value or 0, 1):g} h"
-
-
-def _hours(minutes: float | None) -> str:
-    return _h((minutes or 0) / 60)
+def _hours_per_weekday(efficiency: float) -> str:
+    return f"{round(efficiency * 8, 1):g} h"
 
 
 # What a met KPI says about the subject, and what a missed one says plus the recommended action.
+def _idle_hours(row: dict[str, Any]) -> str:
+    return f"{round((row.get('idle_reserved_minutes') or 0) / 60, 1):g} h"
+
+
 def _strength(kpi: str, v: float, row: dict[str, Any]) -> str:
+    attended = row.get("total_bookings", 0) - row.get("no_show_bookings", 0)
     return {
-        K.BOOKING_ATTENDANCE: f"Reliable attendance: {row.get('attended_bookings', 0)} of "
-        f"{row.get('resolved_bookings', 0)} finished bookings used ({_pct(v)}).",
-        K.BOOKING_UTILIZATION_RATE: f"Books the right length: sessions covered {_pct(v)} of booked time.",
-        K.RELEASE_RATE: f"Releases the bench when done: {_h(row.get('released_hours'))} released early ({_pct(v)}).",
-        K.SESSION_HOURS: f"Regular lab use: {_h(v)} of sessions against a target of {_h(row.get('session_hours_target'))}.",
-        K.AVAILABILITY: f"Dependable: in service {_pct(v)} of the period.",
-        K.BENCH_UTILIZATION_RATE: f"Well used: sessions ran {_pct(v)} of available hours.",
-        K.BOOKING_OCCUPANCY_RATE: f"In demand: bookings held {_pct(v)} of available hours.",
-        K.RESERVED_UNUSED_RATE: f"Little blocked time: {_hours(row.get('reserved_unused_minutes'))} booked but unused "
-        f"({_pct(v)} of held time).",
+        K.SHOW_UP_RATE: f"Reliable show-up: {attended} of {row.get('total_bookings', 0)} bookings used ({_pct(v)}).",
+        K.BOOKING_UTILIZATION_RATE: f"Efficient use of reserved time: sessions covered {_pct(v)} of booked time.",
+        K.SLOT_ADHERENCE_RATE: f"Keeps to the reserved slot: {_pct(v)} of session time on bookings was inside the slot.",
+        K.ACTIVE_TIME_RATIO: f"Focused sessions: {_pct(v)} of session time was active.",
+        K.EARLY_RELEASE_RATE: f"Releases the bench when done: {_pct(v)} of unused booked time was released early.",
+        K.AD_HOC_SESSION_RATE: f"Plans ahead: {_pct(1 - v)} of sessions ran under a booking.",
+        K.EXTENDED_HOURS_ACTIVITY: f"Extended-hours activity: {_pct(v)} of lab time was between 20:00 and 06:00.",
+        K.WORKDAY_UTILIZATION_RATE: f"Consistent lab presence: {_hours_per_weekday(v)} of active work per weekday.",
+        K.BENCH_UTILIZATION_RATE: f"Well utilised: active {_pct(v)} of working hours.",
+        K.BOOKING_OCCUPANCY_RATE: f"In demand: {_pct(v)} of working hours are booked.",
     }[kpi]
 
 
 def _development(kpi: str, v: float, row: dict[str, Any]) -> tuple[str, str]:
     return {
-        K.BOOKING_ATTENDANCE: (
-            f"Booking Attendance is {_pct(v)}: {row.get('attended_bookings', 0)} of "
-            f"{row.get('resolved_bookings', 0)} finished bookings were used.",
-            "Cancel bookings that will not be used, so the bench is released for others.",
+        K.SHOW_UP_RATE: (
+            f"Show-up Rate is {_pct(v)}: {row.get('no_show_bookings', 0)} of "
+            f"{row.get('total_bookings', 0)} bookings had no session (no-shows).",
+            "Cancel or shorten bookings that will not be used, so the bench is released for others.",
         ),
         K.BOOKING_UTILIZATION_RATE: (
             f"Sessions covered only {_pct(v)} of booked time.",
-            "Book slots that match the planned work; past use suggests a shorter slot.",
+            "Book slots that match the planned test duration.",
         ),
-        K.RELEASE_RATE: (
-            f"Only {_pct(v)} of unused booked time was released: {_hours(row.get('idle_reserved_minutes'))} stayed "
-            "reserved after the last session ended.",
+        K.SLOT_ADHERENCE_RATE: (
+            f"{_pct(1 - v)} of session time on bookings fell outside the reserved slot.",
+            "Start and finish within the reserved slot, or extend the booking in advance.",
+        ),
+        K.ACTIVE_TIME_RATIO: (
+            f"Sessions were active {_pct(v)} of the time.",
+            "Log off when not working, so the computer is free for others.",
+        ),
+        K.EARLY_RELEASE_RATE: (
+            f"Only {_pct(v)} of unused booked time was released: {_idle_hours(row)} stayed reserved after the "
+            "last session ended.",
             "Complete the booking as soon as the work is finished, so the bench is released for others.",
         ),
-        K.SESSION_HOURS: (
-            f"Low lab use: {_h(v)} of sessions against a target of {_h(row.get('session_hours_target'))}.",
-            "Check access or workload, and confirm the lab seat is still needed.",
+        K.AD_HOC_SESSION_RATE: (
+            f"{_pct(v)} of sessions ran without a booking.",
+            "Reserve the bench before use, so availability stays predictable for the team.",
         ),
-        K.AVAILABILITY: (
-            f"In service only {_pct(v)} of the period: {_hours(row.get('downtime_minutes'))} of recorded downtime.",
-            "Raise maintenance and investigate repeat outages.",
+        K.WORKDAY_UTILIZATION_RATE: (
+            f"Low lab presence: {_hours_per_weekday(v)} of active work per weekday.",
+            "Review whether the current bench reservations are still needed.",
         ),
         K.BENCH_UTILIZATION_RATE: (
-            f"Low utilisation: sessions ran {_pct(v)} of available hours.",
-            "Promote the bench to teams waiting for capacity, or consider pooling or reassigning it.",
+            f"Low utilisation: active {_pct(v)} of working hours.",
+            "Promote the bench to teams waiting for capacity, or review whether it is still needed in this setup.",
         ),
         K.BOOKING_OCCUPANCY_RATE: (
-            f"Low demand: bookings held only {_pct(v)} of available hours.",
+            f"Only {_pct(v)} of working hours are booked.",
             "Make the bench visible to more teams, or consolidate its workload with a similar bench.",
         ),
-        K.RESERVED_UNUSED_RATE: (
-            f"{_hours(row.get('reserved_unused_minutes'))} booked but unused ({_pct(v)} of held time), "
-            "from no-shows and unreleased bookings.",
-            "Follow up with the members behind the largest unused bookings.",
-        ),
     }[kpi]
+
+
+def _score(definitions: tuple[KpiDefinition, ...], row: dict[str, Any] | None) -> int | None:
+    if not row:
+        return None
+    total = weight = 0.0
+    for definition in definitions:
+        value = row.get(definition.source)
+        if value is None:
+            continue
+        total += definition.attainment(float(value)) * definition.weight
+        weight += definition.weight
+    return round(total / weight * 100) if weight else None
 
 
 def _rating(score: int | None, enough: bool) -> str:
@@ -149,24 +224,21 @@ def _assess(
     start_date: datetime,
     end_date: datetime,
     previous_start: datetime,
-    has_evidence,
+    recognition: tuple[AssessmentKpi, str, float] | None = None,
 ) -> dict[str, Any]:
     kpis, strengths, areas = [], [], []
     for definition in definitions:
         value = row.get(definition.source)
-        target = definition.target_for(row)
         previous = previous_row.get(definition.source) if previous_row else None
-        status = definition.status(value, target)
+        status = definition.status(value)
         kpis.append(
             {
                 "kpi": definition.kpi.value,
-                "unit": definition.unit,
                 "value": value,
                 "previous_value": previous,
-                "target": target,
-                "attainment": definition.attainment(value, target),
+                "target": definition.target,
                 "is_higher_better": definition.is_higher_better,
-                "weight": 1,
+                "weight": definition.weight,
                 "status": status,
             }
         )
@@ -182,20 +254,26 @@ def _assess(
                     "recommendation": recommendation,
                 }
             )
-    # Most serious first: below target before near target (stable in scorecard order).
+    if recognition and (value := row.get(recognition[1])) is not None and value >= recognition[2]:
+        strengths.append({"kpi": recognition[0].value, "text": _strength(recognition[0], value, row)})
+    # Most serious first: below target before near target, heavier KPIs first (stable for equal weight).
     areas.sort(key=lambda area: area["severity"] != KpiStatus.BELOW)
 
-    enough = has_evidence(row)
-    current_score = score(definitions, row) if enough else None
-    rating = _rating(current_score, enough)
-    previous_score = score(definitions, previous_row) if previous_row and has_evidence(previous_row) else None
+    enough = row.get("total_sessions", 0) + row.get("total_bookings", 0) >= MIN_EVIDENCE
+    score = _score(definitions, row)
+    rating = _rating(score, enough)
+    previous_score = None
+    if previous_row and previous_row.get("total_sessions", 0) + previous_row.get("total_bookings", 0) >= MIN_EVIDENCE:
+        previous_score = _score(definitions, previous_row)
+    if rating == AssessmentRating.INSUFFICIENT_DATA:
+        score = None
     return {
         "period": {"starts_at": start_date, "ends_at": end_date},
         "previous_period": {"starts_at": previous_start, "ends_at": start_date},
         "rating": rating,
-        "score": current_score,
+        "score": score,
         "previous_score": previous_score,
-        "summary": _summary(rating, current_score, previous_score, row, strengths, areas),
+        "summary": _summary(rating, score, previous_score, row, strengths, areas),
         "total_sessions": row.get("total_sessions", 0),
         "total_bookings": row.get("total_bookings", 0),
         "kpis": kpis,
@@ -216,7 +294,7 @@ def get_user_assessment(pk: int, start_date: datetime, end_date: datetime) -> di
     current = next(iter(compute_leaderboard_persona(start_date, end_date, user_id=pk)), None)
     previous = next(iter(compute_leaderboard_persona(previous_start, start_date, user_id=pk)), None)
     row = current or {"total_sessions": 0, "total_bookings": 0}
-    return _assess(MEMBER_KPIS, row, previous, start_date, end_date, previous_start, has_member_evidence)
+    return _assess(PERSONA_KPIS, row, previous, start_date, end_date, previous_start, EXTENDED_HOURS_RECOGNITION)
 
 
 def get_bench_assessment(pk: int, start_date: datetime, end_date: datetime) -> dict[str, Any]:
@@ -227,7 +305,7 @@ def get_bench_assessment(pk: int, start_date: datetime, end_date: datetime) -> d
     current = next(iter(compute_leaderboard_lab(start_date, end_date, bench_id=pk)), None)
     previous = next(iter(compute_leaderboard_lab(previous_start, start_date, bench_id=pk)), None)
     row = current or {"total_sessions": 0, "total_bookings": 0}
-    return _assess(BENCH_KPIS, row, previous, start_date, end_date, previous_start, has_bench_evidence)
+    return _assess(BENCH_KPIS, row, previous, start_date, end_date, previous_start)
 
 
 __all__ = [

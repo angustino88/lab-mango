@@ -21,7 +21,6 @@ from core.labs.models.telemetry import (
 )
 
 from .devices import list_devices
-from .health import connectivity
 from .levels import fresh_readings, load_thresholds, metric_states, target_levels, thresholds_version, worst
 
 MAX_STATIONS = 200
@@ -98,8 +97,6 @@ def room_scene(*, room_id: int, include_devices: bool = True) -> dict[str, Any]:
         )
 
     devices = list(list_devices(room_id=room_id)) if include_devices else []
-    for device in devices:
-        device.live_connectivity = connectivity(device, now=now)
     gateway = next((device for device in devices if device.role == TelemetryDeviceRole.GATEWAY), None)
     return {
         "room": {

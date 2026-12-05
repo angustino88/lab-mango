@@ -112,24 +112,32 @@ def gateway_config(equipment_id: int) -> dict[str, Any]:
     gateway = authenticated_gateway(equipment_id)
     scope = current_scope(gateway)
     scope_target = scope.target
-    sources = list_devices(role=TelemetryDeviceRole.SOURCE, state=TelemetryDeviceState.CLAIMED)
+    claimed = list_devices(role=TelemetryDeviceRole.SOURCE, state=TelemetryDeviceState.CLAIMED)
+    # `installed_room_id` / `installed_station_id` are annotations of `list_devices`.
     if scope_target.target_type == TelemetryTargetType.ROOM:
-        sources = sources.filter(installed_room_id=scope_target.room_id)
+        claimed = claimed.filter(installed_room_id=scope_target.room_id)  # type: ignore[misc]
     elif scope_target.target_type == TelemetryTargetType.STATION:
-        sources = sources.filter(installed_station_id=scope_target.station_id)
+        claimed = claimed.filter(installed_station_id=scope_target.station_id)  # type: ignore[misc]
     else:
-        sources = sources.filter(installed_at=scope_target)
-    sources = list(sources)
+        claimed = claimed.filter(installed_at=scope_target)
+    sources: list[TelemetryDevice] = list(claimed)
     channels: list[TelemetryChannel] = list(
         channel_queryset().filter(source__in=[source.pk for source in sources], is_enabled=True)
     )
-    bound = {channel.pk: channel.open_bindings[0].target_id for channel in channels if channel.open_bindings}
+    # `open_bindings` is the prefetch (to_attr) of `channel_queryset`.
+    bound: dict[int, int] = {
+        channel.pk: channel.open_bindings[0].target_id  # type: ignore[attr-defined]
+        for channel in channels
+        if channel.open_bindings  # type: ignore[attr-defined]
+    }
     placements = resolve_placement(target_ids=set(bound.values()))
     by_source: dict[int, list[dict]] = {}
     profiles: dict[str, dict] = {}
     for channel in channels:
         target_id = bound.get(channel.pk)
-        placement = placements.get(target_id) if target_id is not None else None
+        if target_id is None:
+            continue
+        placement = placements.get(target_id)
         if placement is None or not placement_within_scope(scope, target_id, placement):
             continue
         settings = getattr(channel, "modbus_settings", None)
@@ -246,7 +254,7 @@ def _upsert(*, gateway: TelemetryDevice, uid: str, device: DiscoveredDevice, now
                 and existing.scan_requested_at is not None
                 and getattr(gateway_reaching(existing), "pk", None) == gateway.pk
             )
-            if is_requested:
+            if is_requested and device.probe is not None:
                 _store_probe(existing, device.probe, now)
                 existing.save(update_fields=["last_probe", "last_probe_at", "scan_requested_at", "modified"])
             return DiscoveryResult(uid, "known")

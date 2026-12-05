@@ -162,6 +162,7 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
             )
             answered += ok
             if ok:
+                assert reading.value is not None  # the serializer requires a value for an ok reading
                 raw.append(
                     RawReading(
                         observed_at=operation.observed_at,

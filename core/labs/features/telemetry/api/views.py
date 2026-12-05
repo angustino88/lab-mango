@@ -387,6 +387,7 @@ class TargetLatestAPIView(TelemetryAPIView):
         values, error = self.validate_query()
         if error is not None:
             return error
+        assert values is not None
         return self._execute(
             lambda: readings.latest(
                 target_type=target_type,
@@ -406,6 +407,7 @@ class TargetHistoryAPIView(TelemetryAPIView):
         values, error = self.validate_query()
         if error is not None:
             return error
+        assert values is not None
         return self._execute(
             lambda: readings.history(
                 target_type=target_type,
@@ -428,6 +430,7 @@ class TargetEnergyAPIView(TelemetryAPIView):
         values, error = self.validate_query()
         if error is not None:
             return error
+        assert values is not None
         return self._execute(
             lambda: energy.consumption(
                 target_type=target_type,

@@ -7,7 +7,7 @@
 The leaderboard feature provides gamified user engagement scoring, laboratory and bench utilization rankings, weekly heatmaps, user/bench profiles, and operational dashboard summaries.
 
 - **In Scope:**
-  - Persona leaderboard: member scorecard (Booking Attendance, Booking Utilization, Release Rate, Session Hours) ranked by score, with Access Location (office / home / unknown by client network) and other context figures.
+  - Persona leaderboard: user points, work-from-office (WFO) vs work-from-home (WFH) ratios, extended-hours (20:00–06:00) session rates, booking compliance, and session duration metrics.
   - Laboratory leaderboard: bench utilization ranking based on active session volume and distinct user engagement.
   - Profile summaries: detailed activity and booking statistics for individual benches and users.
   - Weekly utilization heatmaps (7 days x 24 hours).
@@ -23,7 +23,7 @@ The leaderboard feature provides gamified user engagement scoring, laboratory an
 
 | Concept / Rule | Owned Here? | Notes |
 |---|---|---|
-| Member and bench scorecards | Yes | Headline KPIs against targets, 0-100 score (`queries/scorecard.py`) |
+| User persona points algorithm | Yes | Multi-factor engagement scoring |
 | Bench ranking algorithm | Yes | Activity-weighted bench scoring |
 | Weekly usage heatmaps | Yes | 7x24 session hour distribution |
 | Dashboard summary projection | Yes | Aggregate equipment lifecycle status counts |
@@ -52,7 +52,7 @@ The feature boundary is exposed through `public.py`:
   - `LeaderboardValidationError`
   - `ResourceNotFoundError`
 - **HTTP Endpoints (mounted under `/api/labs/`):**
-  - `GET /leaderboard/persona`: users ranked by scorecard score, with KPIs and context metrics
+  - `GET /leaderboard/persona`: ranked list of users with points and operational metrics
   - `GET /leaderboard/lab`: ranked list of benches by usage
   - `GET /leaderboard/export`: export ranking data
   - `GET /benches/<id>/profile`: bench profile statistics (404 if bench missing)
@@ -80,7 +80,8 @@ flowchart LR
 
 ## 5. Scoring algorithms and metrics
 
-Every KPI, its formula, inclusion rules, targets, the score and the assessment are documented in **[kpis.md](kpis.md)**, the single reference for this feature's metrics.
+Every KPI, its formula, inclusion rules, targets, weights, the assessment scoring and the points
+formula are documented in **[kpis.md](kpis.md)**, the single reference for this feature's metrics.
 
 Access to the KPI assessment: `GET /leaderboard/users/<id>/assessment` for lab coordinators and
 administrators (anyone) or a lab member (only their own, `IsOwnAssessmentOrLabStaff`);

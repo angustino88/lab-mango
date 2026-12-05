@@ -32,6 +32,9 @@ LAB_OPERATIONS_ACCESS: PermissionClasses = [
 BENCH_LAYOUT_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("BenchLayoutAccess", read=_P.DASHBOARD_READ, write=_P.LAB_OPERATIONS_MANAGE)
 ]
+DCIM_TOPOLOGY_ACCESS: PermissionClasses = [
+    HasAPIKeyAccess | LabsAccessPolicy.of("DcimTopologyAccess", read=_P.DASHBOARD_READ, write=_P.LAB_OPERATIONS_MANAGE)
+]
 DASHBOARD_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("DashboardAccess", read=_P.DASHBOARD_READ, write=None)
 ]
@@ -43,9 +46,7 @@ BENCH_BOOKING_ACCESS: PermissionClasses = [
     | LabsAccessPolicy.of("BenchBookingAccess", read=_P.BENCH_BOOKING_MANAGE_OWN, write=_P.BENCH_BOOKING_MANAGE_OWN)
 ]
 BENCH_BOOKING_DECISION_ACCESS: PermissionClasses = [
-    LabsAccessPolicy.of(
-        "BenchBookingDecisionAccess", read=_P.BENCH_BOOKING_MANAGE_OWN, write=_P.BENCH_BOOKING_APPROVE
-    )
+    LabsAccessPolicy.of("BenchBookingDecisionAccess", read=_P.BENCH_BOOKING_MANAGE_OWN, write=_P.BENCH_BOOKING_APPROVE)
 ]
 FINANCE_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("FinanceAccess", read=_P.FINANCE_MANAGE, write=_P.FINANCE_MANAGE)
@@ -69,6 +70,7 @@ __all__ = [
     "BENCH_BOOKING_DECISION_ACCESS",
     "BENCH_LAYOUT_ACCESS",
     "DASHBOARD_ACCESS",
+    "DCIM_TOPOLOGY_ACCESS",
     "FINANCE_ACCESS",
     "LAB_OPERATIONS_ACCESS",
     "LEADERBOARD_ACCESS",

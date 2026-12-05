@@ -126,20 +126,18 @@ class LabProfileAPIView(FeatureAPIView):
 
 
 class LabWeeklyUsageHeatmapAPIView(FeatureAPIView):
-    """Session minutes on a bench per weekday and hour over the date range (default: last 30 days)."""
+    """Weekly utilization heatmap for a specific laboratory bench."""
     permission_classes = LEADERBOARD_ACCESS
 
     schema_tags = ("Leaderboard",)
     get_contract = OperationContract(
-        query=LeaderboardDateRangeQuerySerializer,
         success=ResponseContract.success("LabWeeklyUsage", WeeklyUsageSlotSerializer, many=True),
         not_found=ResponseContract.not_found(),
         bad_request=ResponseContract.bad_request(),
     )
 
     def handle_get(self, request: Request, pk: int, *args, **kwargs) -> Response:
-        start_date, end_date = _date_range(request)
-        return self.respond_data(get_lab_weekly_usage(pk, start_date, end_date))
+        return self.respond_data(get_lab_weekly_usage(pk))
 
 
 class UserProfileAPIView(FeatureAPIView):
@@ -160,20 +158,18 @@ class UserProfileAPIView(FeatureAPIView):
 
 
 class UserWeeklyUsageHeatmapAPIView(FeatureAPIView):
-    """Session minutes of a user per weekday and hour over the date range (default: last 30 days)."""
+    """Weekly usage heatmap for an individual user."""
     permission_classes = LEADERBOARD_ACCESS
 
     schema_tags = ("Leaderboard",)
     get_contract = OperationContract(
-        query=LeaderboardDateRangeQuerySerializer,
         success=ResponseContract.success("UserWeeklyUsage", WeeklyUsageSlotSerializer, many=True),
         not_found=ResponseContract.not_found(),
         bad_request=ResponseContract.bad_request(),
     )
 
     def handle_get(self, request: Request, pk: int, *args, **kwargs) -> Response:
-        start_date, end_date = _date_range(request)
-        return self.respond_data(get_user_weekly_usage(pk, start_date, end_date))
+        return self.respond_data(get_user_weekly_usage(pk))
 
 
 def _may_read_any_assessment(request: Request, view) -> bool:

@@ -21,6 +21,7 @@ MAX_RECIPIENTS = 200
 
 
 def _push(notification: Notification) -> None:
+    assert notification.target_user_id is not None  # notify_operators always names a recipient
     publish_user_notification(
         notification.target_user_id,
         notification.message,

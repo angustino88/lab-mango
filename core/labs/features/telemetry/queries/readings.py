@@ -112,7 +112,10 @@ def latest(*, target_type: str, resource_id: int, metrics=None, include_descenda
         raise HistoryTooLarge(f"More than {MAX_LATEST_CHANNELS} measurements; narrow the metrics or the target.")
     now = timezone.now()
     for row in rows:
-        row.is_stale = now - row.observed_at > stale_after(row.gateway.poll_interval_s, row.gateway.push_interval_s)
+        # Read-time attribute for LatestReadingSerializer.
+        row.is_stale = now - row.observed_at > stale_after(  # type: ignore[attr-defined]
+            row.gateway.poll_interval_s, row.gateway.push_interval_s
+        )
     return {"target": {"type": res.type, "id": res.id, "name": res.name}, "readings": rows}
 
 
@@ -198,13 +201,15 @@ def history(
             )
     else:
         buckets: dict[tuple, dict[datetime, list[dict]]] = defaultdict(lambda: defaultdict(list))
-        for row in (
+        for bucket_row in (
             TelemetryRollup.objects.filter(window, _metric_filter(metrics), target_id__in=target_ids)
             .order_by("target_id", "metric_id", "bucket_start")
             .values("target_id", "metric_id", "bucket_start", "avg", "min", "max", "delta")
             .iterator(chunk_size=5000)
         ):
-            buckets[(row["target_id"], row["metric_id"])][row["bucket_start"]].append(row)
+            buckets[(bucket_row["target_id"], bucket_row["metric_id"])][bucket_row["bucket_start"]].append(
+                dict(bucket_row)
+            )
         for (target_id, metric_id), by_bucket in buckets.items():
             metric = metric_defs[metric_id]
             how = metric.combine

@@ -1,13 +1,10 @@
 """Read-only selectors for computing leaderboard rankings and operational analytics."""
-
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
-from zoneinfo import ZoneInfo
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.db.models.functions import Lower
@@ -20,7 +17,6 @@ from core.labs.models import (
     BookingApprovalStatus,
     BookingStatus,
     LabSessionLog,
-    ResourceDowntime,
 )
 
 from ..exceptions import ResourceNotFoundError
@@ -28,16 +24,6 @@ from ..helpers import (
     calculate_extended_hours_rate_from_tuples,
     clamp,
     count_weekdays,
-)
-from .scorecard import (
-    BENCH_KPIS,
-    MEMBER_KPIS,
-    AccessLocation,
-    access_location,
-    apply_scores,
-    has_bench_evidence,
-    has_member_evidence,
-    session_hours_target,
 )
 
 
@@ -106,11 +92,8 @@ def _booking_usage(bookings: list[dict[str, Any]]) -> dict[int, dict[str, float]
     ``in_slot``: session time inside the booked slot. ``total``: all session time. ``attended``: 1 when
     any session is linked. ``unused_tail``: booked time after the last session ended (counted only
     from ``EARLY_RELEASE_MIN_SECONDS``). ``released``: the part of that tail freed by completing the
-    booking before its end. ``held``: time the booking held the bench (to completion, if earlier, and
-    never past now). ``held_used``: session time inside the hold. ``finished``: 1 once the slot is over
-    or the booking was completed.
+    booking before its end.
     """
-    now = timezone.now()
     sessions: dict[int, list[Interval]] = defaultdict(list)
     linked = LabSessionLog.objects.filter(
         booking_id__in=[b["id"] for b in bookings], login_time__isnull=False, logout_time__isnull=False
@@ -121,19 +104,8 @@ def _booking_usage(bookings: list[dict[str, Any]]) -> dict[int, dict[str, float]
     usage: dict[int, dict[str, float]] = {}
     for b in bookings:
         start, end = b["starts_at"], b["ends_at"]
-        completed_at = b.get("completed_at")
         merged = _merge(sessions.get(b["id"], []))
-        hold_end = min(completed_at if completed_at is not None and completed_at < end else end, now)
-        entry = {
-            "in_slot": 0.0,
-            "total": 0.0,
-            "attended": 0.0,
-            "unused_tail": 0.0,
-            "released": 0.0,
-            "held": _seconds(start, hold_end),
-            "held_used": _length(_clip(merged, start, hold_end)) if hold_end > start else 0.0,
-            "finished": 1.0 if end <= now or completed_at is not None else 0.0,
-        }
+        entry = {"in_slot": 0.0, "total": 0.0, "attended": 0.0, "unused_tail": 0.0, "released": 0.0}
         if merged:
             entry["attended"] = 1.0
             entry["in_slot"] = _length(_clip(merged, start, end))
@@ -142,6 +114,7 @@ def _booking_usage(bookings: list[dict[str, Any]]) -> dict[int, dict[str, float]
             tail = _seconds(last_use, end)
             if tail >= EARLY_RELEASE_MIN_SECONDS:
                 entry["unused_tail"] = tail
+                completed_at = b.get("completed_at")
                 if completed_at is not None and completed_at < end:
                     entry["released"] = min(tail, _seconds(max(completed_at, last_use), end))
         usage[b["id"]] = entry
@@ -149,33 +122,23 @@ def _booking_usage(bookings: list[dict[str, Any]]) -> dict[int, dict[str, float]
 
 
 def _booking_kpis(bookings: list[dict[str, Any]], usage: dict[int, dict[str, float]]) -> dict[str, Any]:
-    """Attendance, booking utilisation, slot adherence, release and hold figures over a set of bookings."""
+    """Show-up, booking utilisation, slot adherence and early release over a set of bookings."""
     total = len(bookings)
     attended = sum(1 for b in bookings if usage[b["id"]]["attended"])
-    resolved = [b for b in bookings if usage[b["id"]]["finished"]]
-    attended_in_slot = sum(1 for b in resolved if usage[b["id"]]["in_slot"] > 0)
     booked = sum(_seconds(b["starts_at"], b["ends_at"]) for b in bookings)
     in_slot = sum(usage[b["id"]]["in_slot"] for b in bookings)
     session_time = sum(usage[b["id"]]["total"] for b in bookings)
     unused_tail = sum(usage[b["id"]]["unused_tail"] for b in bookings)
     released = sum(usage[b["id"]]["released"] for b in bookings)
-    held = sum(usage[b["id"]]["held"] for b in bookings)
-    held_used = sum(usage[b["id"]]["held_used"] for b in bookings)
     return {
         "total_bookings": total,
         "no_show_bookings": total - attended,
-        "resolved_bookings": len(resolved),
-        "attended_bookings": attended_in_slot,
-        "booking_attendance": _ratio(attended_in_slot, len(resolved)),
+        "booking_compliance": _ratio(attended, total),
         "booking_utilization": _ratio(in_slot, booked),
         "slot_adherence": _ratio(in_slot, session_time),
         "early_release_rate": _ratio(released, unused_tail),
-        "released_hours": round(released / 3600, 2),
         "idle_reserved_minutes": round((unused_tail - released) / 60, 2),
         "booked_minutes": booked / 60,
-        "held_minutes": held / 60,
-        "reserved_unused_minutes": round(max(0.0, held - held_used) / 60, 2),
-        "reserved_unused_rate": _ratio(held - held_used, held),
     }
 
 
@@ -187,52 +150,37 @@ def _top_projects(bookings: list[dict[str, Any]]) -> list[str]:
     return [name for name, _ in sorted(counts.items(), key=lambda item: item[1], reverse=True)[:3]]
 
 
-def _access_mix(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Share of sessions from the office, from home and of unknown origin; the main known origin."""
-    counts = {location: 0 for location in AccessLocation.values}
-    for row in rows:
-        counts[access_location(row.get("remote_host"), row.get("remote_ip"))] += 1
-    total = len(rows)
-    office, home = counts[AccessLocation.OFFICE], counts[AccessLocation.HOME]
-    main = AccessLocation.UNKNOWN
-    if office or home:
-        main = AccessLocation.OFFICE if office >= home else AccessLocation.HOME
-    return {
-        "office_session_rate": _ratio(office, total),
-        "home_session_rate": _ratio(home, total),
-        "unknown_location_rate": _ratio(counts[AccessLocation.UNKNOWN], total),
-        "access_location": main,
-    }
-
-
-def _window_days(start_date: datetime, end_date: datetime) -> float:
-    return max(1.0, (end_date - start_date).total_seconds() / 86400)
-
-
 def compute_leaderboard_persona(
     start_date: datetime,
     end_date: datetime,
     *,
     user_id: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Member scorecard per user for the date window, ranked by score (docs/proposed-kpi-catalogue.md).
+    """KPIs and points per user for the date window (KPI definitions: docs/architecture.md section 5).
 
     Sessions count for the app user the session log resolved; rows stored before that link existed
     fall back to the login name. Bookings count for the person they are for (requester, else creator).
-    The Session Hours target depends on every member (the lab median), so ``user_id`` filters the full
-    ranking: the row is the same as in the ranking.
+    ``user_id`` narrows the read to one person (the assessment); the figures are the same as in the
+    full ranking.
     """
+    session_qs = LabSessionLog.objects.filter(
+        login_time__gte=start_date,
+        login_time__lte=end_date,
+        login_time__isnull=False,
+        logout_time__isnull=False,
+    )
+    booking_qs = _attendable_bookings(start_date, end_date)
+    User = get_user_model()
+    if user_id is not None:
+        username = User.objects.filter(pk=user_id).values_list("username", flat=True).first() or ""
+        # Unlinked rows are narrowed by name here and matched exactly below.
+        unlinked = Q(user_id__isnull=True, remote_user__icontains=username) if username else Q(pk__in=[])
+        session_qs = session_qs.filter(Q(user_id=user_id) | unlinked)
+        booking_qs = booking_qs.filter(Q(requester_id=user_id) | Q(requester_id__isnull=True, creator_id=user_id))
     sessions = list(
-        LabSessionLog.objects.filter(
-            login_time__gte=start_date,
-            login_time__lte=end_date,
-            login_time__isnull=False,
-            logout_time__isnull=False,
-        ).values(
+        session_qs.values(
             "user_id",
             "remote_user",
-            "remote_host",
-            "remote_ip",
             "login_time",
             "logout_time",
             "active_duration_seconds",
@@ -241,12 +189,11 @@ def compute_leaderboard_persona(
         )
     )
     bookings = list(
-        _attendable_bookings(start_date, end_date).values(
+        booking_qs.values(
             "id", "requester_id", "creator_id", "starts_at", "ends_at", "completed_at", "project__project_name"
         )
     )
 
-    User = get_user_model()
     user_ids = {row["user_id"] for row in sessions if row["user_id"]}
     user_ids |= {b["requester_id"] or b["creator_id"] for b in bookings if b["requester_id"] or b["creator_id"]}
     login_names = {_login_key(row["remote_user"]) for row in sessions if not row["user_id"]} - {""}
@@ -255,6 +202,7 @@ def compute_leaderboard_persona(
         for user in User.objects.annotate(login_key=Lower("username"))
         .filter(is_active=True)
         .filter(Q(pk__in=user_ids) | Q(login_key__in=login_names))
+        .filter(**({"pk": user_id} if user_id is not None else {}))
         .only("id", "username", "display_name", "first_name", "last_name", "avatar")
     }
     by_login: dict[str, list[int]] = defaultdict(list)
@@ -277,6 +225,7 @@ def compute_leaderboard_persona(
             bookings_by_user[owner].append(b)
     usage = _booking_usage(bookings)
 
+    num_weekdays = max(1, count_weekdays(start_date, end_date))
     result: list[dict[str, Any]] = []
 
     for pk, user in users.items():
@@ -285,73 +234,61 @@ def compute_leaderboard_persona(
         if not rows and not user_bookings:
             continue
         total_sessions = len(rows)
-        intervals = [(r["login_time"], r["logout_time"]) for r in rows]
-        wall_seconds = [_seconds(start, end) for start, end in intervals]
+        wall_seconds = [_seconds(r["login_time"], r["logout_time"]) for r in rows]
         total_dur_min = sum(wall_seconds) / 60
         active_min = sum(_active_seconds(r) for r in rows) / 60
-        booking = _booking_kpis(user_bookings, usage)
-        access = _access_mix(rows)
+        extended_hours_rate = calculate_extended_hours_rate_from_tuples([(r["login_time"], r["logout_time"]) for r in rows])
 
-        display_name = getattr(user, "display_name", None) or user.get_full_name() or user.username
-        result.append(
-            {
-                "id": pk,
-                "username": user.username,
-                "display_name": display_name,
-                "avatar": getattr(user, "avatar_url", None),
-                # Headline KPIs (scored).
-                "booking_attendance": booking["booking_attendance"],
-                "booking_utilization": booking["booking_utilization"],
-                "early_release_rate": booking["early_release_rate"],
-                # Concurrent sessions of one member count once.
-                "session_hours": round(_length(_merge(intervals)) / 3600, 2),
-                # Behind the headline KPIs.
-                "resolved_bookings": booking["resolved_bookings"],
-                "attended_bookings": booking["attended_bookings"],
-                "released_hours": booking["released_hours"],
-                # Context (not scored).
-                **access,
-                "extended_hours_rate": calculate_extended_hours_rate_from_tuples(intervals),
-                "slot_adherence": booking["slot_adherence"],
-                "ad_hoc_rate": _ratio(sum(1 for r in rows if not r["booking_id"]), total_sessions),
-                "active_rate": _ratio(active_min, total_dur_min),
-                "idle_reserved_minutes": booking["idle_reserved_minutes"],
-                "no_show_bookings": booking["no_show_bookings"],
-                "last_remote": max((r["login_time"] for r in rows), default=None),
-                "labs_accessed": len({r["computing_equipment_id"] for r in rows if r["computing_equipment_id"]}),
-                "total_bookings": booking["total_bookings"],
-                "total_sessions": total_sessions,
-                "total_usage_minutes": round(total_dur_min, 2),
-                "active_usage_minutes": round(active_min, 2),
-                "avg_session_minutes": round(total_dur_min / total_sessions, 2) if total_sessions else 0.0,
-                "longest_session_minutes": round(max(wall_seconds, default=0.0) / 60, 2),
-                "top_projects": _top_projects(user_bookings),
-            }
+        # RFO/RFH: unchanged detection (sessions against two per weekday).
+        wfo_rate = round(min(1.0, total_sessions / (num_weekdays * 2)), 2)
+        wfh_rate = round(max(0.0, 1.0 - wfo_rate), 2)
+        usage_efficiency = round(clamp(active_min / (num_weekdays * 480)), 2)
+        booking = _booking_kpis(user_bookings, usage)
+
+        # Points reflect how much the lab is used (logins and active hours) and how well bookings are kept.
+        points = int(
+            total_sessions * 10
+            + (active_min / 60) * 10
+            + usage_efficiency * 100
+            + (booking["booking_compliance"] or 0) * 50
+            + (booking["booking_utilization"] or 0) * 50
+            + (booking["slot_adherence"] or 0) * 20
+            + (booking["early_release_rate"] or 0) * 20
+            + extended_hours_rate * 30
         )
 
-    target = session_hours_target(
-        [r["session_hours"] for r in result],
-        setting="LEADERBOARD_MEMBER_SESSION_HOURS_TARGET",
-        window_days=_window_days(start_date, end_date),
-    )
-    apply_scores(result, MEMBER_KPIS, target=target, has_evidence=has_member_evidence)
-    if user_id is not None:
-        result = [row for row in result if row["id"] == user_id]
+        display_name = getattr(user, "display_name", None) or user.get_full_name() or user.username
+        result.append({
+            "id": pk,
+            "username": user.username,
+            "display_name": display_name,
+            "avatar": getattr(user, "avatar_url", None),
+            "points": max(0, points),
+            "wfo_rate": wfo_rate,
+            "wfh_rate": wfh_rate,
+            "extended_hours_rate": extended_hours_rate,
+            "usage_efficiency": usage_efficiency,
+            "active_rate": _ratio(active_min, total_dur_min),
+            "ad_hoc_rate": _ratio(sum(1 for r in rows if not r["booking_id"]), total_sessions),
+            "booking_compliance": booking["booking_compliance"],
+            "booking_utilization": booking["booking_utilization"],
+            "slot_adherence": booking["slot_adherence"],
+            "early_release_rate": booking["early_release_rate"],
+            "idle_reserved_minutes": booking["idle_reserved_minutes"],
+            "no_show_bookings": booking["no_show_bookings"],
+            "last_remote": max((r["login_time"] for r in rows), default=None),
+            "labs_accessed": len({r["computing_equipment_id"] for r in rows if r["computing_equipment_id"]}),
+            "total_bookings": booking["total_bookings"],
+            "total_sessions": total_sessions,
+            "total_usage_minutes": round(total_dur_min, 2),
+            "active_usage_minutes": round(active_min, 2),
+            "avg_session_minutes": round(total_dur_min / total_sessions, 2) if total_sessions else 0.0,
+            "longest_session_minutes": round(max(wall_seconds, default=0.0) / 60, 2),
+            "top_projects": _top_projects(user_bookings),
+        })
+
+    result.sort(key=lambda x: x["points"], reverse=True)
     return result
-
-
-def _bench_downtime(bench_ids: list[int], start: datetime, end: datetime) -> dict[int, float]:
-    """Seconds of recorded (not cancelled) bench downtime inside ``[start, end)``, overlaps counted once."""
-    windows: dict[int, list[Interval]] = defaultdict(list)
-    if end <= start:
-        return {}
-    for row in (
-        ResourceDowntime.objects.for_resources(Bench, bench_ids)
-        .overlapping(start, end)
-        .values("resource_object_id", "starts_at", "ends_at")
-    ):
-        windows[int(row["resource_object_id"])].append((max(row["starts_at"], start), min(row["ends_at"] or end, end)))
-    return {bench: _length(_merge(intervals)) for bench, intervals in windows.items()}
 
 
 def compute_leaderboard_lab(
@@ -360,13 +297,14 @@ def compute_leaderboard_lab(
     *,
     bench_id: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Bench scorecard per bench for the date window, ranked by score.
+    """KPIs and points per bench for the date window.
 
     Sessions count for the bench the computer stood on at login (``LabSessionLog.bench``), so moving a
-    computer later does not move its history. Nominal capacity is 8 hours per weekday; recorded downtime
-    takes its share of the window off it. Five queries in total, whatever the number of benches.
+    computer later does not move its history. Four queries in total, whatever the number of benches.
     """
-    benches = list(Bench.objects.filter(deleted_at__isnull=True).values("id", "name"))
+    scope = {"bench_id": bench_id} if bench_id is not None else {}
+    only_bench = {"pk": bench_id} if bench_id is not None else {}
+    benches = list(Bench.objects.filter(deleted_at__isnull=True, **only_bench).values("id", "name"))
     sessions_by_bench: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in LabSessionLog.objects.filter(
         bench_id__isnull=False,
@@ -374,11 +312,12 @@ def compute_leaderboard_lab(
         login_time__lte=end_date,
         login_time__isnull=False,
         logout_time__isnull=False,
+        **scope,
     ).values("bench_id", "user_id", "remote_user", "login_time", "logout_time", "active_duration_seconds"):
         sessions_by_bench[row["bench_id"]].append(row)
 
     bookings = list(
-        _attendable_bookings(start_date, end_date).values(
+        _attendable_bookings(start_date, end_date).filter(**scope).values(
             "id", "bench_id", "starts_at", "ends_at", "completed_at", "project__project_name"
         )
     )
@@ -387,153 +326,122 @@ def compute_leaderboard_lab(
         bookings_by_bench[b["bench_id"]].append(b)
     usage = _booking_usage(bookings)
 
-    window_end = min(end_date, timezone.now())
-    window_seconds = _seconds(start_date, window_end)
-    downtime = _bench_downtime([b["id"] for b in benches], start_date, window_end)
-    nominal_min = max(1, count_weekdays(start_date, end_date)) * 480
+    capacity_min = max(1, count_weekdays(start_date, end_date)) * 480
     result = []
     for bench in benches:
         rows = sessions_by_bench.get(bench["id"], [])
         bench_bookings = bookings_by_bench.get(bench["id"], [])
-        intervals = [(r["login_time"], r["logout_time"]) for r in rows]
         active_min = sum(_active_seconds(r) for r in rows) / 60
         users = {r["user_id"] or _login_key(r["remote_user"]) for r in rows} - {""}
         booking = _booking_kpis(bench_bookings, usage)
-        down_seconds = downtime.get(bench["id"], 0.0)
-        availability = round(clamp(1 - down_seconds / window_seconds), 2) if window_seconds > 0 else None
-        available_min = nominal_min * (availability if availability is not None else 1.0)
-
-        result.append(
-            {
-                "id": bench["id"],
-                "name": bench["name"],
-                # Headline KPIs (scored).
-                "availability": availability,
-                # Concurrent sessions on one bench occupy it once.
-                "utilization_rate": _ratio(_length(_merge(intervals)) / 60, available_min),
-                "booking_fill": _ratio(booking["held_minutes"], available_min),
-                "reserved_unused_rate": booking["reserved_unused_rate"],
-                # Concurrent sessions by different members each count: the work run on the bench.
-                "session_hours": round(sum(_seconds(s, e) for s, e in intervals) / 3600, 2),
-                # Behind the headline KPIs.
-                "nominal_minutes": float(nominal_min),
-                "available_minutes": round(available_min, 2),
-                "downtime_minutes": round(down_seconds / 60, 2),
-                "held_minutes": round(booking["held_minutes"], 2),
-                "reserved_unused_minutes": booking["reserved_unused_minutes"],
-                # Context (not scored).
-                "total_sessions": len(rows),
-                "active_users": len(users),
-                "last_remote": max((r["login_time"] for r in rows), default=None),
-                "total_usage_minutes": round(active_min, 2),
-                "total_bookings": booking["total_bookings"],
-                "no_show_bookings": booking["no_show_bookings"],
-                "resolved_bookings": booking["resolved_bookings"],
-                "booking_attendance": booking["booking_attendance"],
-                "booking_utilization": booking["booking_utilization"],
-                "early_release_rate": booking["early_release_rate"],
-                "idle_reserved_minutes": booking["idle_reserved_minutes"],
-                "top_projects": _top_projects(bench_bookings),
-            }
+        utilization_rate = round(clamp(active_min / capacity_min), 2)
+        points = int(
+            len(rows) * 20
+            + (active_min / 60) * 10
+            + len(users) * 15
+            + utilization_rate * 100
+            + (booking["booking_compliance"] or 0) * 50
         )
 
-    target = session_hours_target(
-        [r["session_hours"] for r in result],
-        setting="LEADERBOARD_BENCH_SESSION_HOURS_TARGET",
-        window_days=_window_days(start_date, end_date),
-    )
-    apply_scores(result, BENCH_KPIS, target=target, has_evidence=has_bench_evidence)
-    if bench_id is not None:
-        result = [row for row in result if row["id"] == bench_id]
+        result.append({
+            "id": bench["id"],
+            "name": bench["name"],
+            "points": max(0, points),
+            "total_sessions": len(rows),
+            "active_users": len(users),
+            "last_remote": max((r["login_time"] for r in rows), default=None),
+            "total_usage_minutes": round(active_min, 2),
+            "utilization_rate": utilization_rate,
+            "booking_fill": round(clamp(booking["booked_minutes"] / capacity_min), 2),
+            "total_bookings": booking["total_bookings"],
+            "no_show_bookings": booking["no_show_bookings"],
+            "booking_compliance": booking["booking_compliance"],
+            "booking_utilization": booking["booking_utilization"],
+            "early_release_rate": booking["early_release_rate"],
+            "idle_reserved_minutes": booking["idle_reserved_minutes"],
+            "downtime_minutes": 0.0,
+            "top_projects": _top_projects(bench_bookings),
+        })
+
+    result.sort(key=lambda x: x["points"], reverse=True)
     return result
 
 
 def get_lab_profile(pk: int, start_date: datetime, end_date: datetime) -> dict[str, Any]:
-    """Profile of one bench for the window: the figures of its leaderboard row."""
-    bench = Bench.objects.filter(pk=pk, deleted_at__isnull=True).values("id", "name", "sku").first()
+    """Retrieve profile and usage statistics for a specific bench."""
+    bench = Bench.objects.filter(pk=pk, deleted_at__isnull=True).first()
     if not bench:
         raise ResourceNotFoundError(f"Bench {pk} not found")
-    row = next(iter(compute_leaderboard_lab(start_date, end_date, bench_id=pk)), {})
+
+    sessions = LabSessionLog.objects.filter(
+        computing_equipment__bench_assignments__bench=bench,
+        computing_equipment__bench_assignments__unassigned_at__isnull=True,
+        login_time__gte=start_date,
+        login_time__lte=end_date,
+    )
+    total_sessions = sessions.count()
+    active_users = sessions.values("remote_user").distinct().count()
+
     return {
-        **bench,
-        "total_sessions": row.get("total_sessions", 0),
-        "active_users": row.get("active_users", 0),
-        "top_projects": row.get("top_projects", []),
+        "id": bench.pk,
+        "name": bench.name,
+        "sku": bench.sku,
+        "total_sessions": total_sessions,
+        "active_users": active_users,
+        "top_projects": [],
     }
 
 
-def _weekly_usage(intervals: list[Interval]) -> list[dict[str, Any]]:
-    """Session minutes per weekday and hour (lab time zone); ``day`` 0 is Sunday, as the heatmap expects."""
-    tz = ZoneInfo(settings.TIME_ZONE)
-    minutes: dict[tuple[int, int], float] = defaultdict(float)
-    for start, end in intervals:
-        cursor = start.astimezone(tz)
-        stop = end.astimezone(tz)
-        while cursor < stop:
-            next_hour = (cursor + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
-            chunk_end = min(next_hour, stop)
-            minutes[((cursor.weekday() + 1) % 7, cursor.hour)] += (chunk_end - cursor).total_seconds() / 60
-            cursor = chunk_end
-    return [
-        {"day": day, "hour": hour, "usage": round(minutes.get((day, hour), 0.0), 2)}
-        for day in range(7)
-        for hour in range(24)
-    ]
-
-
-def _window_sessions(start_date: datetime, end_date: datetime):
-    return LabSessionLog.objects.filter(
-        login_time__gte=start_date,
-        login_time__lte=end_date,
-        login_time__isnull=False,
-        logout_time__isnull=False,
-    )
-
-
-def get_lab_weekly_usage(pk: int, start_date: datetime, end_date: datetime) -> list[dict[str, Any]]:
-    """Session minutes on one bench per weekday and hour over the window (168 slots)."""
-    if not Bench.objects.filter(pk=pk, deleted_at__isnull=True).exists():
+def get_lab_weekly_usage(pk: int) -> list[dict[str, Any]]:
+    """Generate weekly usage heatmap entries for a bench."""
+    bench = Bench.objects.filter(pk=pk, deleted_at__isnull=True).first()
+    if not bench:
         raise ResourceNotFoundError(f"Bench {pk} not found")
-    rows = _window_sessions(start_date, end_date).filter(bench_id=pk).values_list("login_time", "logout_time")
-    return _weekly_usage(list(rows))
+
+    # Generate standard 7 days x 24 hours heatmap slots
+    heatmap = []
+    for day in range(7):
+        for hour in range(24):
+            heatmap.append({"day": day, "hour": hour, "usage": 0.0})
+    return heatmap
 
 
 def get_user_profile(pk: int, start_date: datetime, end_date: datetime) -> dict[str, Any]:
-    """Profile of one active user for the window: the figures of their leaderboard row."""
+    """Retrieve personal leaderboard profile for a specific user."""
     User = get_user_model()
     user = User.objects.filter(pk=pk, is_active=True).first()
     if not user:
         raise ResourceNotFoundError(f"User {pk} not found")
-    row = next(iter(compute_leaderboard_persona(start_date, end_date, user_id=pk)), {})
+
+    sessions = LabSessionLog.objects.filter(
+        remote_user=user.username,
+        login_time__gte=start_date,
+        login_time__lte=end_date,
+    )
+    total_sessions = sessions.count()
+
     return {
         "id": user.pk,
         "username": user.username,
         "display_name": getattr(user, "display_name", "") or user.username,
-        "total_sessions": row.get("total_sessions", 0),
-        "score": row.get("score"),
-        "top_projects": row.get("top_projects", []),
+        "total_sessions": total_sessions,
+        "points": total_sessions * 10,
+        "top_projects": [],
     }
 
 
-def get_user_weekly_usage(pk: int, start_date: datetime, end_date: datetime) -> list[dict[str, Any]]:
-    """Session minutes of one user per weekday and hour over the window (168 slots).
-
-    Sessions count for the user as on the leaderboard: the resolved user, else an exact login-name match.
-    """
+def get_user_weekly_usage(pk: int) -> list[dict[str, Any]]:
+    """Generate weekly usage heatmap entries for an individual user."""
     User = get_user_model()
     user = User.objects.filter(pk=pk, is_active=True).first()
     if not user:
         raise ResourceNotFoundError(f"User {pk} not found")
-    key = user.username.lower()
-    rows = _window_sessions(start_date, end_date).filter(
-        Q(user_id=pk) | Q(user_id__isnull=True, remote_user__icontains=user.username)
-    )
-    intervals = [
-        (r["login_time"], r["logout_time"])
-        for r in rows.values("user_id", "remote_user", "login_time", "logout_time")
-        if r["user_id"] == pk or _login_key(r["remote_user"]) == key
-    ]
-    return _weekly_usage(intervals)
+
+    heatmap = []
+    for day in range(7):
+        for hour in range(24):
+            heatmap.append({"day": day, "hour": hour, "usage": 0.0})
+    return heatmap
 
 
 def get_dashboard_summary() -> dict[str, Any]:
