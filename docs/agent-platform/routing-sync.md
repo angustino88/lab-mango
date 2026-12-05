@@ -107,7 +107,7 @@ Agent-platform terms (grants, assertions, booking codes, sessions) are defined i
 | C4 | Agent routing key is `agent_uid`. Only an active `AgentIdentity` is eligible |
 | C5 | Leaving eligibility (deactivation, unlink, deletion, revoke, decommission) publishes a tombstone for the old key. Replacing a user's Entra binding tombstones the old key and publishes the new one |
 | C6 | Claim payload is the route key plus active state; `data` is `{}`. No names, usernames, emails, equipment UIDs, public keys or token material |
-| C7 | `equipment` and `agent_keys` labels remain accepted by the database schema temporarily (compatibility kept in the squashed initial migration). They are never seeded, written, advertised or served |
+| C7 | The database accepts only the `users` and `agents` labels; the `equipment` and `agent_keys` labels were removed with the migration reset (ADR 010) |
 | C8 | Router and Gateway store state in PostgreSQL with an in-memory cache (old O4) |
 | C9 | There is no shared per-backend API key for agents; agents use per-agent tokens (old O5). The sync token in section 10 is a different, Router-to-Backend service credential |
 | C10 | Separation of credentials: Router sync credentials are not Agent credentials. Provisioning them requires no `AgentIdentity`, Computing resource or other Lab Mango entity. Agent credentials cannot access Router-only APIs and Router credentials cannot impersonate agents. Sync never distributes agent keys or certificates and never authorizes immediate agent revocation (carried over from the 2026-11-08 boundary) |
@@ -152,7 +152,7 @@ RoutingEntity(id PK, entity_type, key, version BIGINT, state NULL, data JSONB NU
   UNIQUE (entity_type, key)                    -- current projection, rebuildable from domain data
 ```
 
-- `entity_type` is a plain string. The database check allows `users` and `agents` and temporarily keeps the two legacy labels (C7). The publisher emits only `users` and `agents`.
+- `entity_type` is a plain string. The database check allows only `users` and `agents` (C7).
 - No `UserRoutingKey` model is needed: `user_key` is derived from the unique `EntraIdentity(tenant_id, object_id)` pair.
 - Current DB checks cover labels, unique natural keys, operations and payload nullability. They do **not** cover key format, active-only eligibility, minimal `data`, event immutability or sync with domain mutations. R1 adds validated write paths and tests (PUB-4); the API MUST NOT serve unvalidated or legacy rows.
 - Migrations are expand-only.
@@ -686,7 +686,7 @@ Router certificates are never Agent installation certificates (C10).
 
 The previous draft carried these as historical context. They are not part of the target and must not be implemented or copied into `openapi/routing-sync.yml`:
 
-- The `equipment` ownership stream and the `agent_keys` stream (public keys, key status, revocation as `agent_keys` state). Replaced by `users` and `agents` (C2). The database labels remain temporarily (C7).
+- The `equipment` ownership stream and the `agent_keys` stream (public keys, key status, revocation as `agent_keys` state). Replaced by `users` and `agents` (C2). The database labels were removed (C7).
 - `GET /internal/equipment/{equipment_uid}` (single ownership lookup).
 - The equipment-move procedure between backends, including source/destination tombstones and `421` for stale callers. A move would need a separately approved ownership-transfer design.
 - The single `GET /internal/sync/{entity}` endpoint with `full` and `delta` modes and retained snapshot generations (replaced by `snapshot` and `changes`; section 8.4).

@@ -2,6 +2,7 @@
 
 
 import pytest
+from django.db.models import F
 from django.http import QueryDict
 from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
@@ -43,7 +44,7 @@ def test_common_fields_work_for_every_resource(spec, selector, expected_state_fi
     assert serializer.is_valid(), serializer.errors
     filtered = spec.apply(queryset, serializer.validated_data)
     sql, params = filtered.query.sql_with_params()
-    assert filtered.query.order_by == ("-name", "pk")
+    assert filtered.query.order_by == (F("name").desc(nulls_last=True), F("pk").asc())
     assert all(value in params for value in (1, 2, 3, 4, 5))
     assert "IN" in sql
     filter_names = {entry["name"] for entry in spec.metadata()["filters"]}

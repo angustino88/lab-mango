@@ -27,6 +27,23 @@ STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"chamber", "climatic", "thermal", "environmental", "oven"}), "thermal-chamber"),
     (frozenset({"fume", "hood", "extraction", "exhaust"}), "fume-hood"),
     (frozenset({"flammable", "hazard", "safety", "battery"}), "safety-cabinet"),
+    (
+        frozenset({"12u open frame", "open frame rack 12u", "12u network rack", "12u server rack", "12u rack"}),
+        "open-frame-rack-12u",
+    ),
+    (frozenset({"two tier instrument bench", "2 tier instrument bench"}), "two-tier-instrument-bench"),
+    (frozenset({"esd assembly table", "esd assembly bench"}), "esd-assembly-table"),
+    (frozenset({"sit stand desk", "sit stand engineering desk"}), "sit-stand-engineering-desk"),
+    (frozenset({"anti vibration table", "vibration isolation table"}), "vibration-isolation-table"),
+    (frozenset({"perforated cleanroom table", "perforated cleanroom workbench"}), "perforated-cleanroom-table"),
+    (frozenset({"mobile tool drawer cabinet", "rolling tool cabinet"}), "mobile-tool-drawer-cabinet"),
+    (frozenset({"electronics dry cabinet", "dry storage cabinet"}), "electronics-dry-cabinet"),
+    (
+        frozenset(
+            {"ventilated locker", "ventilated equipment locker", "six compartment locker", "6 compartment locker"}
+        ),
+        "ventilated-equipment-locker",
+    ),
     (frozenset({"drawer", "drawers", "parts", "smd", "component"}), "component-drawer-cabinet"),
     (frozenset({"cart", "trolley", "mobile", "rolling"}), "mobile-lab-cart"),
     (frozenset({"gantry", "bridge", "overhead", "cableway"}), "cable-tray-overhead"),
@@ -38,6 +55,20 @@ STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"shelf", "shelves", "shelving"}), "storage-shelving"),
 )
 CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
+    (frozenset({"esd parts bin", "stackable parts bin", "esd storage bin"}), "esd-parts-bin"),
+    (frozenset({"instrument transit case", "instrument transport case"}), "instrument-transit-case"),
+    (frozenset({"source measure unit"}), "source-measure-unit"),
+    (frozenset({"rf shielded test box", "rf shielded box"}), "rf-shielded-test-box"),
+    (frozenset({"handheld thermal camera", "thermal imaging camera"}), "handheld-thermal-camera"),
+    (frozenset({"breakout box", "ecu breakout", "harness breakout"}), "can-bus-breakout-box"),
+    (frozenset({"ac power source", "programmable ac source", "ac source"}), "programmable-ac-source"),
+    (frozenset({"vector network analyzer", "network analyzer"}), "vector-network-analyzer"),
+    (frozenset({"hot air rework", "preheater", "smd rework"}), "hot-air-rework-station"),
+    (frozenset({"battery simulator", "cell simulator", "bms simulator"}), "battery-cell-simulator"),
+    (frozenset({"fume extractor", "solder fume extractor"}), "esd-fume-extractor"),
+    (frozenset({"kvm console", "rack kvm", "kvm drawer"}), "rack-kvm-console"),
+    (frozenset({"edge gateway", "industrial pc", "fanless gateway"}), "industrial-edge-gateway"),
+    (frozenset({"lidar", "radar sensor", "adas sensor"}), "automotive-radar-lidar-sensor"),
     (frozenset({"oscilloscope", "scope", "mso", "dso"}), "oscilloscope"),
     (frozenset({"spectrum", "rf", "vna", "signal", "antenna"}), "rf-signal-analyzer"),
     (frozenset({"waveform", "generator", "awg", "function"}), "waveform-generator"),
@@ -63,10 +94,37 @@ CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
 )
 # Specific hardware product model keywords (matched against "<manufacturer> <model name>").
 PRODUCT_MODEL_WORDS: tuple[tuple[frozenset[str], str], ...] = (
-    (frozenset({"vt8012", "vt8012a", "vt8006", "vt1004", "vt2004", "vt6051", "vtsystem"}), "vector-vt-system"),
-    (frozenset({"vn5620", "vn5610", "vn5610a", "vn5640", "vn5650"}), "vector-vn5620"),
+    (frozenset({"vn1640a", "vn 1640a"}), "vector-vn1640a"),
+    (frozenset({"vn5610a", "vn 5610a", "vn5610", "vn 5610"}), "vector-vn5610a"),
+    (frozenset({"vn5650", "vn 5650", "vn5240", "vn 5240"}), "vector-vn5650"),
+    (frozenset({"vn7640", "vn 7640"}), "vector-vn7640"),
+    (frozenset({"vn4610", "vn 4610"}), "vector-vn4610"),
+    (frozenset({"vn8914", "vn 8914"}), "vector-vn8914"),
+    (frozenset({"keithley 2450", "keithley model 2450"}), "source-measure-unit"),
+    (frozenset({"ts7124", "ts7124m"}), "rf-shielded-test-box"),
+    (frozenset({"flir e8 pro"}), "handheld-thermal-camera"),
+    (frozenset({"pcan usb fd", "pcanusbfd"}), "usb-can-fd-interface"),
+    (frozenset({"da14531 00fxdevkt", "da14531mod 00devkt"}), "ble-development-kit"),
+    (frozenset({"ppk2", "power profiler kit ii"}), "current-profiler"),
+    (frozenset({"hb30a7ame", "st7300usbm"}), "industrial-usb-hub"),
+    (frozenset({"sn390", "kit sn 390", "proskit sn 390"}), "pcb-assembly-holder"),
+    (frozenset({"tdp0500", "tdp1000"}), "differential-probe"),
+    (frozenset({"breakout box", "bob 32", "ecu breakout"}), "can-bus-breakout-box"),
+    (frozenset({"chroma 61500", "chroma 61600", "ac6800", "ac source"}), "programmable-ac-source"),
+    (frozenset({"znb", "zna", "e5080b", "pna", "vector network analyzer"}), "vector-network-analyzer"),
+    (frozenset({"quick 861dw", "hot air", "preheater", "wtha 1"}), "hot-air-rework-station"),
+    (frozenset({"bms simulator", "cell simulator", "41 752", "8700b"}), "battery-cell-simulator"),
+    (frozenset({"zero smog", "fume extractor", "fa 430"}), "esd-fume-extractor"),
+    (frozenset({"kvm console", "cl1000", "cl5708", "lcd kvm"}), "rack-kvm-console"),
+    (frozenset({"neousys", "vecow", "advantech ark", "edge gateway"}), "industrial-edge-gateway"),
     (
-        frozenset({"vn1630", "vn1630a", "vn1640", "vn1640a", "vn1610", "vn1611", "cancase", "cancasexl"}),
+        frozenset({"ouster", "hesai", "velodyne", "lidar", "continental ars", "radar sensor"}),
+        "automotive-radar-lidar-sensor",
+    ),
+    (frozenset({"vt8012", "vt8012a", "vt8006", "vt1004", "vt2004", "vt6051", "vtsystem"}), "vector-vt-system"),
+    (frozenset({"vn5620", "vn5620a", "vn5640"}), "vector-vn5620"),
+    (
+        frozenset({"vn1630", "vn1630a", "vn1640", "vn1610", "vn1611", "cancase", "cancasexl"}),
         "vector-vn1630a",
     ),
     (frozenset({"lauterbach", "trace32", "powerdebug", "powertrace"}), "lauterbach-powerdebug"),
@@ -103,8 +161,8 @@ class SeedReport:
 
 
 def match_reference(name: str, words: Iterable[tuple[frozenset[str], str]]) -> str | None:
-    tokens = set(re.split(r"[^a-z0-9]+", name.lower()))
-    return next((key for vocabulary, key in words if tokens & vocabulary), None)
+    label = " " + " ".join(re.findall(r"[a-z0-9]+", name.lower())) + " "
+    return next((key for aliases, key in words if any(f" {alias} " in label for alias in aliases)), None)
 
 
 def _assign_defaults(model, words, asset_ids: dict[str, int], *, select_related: tuple[str, ...] = ()) -> list[str]:

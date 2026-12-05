@@ -10,7 +10,7 @@ BUSINESS_PACKAGES = (
     "core.labs",
     "core.users",
     "core.websocket",
-    "core.support_desk",
+    "core.service_desk",
     "core.agents",
     "core.routing",
 )

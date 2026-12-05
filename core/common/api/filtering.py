@@ -11,7 +11,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
-from django.db.models import Q, QuerySet
+from django.db.models import F, OrderBy, Q, QuerySet
 from rest_framework import serializers
 
 from core.common.api.pagination import PAGE_QUERY_PARAMS
@@ -200,11 +200,15 @@ class FilterSpec:
         if requested:
             if len({name.lstrip("-") for name in requested}) != len(requested):
                 raise ValueError("An ordering field cannot appear in both directions.")
-            ordering = [
-                f"{'-' if name.startswith('-') else ''}{self.ordering[name.lstrip('-')]}" for name in requested
+            # Empty values sort last in both directions (Postgres would put them first when descending).
+            ordering: list[OrderBy] = [
+                F(self.ordering[name.lstrip("-")]).desc(nulls_last=True)
+                if name.startswith("-")
+                else F(self.ordering[name]).asc(nulls_last=True)
+                for name in requested
             ]
-            if not any(path.lstrip("-") in {"pk", "id"} for path in ordering):
-                ordering.append("pk")
+            if not any(self.ordering[name.lstrip("-")] in {"pk", "id"} for name in requested):
+                ordering.append(F("pk").asc())
             queryset = queryset.order_by(*ordering)
         if needs_distinct:
             queryset = queryset.distinct()

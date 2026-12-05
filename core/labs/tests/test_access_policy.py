@@ -32,6 +32,8 @@ MEMBER_WRITE_FEATURES = ("bench_bookings",)
 ADMIN_ONLY_FEATURES = ("workbook_import",)
 MEMBER_READ_ROUTES = (
     "api/labs/benches/booking-choices",
+    "api/labs/benches/<int:bench_id>/layout",
+    "api/labs/dashboard/rooms/<int:resource_id>/layout",
     # Room scene for the 3D view: readers approved by the owner 2026-12-04 (devices hidden from them).
     "api/labs/telemetry/rooms/<int:room_id>/scene",
 )

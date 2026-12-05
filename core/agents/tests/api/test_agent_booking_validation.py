@@ -79,19 +79,32 @@ def test_eligible_booking_returns_its_window(placed):
     assert booking.status == BookingStatus.RESERVED  # read-only: no check-in
 
 
-def test_every_failure_gets_the_same_answer(placed):
+def test_every_failure_names_its_reason(placed):
     identity, key, bench, other_bench, user = placed
     make_booking(user, other_bench, "BK-OTHER-BENCH")
     make_booking(user, bench, "BK-CANCELLED", status=BookingStatus.CANCELLED)
     make_booking(user, bench, "BK-LATER", start=timedelta(hours=1))
 
-    bodies = [
-        validate(identity, key, {"booking_code": code}).json()
+    refusals = {
+        code: validate(identity, key, {"booking_code": code}).json()["data"]
         for code in ("BK-UNKNOWN", "BK-OTHER-BENCH", "BK-CANCELLED", "BK-LATER")
-    ]
+    }
 
-    assert all(body == bodies[0] for body in bodies)
-    assert bodies[0] == {"data": {"is_eligible": False}}
+    assert all(data["is_eligible"] is False for data in refusals.values())
+    assert {code: data["refusal"]["code"] for code, data in refusals.items()} == {
+        "BK-UNKNOWN": "not_found",
+        "BK-OTHER-BENCH": "wrong_computer",
+        "BK-CANCELLED": "cancelled",
+        "BK-LATER": "not_started",
+    }
+    assert all(data["refusal"]["message"] for data in refusals.values())
+    # Unknown and other-bench codes say nothing about any booking: no times, no user, no code.
+    for code in ("BK-UNKNOWN", "BK-OTHER-BENCH"):
+        assert set(refusals[code]) == {"is_eligible", "refusal"}
+        assert set(refusals[code]["refusal"]) == {"code", "message"}
+    # A booking on this bench says when it is, so the user knows when to come back.
+    assert {"starts_at", "ends_at"} <= set(refusals["BK-LATER"]["refusal"])
+    assert "booked_for" not in refusals["BK-LATER"]
 
 
 @pytest.mark.parametrize("payload", [{"booking_code": ""}, {}, {"booking_code": "x" * 65}])
@@ -120,8 +133,21 @@ def test_unsigned_request_is_rejected():
 def test_info_publishes_session_and_validation_paths(db):
     data = APIClient().get("/agent/info").json()["data"]
 
-    assert {"session_logs", "booking_validation", "booking_check_in"} <= set(data["capabilities"])
+    assert {
+        "computing_profile",
+        "storage_quotas",
+        "session_logs",
+        "booking_validation",
+        "booking_check_in",
+        "booking_refusal_reasons",
+        "user_access",
+    } <= set(data["capabilities"])
     assert data["endpoints"] == {
+        "enrollments": "/agent/enrollments",
+        "heartbeat": "/agent/heartbeat",
+        "computing_profile": "/agent/equipment/computing-profile",
+        "activity": "/agent/equipment/activity",
+        "storage_quotas": "/agent/storage-quotas",
         "monitoring_policy": "/agent/monitoring-policy",
         "device_observations": "/agent/device-observations/actions/report",
         "session_logs": "/agent/session-logs",
@@ -130,6 +156,7 @@ def test_info_publishes_session_and_validation_paths(db):
         "booking_complete": "/agent/bookings/actions/complete",
         "booking_extend": "/agent/bookings/actions/extend",
         "license_checks": "/agent/license-checks",
+        "user_access": "/agent/users/actions/check-access",
     }
 
 
@@ -147,7 +174,7 @@ def test_check_in_starts_the_booking(placed):
     assert check_in(identity, key, {"booking_code": "BK-IN"}).json()["data"]["is_checked_in"] is True
 
 
-def test_check_in_failures_get_the_same_answer(placed):
+def test_check_in_failures_name_their_reason(placed):
     identity, key, bench, other_bench, user = placed
     make_booking(user, other_bench, "BK-OTHER-BENCH")
     make_booking(user, bench, "BK-CANCELLED", status=BookingStatus.CANCELLED)
@@ -158,7 +185,13 @@ def test_check_in_failures_get_the_same_answer(placed):
         for code in ("BK-UNKNOWN", "BK-OTHER-BENCH", "BK-CANCELLED", "BK-LATER")
     ]
 
-    assert all(body == {"data": {"is_checked_in": False}} for body in bodies)
+    assert all(body["data"]["is_checked_in"] is False for body in bodies)
+    assert [body["data"]["refusal"]["code"] for body in bodies] == [
+        "not_found",
+        "wrong_computer",
+        "cancelled",
+        "not_started",
+    ]
     later.refresh_from_db()
     assert later.status == BookingStatus.RESERVED
 
@@ -188,7 +221,8 @@ def test_user_ends_the_booking_after_check_in(placed):
     booking.refresh_from_db()
     assert booking.status == BookingStatus.COMPLETED
     assert complete(identity, key, {"booking_code": "BK-END"}).json()["data"]["is_completed"] is True
-    assert check_in(identity, key, {"booking_code": "BK-END"}).json() == {"data": {"is_checked_in": False}}
+    again = check_in(identity, key, {"booking_code": "BK-END"}).json()["data"]
+    assert again["is_checked_in"] is False and again["refusal"]["code"] == "completed"
 
 
 def test_end_failures_get_the_same_answer(placed):

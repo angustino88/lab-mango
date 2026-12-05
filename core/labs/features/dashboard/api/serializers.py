@@ -19,6 +19,7 @@ from core.labs.features.base.serializers import (
     NamedReferenceSerializer,
     to_choice_reference,
 )
+from core.labs.features.equipment.public import effective_activity_status
 from core.labs.models import ComputingActivityStatus, ResourceCondition, ResourceLifecycleStatus
 
 
@@ -43,7 +44,10 @@ class DashboardQueryFilterSerializer(SearchQueryMixin, PageNumberQuerySerializer
     activity_status = serializers.ChoiceField(
         choices=ComputingActivityStatus.choices,
         required=False,
-        help_text="Filter by computing activity status (free, active, inactive, offline, maintaining).",
+        help_text=(
+            "Filter by computing activity status (free, active, inactive, offline, maintaining). "
+            "maintaining follows a current in_maintenance Downtime of the computer or its bench."
+        ),
     )
     is_booked = serializers.BooleanField(
         required=False,
@@ -129,7 +133,9 @@ class DashboardComputingSerializer(serializers.Serializer):
     ip_address = serializers.CharField(allow_null=True)
     os_name = serializers.CharField(allow_blank=True)
     rdp_file_url = serializers.CharField(allow_null=True)
-    activity_status = serializers.CharField()
+    activity_status = serializers.CharField(
+        help_text="Reported activity; maintaining while the computer or its bench has a current in_maintenance Downtime."
+    )
     remote_user = serializers.CharField(allow_blank=True)
     remote_user_display_name = serializers.CharField(allow_blank=True)
     remote_computer = serializers.CharField(allow_blank=True, help_text="Client computer of the remote session.")
@@ -158,7 +164,9 @@ class DashboardComputingDetailSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     sku = serializers.CharField(allow_blank=True, default="")
     name = serializers.CharField(allow_blank=True, default="")
-    activity_status = serializers.CharField()
+    activity_status = serializers.CharField(
+        help_text="Reported activity; maintaining while the computer or its bench has a current in_maintenance Downtime."
+    )
     last_agent_report_at = serializers.DateTimeField(allow_null=True)
     is_stale = serializers.BooleanField(allow_null=True)
     status_started_at = serializers.DateTimeField(
@@ -182,14 +190,23 @@ class DashboardEquipmentCategoryReferenceSerializer(serializers.Serializer):
 
 
 class DashboardEquipmentActivitySerializer(serializers.Serializer):
-    status = serializers.CharField()
+    status = serializers.CharField(
+        help_text=(
+            "Reported activity; maintaining while the computer or its bench has a current in_maintenance Downtime."
+        ),
+    )
     last_agent_report_at = serializers.DateTimeField(allow_null=True)
     is_stale = serializers.BooleanField(allow_null=True)
 
 
-def _status_started_at(activity: Any) -> Any:
-    """Start of the current offline or inactive spell, so the UI can show how long it has lasted."""
+def _status_started_at(activity: Any, effective_status: str | None = None) -> Any:
+    """Start of the current offline or inactive spell, so the UI can show how long it has lasted.
+
+    ``effective_status`` is the status shown; while maintenance overrides it, no spell is reported.
+    """
     if activity is None:
+        return None
+    if effective_status == ComputingActivityStatus.MAINTAINING:
         return None
     if activity.status == ComputingActivityStatus.OFFLINE:
         return activity.offline_at
@@ -198,14 +215,15 @@ def _status_started_at(activity: Any) -> Any:
     return None
 
 
-def _equipment_activity_summary(equipment: Any) -> dict[str, Any] | None:
+def _equipment_activity_summary(equipment: Any, *conditions: str | None) -> dict[str, Any] | None:
+    """Live computing state; ``conditions`` are the Downtime conditions of the computer and its bench."""
     if getattr(equipment, "computing_profile", None) is None:
         return None
     activity = getattr(equipment, "activity", None)
     heartbeat = activity.last_agent_report_at if activity else None
     stale = None if heartbeat is None else heartbeat < timezone.now() - timedelta(minutes=10)
     return {
-        "status": activity.status if activity else "offline",
+        "status": effective_activity_status(activity.status if activity else None, *conditions),
         "last_agent_report_at": heartbeat,
         "is_stale": stale,
     }
@@ -331,12 +349,17 @@ class DashboardBenchSerializer(serializers.Serializer):
                 computing = getattr(equipment, "computing_profile", None)
                 if computing_data is None and computing is not None:
                     activity = getattr(equipment, "activity", None)
+                    shown_status = effective_activity_status(
+                        activity.status if activity else None,
+                        getattr(instance, "condition", None),
+                        getattr(assignment, "equipment_condition", None),
+                    )
                     computing_data = {
                         "id": equipment.id,
                         "sku": equipment.sku or "",
                         "name": equipment.name or "",
-                        "activity_status": activity.status if activity else "offline",
-                        "status_started_at": _status_started_at(activity),
+                        "activity_status": shown_status,
+                        "status_started_at": _status_started_at(activity, shown_status),
                     }
                     if self.include_remote_details:
                         rdp_url = None
@@ -497,7 +520,11 @@ class DashboardBenchDetailSerializer(DashboardBenchSerializer):
                     "role": assignment.role,
                     "position": assignment.position,
                     "assigned_at": assignment.assigned_at,
-                    "computing_activity": _equipment_activity_summary(equipment),
+                    "computing_activity": _equipment_activity_summary(
+                        equipment,
+                        getattr(instance, "condition", None),
+                        getattr(assignment, "equipment_condition", None),
+                    ),
                     "licenses": [
                         {
                             "id": item.license.id,

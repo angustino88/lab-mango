@@ -1,24 +1,25 @@
-"""Declared sheets and columns of the data workbook (template v2).
+"""Declared sheets and columns of the data workbook (template v2.1).
 
 One declaration drives both the downloadable template and the importer, so the two cannot drift.
-Column names of the v1 data-collection template are accepted as aliases, so files filled in with it
-still import. Sheets are listed in import order: references, then spaces, then equipment.
+Sheets are listed in import order: references, spaces, equipment, and licenses.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-TEMPLATE_VERSION = "2.0"
+TEMPLATE_VERSION = "2.1"
 FIRST_DATA_ROW = 4
 HEADER_ROW = 2
 MAX_DATA_ROWS = 5000
 
 TEXT = "text"
+IDENTIFIER = "identifier"
 INT = "int"
 DECIMAL = "decimal"
 BOOL = "bool"
 DATE = "date"
+DATETIME = "datetime"
 URL = "url"
 UTILITIES = "utilities"
 CHOICE = "choice"
@@ -67,11 +68,8 @@ class Column:
     hint: str = ""
     choices: str | None = None  # dropdown range (reference sheet column or Lists column)
     choice_list: str | None = None  # CHOICE: key in CHOICE_VALUES
-    aliases: tuple[str, ...] = ()
     width: int = 18
     max_length: int | None = None
-    # Read by the importer but only for the v1 template (not written to the v2 template).
-    legacy: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +79,6 @@ class Sheet:
     group: str
     description: str
     columns: tuple[Column, ...]
-    aliases: tuple[str, ...] = ()
     # Shown in the template for dropdowns and reference, never written by the importer.
     read_only: bool = False
     # Detail sheet of an equipment category (category key), merged into the Equipment rows.
@@ -99,15 +96,13 @@ def _numbered(key: str, header: str, count: int, choices: str | None, hint: str)
             f"{header} {n}",
             hint=hint if n == 1 else "Optional",
             choices=choices,
-            aliases=(header,) if n == 1 else (),
         )
         for n in range(1, count + 1)
     )
 
 
-_SKU = Column(
-    "sku", "Asset Tag", required=True, hint="Unique code (SKU)", aliases=("Asset Tag (SKU)",), max_length=255, width=20
-)
+_SKU = Column("sku", "Asset Tag", required=True, hint="Unique code (SKU)", max_length=255, width=20)
+_LICENSE_CATALOG = "License Catalog"
 _NAME = Column("name", "Name", hint="Display name", max_length=255, width=24)
 _DEPARTMENT = Column("department", "Department", hint="Pick from Departments", choices=sheet_range("Departments"))
 _GROUP = Column("group", "Group", hint="Pick from Groups", choices=sheet_range("Groups"))
@@ -160,12 +155,6 @@ _DETAIL_SKU = Column(
     hint="Asset tag of a row in Equipment with this category",
     choices=sheet_range("Equipment"),
     width=20,
-)
-# v1 detail sheets repeat these from Equipment with formulas; they are read and ignored.
-_DETAIL_AUTO = (
-    Column("_auto_name", "Name", legacy=True),
-    Column("_auto_manufacturer", "Manufacturer", legacy=True),
-    Column("_auto_model", "Product Model", legacy=True),
 )
 
 SHEETS: tuple[Sheet, ...] = (
@@ -291,7 +280,6 @@ SHEETS: tuple[Sheet, ...] = (
             Column("customers", "Customers", max_length=255),
             Column("characteristics", "Characteristics", max_length=255),
             Column("technical_users", "Technical Users", hint="Computer login used for remote access", max_length=255),
-            Column("station_types", "Station Types", legacy=True, max_length=255),
         ),
     ),
     Sheet(
@@ -486,7 +474,6 @@ SHEETS: tuple[Sheet, ...] = (
                 INT,
                 required=True,
                 hint="0 = first; lower than the station's Bench Capacity",
-                aliases=("Position No. (starts at 0)",),
             ),
             Column("slot_code", "Slot Code", required=True, hint="Max 32", max_length=32),
             Column("label", "Label", hint="e.g. Top shelf", max_length=100),
@@ -536,7 +523,6 @@ SHEETS: tuple[Sheet, ...] = (
                 "Bench Group",
                 hint="What the bench is for. Pick from Bench Groups",
                 choices=sheet_range("Bench Groups"),
-                aliases=("Function Group",),
             ),
             Column("type", "Bench Type", hint="Pick from Bench Types", choices=sheet_range("Bench Types")),
             Column("description", "Description"),
@@ -552,7 +538,6 @@ SHEETS: tuple[Sheet, ...] = (
             Column("required_utilities", "Required Utilities", UTILITIES, hint="Separate by commas"),
             Column("commissioning_date", "Commissioning Date", DATE, hint="YYYY-MM-DD"),
             _REMARK,
-            Column("department", "Department", legacy=True),
         ),
     ),
     # ---- C. Equipment -----------------------------------------------------------------------
@@ -592,7 +577,6 @@ SHEETS: tuple[Sheet, ...] = (
                 "log_label",
                 "LOG Label",
                 hint="Label that already exists on the unit",
-                aliases=("Previous / Legacy Label",),
                 max_length=255,
             ),
             _DEPARTMENT,
@@ -619,7 +603,6 @@ SHEETS: tuple[Sheet, ...] = (
             Column("weight_kg", "Weight (kg)", DECIMAL),
             _yes_no("calibration_required", "Calibration Required"),
             Column("details", "Details", hint="Free text notes", width=30),
-            Column("remark", "Remarks", legacy=True),
         ),
     ),
     Sheet(
@@ -629,7 +612,6 @@ SHEETS: tuple[Sheet, ...] = (
         "Computing details: one row per unit of the category",
         (
             _DETAIL_SKU,
-            *_DETAIL_AUTO,
             Column("hostname", "Hostname", hint="DNS name of the computer", max_length=255),
             Column("mac_address", "MAC Address", hint="AA:BB:CC:DD:EE:FF"),
             Column(
@@ -638,7 +620,6 @@ SHEETS: tuple[Sheet, ...] = (
                 hint="Pick from Lookups > Technical Users",
                 choices=sheet_range("Lookups", "F"),
             ),
-            Column("os_name", "Operating System", legacy=True),
         ),
         detail_category="computing",
     ),
@@ -649,7 +630,6 @@ SHEETS: tuple[Sheet, ...] = (
         "Display details: one row per unit of the category",
         (
             _DETAIL_SKU,
-            *_DETAIL_AUTO,
             Column("size", "Screen Size", hint="Pick from Screen Sizes", choices=sheet_range("Screen Sizes")),
             Column("resolution", "Resolution", hint="Pick from Resolutions", choices=sheet_range("Resolutions")),
             *_INTERFACES,
@@ -661,7 +641,7 @@ SHEETS: tuple[Sheet, ...] = (
         "Instrument",
         "C Detail sheet",
         "Instrument details: one row per unit of the category",
-        (_DETAIL_SKU, *_DETAIL_AUTO, *_INTERFACES),
+        (_DETAIL_SKU, *_INTERFACES),
         detail_category="instrument",
     ),
     Sheet(
@@ -671,7 +651,6 @@ SHEETS: tuple[Sheet, ...] = (
         "Power supply details: one row per unit of the category",
         (
             _DETAIL_SKU,
-            *_DETAIL_AUTO,
             Column("channels", "Channels", INT, hint="Number of outputs"),
             Column("power_rating", "Power Rating (W)", INT, hint="Output capacity in W"),
             *_INTERFACES,
@@ -685,7 +664,6 @@ SHEETS: tuple[Sheet, ...] = (
         "Networking details: one row per unit of the category",
         (
             _DETAIL_SKU,
-            *_DETAIL_AUTO,
             Column(
                 "protocol",
                 "Network Protocol",
@@ -703,7 +681,6 @@ SHEETS: tuple[Sheet, ...] = (
         "Sample details: one row per unit of the category",
         (
             _DETAIL_SKU,
-            *_DETAIL_AUTO,
             Column("customer", "Customer", hint="Pick from Lookups > Customers", choices=sheet_range("Lookups", "D")),
             *_INTERFACES,
             *_numbered(
@@ -721,7 +698,7 @@ SHEETS: tuple[Sheet, ...] = (
         "Mechanical",
         "C Detail sheet",
         "Mechanical details: one row per unit of the category",
-        (_DETAIL_SKU, *_DETAIL_AUTO, *_DIMENSIONS),
+        (_DETAIL_SKU, *_DIMENSIONS),
         detail_category="mechanical",
     ),
     Sheet(
@@ -729,7 +706,7 @@ SHEETS: tuple[Sheet, ...] = (
         "Furniture",
         "C Detail sheet",
         "Furniture details: one row per unit of the category",
-        (_DETAIL_SKU, *_DETAIL_AUTO, *_DIMENSIONS),
+        (_DETAIL_SKU, *_DIMENSIONS),
         detail_category="furniture",
     ),
     Sheet(
@@ -750,31 +727,87 @@ SHEETS: tuple[Sheet, ...] = (
             ),
             Column("role", "Role", hint="Free text (default: default)", max_length=64),
             Column("position", "Position No.", INT, hint="Order on the bench"),
-            Column("assigned_on", "Assigned On", legacy=True),
-            Column("unassigned_on", "Unassigned On", legacy=True),
-            Column("monitor", "Monitored", legacy=True),
         ),
-        aliases=("Equipment Assignments",),
+    ),
+    Sheet(
+        "license_catalog",
+        _LICENSE_CATALOG,
+        "D Licenses",
+        "Existing license reference data. Manage these entries in the license catalogs",
+        (
+            Column("vendor", "Vendor"),
+            Column("product", "Product"),
+            Column("product_vendor", "Product Vendor"),
+            Column("type", "License Type"),
+            Column("category", "License Category"),
+            Column("restriction", "Restriction"),
+        ),
+        read_only=True,
+    ),
+    Sheet(
+        "licenses",
+        "Licenses",
+        "D Licenses",
+        "License inventory. Each row registers one entitlement and its total seats",
+        (
+            Column("sku", "Asset Tag", IDENTIFIER, required=True, max_length=255, width=24),
+            _NAME,
+            Column("vendor", "Vendor", hint="Required for a new license", choices=sheet_range(_LICENSE_CATALOG)),
+            Column(
+                "product", "Product", hint="Required for a new license", choices=sheet_range(_LICENSE_CATALOG, "B")
+            ),
+            Column(
+                "type", "License Type", hint="Required for a new license", choices=sheet_range(_LICENSE_CATALOG, "D")
+            ),
+            Column(
+                "category",
+                "License Category",
+                hint="Required for a new license",
+                choices=sheet_range(_LICENSE_CATALOG, "E"),
+            ),
+            Column("restriction", "Restriction", choices=sheet_range(_LICENSE_CATALOG, "F")),
+            Column("serial_number", "Vendor Serial", IDENTIFIER, hint="Vendor serial or ID", max_length=255),
+            Column("seats", "Seats", INT, hint="Whole number from 1 to 32767 (default 1)"),
+            Column("max_version", "Max Version", max_length=255),
+            Column("expiry_date", "Expires At", DATETIME, hint="YYYY-MM-DD hh:mm in workbook timezone", width=24),
+            _DEPARTMENT,
+            _GROUP,
+            _OWNER,
+            _REMARK,
+        ),
+    ),
+    Sheet(
+        "license_assignments",
+        "License Assignments",
+        "D Licenses",
+        "Each row assigns one seat to one equipment unit",
+        (
+            Column(
+                "license",
+                "License Asset Tag",
+                IDENTIFIER,
+                required=True,
+                max_length=255,
+                choices=sheet_range("Licenses"),
+                width=24,
+            ),
+            Column(
+                "equipment",
+                "Equipment Asset Tag",
+                IDENTIFIER,
+                required=True,
+                max_length=255,
+                choices=sheet_range("Equipment"),
+                width=24,
+            ),
+        ),
     ),
 )
 
 SHEETS_BY_KEY = {sheet.key: sheet for sheet in SHEETS}
 
-# v1 sheets this version does not import yet; data in them is reported, never silently dropped.
-NOT_YET_IMPORTED = (
-    "Room Slots",
-    "Specification Names",
-    "Specifications",
-    "Licenses",
-    "License Assignments",
-    "Purchases",
-    "Purchase Items",
-    "Costs",
-)
-# Columns of the v1 template that only support filling it in; never imported, never reported.
-TEMPLATE_ONLY_COLUMNS = ("Data Check", "Cost Rows Expected", "Detail Sheet", "Open Details", "Sheet Key")
-# Sheets of the v1 template that only support filling it in.
-TEMPLATE_ONLY = ("README", "Summary", "Lists", "Field Map", "Tag Lists", "Pick Lists", "Pick Lists 2", "_Meta")
+# Sheets the template writes to help people fill it in; never imported, never reported.
+TEMPLATE_ONLY = ("README", "Lists", "_Meta")
 
 
 def normalize_header(value: str) -> str:
@@ -787,13 +820,9 @@ def normalize_header(value: str) -> str:
 def find_sheet(name: str) -> Sheet | None:
     wanted = normalize_header(name)
     for sheet in SHEETS:
-        if wanted in {normalize_header(sheet.name), *(normalize_header(alias) for alias in sheet.aliases)}:
+        if wanted == normalize_header(sheet.name):
             return sheet
     return None
-
-
-def template_columns(sheet: Sheet) -> tuple[Column, ...]:
-    return tuple(column for column in sheet.columns if not column.legacy)
 
 
 __all__ = [
@@ -803,15 +832,12 @@ __all__ = [
     "HEADER_ROW",
     "LISTS_SHEET",
     "MAX_DATA_ROWS",
-    "NOT_YET_IMPORTED",
     "SHEETS",
     "SHEETS_BY_KEY",
     "TEMPLATE_ONLY",
-    "TEMPLATE_ONLY_COLUMNS",
     "TEMPLATE_VERSION",
     "Column",
     "Sheet",
     "find_sheet",
     "normalize_header",
-    "template_columns",
 ]

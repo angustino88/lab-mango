@@ -6,7 +6,7 @@
 
 **Verified.** The equipment feature provides equipment API endpoints, application commands, queries, category APIs, status handling, assignment handling, and reference data behavior in `core/labs/features/equipment/`.
 
-**Proposed.** Equipment owns the canonical hardware identity and equipment-specific lifecycle/status, category capabilities, equipment reference data, and the temporal assignment relation between equipment and benches. It does not own bench placement/setup, license lifecycle, purchase workflow, or finance expense/payment records.
+**Proposed.** Equipment owns the canonical hardware identity and equipment-specific lifecycle/status, category capabilities, equipment reference data, and the temporal assignment relation between equipment and benches. It does not own bench placement/setup, license lifecycle, requisition workflow, or finance expense/payment records.
 
 ## 2. Responsibilities and ownership
 
@@ -17,9 +17,9 @@
 | `EquipmentAssignment` | Equipment | Owns assignment/unassignment commands and assignment history |
 | Bench lifecycle / station-slot placement | Benches | Equipment may read a bench identifier; it does not position benches |
 | License and license assignment | Licenses | Equipment does not write license state |
-| Acquisition records | Procurement | Equipment does not own purchase allocations or acquisition transactions |
+| Acquisition records | Procurement | Equipment does not own requisition allocations or acquisition transactions |
 
-**Verified model locations:** [equipment models](../../../models/resource/equipment/) and [equipment assignment model](../../../models/resource/equipment/assignment.py). The feature's queries also read supported purchase allocation data for equipment projections; such read use does not transfer procurement ownership.
+**Verified model locations:** [equipment models](../../../models/resource/equipment/) and [equipment assignment model](../../../models/resource/equipment/assignment.py). The feature's queries also read supported requisition allocation data for equipment projections; such read use does not transfer procurement ownership.
 
 **Reference-data provisioning:** See [reference data defaults and deletion policy](../../../../../docs/architecture/reference-data.md) for the proposed reusable pattern, current equipment-category setup, and protection/recovery scope. Baseline seeding does not imply a default value for every foreign key.
 
@@ -32,7 +32,7 @@
 - External features use `public.py`; stable DTOs/events/ports, if needed, belong in `contracts.py`.
 - Equipment application may use its own models and queries directly. No other feature imports equipment private API, serializer, application implementation, or model internals for behavior.
 - Bench projections can consume equipment read projections, but bench workflows must not create or close `EquipmentAssignment` rows directly.
-- License assignment writes remain exclusively in the licenses feature. Procurement may associate a purchase allocation to an equipment identity through an explicit allowed model relationship, but may not run equipment lifecycle/status transitions as a side effect.
+- License assignment writes remain exclusively in the licenses feature. Procurement may associate a requisition allocation to an equipment identity through an explicit allowed model relationship, but may not run equipment lifecycle/status transitions as a side effect.
 - Keep feature dependencies acyclic. If callers need a cross-feature operation, define which command owns the write and call that public command.
 
 ```mermaid
@@ -43,7 +43,7 @@ flowchart LR
   queries --> equipment
   benches["Benches feature"] --> public["Equipment public.py"]
   licenses["Licenses feature"] --> license_owner["Licenses public.py for license writes"]
-  procurement["Procurement feature"] --> purchase["Procurement public.py for purchase writes"]
+  procurement["Procurement feature"] --> requisition["Procurement public.py for requisition writes"]
 ```
 
 ## 4. Main workflows

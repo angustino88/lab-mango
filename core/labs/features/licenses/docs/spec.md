@@ -32,7 +32,7 @@ The Licenses feature tracks commercial software and firmware entitlements, seat 
 
 ### 2.2 `core.labs.models.LicenseAssignment`
 - **Fields:** `license` (FK `License`, PROTECT), `equipment` (FK `Equipment`, PROTECT), `assigned_at`, `unassigned_at` (nullable).
-- **Invariant:** A software license can be actively assigned (`unassigned_at IS NULL`) to at most one equipment unit at a time.
+- **Invariant:** Each equipment unit can hold one active assignment per license. Each license can have one active assignment per seat.
 
 ---
 

@@ -87,7 +87,7 @@ Severity: **High** = fix before production; **Medium** = fix before or shortly a
 #### R4. API keys bypass roles on money endpoints
 
 - **Evidence:** procurement and expense views use `HasAPIKey | IsLabCoordinator`, so any API key can write
-  purchases and expenses with no user and no creator (`core/labs/features/procurement/docs/architecture.md:49`,
+  requisitions and expenses with no user and no creator (`core/labs/features/procurement/docs/architecture.md:49`,
   `core/labs/features/expense/docs/architecture.md:39`). The owner confirmed keys are for API testing only.
 - **Proposal:** [ ] covered by M11 in the authentication proposal: turn the key path off in production.
   List procurement and expense explicitly in that change.

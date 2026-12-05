@@ -18,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.agents.api.authentication import AgentPrincipal, AgentSignatureAuthentication, IsAuthenticatedAgent
+from core.agents.api.observation_authentication import ObservationSignatureAuthentication
 from core.agents.application import (
     EnrollAgentInput,
     create_enrollment_grant,
@@ -39,7 +40,13 @@ from core.agents.models import AgentIdentity, EnrollmentGrant
 from core.agents.queries import agent_grants, agent_list
 from core.common.api.correlation import get_request_id
 from core.common.api.pagination import ResultsSetPagination
+from core.labs.features.analytics.public import (
+    RecordStorageQuotaBatchInput,
+    StorageQuotaMeasurementItem,
+    record_storage_quota_batch,
+)
 from core.labs.features.bench_bookings.public import (
+    AgentBookingRefusal,
     AgentExtensionBenchNotFree,
     AgentExtensionNotAllowed,
     CheckAgentBookingLoginInput,
@@ -51,7 +58,12 @@ from core.labs.features.bench_bookings.public import (
     complete_agent_booking,
     extend_agent_booking,
 )
-from core.labs.features.equipment.public import SyncComputingActivityInput, sync_computing_activity
+from core.labs.features.equipment.public import (
+    SyncComputingActivityInput,
+    SyncComputingProfileInput,
+    sync_computing_activity,
+    sync_computing_profile,
+)
 from core.labs.features.lab_sessions.public import (
     RecordSessionLogInput,
     SessionLogConflict,
@@ -61,7 +73,7 @@ from core.labs.features.lab_sessions.public import (
 )
 from core.labs.models import Equipment
 from core.routing.api.serializers import ErrorEnvelopeSerializer
-from core.users.public import LabsAccessPolicy, LabsPermission
+from core.users.public import LabsAccessPolicy, LabsPermission, lab_access_for_username
 
 from .serializers import (
     AgentActivityDataSerializer,
@@ -78,6 +90,9 @@ from .serializers import (
     AgentBookingValidationDataSerializer,
     AgentBookingValidationRequestSerializer,
     AgentBookingValidationResponseSerializer,
+    AgentComputingProfileDataSerializer,
+    AgentComputingProfileReportSerializer,
+    AgentComputingProfileResponseSerializer,
     AgentDetailResponseSerializer,
     AgentHeartbeatRequestSerializer,
     AgentHeartbeatResponseSerializer,
@@ -88,6 +103,12 @@ from .serializers import (
     AgentSessionLogDataSerializer,
     AgentSessionLogReportSerializer,
     AgentSessionLogResponseSerializer,
+    AgentStorageQuotaDataSerializer,
+    AgentStorageQuotaReportSerializer,
+    AgentStorageQuotaResponseSerializer,
+    AgentUserAccessDataSerializer,
+    AgentUserAccessRequestSerializer,
+    AgentUserAccessResponseSerializer,
     CreateAgentGrantRequestSerializer,
     CreateGrantForAgentRequestSerializer,
     EnrollAgentRequestSerializer,
@@ -500,8 +521,7 @@ class AgentHeartbeatAPIView(APIView):
         summary="Record agent heartbeat",
         description=(
             "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
-            "(see the agentSignatureAuth security scheme). The body may repeat agent_uid; if present it "
-            "must equal X-Agent-Id."
+            "(see the agentSignatureAuth security scheme); the signed X-Agent-Id identifies the agent."
         ),
         request=AgentHeartbeatRequestSerializer,
         responses={
@@ -524,16 +544,11 @@ class AgentHeartbeatAPIView(APIView):
         if not isinstance(principal, AgentPrincipal):  # guaranteed by IsAuthenticatedAgent
             raise AuthenticationFailed("Agent request authentication failed.")
         identity = principal.identity
-        body_uid = req_serializer.validated_data.get("agent_uid")
-        if body_uid is not None and body_uid != identity.agent_uid:
-            return _error_response(
-                status.HTTP_400_BAD_REQUEST,
-                "invalid_request",
-                "agent_uid does not match the authenticated agent.",
-                request,
-            )
         try:
-            seen_at = record_agent_heartbeat(identity)
+            seen_at = record_agent_heartbeat(
+                identity,
+                agent_version=req_serializer.validated_data.get("agent_version"),
+            )
         except AgentRequestUnauthenticated:
             raise AuthenticationFailed("Agent request authentication failed.") from None
         return Response({"data": {"status": "ok", "last_seen_at": seen_at}}, status=status.HTTP_200_OK)
@@ -612,10 +627,34 @@ class AgentActivityAPIView(APIView):
         return Response({"data": AgentActivityDataSerializer(activity).data}, status=status.HTTP_200_OK)
 
 
+def _flatten_serializer_errors(errors, prefix: str = "") -> list[dict[str, str]]:
+    details: list[dict[str, str]] = []
+    if isinstance(errors, dict):
+        for key, value in errors.items():
+            field = f"{prefix}.{key}" if prefix else str(key)
+            details.extend(_flatten_serializer_errors(value, field))
+    elif isinstance(errors, list):
+        for index, item in enumerate(errors):
+            if isinstance(item, (dict, list)):
+                field = f"{prefix}[{index}]" if prefix else f"[{index}]"
+                details.extend(_flatten_serializer_errors(item, field))
+            else:
+                entry: dict[str, str] = {"message": str(item)}
+                if prefix and prefix != "non_field_errors":
+                    entry["field"] = prefix
+                details.append(entry)
+    else:
+        entry = {"message": str(errors)}
+        if prefix and prefix != "non_field_errors":
+            entry["field"] = prefix
+        details.append(entry)
+    return details[:100]
+
+
 def _validation_details(serializer, unknown: list[str]) -> list[dict[str, str]]:
     if unknown:
         return [{"field": name, "message": "Unknown or read-only field."} for name in unknown]
-    return [{"field": k, "message": str(v[0])} for k, v in serializer.errors.items()]
+    return _flatten_serializer_errors(serializer.errors)
 
 
 def _signing_identity(request: Request) -> AgentIdentity:
@@ -623,6 +662,174 @@ def _signing_identity(request: Request) -> AgentIdentity:
     if not isinstance(principal, AgentPrincipal):  # guaranteed by IsAuthenticatedAgent
         raise AuthenticationFailed("Agent request authentication failed.")
     return principal.identity
+
+
+class AgentComputingProfileAPIView(APIView):
+    """Report the hardware/OS/IP/disk profile of the agent's computer (PATCH /agent/equipment/computing-profile).
+
+    The computer is derived from the signing agent identity; the body never names equipment and
+    cannot modify operational ``hostname``, ``rdp_file``, or ``technical_user``. Race guard and
+    idempotency come from ``equipment.sync_computing_profile`` (row locks; repeating unchanged values
+    is a no-op).
+    """
+
+    authentication_classes = [ObservationSignatureAuthentication]
+    permission_classes = [IsAuthenticatedAgent]
+
+    @extend_schema(
+        operation_id="agent_report_computing_profile",
+        summary="Report hardware, OS, IP address and disk usage profile of the agent's computer",
+        description=(
+            "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
+            "(see the observationSignatureAuth security scheme). Updates only agent-owned computing "
+            "profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP "
+            "files remain manually managed and are refused here."
+        ),
+        request=AgentComputingProfileReportSerializer,
+        responses={
+            200: OpenApiResponse(
+                response=AgentComputingProfileResponseSerializer, description="Computing profile recorded"
+            ),
+            400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Body is not a JSON object"),
+            401: OpenApiResponse(
+                response=ErrorEnvelopeSerializer,
+                description="Missing, invalid, stale or replayed signature, or agent not active",
+            ),
+            409: OpenApiResponse(
+                response=ErrorEnvelopeSerializer,
+                description="The agent's computer was deleted or is no longer computing equipment",
+            ),
+            413: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Snapshot exceeds 256 KiB"),
+            422: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unknown field or invalid value"),
+            429: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Request rate exceeded"),
+        },
+        tags=["Agents"],
+    )
+    def patch(self, request: Request) -> Response:
+        if not isinstance(request.data, dict):
+            return _error_response(status.HTTP_400_BAD_REQUEST, "invalid_request", "Send a JSON object.", request)
+        serializer = AgentComputingProfileReportSerializer(data=request.data)
+        unknown = sorted(set(request.data) - set(serializer.fields))
+        if unknown or not serializer.is_valid():
+            return _error_response(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "validation_failed",
+                "Invalid computing profile report.",
+                request,
+                _validation_details(serializer, unknown),
+            )
+        identity = _signing_identity(request)
+        try:
+            profile = sync_computing_profile(
+                SyncComputingProfileInput(
+                    computing_id=identity.equipment_id,
+                    fields=tuple(serializer.validated_data.items()),
+                ),
+                actor=None,
+            )
+        except Equipment.DoesNotExist:
+            return _error_response(
+                status.HTTP_409_CONFLICT,
+                "equipment_unavailable",
+                "The computer this agent is enrolled for is deleted or no longer computing equipment.",
+                request,
+            )
+        except ValidationError as error:
+            details = [{"field": k, "message": str(v[0])} for k, v in error.message_dict.items()]
+            return _error_response(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "validation_failed",
+                "Invalid computing profile report.",
+                request,
+                details,
+            )
+        return Response({"data": AgentComputingProfileDataSerializer(profile).data}, status=status.HTTP_200_OK)
+
+
+class AgentStorageQuotaAPIView(APIView):
+    """Report shared-drive user storage quota measurements (POST /agent/storage-quotas).
+
+    The computer identifier is derived server-side from the signing agent's equipment. Retrying
+    with the same ``measured_at`` is idempotent via ``labs_storage_measurement_identity_uniq``.
+    """
+
+    authentication_classes = [ObservationSignatureAuthentication]
+    permission_classes = [IsAuthenticatedAgent]
+
+    @extend_schema(
+        operation_id="agent_report_storage_quotas",
+        summary="Report per-user shared-drive storage quota measurements from the agent's computer",
+        description=(
+            "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
+            "(see the observationSignatureAuth security scheme). Safe to retry with the same "
+            "measured_at timestamp; existing rows for the same computer, account and timestamp are "
+            "counted as duplicates."
+        ),
+        request=AgentStorageQuotaReportSerializer,
+        responses={
+            200: OpenApiResponse(response=AgentStorageQuotaResponseSerializer, description="Storage quotas processed"),
+            400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Body is not a JSON object"),
+            401: OpenApiResponse(
+                response=ErrorEnvelopeSerializer,
+                description="Missing, invalid, stale or replayed signature, or agent not active",
+            ),
+            409: OpenApiResponse(
+                response=ErrorEnvelopeSerializer,
+                description="The agent's computer was deleted or is no longer computing equipment",
+            ),
+            413: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Report exceeds 256 KiB"),
+            422: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unknown field or invalid value"),
+            429: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Request rate exceeded"),
+        },
+        tags=["Agents"],
+    )
+    def post(self, request: Request) -> Response:
+        if not isinstance(request.data, dict):
+            return _error_response(status.HTTP_400_BAD_REQUEST, "invalid_request", "Send a JSON object.", request)
+        serializer = AgentStorageQuotaReportSerializer(data=request.data)
+        unknown = sorted(set(request.data) - set(serializer.fields))
+        if unknown or not serializer.is_valid():
+            return _error_response(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "validation_failed",
+                "Invalid storage quota report.",
+                request,
+                _validation_details(serializer, unknown),
+            )
+        identity = _signing_identity(request)
+        equipment = (
+            Equipment.objects.select_related("computing_profile")
+            .filter(pk=identity.equipment_id, deleted_at__isnull=True, computing_profile__isnull=False)
+            .first()
+        )
+        if equipment is None:
+            return _error_response(
+                status.HTTP_409_CONFLICT,
+                "equipment_unavailable",
+                "The computer this agent is enrolled for is deleted or no longer computing equipment.",
+                request,
+            )
+        computer_identifier = (equipment.sku or equipment.computing_profile.hostname or str(equipment.uid)).strip()
+        validated = serializer.validated_data
+        items = tuple(
+            StorageQuotaMeasurementItem(
+                account_identifier=entry["account_identifier"],
+                account_display_name=entry.get("account_display_name", ""),
+                used_gibibytes=entry["used_gibibytes"],
+                quota_gibibytes=entry["quota_gibibytes"],
+                source_account_identifier=entry.get("source_account_identifier", ""),
+            )
+            for entry in validated["measurements"]
+        )
+        result = record_storage_quota_batch(
+            RecordStorageQuotaBatchInput(
+                computer_identifier=computer_identifier,
+                measured_at=validated["measured_at"],
+                measurements=items,
+            ),
+            actor=None,
+        )
+        return Response({"data": AgentStorageQuotaDataSerializer(result).data}, status=status.HTTP_200_OK)
 
 
 class AgentSessionLogAPIView(APIView):
@@ -714,11 +921,22 @@ class AgentSessionLogAPIView(APIView):
         )
 
 
+def _refusal_body(refusal: AgentBookingRefusal) -> dict:
+    """The ``refusal`` object of a booking validate / check-in answer; booking times only when set."""
+    body: dict = {"code": refusal.reason, "message": refusal.message}
+    if refusal.starts_at is not None:
+        body["starts_at"] = serializers.DateTimeField().to_representation(refusal.starts_at)
+    if refusal.ends_at is not None:
+        body["ends_at"] = serializers.DateTimeField().to_representation(refusal.ends_at)
+    return body
+
+
 class AgentBookingValidationAPIView(APIView):
     """Check a booking code before login (POST /agent/bookings/actions/validate). Read-only.
 
     Eligible only for an approved booking on the bench of the agent's own computer, inside its usable
-    window. Every other case gets the same ``eligible: false`` answer.
+    window. Otherwise ``is_eligible: false`` with a ``refusal`` naming why, so the agent can tell the
+    user what to do. A code on another bench is only ``wrong_computer``, with no booking details.
     """
 
     authentication_classes = [AgentSignatureAuthentication]
@@ -730,8 +948,9 @@ class AgentBookingValidationAPIView(APIView):
         description=(
             "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
             "(see the agentSignatureAuth security scheme). Does not check in or change the booking. "
-            "Unknown, unapproved, cancelled, finished, other-bench and out-of-window codes all return "
-            "eligible: false with no other fields."
+            "A code that cannot be used returns is_eligible: false and a refusal with its reason code "
+            "and a readable message; booking times are included only for a booking on this computer's "
+            "bench."
         ),
         request=AgentBookingValidationRequestSerializer,
         responses={
@@ -766,9 +985,10 @@ class AgentBookingValidationAPIView(APIView):
                 booking_code=serializer.validated_data["booking_code"],
             )
         )
-        if login is None:
-            # A fixed body, not serialized: the same bytes for every failure, with no null fields.
-            return Response({"data": {"is_eligible": False}}, status=status.HTTP_200_OK)
+        if isinstance(login, AgentBookingRefusal):
+            return Response(
+                {"data": {"is_eligible": False, "refusal": _refusal_body(login)}}, status=status.HTTP_200_OK
+            )
         data = {
             "is_eligible": True,
             "booking_code": login.booking_code,
@@ -783,7 +1003,8 @@ class AgentBookingCheckInAPIView(APIView):
     """Check a user in with a booking code (POST /agent/bookings/actions/check-in).
 
     Same eligibility as validation. A reserved booking becomes in progress; checking in again on an
-    in-progress booking succeeds without change. Every failure gets the same ``checked_in: false``.
+    in-progress booking succeeds without change. A failure is ``is_checked_in: false`` with a ``refusal``
+    naming why, as in validation.
     """
 
     authentication_classes = [AgentSignatureAuthentication]
@@ -797,7 +1018,8 @@ class AgentBookingCheckInAPIView(APIView):
             "(see the agentSignatureAuth security scheme). Call when the user enters a booking code at "
             "login. Eligible only for an approved booking on this computer's bench, from its start until "
             "10 minutes later (reserved) or until it ends (in progress). Repeating a check-in is safe. "
-            "Every failure returns checked_in: false with no other fields."
+            "A failure returns is_checked_in: false and a refusal with its reason code and message, "
+            "as in validation."
         ),
         request=AgentBookingValidationRequestSerializer,
         responses={
@@ -833,9 +1055,10 @@ class AgentBookingCheckInAPIView(APIView):
             ),
             actor=None,  # an agent action, not a user action
         )
-        if check_in is None:
-            # A fixed body, not serialized: the same bytes for every failure, with no null fields.
-            return Response({"data": {"is_checked_in": False}}, status=status.HTTP_200_OK)
+        if isinstance(check_in, AgentBookingRefusal):
+            return Response(
+                {"data": {"is_checked_in": False, "refusal": _refusal_body(check_in)}}, status=status.HTTP_200_OK
+            )
         data = {
             "is_checked_in": True,
             "booking_code": check_in.booking_code,
@@ -964,7 +1187,7 @@ class AgentBookingExtendAPIView(APIView):
                 description=(
                     "validation_failed: unknown field or invalid value (generic error envelope); "
                     "extension_not_allowed: details[0].code says why (already_ended, not_later, too_short, "
-                    "needs_approval, bench_not_in_service) and details[0].limit_at gives the bound"
+                    "needs_approval, bench_not_in_service, bench_unavailable) and details[0].limit_at gives the bound"
                 ),
             ),
             429: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Request rate exceeded"),
@@ -1025,6 +1248,62 @@ class AgentBookingExtendAPIView(APIView):
         return Response({"data": AgentBookingExtendDataSerializer(data).data}, status=status.HTTP_200_OK)
 
 
+class AgentUserAccessAPIView(APIView):
+    """Tell the agent whether the person signing in is a lab operator (POST /agent/users/actions/check-access).
+
+    Read-only. The agent enables its operator-only screens from this answer instead of a local list, so
+    role changes in Lab Mango reach every computer. It is a display gate on the computer only: every
+    backend action still checks the person's own permissions.
+    """
+
+    authentication_classes = [AgentSignatureAuthentication]
+    permission_classes = [IsAuthenticatedAgent]
+
+    @extend_schema(
+        operation_id="agent_check_user_access",
+        summary="Whether a person signing in on this computer is a lab operator",
+        description=(
+            "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
+            "(see the agentSignatureAuth security scheme). Matches the username case-insensitively. "
+            "An unknown username returns is_known: false; a deactivated account returns is_active: false; "
+            "both return is_lab_operator: false."
+        ),
+        request=AgentUserAccessRequestSerializer,
+        responses={
+            200: OpenApiResponse(response=AgentUserAccessResponseSerializer, description="Access summary"),
+            400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Body is not a JSON object"),
+            401: OpenApiResponse(
+                response=ErrorEnvelopeSerializer,
+                description="Missing, invalid, stale or replayed signature, or agent not active",
+            ),
+            422: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unknown field or invalid username"),
+            429: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Request rate exceeded"),
+        },
+        tags=["Agents"],
+    )
+    def post(self, request: Request) -> Response:
+        if not isinstance(request.data, dict):
+            return _error_response(status.HTTP_400_BAD_REQUEST, "invalid_request", "Send a JSON object.", request)
+        serializer = AgentUserAccessRequestSerializer(data=request.data)
+        unknown = sorted(set(request.data) - set(serializer.fields))
+        if unknown or not serializer.is_valid():
+            return _error_response(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "validation_failed",
+                "Invalid user access request.",
+                request,
+                _validation_details(serializer, unknown),
+            )
+        access = lab_access_for_username(serializer.validated_data["username"])
+        data = {
+            "username": access.username,
+            "is_known": access.is_known,
+            "is_active": access.is_active,
+            "is_lab_operator": access.is_lab_operator,
+        }
+        return Response({"data": AgentUserAccessDataSerializer(data).data}, status=status.HTTP_200_OK)
+
+
 class AgentInfoAPIView(APIView):
     """Discover agent capabilities and backend metadata (GET /agent/info)."""
 
@@ -1055,7 +1334,9 @@ class AgentInfoAPIView(APIView):
                         "enrollment",
                         "heartbeat",
                         "reporting",
+                        "computing_profile",
                         "activity",
+                        "storage_quotas",
                         "device_observations",
                         "request_signature_v1",
                         "session_logs",
@@ -1064,8 +1345,15 @@ class AgentInfoAPIView(APIView):
                         "booking_complete",
                         "booking_extend",
                         "license_checks",
+                        "booking_refusal_reasons",
+                        "user_access",
                     ],
                     "endpoints": {
+                        "enrollments": reverse("agent-enrollment"),
+                        "heartbeat": reverse("agent-heartbeat"),
+                        "computing_profile": reverse("agent-equipment-computing-profile"),
+                        "activity": reverse("agent-equipment-activity"),
+                        "storage_quotas": reverse("agent-storage-quotas"),
                         "monitoring_policy": reverse("agent-monitoring-policy"),
                         "device_observations": reverse("agent-device-observations"),
                         "session_logs": reverse("agent-session-logs"),
@@ -1074,6 +1362,7 @@ class AgentInfoAPIView(APIView):
                         "booking_complete": reverse("agent-booking-complete"),
                         "booking_extend": reverse("agent-booking-extend"),
                         "license_checks": reverse("agent-license-checks"),
+                        "user_access": reverse("agent-user-access"),
                     },
                 }
             },

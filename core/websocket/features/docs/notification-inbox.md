@@ -14,12 +14,17 @@ Owner: websocket feature. Additive; existing list/create behaviour is unchanged 
   Database check `notification_action_path_internal`: empty, or starts with `/` and not `//`. Not editable in admin.
 * `NotificationRead(user, notification, read_at)` — per-user read/dismiss receipt, unique (user, notification); works
   for targeted and broadcast notifications. CASCADE on both sides (receipts are disposable).
-* Django Admin exposes two proxy entries backed by `Notification`:
+* Django Admin exposes two proxy entries backed by `Notification`, each with a live preview, visual tone selector,
+  semantic status/audience badges, sidebar filters, and explicit delivery controls:
   * **Expiring Banners** (`BannerNotification`) — requires future `expiry_date`, supports `info`/`warning`/`error`/`success`
-    tones and the `Allow users to dismiss` toggle, pushes live `created`/`updated`/`removed` banner events (never toasts),
-    and provides an `Expire selected banners now` action.
-  * **One-time Alerts** (`AlertNotification`) — broadcasts strictly once on creation via `transaction.on_commit` (edits
-    update inbox history without re-sending), and defaults inbox retention (`expiry_date`) to 7 days if left blank.
+    tones and the `Allow users to dismiss` toggle, pushes live `created`/`updated`/`removed` banner events automatically
+    on save (**Publish banner** / **Save & update banner**, never toasts), and provides inline **Expire now** /
+    **Re-publish** controls plus bulk actions (**Expire selected banners now**, **Extend +1h / +24h**, **Re-sync active
+    banners**).
+  * **One-time Alerts** (`AlertNotification`) — broadcasts strictly once on creation (**Send one-time alert**) via
+    `transaction.on_commit` and defaults inbox retention (`expiry_date`) to 7 days if left blank. Editing updates bell
+    history without re-sending (**Save bell history changes**); **Send again** opens a prefilled Add form (`?clone=<pk>`)
+    to review and send a fresh copy, and unbroadcast rows (`published_at=None`) offer **Send now** (race-safe atomic claim).
 
 ## API (authenticated user)
 | Method & path | Behaviour |
@@ -54,7 +59,7 @@ from `serialize_notification_payload`, carrying `event` (`created`/`updated`/`re
 |---|---|---|---|
 | Slot alerts, followed bookings | One-time alert (toast + bell) | `/booking-calendar?action=create&…` (Book now) | yes |
 | Booking start / inactivity reminders | One-time alert (toast + bell) | `/my-bookings` (View booking) | yes |
-| Support desk ticket updates | One-time alert (toast + bell) | `/support-tickets/<key>` (View ticket) | no |
+| Service desk ticket updates | One-time alert (toast + bell) | `/service-desk/<key>` (View ticket) | no |
 | License expiry, license-check attention, license missing | One-time alert (toast + bell) | `/lab-equipment/license` | no |
 | Monitoring: expected device disconnected | One-time alert (toast + bell) | `/lab-monitoring` | no |
 | Admin One-time Alerts | One-time alert (toast + bell, sent once) | — | no |

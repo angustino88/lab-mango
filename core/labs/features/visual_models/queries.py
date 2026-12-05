@@ -3,9 +3,10 @@ from typing import Any, cast
 from django.db.models import Count, IntegerField, Model, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
 
+from core.infrastructure.storage.urls import get_media_url
 from core.labs.models.visual_models import VisualModelAsset
 
-from .contracts import ModelSelection
+from .contracts import ModelSelection, VisualRenderAsset
 from .targets import TARGETS
 
 
@@ -106,3 +107,18 @@ def effective_visual_models(segment: str, ids) -> dict[int, int | None]:
     target = TARGETS[segment]
     rows = target.queryset().filter(pk__in=ids).annotate(effective=target.effective()).values_list("id", "effective")
     return dict(rows)
+
+
+def visual_render_assets(ids: set[int]) -> list[VisualRenderAsset]:
+    """Look up the models referenced by an already authorized resource projection."""
+    if not ids:
+        return []
+    assets = VisualModelAsset.objects.filter(pk__in=ids).only("file", "sha256", "rotation", "surface").order_by("pk")
+    result: list[VisualRenderAsset] = []
+    for asset in assets:
+        url = get_media_url(asset.file)
+        if url:
+            result.append(
+                {"id": asset.pk, "url": url, "sha256": asset.sha256, "rotation": asset.rotation, "surface": asset.surface}
+            )
+    return result

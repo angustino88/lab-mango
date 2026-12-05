@@ -284,20 +284,20 @@ components:
           $ref: '#/components/schemas/Priority'
       required:
       - data
-    AdminSettingsDetailSerializersSupportSettingsDetailResponse:
+    AdminSettingsDetailSerializersServiceDeskSettingsDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         data:
-          $ref: '#/components/schemas/SupportSettings'
+          $ref: '#/components/schemas/ServiceDeskSettings'
       required:
       - data
-    AdminSettingsUpdateSerializersSupportSettingsDetailResponse:
+    AdminSettingsUpdateSerializersServiceDeskSettingsDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         data:
-          $ref: '#/components/schemas/SupportSettings'
+          $ref: '#/components/schemas/ServiceDeskSettings'
       required:
       - data
     AdminStatusCreate:
@@ -500,6 +500,20 @@ components:
       - remote_user
       - remote_user_display_name
       - status
+    AgentActivityReportStatusEnum:
+      enum:
+      - offline
+      - free
+      - active
+      - inactive
+      type: string
+      description: '* `offline` - Offline
+
+        * `free` - Free
+
+        * `active` - Active
+
+        * `inactive` - Inactive'
     AgentActivityResponse:
       type: object
       properties:
@@ -507,12 +521,33 @@ components:
           $ref: '#/components/schemas/AgentActivityData'
       required:
       - data
+    AgentBatteryInfo:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        percent:
+          type: number
+          format: double
+          maximum: 100
+          minimum: 0
+        plugged_in:
+          type: boolean
+          nullable: true
+        secs_left:
+          type: integer
+          nullable: true
+      required:
+      - percent
     AgentBookingCheckInData:
       type: object
       properties:
         is_checked_in:
           type: boolean
           description: True when the booking is now in progress for this login.
+        refusal:
+          allOf:
+          - $ref: '#/components/schemas/AgentBookingRefusal'
+          description: Present only when not checked in.
         booking_code:
           type: string
           description: Present only when checked in.
@@ -618,6 +653,7 @@ components:
                   - needs_approval
                   - bench_not_in_service
                   - bench_not_free
+                  - bench_unavailable
                 message:
                   type: string
                 limit_at:
@@ -659,11 +695,63 @@ components:
           $ref: '#/components/schemas/AgentBookingExtendData'
       required:
       - data
+    AgentBookingRefusal:
+      type: object
+      properties:
+        code:
+          allOf:
+          - $ref: '#/components/schemas/CodeEnum'
+          description: 'Why the code cannot be used now. not_found, computer_not_placed
+            and wrong_computer say nothing about the booking; the others describe
+            a booking on this computer''s bench.
+
+
+            * `not_found` - not_found
+
+            * `computer_not_placed` - computer_not_placed
+
+            * `wrong_computer` - wrong_computer
+
+            * `pending_approval` - pending_approval
+
+            * `rejected` - rejected
+
+            * `cancelled` - cancelled
+
+            * `completed` - completed
+
+            * `expired` - expired
+
+            * `not_started` - not_started
+
+            * `check_in_window_closed` - check_in_window_closed
+
+            * `ended` - ended'
+        message:
+          type: string
+          description: Readable English text the agent may show the user.
+        starts_at:
+          type: string
+          format: date-time
+          description: Booking start; present only for a booking on this computer's
+            bench.
+        ends_at:
+          type: string
+          format: date-time
+          description: Booking end; present only for a booking on this computer's
+            bench.
+      required:
+      - code
+      - message
     AgentBookingValidationData:
       type: object
       properties:
         is_eligible:
           type: boolean
+        refusal:
+          allOf:
+          - $ref: '#/components/schemas/AgentBookingRefusal'
+          description: Present only when not eligible.
         booking_code:
           type: string
           description: Present only when eligible.
@@ -696,6 +784,32 @@ components:
           $ref: '#/components/schemas/AgentBookingValidationData'
       required:
       - data
+    AgentComputingProfileData:
+      type: object
+      properties:
+        ip_address:
+          type: string
+          nullable: true
+        os_name:
+          type: string
+        disk_usage: {}
+        system_info: {}
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - disk_usage
+      - ip_address
+      - os_name
+      - system_info
+      - updated_at
+    AgentComputingProfileResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AgentComputingProfileData'
+      required:
+      - data
     AgentDetailResponse:
       type: object
       properties:
@@ -711,12 +825,68 @@ components:
           $ref: '#/components/schemas/ObservationAcknowledgment'
       required:
       - data
+    AgentDiskUsageItem:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        mountpoint:
+          type: string
+          nullable: true
+          maxLength: 255
+        capacity_gb:
+          type: number
+          format: double
+          minimum: 0
+        used_gb:
+          type: number
+          format: double
+          minimum: 0
+        free_gb:
+          type: number
+          format: double
+          minimum: 0
+        percent:
+          type: number
+          format: double
+          maximum: 100
+          minimum: 0
+      required:
+      - capacity_gb
+      - free_gb
+      - name
+      - percent
+      - used_gb
+    AgentGpuInfo:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        name:
+          type: string
+          nullable: true
+          maxLength: 255
+        driver_version:
+          type: string
+          nullable: true
+          maxLength: 128
+        video_processor:
+          type: string
+          nullable: true
+          maxLength: 255
+        memory_mb:
+          type: integer
+          minimum: 0
+          nullable: true
     AgentHeartbeatRequest:
       type: object
       properties:
-        agent_uid:
+        agent_version:
           type: string
-          format: uuid
+          description: Current running agent version; updates AgentIdentity.agent_version
+            when non-empty.
+          maxLength: 64
     AgentHeartbeatResponse:
       type: object
       properties:
@@ -883,6 +1053,32 @@ components:
       required:
       - data
       - meta
+    AgentMemoryInfo:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        capacity_gb:
+          type: number
+          format: double
+          minimum: 0
+        available_gb:
+          type: number
+          format: double
+          minimum: 0
+        used_gb:
+          type: number
+          format: double
+          minimum: 0
+        percent:
+          type: number
+          format: double
+          maximum: 100
+          minimum: 0
+      required:
+      - available_gb
+      - capacity_gb
+      - percent
+      - used_gb
     AgentMonitoringPolicyObservationSerializersMonitoringPolicyDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -891,6 +1087,21 @@ components:
           $ref: '#/components/schemas/MonitoringPolicy'
       required:
       - data
+    AgentNetworkInfo:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        hostname:
+          type: string
+          nullable: true
+          maxLength: 255
+        ip_address:
+          type: string
+          nullable: true
+        mac_address:
+          type: string
+          nullable: true
+          maxLength: 64
     AgentSessionLogData:
       type: object
       properties:
@@ -970,28 +1181,243 @@ components:
           $ref: '#/components/schemas/AgentSessionLogData'
       required:
       - data
-    AgentTelemetryConfigTelemetryGatewayConfigDetailResponse:
+    AgentStorageQuotaData:
       type: object
-      description: Base serializer for successful API responses.
+      properties:
+        recorded:
+          type: integer
+          minimum: 0
+        duplicates:
+          type: integer
+          minimum: 0
+        measured_at:
+          type: string
+          format: date-time
+      required:
+      - duplicates
+      - measured_at
+      - recorded
+    AgentStorageQuotaItem:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        account_identifier:
+          type: string
+          maxLength: 255
+        account_display_name:
+          type: string
+          default: ''
+          maxLength: 255
+        used_gibibytes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        quota_gibibytes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        source_account_identifier:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - account_identifier
+      - quota_gibibytes
+      - used_gibibytes
+    AgentStorageQuotaReport:
+      type: object
+      description: Batch of per-user shared-drive storage measurements captured at
+        ``measured_at``.
+      properties:
+        measured_at:
+          type: string
+          format: date-time
+        measurements:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentStorageQuotaItem'
+          maxItems: 500
+      required:
+      - measured_at
+      - measurements
+    AgentStorageQuotaResponse:
+      type: object
       properties:
         data:
-          $ref: '#/components/schemas/GatewayConfig'
+          $ref: '#/components/schemas/AgentStorageQuotaData'
       required:
       - data
-    AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse:
+    AgentSystemInfo:
       type: object
-      description: Base serializer for successful API responses.
+      description: Typed allowlist of hardware and OS facts reported by the agent
+        into ``ComputingProfile.system_info``.
       properties:
-        data:
-          $ref: '#/components/schemas/DiscoveryReportResult'
-      required:
-      - data
+        os_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        os_version:
+          type: string
+          nullable: true
+          maxLength: 128
+        os_build:
+          type: string
+          nullable: true
+          maxLength: 128
+        os_manufacturer:
+          type: string
+          nullable: true
+          maxLength: 255
+        architecture:
+          type: string
+          nullable: true
+          maxLength: 64
+        hostname:
+          type: string
+          nullable: true
+          maxLength: 255
+        ip_address:
+          type: string
+          nullable: true
+        mac_address:
+          type: string
+          nullable: true
+          maxLength: 64
+        boot_time:
+          type: string
+          nullable: true
+          maxLength: 64
+        system_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        system_manufacturer:
+          type: string
+          nullable: true
+          maxLength: 255
+        system_model:
+          type: string
+          nullable: true
+          maxLength: 255
+        system_type:
+          type: string
+          nullable: true
+          maxLength: 128
+        system_sku:
+          type: string
+          nullable: true
+          maxLength: 128
+        processor_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        processor_speed_mhz:
+          type: integer
+          minimum: 0
+          nullable: true
+        processor_cores:
+          type: integer
+          minimum: 0
+          nullable: true
+        processor_logical:
+          type: integer
+          minimum: 0
+          nullable: true
+        bios_version:
+          type: string
+          nullable: true
+          maxLength: 128
+        bios_release_date:
+          type: string
+          nullable: true
+          maxLength: 64
+        baseboard_manufacturer:
+          type: string
+          nullable: true
+          maxLength: 255
+        baseboard_product:
+          type: string
+          nullable: true
+          maxLength: 255
+        baseboard_version:
+          type: string
+          nullable: true
+          maxLength: 128
+        platform_role:
+          type: string
+          nullable: true
+          maxLength: 64
+        secure_boot_state:
+          type: boolean
+          nullable: true
+        memory:
+          allOf:
+          - $ref: '#/components/schemas/AgentMemoryInfo'
+          nullable: true
+        gpus:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentGpuInfo'
+          maxItems: 16
+        network:
+          allOf:
+          - $ref: '#/components/schemas/AgentNetworkInfo'
+          nullable: true
+        battery:
+          allOf:
+          - $ref: '#/components/schemas/AgentBatteryInfo'
+          nullable: true
+        agent_version:
+          type: string
+          nullable: true
+          maxLength: 64
+        last_updated:
+          type: string
+          nullable: true
+          maxLength: 64
     AgentTelemetryIngestTelemetryTelemetryIngestResultDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         data:
           $ref: '#/components/schemas/TelemetryIngestResult'
+      required:
+      - data
+    AgentUserAccessData:
+      type: object
+      properties:
+        username:
+          type: string
+          description: The account's username as stored, or the requested one if unknown.
+        is_known:
+          type: boolean
+          description: False when no account has this username.
+        is_active:
+          type: boolean
+          description: False for an unknown or deactivated account.
+        is_lab_operator:
+          type: boolean
+          description: True when the person holds lab operations authority (lab coordinator
+            or administrator).
+      required:
+      - is_active
+      - is_known
+      - is_lab_operator
+      - username
+    AgentUserAccessRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          description: Username of the person signing in on this computer.
+          maxLength: 150
+      required:
+      - username
+    AgentUserAccessResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AgentUserAccessData'
       required:
       - data
     AllResourceAuditListSerializersResourceAuditItemPaginatedResponse:
@@ -1512,6 +1938,20 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        surface_width_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        shelf_count:
+          type: integer
+          readOnly: true
+        layout_version:
+          type: integer
+          readOnly: true
         room:
           allOf:
           - $ref: '#/components/schemas/LabsBenchRoomReference'
@@ -1594,6 +2034,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - layout_version
       - lifecycle_status
       - name
       - owner
@@ -1605,8 +2046,11 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - shelf_count
       - sku
       - station_slot
+      - surface_depth_mm
+      - surface_width_mm
       - type
       - uid
       - updated_at
@@ -2233,6 +2677,20 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        surface_width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        shelf_count:
+          type: integer
+          maximum: 4
+          minimum: 0
         criticality:
           type: string
           maxLength: 32
@@ -2582,6 +3040,207 @@ components:
           $ref: '#/components/schemas/BenchGroup'
       required:
       - data
+    BenchLayout:
+      type: object
+      properties:
+        bench_id:
+          type: integer
+        version:
+          type: integer
+        revision:
+          type: string
+        surfaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutSurface'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutItem'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutWarning'
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_by:
+          allOf:
+          - $ref: '#/components/schemas/BenchLayoutActor'
+          nullable: true
+        can_edit:
+          type: boolean
+      required:
+      - bench_id
+      - can_edit
+      - items
+      - revision
+      - surfaces
+      - updated_at
+      - updated_by
+      - version
+      - warnings
+    BenchLayoutActor:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    BenchLayoutFootprint:
+      type: object
+      properties:
+        width:
+          type: number
+          format: double
+        depth:
+          type: number
+          format: double
+      required:
+      - depth
+      - width
+    BenchLayoutItem:
+      type: object
+      properties:
+        equipment_id:
+          type: integer
+          minimum: 1
+        assignment_id:
+          type: integer
+          minimum: 1
+        position:
+          allOf:
+          - $ref: '#/components/schemas/BenchLayoutPosition'
+          nullable: true
+        footprint_mm:
+          $ref: '#/components/schemas/BenchLayoutFootprint'
+        is_out_of_bounds:
+          type: boolean
+      required:
+      - assignment_id
+      - equipment_id
+      - footprint_mm
+      - is_out_of_bounds
+      - position
+    BenchLayoutPlacement:
+      type: object
+      properties:
+        equipment_id:
+          type: integer
+          minimum: 1
+        assignment_id:
+          type: integer
+          minimum: 1
+        position:
+          allOf:
+          - $ref: '#/components/schemas/BenchLayoutPosition'
+          nullable: true
+      required:
+      - assignment_id
+      - equipment_id
+      - position
+    BenchLayoutPosition:
+      type: object
+      properties:
+        x_mm:
+          type: integer
+          maximum: 10000
+          minimum: 0
+        y_mm:
+          type: integer
+          maximum: 10000
+          minimum: 0
+        level:
+          type: integer
+          maximum: 4
+          minimum: 0
+        rotation_deg:
+          type: integer
+          maximum: 359
+          minimum: 0
+      required:
+      - level
+      - rotation_deg
+      - x_mm
+      - y_mm
+    BenchLayoutReadLayoutBenchLayoutDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchLayout'
+      required:
+      - data
+    BenchLayoutSaveLayoutBenchLayoutDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchLayout'
+      required:
+      - data
+    BenchLayoutSurface:
+      type: object
+      properties:
+        level:
+          type: integer
+        name:
+          type: string
+        width_mm:
+          type: integer
+        depth_mm:
+          type: integer
+        origin_x_mm:
+          type: integer
+        origin_y_mm:
+          type: integer
+        height_mm:
+          type: integer
+        source:
+          type: string
+      required:
+      - depth_mm
+      - height_mm
+      - level
+      - name
+      - origin_x_mm
+      - origin_y_mm
+      - source
+      - width_mm
+    BenchLayoutWarning:
+      type: object
+      properties:
+        code:
+          type: string
+        equipment_ids:
+          type: array
+          items:
+            type: integer
+      required:
+      - code
+      - equipment_ids
+    BenchLayoutWrite:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        revision:
+          type: string
+          maxLength: 64
+          minLength: 1
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchLayoutPlacement'
+      required:
+      - items
+      - revision
+      - version
     BenchLifecycleChangeSerializersBenchDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -2913,6 +3572,20 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        surface_width_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+        shelf_count:
+          type: integer
+          readOnly: true
+        layout_version:
+          type: integer
+          readOnly: true
         room:
           allOf:
           - $ref: '#/components/schemas/LabsBenchRoomReference'
@@ -2995,6 +3668,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - layout_version
       - lifecycle_status
       - name
       - owner
@@ -3006,8 +3680,11 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - shelf_count
       - sku
       - station_slot
+      - surface_depth_mm
+      - surface_width_mm
       - type
       - uid
       - updated_at
@@ -3457,6 +4134,20 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        surface_width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        shelf_count:
+          type: integer
+          maximum: 4
+          minimum: 0
         criticality:
           type: string
           maxLength: 32
@@ -4312,6 +5003,41 @@ components:
           $ref: '#/components/schemas/CityReferenceListSerializersCityCatalogRecordPagination'
       required:
       - pagination
+    CodeEnum:
+      enum:
+      - not_found
+      - computer_not_placed
+      - wrong_computer
+      - pending_approval
+      - rejected
+      - cancelled
+      - completed
+      - expired
+      - not_started
+      - check_in_window_closed
+      - ended
+      type: string
+      description: '* `not_found` - not_found
+
+        * `computer_not_placed` - computer_not_placed
+
+        * `wrong_computer` - wrong_computer
+
+        * `pending_approval` - pending_approval
+
+        * `rejected` - rejected
+
+        * `cancelled` - cancelled
+
+        * `completed` - completed
+
+        * `expired` - expired
+
+        * `not_started` - not_started
+
+        * `check_in_window_closed` - check_in_window_closed
+
+        * `ended` - ended'
     CommentCreateRequest:
       type: object
       properties:
@@ -4383,23 +5109,6 @@ components:
           $ref: '#/components/schemas/ComputingActivity'
       required:
       - data
-    ComputingActivityStatusEnum:
-      enum:
-      - offline
-      - free
-      - active
-      - inactive
-      - maintaining
-      type: string
-      description: '* `offline` - Offline
-
-        * `free` - Free
-
-        * `active` - Active
-
-        * `inactive` - Inactive
-
-        * `maintaining` - Maintaining'
     ComputingActivitySummary:
       type: object
       description: Stored live activity, including assets without telemetry as unknown.
@@ -4960,6 +5669,8 @@ components:
           nullable: true
         activity_status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         remote_user:
           type: string
         remote_user_display_name:
@@ -5002,6 +5713,8 @@ components:
           default: ''
         activity_status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         last_agent_report_at:
           type: string
           format: date-time
@@ -5027,6 +5740,8 @@ components:
       properties:
         status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         last_agent_report_at:
           type: string
           format: date-time
@@ -5225,6 +5940,50 @@ components:
       required:
       - data
       - meta
+    DashboardRoomListSerializersNamedReferencePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsNamedReference'
+      required:
+      - data
+      - meta
+    DashboardRoomListSerializersNamedReferencePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    DashboardRoomListSerializersNamedReferencePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePagination'
+      required:
+      - pagination
     DashboardUnpaginatedResponse:
       type: object
       description: Unpaginated envelope for dashboard laboratory listings.
@@ -5487,16 +6246,6 @@ components:
           readOnly: true
           nullable: true
           description: 'Gateways: last config version the gateway reported using.'
-        poll_interval_s:
-          type: integer
-          readOnly: true
-          description: 'Gateways: how often it polls its sources (seconds); sent in
-            its configuration.'
-        push_interval_s:
-          type: integer
-          readOnly: true
-          description: 'Gateways: how often it sends readings (seconds); sent in its
-            configuration.'
         reported_by:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -5516,31 +6265,6 @@ components:
           format: date-time
           readOnly: true
           nullable: true
-        connectivity:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-          description: online, stale, offline or unknown; derived from last_seen_at
-            (and, for a source, from its gateway). Separate from state and from the
-            equipment's status.
-        scan_requested_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-          description: 'Sources: staff asked its gateway to probe it; cleared when
-            a probe arrives.'
-        last_probe:
-          type: object
-          additionalProperties: {}
-          readOnly: true
-          description: 'Sources: what the latest scan found (Modbus: `unit_ids` that
-            answered).'
-        last_probe_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
         created_at:
           type: string
           format: date-time
@@ -5553,7 +6277,6 @@ components:
       - channel_count
       - config_version
       - config_version_applied
-      - connectivity
       - created_at
       - device_uid
       - equipment
@@ -5561,19 +6284,14 @@ components:
       - id
       - install_location
       - kind
-      - last_probe
-      - last_probe_at
       - last_seen_address
       - last_seen_at
       - manufacturer
       - modbus
       - model
-      - poll_interval_s
-      - push_interval_s
       - reported_by
       - role
       - room
-      - scan_requested_at
       - scope
       - state
       - updated_at
@@ -5923,16 +6641,6 @@ components:
           readOnly: true
           nullable: true
           description: 'Gateways: last config version the gateway reported using.'
-        poll_interval_s:
-          type: integer
-          readOnly: true
-          description: 'Gateways: how often it polls its sources (seconds); sent in
-            its configuration.'
-        push_interval_s:
-          type: integer
-          readOnly: true
-          description: 'Gateways: how often it sends readings (seconds); sent in its
-            configuration.'
         reported_by:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -5948,31 +6656,6 @@ components:
           readOnly: true
           nullable: true
         last_seen_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-        connectivity:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-          description: online, stale, offline or unknown; derived from last_seen_at
-            (and, for a source, from its gateway). Separate from state and from the
-            equipment's status.
-        scan_requested_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-          description: 'Sources: staff asked its gateway to probe it; cleared when
-            a probe arrives.'
-        last_probe:
-          type: object
-          additionalProperties: {}
-          readOnly: true
-          description: 'Sources: what the latest scan found (Modbus: `unit_ids` that
-            answered).'
-        last_probe_at:
           type: string
           format: date-time
           readOnly: true
@@ -5995,7 +6678,6 @@ components:
       - channels
       - config_version
       - config_version_applied
-      - connectivity
       - created_at
       - device_uid
       - equipment
@@ -6003,19 +6685,14 @@ components:
       - id
       - install_location
       - kind
-      - last_probe
-      - last_probe_at
       - last_seen_address
       - last_seen_at
       - manufacturer
       - modbus
       - model
-      - poll_interval_s
-      - push_interval_s
       - reported_by
       - role
       - room
-      - scan_requested_at
       - scope
       - state
       - updated_at
@@ -6236,72 +6913,29 @@ components:
       - epoch
       - version
       x-protocol-spec: docs/agent-platform/routing-sync.md
-    DiscoveredDevice:
-      type: object
-      properties:
-        kind:
-          type: string
-          description: Source kind, e.g. modbus_tcp.
-          maxLength: 32
-        device_uid:
-          type: string
-          description: MAC address or serial number.
-          maxLength: 64
-        address:
-          type: string
-          default: ''
-          maxLength: 255
-        manufacturer:
-          type: string
-          default: ''
-          maxLength: 120
-        model:
-          type: string
-          default: ''
-          maxLength: 120
-        probe:
-          type: object
-          additionalProperties: {}
-          nullable: true
-          description: 'Scan findings, only when the configuration listed the device
-            in `scans` (Modbus: {unit_ids: [...]}); at most 8 KiB.'
-      required:
-      - device_uid
-      - kind
-    DiscoveryReport:
-      type: object
-      properties:
-        devices:
-          type: array
-          items:
-            $ref: '#/components/schemas/DiscoveredDevice'
-      required:
-      - devices
-    DiscoveryReportResult:
-      type: object
-      properties:
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/DiscoveryResult'
-      required:
-      - results
-    DiscoveryResult:
-      type: object
-      properties:
-        device_uid:
-          type: string
-        status:
-          type: string
-          description: discovered, refreshed, known (already claimed) or rejected.
-        errors:
-          type: array
-          items:
-            $ref: '#/components/schemas/TelemetryOperationError'
-      required:
-      - device_uid
-      - errors
-      - status
+    DiscrepancyEnum:
+      enum:
+      - none
+      - substitute
+      - spec_mismatch
+      - damaged
+      - wrong_item
+      - over_delivery
+      - other
+      type: string
+      description: '* `none` - As ordered
+
+        * `substitute` - Substitute (different brand/model)
+
+        * `spec_mismatch` - Specification differs
+
+        * `damaged` - Damaged
+
+        * `wrong_item` - Wrong item
+
+        * `over_delivery` - Delivered more than ordered
+
+        * `other` - Other deviation'
     DisplayResolutionCatalogCreate:
       type: object
       properties:
@@ -6506,6 +7140,65 @@ components:
           $ref: '#/components/schemas/DisplaySizeReferenceListSerializersDisplaySizeCatalogRecordPagination'
       required:
       - pagination
+    DocumentTypeEnum:
+      enum:
+      - quotation
+      - purchase_order
+      - order_confirmation
+      - contract
+      - packing_list
+      - delivery_note
+      - goods_receipt
+      - handover_record
+      - inspection_report
+      - photo
+      - invoice
+      - payment_proof
+      - warranty
+      - certificate
+      - donation_agreement
+      - transfer_record
+      - loan_agreement
+      - correction
+      - other
+      type: string
+      description: '* `quotation` - Quotation
+
+        * `purchase_order` - Purchase order
+
+        * `order_confirmation` - Order confirmation
+
+        * `contract` - Contract
+
+        * `packing_list` - Packing list
+
+        * `delivery_note` - Delivery note
+
+        * `goods_receipt` - Signed goods receipt
+
+        * `handover_record` - Handover record
+
+        * `inspection_report` - Inspection / acceptance report
+
+        * `photo` - Photo of received goods
+
+        * `invoice` - Invoice
+
+        * `payment_proof` - Payment proof
+
+        * `warranty` - Warranty certificate
+
+        * `certificate` - Certificate (CO/CQ, calibration)
+
+        * `donation_agreement` - Donation / sponsorship agreement
+
+        * `transfer_record` - Internal transfer record
+
+        * `loan_agreement` - Loan / rental agreement
+
+        * `correction` - Correction / cancellation record
+
+        * `other` - Other'
     Downtime:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -6829,34 +7522,6 @@ components:
           readOnly: true
       required:
       - labs
-    EnergyBucket:
-      type: object
-      properties:
-        starts_at:
-          type: string
-          format: date-time
-          description: Hour, or local midnight per day.
-        value:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
-      required:
-      - starts_at
-      - value
-    EnergyTarget:
-      type: object
-      properties:
-        target:
-          allOf:
-          - $ref: '#/components/schemas/TelemetryTarget'
-          readOnly: true
-        value:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
-      required:
-      - target
-      - value
     EnrollAgentRequest:
       type: object
       properties:
@@ -7385,7 +8050,6 @@ components:
           maxLength: 255
         log_label:
           type: string
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
           maxLength: 255
         details:
@@ -7556,7 +8220,6 @@ components:
         log_label:
           type: string
           readOnly: true
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
         owner:
           allOf:
@@ -7946,6 +8609,18 @@ components:
           $ref: '#/components/schemas/FilterMetadata'
       required:
       - data
+    EquipmentFootprint:
+      type: object
+      properties:
+        width:
+          type: number
+          format: double
+        depth:
+          type: number
+          format: double
+      required:
+      - depth
+      - width
     EquipmentForceDelete:
       type: object
       description: Reject unsupported keys and return a stable error when SKU is supplied
@@ -8274,7 +8949,6 @@ components:
         log_label:
           type: string
           readOnly: true
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
         owner:
           allOf:
@@ -10321,7 +10995,6 @@ components:
           maxLength: 255
         log_label:
           type: string
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
           maxLength: 255
         details:
@@ -10906,7 +11579,6 @@ components:
       - service_contract
       - license_fee
       - insurance
-      - service
       - other
       type: string
       description: '* `rent` - Rent
@@ -10924,8 +11596,6 @@ components:
         * `license_fee` - License fee
 
         * `insurance` - Insurance
-
-        * `service` - Service (legacy)
 
         * `other` - Other'
     ExpenseWrite:
@@ -11065,8 +11735,8 @@ components:
           type: integer
         expense_type:
           type: string
-          description: Expense-owned type, or procurement for purchases with no expense
-            type.
+          description: Expense-owned type, or procurement for requisitions with no
+            expense type.
         source:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -11468,6 +12138,83 @@ components:
       - expense_type
       - paid
       - pending
+    FloorplanData:
+      type: object
+      properties:
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingRoom'
+        room_slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingRoomSlot'
+        stations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingStation'
+        station_slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingStationSlot'
+        benches:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingBench'
+        equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingEquipment'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingVisualModel'
+      required:
+      - benches
+      - equipment
+      - room_slots
+      - rooms
+      - station_slots
+      - stations
+    FloorplanMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FloorplanPagination'
+      required:
+      - pagination
+    FloorplanPagination:
+      type: object
+      properties:
+        rooms:
+          $ref: '#/components/schemas/MappingPagination'
+        room_slots:
+          $ref: '#/components/schemas/MappingPagination'
+        stations:
+          $ref: '#/components/schemas/MappingPagination'
+        station_slots:
+          $ref: '#/components/schemas/MappingPagination'
+        benches:
+          $ref: '#/components/schemas/MappingPagination'
+        equipment:
+          $ref: '#/components/schemas/MappingPagination'
+      required:
+      - benches
+      - equipment
+      - room_slots
+      - rooms
+      - station_slots
+      - stations
+    FloorplanResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FloorplanData'
+        meta:
+          $ref: '#/components/schemas/FloorplanMeta'
+      required:
+      - data
+      - meta
     FramingEnum:
       enum:
       - mbap
@@ -11476,119 +12223,6 @@ components:
       description: '* `mbap` - Modbus TCP (MBAP header)
 
         * `rtu_over_tcp` - Modbus RTU frames over a TCP socket'
-    GatewayConfig:
-      type: object
-      properties:
-        config_version:
-          type: integer
-          description: Report it with every sample operation.
-        scope:
-          $ref: '#/components/schemas/GatewayConfigScope'
-        poll_interval_s:
-          type: integer
-        push_interval_s:
-          type: integer
-        sources:
-          type: array
-          items:
-            $ref: '#/components/schemas/GatewayConfigSource'
-        profiles:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/GatewayConfigProfile'
-          description: Keyed by profile reference.
-        scans:
-          type: array
-          items:
-            $ref: '#/components/schemas/GatewayConfigScan'
-          description: Sources to probe; answer through discovery with `probe`.
-      required:
-      - config_version
-      - poll_interval_s
-      - profiles
-      - push_interval_s
-      - scans
-      - scope
-      - sources
-    GatewayConfigChannel:
-      type: object
-      properties:
-        channel_id:
-          type: integer
-        metric:
-          type: string
-          description: Metric key, e.g. power_w.
-        address:
-          type: object
-          additionalProperties: {}
-          description: Protocol-specific, e.g. {unit_id} for Modbus.
-        profile:
-          type: string
-          description: Device profile reference `<key>@<version>`.
-      required:
-      - channel_id
-      - metric
-    GatewayConfigProfile:
-      type: object
-      properties:
-        protocol:
-          type: string
-        read_map:
-          type: object
-          additionalProperties: {}
-      required:
-      - protocol
-      - read_map
-    GatewayConfigScan:
-      type: object
-      properties:
-        device_uid:
-          type: string
-        kind:
-          type: string
-          description: Source kind, e.g. modbus_tcp.
-        address:
-          type: string
-          description: Where to reach it (host or last seen address).
-      required:
-      - address
-      - device_uid
-      - kind
-    GatewayConfigScope:
-      type: object
-      properties:
-        id:
-          type: integer
-        name:
-          type: string
-        type:
-          type: string
-          description: room, station or equipment.
-      required:
-      - id
-      - name
-      - type
-    GatewayConfigSource:
-      type: object
-      properties:
-        device_uid:
-          type: string
-        kind:
-          type: string
-          description: Source kind, e.g. modbus_tcp.
-        settings:
-          type: object
-          additionalProperties: {}
-          description: Kind-specific connection settings.
-        channels:
-          type: array
-          items:
-            $ref: '#/components/schemas/GatewayConfigChannel'
-      required:
-      - channels
-      - device_uid
-      - kind
-      - settings
     GatewayCreate:
       type: object
       properties:
@@ -11612,6 +12246,439 @@ components:
         * `station_pc` - Station gateway
 
         * `equipment_agent` - Equipment self-reporting agent'
+    GoodsReceipt:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        receipt_number:
+          type: string
+          readOnly: true
+        sequence:
+          type: integer
+          readOnly: true
+          description: Receipt number within the requisition (1, 2, ...).
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the goods physically arrived.
+        received_by_name:
+          type: string
+          readOnly: true
+          description: Person who physically took delivery, if not the recording user.
+        carrier:
+          type: string
+          readOnly: true
+        delivery_note_number:
+          type: string
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        recorded_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        recorded_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_voided:
+          type: boolean
+          readOnly: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        void_reason:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptLine'
+          readOnly: true
+        document_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+        record_fingerprint:
+          type: string
+          description: SHA-256 of the printed receipt record; printed on every page
+            of the PDF.
+          readOnly: true
+        signed_record_count:
+          type: integer
+          readOnly: true
+        record_url:
+          type: string
+          readOnly: true
+      required:
+      - carrier
+      - delivery_note_number
+      - document_ids
+      - id
+      - is_voided
+      - lines
+      - notes
+      - receipt_number
+      - received_at
+      - received_by_name
+      - record_fingerprint
+      - record_url
+      - recorded_at
+      - recorded_by
+      - sequence
+      - signed_record_count
+      - void_reason
+      - voided_at
+      - voided_by
+    GoodsReceiptInput:
+      type: object
+      properties:
+        received_at:
+          type: string
+          format: date-time
+        received_by_name:
+          type: string
+          default: ''
+          maxLength: 255
+        carrier:
+          type: string
+          default: ''
+          maxLength: 255
+        delivery_note_number:
+          type: string
+          default: ''
+          maxLength: 100
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptLineInput'
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Documents uploaded to this requisition beforehand; at least
+            one must prove delivery.
+          maxItems: 50
+          minItems: 1
+      required:
+      - document_ids
+      - lines
+      - received_at
+    GoodsReceiptLine:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        item:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        quantity_accepted:
+          type: integer
+          readOnly: true
+        quantity_rejected:
+          type: integer
+          readOnly: true
+        serial_numbers:
+          readOnly: true
+        condition_notes:
+          type: string
+          readOnly: true
+        discrepancy:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        received_description:
+          type: string
+          readOnly: true
+          description: What actually arrived (brand, model, specification) when it
+            differs from the ordered line.
+      required:
+      - condition_notes
+      - discrepancy
+      - id
+      - item
+      - quantity_accepted
+      - quantity_rejected
+      - received_description
+      - serial_numbers
+      x-embedded-resource: true
+    GoodsReceiptLineInput:
+      type: object
+      properties:
+        item_id:
+          type: integer
+          minimum: 1
+        quantity_accepted:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        quantity_rejected:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+          default: 0
+        serial_numbers:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+          maxItems: 1000
+        condition_notes:
+          type: string
+          default: ''
+          maxLength: 2000
+        discrepancy:
+          allOf:
+          - $ref: '#/components/schemas/DiscrepancyEnum'
+          default: none
+          description: 'How the delivered goods differ from the ordered line; the
+            ordered line itself is not changed.
+
+
+            * `none` - As ordered
+
+            * `substitute` - Substitute (different brand/model)
+
+            * `spec_mismatch` - Specification differs
+
+            * `damaged` - Damaged
+
+            * `wrong_item` - Wrong item
+
+            * `over_delivery` - Delivered more than ordered
+
+            * `other` - Other deviation'
+        received_description:
+          type: string
+          default: ''
+          description: What actually arrived (brand, model, specification). Required
+            with a deviation unless notes say it.
+          maxLength: 255
+      required:
+      - item_id
+      - quantity_accepted
+    GoodsReceiptListSerializersGoodsReceiptListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceipt'
+      required:
+      - data
+    GoodsReceiptRegister:
+      type: object
+      description: A goods receipt in the cross-requisition register, with the requisition
+        it belongs to.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        receipt_number:
+          type: string
+          readOnly: true
+        sequence:
+          type: integer
+          readOnly: true
+          description: Receipt number within the requisition (1, 2, ...).
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the goods physically arrived.
+        received_by_name:
+          type: string
+          readOnly: true
+          description: Person who physically took delivery, if not the recording user.
+        carrier:
+          type: string
+          readOnly: true
+        delivery_note_number:
+          type: string
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        recorded_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        recorded_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_voided:
+          type: boolean
+          readOnly: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        void_reason:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptLine'
+          readOnly: true
+        document_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+        record_fingerprint:
+          type: string
+          description: SHA-256 of the printed receipt record; printed on every page
+            of the PDF.
+          readOnly: true
+        signed_record_count:
+          type: integer
+          readOnly: true
+        record_url:
+          type: string
+          readOnly: true
+        requisition:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionRelation'
+          readOnly: true
+      required:
+      - carrier
+      - delivery_note_number
+      - document_ids
+      - id
+      - is_voided
+      - lines
+      - notes
+      - receipt_number
+      - received_at
+      - received_by_name
+      - record_fingerprint
+      - record_url
+      - recorded_at
+      - recorded_by
+      - requisition
+      - sequence
+      - signed_record_count
+      - void_reason
+      - voided_at
+      - voided_by
+    GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptRegister'
+      required:
+      - data
+      - meta
+    GoodsReceiptRegisterSerializersGoodsReceiptRegisterPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/GoodsReceiptRegisterSerializersGoodsReceiptRegisterPagination'
+      required:
+      - pagination
+    GoodsReceiptSerializersGoodsReceiptDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/GoodsReceipt'
+      required:
+      - data
     GroupCatalogCreate:
       type: object
       properties:
@@ -11825,61 +12892,6 @@ components:
       - kind
       - value
       additionalProperties: false
-    HistoryPoint:
-      type: object
-      properties:
-        observed_at:
-          type: string
-          format: date-time
-          description: Bucket start, or the reading time when raw.
-        value:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
-          description: 'Mean (counters: increase).'
-        min:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
-        max:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
-      required:
-      - max
-      - min
-      - observed_at
-      - value
-    HistorySeries:
-      type: object
-      properties:
-        target:
-          allOf:
-          - $ref: '#/components/schemas/TelemetryTarget'
-          readOnly: true
-        metric:
-          type: object
-          additionalProperties: {}
-          description: Relation `{id, name}`; `id` is the metric key.
-          readOnly: true
-        unit:
-          type: string
-        channel:
-          allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
-          nullable: true
-          readOnly: true
-          description: 'Raw series only: the channel; otherwise channels combined.'
-        points:
-          type: array
-          items:
-            $ref: '#/components/schemas/HistoryPoint'
-      required:
-      - channel
-      - metric
-      - points
-      - target
-      - unit
     ImportProblem:
       type: object
       properties:
@@ -12681,48 +13693,6 @@ components:
       - id
       - name
       - uid
-    LatestReading:
-      type: object
-      properties:
-        channel:
-          allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
-          readOnly: true
-        target:
-          allOf:
-          - $ref: '#/components/schemas/TelemetryTarget'
-          readOnly: true
-        metric:
-          type: object
-          additionalProperties: {}
-          description: Relation `{id, name}`; `id` is the metric key.
-          readOnly: true
-        unit:
-          type: string
-        value:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          nullable: true
-        status:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-        observed_at:
-          type: string
-          format: date-time
-        is_stale:
-          type: boolean
-          description: Older than the gateway's expected reporting interval.
-      required:
-      - channel
-      - is_stale
-      - metric
-      - observed_at
-      - status
-      - target
-      - unit
-      - value
     LeaderboardAssessment:
       type: object
       description: KPI assessment of a user or bench. Lab coordinators and administrators
@@ -12739,7 +13709,7 @@ components:
         score:
           type: integer
           nullable: true
-          description: KPI score 0-100; null with too little data.
+          description: Weighted KPI score 0-100; null with too little data.
         previous_score:
           type: integer
           nullable: true
@@ -12805,15 +13775,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
-        unit:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         value:
           type: number
           format: double
           nullable: true
-          description: In the unit; null when the KPI does not apply.
+          description: 0-1; null when the KPI does not apply.
         previous_value:
           type: number
           format: double
@@ -12822,30 +13788,22 @@ components:
         target:
           type: number
           format: double
-          nullable: true
-          description: Target in the unit; a ceiling when is_higher_better is false.
-        attainment:
-          type: number
-          format: double
-          nullable: true
-          description: Progress to the target, 0-1, as scored.
+          description: 0-1 target; a ceiling when is_higher_better is false.
         is_higher_better:
           type: boolean
         weight:
           type: integer
-          description: Weight in the overall score (all headline KPIs weigh 1).
+          description: Weight in the overall score.
         status:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
       required:
-      - attainment
       - is_higher_better
       - kpi
       - previous_value
       - status
       - target
-      - unit
       - value
       - weight
     LeaderboardAssessmentPeriod:
@@ -12890,57 +13848,8 @@ components:
           type: integer
         name:
           type: string
-        score:
+        points:
           type: integer
-          nullable: true
-          description: Scorecard score 0-100 (unweighted average attainment of the
-            headline KPIs); the ranking order. Null with too little evidence in the
-            period.
-        session_hours:
-          type: number
-          format: double
-          description: Session time on the bench; concurrent sessions by different
-            members each count.
-        session_hours_target:
-          type: number
-          format: double
-          nullable: true
-          description: Session Hours target of the period (configured, else the lab
-            median).
-        availability:
-          type: number
-          format: double
-          nullable: true
-          description: Share of the period without recorded bench downtime, 0-1.
-        reserved_unused_rate:
-          type: number
-          format: double
-          nullable: true
-          description: Booked hours held but not used (no-shows and unreleased time)
-            against held hours, 0-1; null without bookings.
-        reserved_unused_minutes:
-          type: number
-          format: double
-          description: Held booking minutes without a session.
-        held_minutes:
-          type: number
-          format: double
-          description: Minutes the bookings held the bench, up to completion.
-        nominal_minutes:
-          type: number
-          format: double
-          description: 8 hours per weekday of the period.
-        available_minutes:
-          type: number
-          format: double
-          description: Nominal minutes less the downtime share.
-        resolved_bookings:
-          type: integer
-          default: 0
-        booking_attendance:
-          type: number
-          format: double
-          nullable: true
         total_sessions:
           type: integer
         active_users:
@@ -12958,15 +13867,13 @@ components:
         utilization_rate:
           type: number
           format: double
-          nullable: true
-          description: Time with at least one session (concurrent sessions once) against
-            available minutes, 0-1.
+          default: 0.0
+          description: Active time against 8 hours per weekday, 0-1.
         booking_fill:
           type: number
           format: double
-          nullable: true
-          description: 'Booking Occupancy: held booking minutes against available
-            minutes, 0-1.'
+          default: 0.0
+          description: Booked time against 8 hours per weekday, 0-1.
         total_bookings:
           type: integer
           default: 0
@@ -12987,6 +13894,12 @@ components:
           default: 0.0
           description: Booked minutes left after the last session that stayed reserved
             (not released).
+        booking_compliance:
+          type: number
+          format: double
+          nullable: true
+          description: Attended bookings against approved bookings that have started,
+            0-1; null without bookings.
         booking_utilization:
           type: number
           format: double
@@ -12996,27 +13909,16 @@ components:
         downtime_minutes:
           type: number
           format: double
-          description: Recorded bench downtime in the period.
+          default: 0.0
         top_projects:
           type: array
           items:
             type: string
       required:
-      - availability
-      - available_minutes
-      - booking_fill
-      - downtime_minutes
-      - held_minutes
       - id
       - name
-      - nominal_minutes
-      - reserved_unused_minutes
-      - reserved_unused_rate
-      - score
-      - session_hours
-      - session_hours_target
+      - points
       - total_sessions
-      - utilization_rate
     LeaderboardLabSerializersLeaderboardLabListResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -13041,64 +13943,25 @@ components:
         avatar:
           type: string
           nullable: true
-        score:
+        points:
           type: integer
-          nullable: true
-          description: Scorecard score 0-100 (unweighted average attainment of the
-            headline KPIs); the ranking order. Null with too little evidence in the
-            period.
-        session_hours:
+        wfo_rate:
           type: number
           format: double
-          description: Elapsed time of the member's valid remote sessions, concurrent
-            sessions counted once.
-        session_hours_target:
+          default: 0.0
+        wfh_rate:
           type: number
           format: double
-          nullable: true
-          description: Session Hours target of the period (configured, else the lab
-            median).
-        booking_attendance:
-          type: number
-          format: double
-          nullable: true
-          description: Finished bookings with session time inside the slot against
-            finished bookings, 0-1; null without finished bookings.
-        resolved_bookings:
-          type: integer
-          description: Finished bookings (slot over or completed).
-        attended_bookings:
-          type: integer
-          description: Finished bookings used inside the slot.
-        released_hours:
-          type: number
-          format: double
-          description: Booked hours released early by completing the booking.
-        access_location:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        office_session_rate:
-          type: number
-          format: double
-          nullable: true
-          description: 'Remote from Office: sessions from a named office computer
-            against all sessions, 0-1.'
-        home_session_rate:
-          type: number
-          format: double
-          nullable: true
-          description: 'Remote from Home: sessions whose client name is an unresolved
-            VPN address (10.x) against all sessions, 0-1.'
-        unknown_location_rate:
-          type: number
-          format: double
-          nullable: true
-          description: Sessions of unknown origin against all sessions, 0-1.
+          default: 0.0
         extended_hours_rate:
           type: number
           format: double
           default: 0.0
+        usage_efficiency:
+          type: number
+          format: double
+          default: 0.0
+          description: Active lab time against 8 hours per weekday, 0-1.
         active_rate:
           type: number
           format: double
@@ -13110,6 +13973,12 @@ components:
           nullable: true
           description: Sessions without a verified booking against all sessions, 0-1;
             null without sessions.
+        booking_compliance:
+          type: number
+          format: double
+          nullable: true
+          description: Attended bookings (at least one session) against approved bookings
+            that have started, 0-1; null without bookings.
         booking_utilization:
           type: number
           format: double
@@ -13173,19 +14042,9 @@ components:
           items:
             type: string
       required:
-      - access_location
-      - attended_bookings
-      - booking_attendance
-      - home_session_rate
       - id
-      - office_session_rate
-      - released_hours
-      - resolved_bookings
-      - score
-      - session_hours
-      - session_hours_target
+      - points
       - total_sessions
-      - unknown_location_rate
       - username
     LeaderboardPersonaSerializersLeaderboardPersonaListResponse:
       type: object
@@ -15274,12 +16133,20 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        surfaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/Surface'
+        layout_version:
+          type: integer
       required:
       - id
+      - layout_version
       - name
       - setup_location_id
       - sku
       - station_slot_id
+      - surfaces
       - uid
       x-embedded-resource: true
     MappingConditions:
@@ -15346,10 +16213,13 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        footprint_mm:
+          $ref: '#/components/schemas/EquipmentFootprint'
       required:
       - bench_assignment
       - bench_id
       - category
+      - footprint_mm
       - id
       - name
       - sku
@@ -15369,10 +16239,15 @@ components:
         assigned_at:
           type: string
           format: date-time
+        layout:
+          allOf:
+          - $ref: '#/components/schemas/SurfacePosition'
+          nullable: true
       required:
       - assigned_at
       - id
       - is_monitored
+      - layout
       - position
       - role
       x-embedded-resource: true
@@ -15595,6 +16470,10 @@ components:
           type: integer
           nullable: true
           description: 3D library model shown for this resource, after catalog defaults.
+        type:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          nullable: true
         layout:
           $ref: '#/components/schemas/MappingStationLayout'
         capacity:
@@ -15698,6 +16577,29 @@ components:
       - slot_code
       - station_id
       x-embedded-resource: true
+    MappingVisualModel:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+          readOnly: true
+        sha256:
+          type: string
+        rotation:
+          type: number
+          format: double
+        surface:
+          type: number
+          format: double
+      required:
+      - id
+      - rotation
+      - sha256
+      - surface
+      - url
+      x-embedded-resource: true
     MarkAllRead:
       type: object
       properties:
@@ -15793,7 +16695,6 @@ components:
       - error
       - warning
       - info
-      - announcement
       type: string
       description: '* `success` - Success
 
@@ -15801,9 +16702,7 @@ components:
 
         * `warning` - Warning
 
-        * `info` - Info
-
-        * `announcement` - Announcement'
+        * `info` - Info'
     Metric:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -15858,40 +16757,6 @@ components:
       - unit
       - value_max
       - value_min
-    MetricState:
-      type: object
-      properties:
-        value:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
-          nullable: true
-        observed_at:
-          type: string
-          format: date-time
-          nullable: true
-        is_stale:
-          type: boolean
-          description: No reading within the gateway's expected interval.
-        level:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-        capacity:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
-          nullable: true
-          description: Power capacity the bands are relative to.
-        channel_count:
-          type: integer
-      required:
-      - capacity
-      - channel_count
-      - is_stale
-      - level
-      - observed_at
-      - value
     ModeEnum:
       enum:
       - delta
@@ -16631,7 +17496,20 @@ components:
         and counters are server-managed.
       properties:
         status:
-          $ref: '#/components/schemas/ComputingActivityStatusEnum'
+          allOf:
+          - $ref: '#/components/schemas/AgentActivityReportStatusEnum'
+          description: 'What the computer observes: offline, free, active or inactive.
+            Maintenance is a Downtime window, not an agent report; maintaining is
+            refused and is shown from the Downtime of the computer or its bench.
+
+
+            * `offline` - Offline
+
+            * `free` - Free
+
+            * `active` - Active
+
+            * `inactive` - Inactive'
         remote_user:
           type: string
           maxLength: 255
@@ -16647,6 +17525,28 @@ components:
         booking_code:
           type: string
           maxLength: 255
+    PatchedAgentComputingProfileReport:
+      type: object
+      description: 'Bounded computing profile snapshot reported by the agent (``PATCH
+        /agent/equipment/computing-profile``).
+
+
+        Operational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually
+        managed and are refused here.'
+      properties:
+        ip_address:
+          type: string
+          nullable: true
+        os_name:
+          type: string
+          maxLength: 255
+        disk_usage:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentDiskUsageItem'
+          maxItems: 64
+        system_info:
+          $ref: '#/components/schemas/AgentSystemInfo'
     PatchedBenchBookingUpdate:
       type: object
       description: Partial update payload; the command enforces which fields may change
@@ -16743,6 +17643,20 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        surface_width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        surface_depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        shelf_count:
+          type: integer
+          maximum: 4
+          minimum: 0
         criticality:
           type: string
           maxLength: 32
@@ -16851,7 +17765,6 @@ components:
           maxLength: 255
         log_label:
           type: string
-          title: Previous / legacy label
           description: Label that already existed on the asset before it was registered.
           maxLength: 255
         details:
@@ -16952,17 +17865,6 @@ components:
           type: array
           items:
             type: integer
-    PatchedGatewayUpdate:
-      type: object
-      properties:
-        poll_interval_s:
-          type: integer
-          maximum: 3600
-          minimum: 1
-        push_interval_s:
-          type: integer
-          maximum: 3600
-          minimum: 1
     PatchedLicenseCheckWrite:
       type: object
       description: 'Create (from scratch or a preset) or change a check. Admin-only:
@@ -17072,13 +17974,23 @@ components:
           type: string
           format: date-time
           nullable: true
-    PatchedPurchaseDraftHeaderInput:
+    PatchedRequisitionDraftHeaderInput:
       type: object
       properties:
         supplier:
           type: string
           maxLength: 255
-        purchase_date:
+        needed_by_date:
+          type: string
+          format: date
+          nullable: true
+        sourcing_channel:
+          $ref: '#/components/schemas/SourcingChannelEnum'
+        loan_return_date:
+          type: string
+          format: date
+          nullable: true
+        request_date:
           type: string
           format: date
         purchase_order_number:
@@ -17430,47 +18342,6 @@ components:
         safety_classification:
           type: string
           maxLength: 64
-    PatchedThresholdUpdate:
-      type: object
-      properties:
-        relative_to:
-          description: 'Empty: absolute.
-
-
-            * `` - Absolute (metric unit)
-
-            * `power_capacity` - Percent of the target''s power capacity'
-          oneOf:
-          - $ref: '#/components/schemas/RelativeToEnum'
-          - $ref: '#/components/schemas/BlankEnum'
-        critical_low:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          nullable: true
-          description: In the metric's unit, or percent of power capacity when relative
-            to it.
-        warning_low:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          nullable: true
-          description: In the metric's unit, or percent of power capacity when relative
-            to it.
-        warning_high:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          nullable: true
-          description: In the metric's unit, or percent of power capacity when relative
-            to it.
-        critical_high:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          nullable: true
-          description: In the metric's unit, or percent of power capacity when relative
-            to it.
     PatchedTicketUpdateRequest:
       type: object
       properties:
@@ -17799,800 +18670,10 @@ components:
       - modbus
       type: string
       description: '* `modbus` - Modbus'
-    Purchase:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        supplier:
-          type: string
-          maxLength: 255
-        purchase_order_number:
-          type: string
-          maxLength: 100
-        purchase_date:
-          type: string
-          format: date
-        status:
-          type: object
-          additionalProperties:
-            type: string
-          readOnly: true
-        total:
-          $ref: '#/components/schemas/Money'
-        item_count:
-          type: integer
-          readOnly: true
-        notes:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseItem'
-          writeOnly: true
-      required:
-      - created_at
-      - id
-      - item_count
-      - purchase_date
-      - status
-      - supplier
-      - total
-      - updated_at
-    PurchaseDetail:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        supplier:
-          type: string
-          readOnly: true
-        purchase_order_number:
-          type: string
-          readOnly: true
-        purchase_date:
-          type: string
-          format: date
-          readOnly: true
-        total:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        status:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        notes:
-          type: string
-          readOnly: true
-        version:
-          type: integer
-          readOnly: true
-        item_count:
-          type: integer
-          readOnly: true
-        lines_total:
-          type: object
-          properties:
-            amount:
-              type: string
-              pattern: ^-?[0-9]+(\.[0-9]+)?$
-            currency:
-              type: string
-              description: Purchase currency code.
-          required:
-          - amount
-          - currency
-          additionalProperties: false
-          readOnly: true
-        unpriced_line_count:
-          type: integer
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - created_at
-      - id
-      - item_count
-      - lines_total
-      - notes
-      - purchase_date
-      - purchase_order_number
-      - status
-      - supplier
-      - total
-      - unpriced_line_count
-      - updated_at
-      - version
-    PurchaseDetailSerializersPurchaseDetailDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseDetail'
-      required:
-      - data
-    PurchaseDraftHeaderOutput:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        supplier:
-          type: string
-          readOnly: true
-        purchase_order_number:
-          type: string
-          readOnly: true
-        purchase_date:
-          type: string
-          format: date
-          readOnly: true
-        total:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        status:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        notes:
-          type: string
-          readOnly: true
-        version:
-          type: integer
-          readOnly: true
-      required:
-      - id
-      - notes
-      - purchase_date
-      - purchase_order_number
-      - status
-      - supplier
-      - total
-      - version
-    PurchaseDraftHeaderSerializersPurchaseDraftHeaderOutputDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseDraftHeaderOutput'
-      required:
-      - data
-    PurchaseDraftLineDeletedEmptyResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          type: object
-          additionalProperties: {}
-          readOnly: true
-      required:
-      - data
-    PurchaseDraftLineListSerializersPurchaseItemDetailListResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseItemDetail'
-      required:
-      - data
-    PurchaseDraftLineSerializersPurchaseItemDetailDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseItemDetail'
-      required:
-      - data
-    PurchaseItem:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        description:
-          type: string
-          maxLength: 255
-        quantity:
-          type: integer
-          maximum: 2147483647
-          minimum: 1
-        unit_price:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          writeOnly: true
-        notes:
-          type: string
-        purpose:
-          type: string
-          nullable: true
-          maxLength: 2000
-        priority_id:
-          type: integer
-          minimum: 1
-          writeOnly: true
-          nullable: true
-        unit:
-          type: string
-          nullable: true
-          maxLength: 32
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - created_at
-      - description
-      - id
-    PurchaseItemDetail:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        purchase:
-          type: object
-          additionalProperties: {}
-          readOnly: true
-        description:
-          type: string
-          readOnly: true
-        quantity:
-          type: integer
-          readOnly: true
-        unit:
-          type: string
-          readOnly: true
-        unit_price:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        line_value:
-          type: object
-          properties:
-            amount:
-              type: string
-              pattern: ^-?[0-9]+(\.[0-9]+)?$
-            currency:
-              type: string
-              description: Purchase currency code.
-          required:
-          - amount
-          - currency
-          additionalProperties: false
-          readOnly: true
-        priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          nullable: true
-          readOnly: true
-        purpose:
-          type: string
-          readOnly: true
-        notes:
-          type: string
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        version:
-          type: integer
-          readOnly: true
-      required:
-      - created_at
-      - description
-      - id
-      - line_value
-      - notes
-      - priority
-      - purchase
-      - purpose
-      - quantity
-      - unit
-      - unit_price
-      - version
-    PurchaseItemListSerializersPurchaseItemReadPaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/PurchaseItemListSerializersPurchaseItemReadPaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseItemRead'
-      required:
-      - data
-      - meta
-    PurchaseItemListSerializersPurchaseItemReadPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    PurchaseItemListSerializersPurchaseItemReadPaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/PurchaseItemListSerializersPurchaseItemReadPagination'
-      required:
-      - pagination
-    PurchaseItemRead:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        purchase:
-          type: object
-          additionalProperties: {}
-          readOnly: true
-        description:
-          type: string
-          readOnly: true
-        quantity:
-          type: integer
-          readOnly: true
-        unit:
-          type: string
-          readOnly: true
-        unit_price:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        line_value:
-          type: object
-          properties:
-            amount:
-              type: string
-              pattern: ^-?[0-9]+(\.[0-9]+)?$
-            currency:
-              type: string
-              description: Purchase currency code.
-          required:
-          - amount
-          - currency
-          additionalProperties: false
-          readOnly: true
-        priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          nullable: true
-          readOnly: true
-        purpose:
-          type: string
-          readOnly: true
-        notes:
-          type: string
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - created_at
-      - description
-      - id
-      - line_value
-      - notes
-      - priority
-      - purchase
-      - purpose
-      - quantity
-      - unit
-      - unit_price
-    PurchaseItemResource:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        purchase_item:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          readOnly: true
-        resource:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          nullable: true
-          readOnly: true
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        acquisition_price:
-          type: object
-          properties:
-            amount:
-              type: string
-              pattern: ^-?[0-9]+(\.[0-9]+)?$
-            currency:
-              type: string
-              description: Purchase currency code.
-          required:
-          - amount
-          - currency
-          additionalProperties: false
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - acquisition_price
-      - created_at
-      - id
-      - purchase_item
-      - resource
-      - resource_kind
-    PurchaseItemResourceCreate:
-      type: object
-      description: Allocate a physical or license resource to a purchase item using
-        its stable resource_kind.
-      properties:
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/PurchaseItemResourceCreateResourceKindEnum'
-          writeOnly: true
-          description: 'Stable resource kind (bench, equipment, license, or station).
-
-
-            * `bench` - bench
-
-            * `equipment` - equipment
-
-            * `license` - license
-
-            * `station` - station'
-        resource_id:
-          type: integer
-          minimum: 1
-        acquisition_price:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          writeOnly: true
-      required:
-      - acquisition_price
-      - resource_id
-      - resource_kind
-    PurchaseItemResourceCreateResourceKindEnum:
-      enum:
-      - bench
-      - equipment
-      - license
-      - station
-      type: string
-      description: '* `bench` - bench
-
-        * `equipment` - equipment
-
-        * `license` - license
-
-        * `station` - station'
-    PurchaseItemResourceListSerializersPurchaseItemResourcePaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/PurchaseItemResourceListSerializersPurchaseItemResourcePaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseItemResource'
-      required:
-      - data
-      - meta
-    PurchaseItemResourceListSerializersPurchaseItemResourcePagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    PurchaseItemResourceListSerializersPurchaseItemResourcePaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/PurchaseItemResourceListSerializersPurchaseItemResourcePagination'
-      required:
-      - pagination
-    PurchaseItemResourceSerializersPurchaseItemResourceDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseItemResource'
-      required:
-      - data
-    PurchaseItemSerializersPurchaseItemReadDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseItemRead'
-      required:
-      - data
-    PurchaseListSerializersPurchasePaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/PurchaseListSerializersPurchasePaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/Purchase'
-      required:
-      - data
-      - meta
-    PurchaseListSerializersPurchasePagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    PurchaseListSerializersPurchasePaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/PurchaseListSerializersPurchasePagination'
-      required:
-      - pagination
-    PurchasePriorityOption:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        code:
-          type: string
-          readOnly: true
-        name:
-          type: string
-          readOnly: true
-      required:
-      - code
-      - id
-      - name
-    PurchasePriorityOptionsSerializersPurchasePriorityOptionListResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchasePriorityOption'
-      required:
-      - data
-    PurchaseSerializersPurchaseDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/Purchase'
-      required:
-      - data
-    PurchaseTransaction:
-      type: object
-      description: Read shape; ``transaction_type`` is ``{value, label}`` (ENU-1).
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        purchase:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          readOnly: true
-        transaction_type:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        total:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          readOnly: true
-        settled_at:
-          type: string
-          format: date-time
-          readOnly: true
-        reference:
-          type: string
-          readOnly: true
-          description: Invoice, receipt, bank transaction, or refund reference.
-        notes:
-          type: string
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - created_at
-      - id
-      - notes
-      - purchase
-      - reference
-      - settled_at
-      - total
-      - transaction_type
-    PurchaseTransactionListSerializersPurchaseTransactionPaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/PurchaseTransactionListSerializersPurchaseTransactionPaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/PurchaseTransaction'
-      required:
-      - data
-      - meta
-    PurchaseTransactionListSerializersPurchaseTransactionPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    PurchaseTransactionListSerializersPurchaseTransactionPaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/PurchaseTransactionListSerializersPurchaseTransactionPagination'
-      required:
-      - pagination
-    PurchaseTransactionSerializersPurchaseTransactionDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/PurchaseTransaction'
-      required:
-      - data
-    PurchaseTransactionWrite:
-      type: object
-      description: Write payload (RW-1). The purchase is taken from the URL, never
-        from the body.
-      properties:
-        transaction_type:
-          $ref: '#/components/schemas/TransactionTypeEnum'
-        total:
-          allOf:
-          - $ref: '#/components/schemas/Money'
-          description: In the purchase's currency.
-        settled_at:
-          type: string
-          format: date-time
-        reference:
-          type: string
-          description: Invoice, receipt, bank transaction, or refund reference.
-          maxLength: 255
-        notes:
-          type: string
-      required:
-      - settled_at
-      - total
-      - transaction_type
     QueueStats:
       type: object
-      description: Aggregate statistics and SLA metrics for the agent support queue
-        dashboard.
+      description: Aggregate statistics and SLA metrics for the agent service desk
+        queue dashboard.
       properties:
         window_days:
           type: integer
@@ -18606,6 +18687,10 @@ components:
         mine_open:
           type: integer
           description: Total number of open tickets assigned to the calling agent.
+        overdue:
+          type: integer
+          description: Unfinished tickets past their resolution SLA (running, SLA-bound
+            types) or their due date; the same tickets the list returns for `overdue=true`.
         by_state:
           type: object
           additionalProperties:
@@ -18675,6 +18760,7 @@ components:
       - csat_responses
       - mine_open
       - open_total
+      - overdue
       - reopened
       - resolved
       - sla
@@ -18701,7 +18787,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/Relation'
           readOnly: true
-          description: The support priority (REL-14).
+          description: The ticket priority (REL-14).
         rank:
           type: integer
           description: Rank of the priority for ordering.
@@ -18740,7 +18826,7 @@ components:
           - $ref: '#/components/schemas/Relation'
           nullable: true
           readOnly: true
-          description: The support team, or null if unassigned (REL-14).
+          description: The service desk team, or null if unassigned (REL-14).
         count:
           type: integer
           description: Number of open tickets assigned to this team.
@@ -18775,6 +18861,47 @@ components:
         * `renovation` - Renovation
 
         * `other` - Other'
+    ReceivingSummary:
+      type: object
+      properties:
+        ordered_quantity:
+          type: integer
+          readOnly: true
+        accepted_quantity:
+          type: integer
+          readOnly: true
+        rejected_quantity:
+          type: integer
+          readOnly: true
+        outstanding_quantity:
+          type: integer
+          readOnly: true
+        allocated_quantity:
+          type: integer
+          readOnly: true
+        active_receipt_count:
+          type: integer
+          readOnly: true
+        voided_receipt_count:
+          type: integer
+          readOnly: true
+        active_document_count:
+          type: integer
+          readOnly: true
+        pricing_status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - accepted_quantity
+      - active_document_count
+      - active_receipt_count
+      - allocated_quantity
+      - ordered_quantity
+      - outstanding_quantity
+      - pricing_status
+      - rejected_quantity
+      - voided_receipt_count
     RecordResourceAuditRequest:
       type: object
       description: Payload to record an audit on a specific resource.
@@ -18836,13 +18963,6 @@ components:
       required:
       - id
       - name
-    RelativeToEnum:
-      enum:
-      - power_capacity
-      type: string
-      description: '* `` - Absolute (metric unit)
-
-        * `power_capacity` - Percent of the target''s power capacity'
     ReportPeriod:
       type: object
       description: NAM-9 ``period`` group read from the row's ``period_start`` / ``period_end``.
@@ -18964,6 +19084,1344 @@ components:
       - name
       - spec_definition_id
       - status
+    Requisition:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition_number:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          description: Suggested supplier (optional); the company chooses the vendor.
+          maxLength: 255
+        purchase_order_number:
+          type: string
+          readOnly: true
+          description: PO number issued by the company to the vendor.
+        company_request_number:
+          type: string
+          readOnly: true
+          description: Reference of this request in the company procurement system
+            (PR / ticket number).
+        request_date:
+          type: string
+          format: date
+        needed_by_date:
+          type: string
+          format: date
+          nullable: true
+          description: Date the lab needs the goods.
+        sourcing_channel:
+          allOf:
+          - $ref: '#/components/schemas/SourcingChannelEnum'
+          writeOnly: true
+          description: 'How the goods reach the lab (default company_procurement);
+            read back as `channel`.
+
+
+            * `company_procurement` - Company procurement
+
+            * `direct_purchase` - Direct purchase by the lab
+
+            * `donation` - Donation / sponsorship
+
+            * `internal_transfer` - Internal transfer
+
+            * `loan` - Loan / rental'
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        loan_return_date:
+          type: string
+          format: date
+          nullable: true
+          description: 'Loan channel: date the equipment must be returned to the lender.'
+        status:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: Agreed total. Omit (or send 0.00) when the price is not yet
+            known; revise it later.
+        item_count:
+          type: integer
+          readOnly: true
+        lines_total:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionItem'
+          writeOnly: true
+      required:
+      - channel
+      - company_request_number
+      - created_at
+      - id
+      - item_count
+      - lines_total
+      - purchase_order_number
+      - request_date
+      - requisition_number
+      - status
+      - updated_at
+    RequisitionAuditEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        entity_type:
+          type: string
+          readOnly: true
+        entity_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        item_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        actor:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        actor_ref:
+          type: string
+          readOnly: true
+          description: Immutable actor label captured at the time of the event (survives
+            account removal).
+        request_id:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        before:
+          readOnly: true
+          nullable: true
+        after:
+          readOnly: true
+          nullable: true
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+        prev_hash:
+          type: string
+          readOnly: true
+        event_hash:
+          type: string
+          readOnly: true
+      required:
+      - action
+      - actor
+      - actor_ref
+      - after
+      - before
+      - entity_id
+      - entity_type
+      - event_hash
+      - id
+      - item_id
+      - occurred_at
+      - prev_hash
+      - reason
+      - request_id
+    RequisitionAuditEventListSerializersRequisitionAuditEventListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionAuditEvent'
+      required:
+      - data
+    RequisitionAuditIntegrity:
+      type: object
+      properties:
+        is_valid:
+          type: boolean
+          readOnly: true
+        event_count:
+          type: integer
+          readOnly: true
+        first_broken_event_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        head_hash:
+          type: string
+          readOnly: true
+      required:
+      - event_count
+      - first_broken_event_id
+      - head_hash
+      - is_valid
+    RequisitionAuditIntegritySerializersRequisitionAuditIntegrityDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionAuditIntegrity'
+      required:
+      - data
+    RequisitionDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition_number:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          readOnly: true
+          description: Suggested supplier in the request; the vendor the company bought
+            from once known.
+        purchase_order_number:
+          type: string
+          readOnly: true
+          description: PO number issued by the company to the vendor.
+        company_request_number:
+          type: string
+          readOnly: true
+          description: Reference of this request in the company procurement system
+            (PR / ticket number).
+        request_date:
+          type: string
+          format: date
+          readOnly: true
+        needed_by_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date the lab needs the goods.
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When the request was sent to the company.
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        item_count:
+          type: integer
+          readOnly: true
+        lines_total:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        unpriced_line_count:
+          type: integer
+          readOnly: true
+        receiving:
+          allOf:
+          - $ref: '#/components/schemas/ReceivingSummary'
+          readOnly: true
+        allowed_transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        lifecycle:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        counterparty_label:
+          type: string
+          description: 'What ``supplier`` means in this channel: vendor, donor, source
+            unit or lender.'
+          readOnly: true
+        commit_evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        loan_return_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: 'Loan channel: date the equipment must be returned to the lender.'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - allowed_transitions
+      - channel
+      - commit_evidence
+      - company_request_number
+      - counterparty_label
+      - created_at
+      - id
+      - item_count
+      - lifecycle
+      - lines_total
+      - loan_return_date
+      - needed_by_date
+      - notes
+      - purchase_order_number
+      - receiving
+      - request_date
+      - requisition_number
+      - status
+      - submitted_at
+      - supplier
+      - total
+      - unpriced_line_count
+      - updated_at
+      - version
+    RequisitionDetailSerializersRequisitionDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionDetail'
+      required:
+      - data
+    RequisitionDocument:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        document_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        reference_number:
+          type: string
+          readOnly: true
+          description: Number printed on the document (invoice no., delivery note
+            no., ...).
+        document_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        description:
+          type: string
+          readOnly: true
+        original_filename:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+        sha256:
+          type: string
+          readOnly: true
+        receipt:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        uploaded_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_voided:
+          type: boolean
+          readOnly: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+        void_reason:
+          type: string
+          readOnly: true
+        download_url:
+          type: string
+          readOnly: true
+      required:
+      - content_type
+      - description
+      - document_date
+      - document_type
+      - download_url
+      - id
+      - is_voided
+      - original_filename
+      - receipt
+      - reference_number
+      - sha256
+      - size
+      - uploaded_at
+      - uploaded_by
+      - void_reason
+      - voided_at
+      - voided_by
+    RequisitionDocumentListSerializersRequisitionDocumentListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionDocument'
+      required:
+      - data
+    RequisitionDocumentSerializersRequisitionDocumentDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionDocument'
+      required:
+      - data
+    RequisitionDocumentUpload:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+          description: PDF, image, Office or text document; at most 25 MB.
+        document_type:
+          $ref: '#/components/schemas/DocumentTypeEnum'
+        reference_number:
+          type: string
+          default: ''
+          maxLength: 100
+        document_date:
+          type: string
+          format: date
+          nullable: true
+        description:
+          type: string
+          default: ''
+          maxLength: 500
+        receipt_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Attach to an active goods receipt, e.g. the signed receipt
+            record scanned after printing.
+      required:
+      - document_type
+      - file
+    RequisitionDraftHeaderOutput:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition_number:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          readOnly: true
+          description: Suggested supplier in the request; the vendor the company bought
+            from once known.
+        purchase_order_number:
+          type: string
+          readOnly: true
+          description: PO number issued by the company to the vendor.
+        company_request_number:
+          type: string
+          readOnly: true
+          description: Reference of this request in the company procurement system
+            (PR / ticket number).
+        request_date:
+          type: string
+          format: date
+          readOnly: true
+        needed_by_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date the lab needs the goods.
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        loan_return_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: 'Loan channel: date the equipment must be returned to the lender.'
+        notes:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - channel
+      - company_request_number
+      - id
+      - loan_return_date
+      - needed_by_date
+      - notes
+      - purchase_order_number
+      - request_date
+      - requisition_number
+      - status
+      - supplier
+      - total
+      - version
+    RequisitionDraftHeaderSerializersRequisitionDraftHeaderOutputDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionDraftHeaderOutput'
+      required:
+      - data
+    RequisitionDraftLineDeletedEmptyResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - data
+    RequisitionDraftLineListSerializersRequisitionItemDetailListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionItemDetail'
+      required:
+      - data
+    RequisitionDraftLineSerializersRequisitionItemDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionItemDetail'
+      required:
+      - data
+    RequisitionItem:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        description:
+          type: string
+          maxLength: 255
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+        unit_price:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          writeOnly: true
+        notes:
+          type: string
+        purpose:
+          type: string
+          nullable: true
+          maxLength: 2000
+        priority_id:
+          type: integer
+          minimum: 1
+          writeOnly: true
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+          maxLength: 32
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - id
+    RequisitionItemDetail:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+          nullable: true
+        unit_price:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        line_value:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        priority:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          nullable: true
+          readOnly: true
+        purpose:
+          type: string
+          readOnly: true
+          nullable: true
+        notes:
+          type: string
+          readOnly: true
+        quantity_accepted:
+          type: integer
+          readOnly: true
+        quantity_rejected:
+          type: integer
+          readOnly: true
+        allocated_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - allocated_count
+      - created_at
+      - description
+      - id
+      - line_value
+      - notes
+      - priority
+      - purpose
+      - quantity
+      - quantity_accepted
+      - quantity_rejected
+      - requisition
+      - unit
+      - unit_price
+      - version
+    RequisitionItemListSerializersRequisitionItemReadPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionItemListSerializersRequisitionItemReadPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionItemRead'
+      required:
+      - data
+      - meta
+    RequisitionItemListSerializersRequisitionItemReadPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionItemListSerializersRequisitionItemReadPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionItemListSerializersRequisitionItemReadPagination'
+      required:
+      - pagination
+    RequisitionItemRead:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+          nullable: true
+        unit_price:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        line_value:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        priority:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          nullable: true
+          readOnly: true
+        purpose:
+          type: string
+          readOnly: true
+          nullable: true
+        notes:
+          type: string
+          readOnly: true
+        quantity_accepted:
+          type: integer
+          readOnly: true
+        quantity_rejected:
+          type: integer
+          readOnly: true
+        allocated_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - allocated_count
+      - created_at
+      - description
+      - id
+      - line_value
+      - notes
+      - priority
+      - purpose
+      - quantity
+      - quantity_accepted
+      - quantity_rejected
+      - requisition
+      - unit
+      - unit_price
+    RequisitionItemResource:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition_item:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          readOnly: true
+        resource:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          nullable: true
+          readOnly: true
+        resource_kind:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        acquisition_price:
+          type: object
+          properties:
+            amount:
+              type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+            currency:
+              type: string
+              description: Requisition currency code.
+          required:
+          - amount
+          - currency
+          additionalProperties: false
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - acquisition_price
+      - created_at
+      - id
+      - requisition_item
+      - resource
+      - resource_kind
+    RequisitionItemResourceCreate:
+      type: object
+      description: Allocate a physical or license resource to a requisition item using
+        its stable resource_kind.
+      properties:
+        resource_kind:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
+          writeOnly: true
+          description: 'Stable resource kind (bench, equipment, license, or station).
+
+
+            * `bench` - bench
+
+            * `equipment` - equipment
+
+            * `license` - license
+
+            * `station` - station'
+        resource_id:
+          type: integer
+          minimum: 1
+        acquisition_price:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          writeOnly: true
+      required:
+      - acquisition_price
+      - resource_id
+      - resource_kind
+    RequisitionItemResourceCreateResourceKindEnum:
+      enum:
+      - bench
+      - equipment
+      - license
+      - station
+      type: string
+      description: '* `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license
+
+        * `station` - station'
+    RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionItemResourceListSerializersRequisitionItemResourcePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionItemResource'
+      required:
+      - data
+      - meta
+    RequisitionItemResourceListSerializersRequisitionItemResourcePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionItemResourceListSerializersRequisitionItemResourcePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionItemResourceListSerializersRequisitionItemResourcePagination'
+      required:
+      - pagination
+    RequisitionItemResourceSerializersRequisitionItemResourceDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionItemResource'
+      required:
+      - data
+    RequisitionItemSerializersRequisitionItemReadDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionItemRead'
+      required:
+      - data
+    RequisitionLinePriceInput:
+      type: object
+      properties:
+        item_id:
+          type: integer
+          minimum: 1
+        unit_price:
+          $ref: '#/components/schemas/Money'
+      required:
+      - item_id
+      - unit_price
+    RequisitionListSerializersRequisitionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionListSerializersRequisitionPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisition'
+      required:
+      - data
+      - meta
+    RequisitionListSerializersRequisitionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionListSerializersRequisitionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionListSerializersRequisitionPagination'
+      required:
+      - pagination
+    RequisitionPriceRevisionInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 5
+        total:
+          $ref: '#/components/schemas/Money'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionLinePriceInput'
+      required:
+      - reason
+    RequisitionPriorityOption:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - id
+      - name
+    RequisitionPriorityOptionsSerializersRequisitionPriorityOptionListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionPriorityOption'
+      required:
+      - data
+    RequisitionReferencesInput:
+      type: object
+      properties:
+        company_request_number:
+          type: string
+          maxLength: 100
+        purchase_order_number:
+          type: string
+          maxLength: 100
+        supplier:
+          type: string
+          maxLength: 255
+        reason:
+          type: string
+          default: ''
+          description: Required when an already recorded reference is corrected.
+          maxLength: 2000
+    RequisitionRelation:
+      type: object
+      description: "REL-3 relation to a requisition; ``name`` is its number and supplier\
+        \ (\"RQN-000042 \xB7 Acme\")."
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+    RequisitionSerializersRequisitionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Requisition'
+      required:
+      - data
+    RequisitionStatusTransitionInput:
+      type: object
+      properties:
+        to_status:
+          $ref: '#/components/schemas/ToStatusEnum'
+        reason:
+          type: string
+          default: ''
+          description: Required to return a request to draft or to cancel it.
+          maxLength: 2000
+        company_request_number:
+          type: string
+          description: Request / ticket number in the company system.
+          maxLength: 100
+        purchase_order_number:
+          type: string
+          description: PO number the company issued to the vendor.
+          maxLength: 100
+        supplier:
+          type: string
+          description: Vendor the company bought from.
+          maxLength: 255
+      required:
+      - to_status
+    RequisitionTransaction:
+      type: object
+      description: Read shape; ``transaction_type`` is ``{value, label}`` (ENU-1).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition:
+          type: object
+          additionalProperties:
+            oneOf:
+            - type: integer
+            - type: string
+          readOnly: true
+        transaction_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          readOnly: true
+        settled_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          description: Invoice, receipt, bank transaction, or refund reference.
+        notes:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - notes
+      - reference
+      - requisition
+      - settled_at
+      - total
+      - transaction_type
+    RequisitionTransactionListSerializersRequisitionTransactionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionTransactionListSerializersRequisitionTransactionPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionTransaction'
+      required:
+      - data
+      - meta
+    RequisitionTransactionListSerializersRequisitionTransactionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionTransactionListSerializersRequisitionTransactionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionTransactionListSerializersRequisitionTransactionPagination'
+      required:
+      - pagination
+    RequisitionTransactionSerializersRequisitionTransactionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionTransaction'
+      required:
+      - data
+    RequisitionTransactionWrite:
+      type: object
+      description: Write payload (RW-1). The requisition is taken from the URL, never
+        from the body.
+      properties:
+        transaction_type:
+          $ref: '#/components/schemas/TransactionTypeEnum'
+        total:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          description: In the requisition's currency.
+        settled_at:
+          type: string
+          format: date-time
+        reference:
+          type: string
+          description: Invoice, receipt, bank transaction, or refund reference.
+          maxLength: 255
+        notes:
+          type: string
+      required:
+      - settled_at
+      - total
+      - transaction_type
+    RequisitionVoidInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 5
+      required:
+      - reason
     ResolutionCodeEnum:
       enum:
       - fixed
@@ -19301,6 +20759,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MappingEquipment'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingVisualModel'
         licenses:
           type: array
           items:
@@ -20687,44 +22149,6 @@ components:
           $ref: '#/components/schemas/SampleCustomerReferenceListSerializersSampleCustomerCatalogRecordPagination'
       required:
       - pagination
-    SceneChildren:
-      type: object
-      properties:
-        benches_with_telemetry:
-          type: integer
-        equipment_with_telemetry:
-          type: integer
-        worst_level:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-      required:
-      - benches_with_telemetry
-      - equipment_with_telemetry
-      - worst_level
-    SceneRoom:
-      type: object
-      properties:
-        id:
-          type: integer
-        name:
-          type: string
-        metrics:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/MetricState'
-          description: Keyed by metric key.
-        level:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-          description: Worst level of the metrics; unknown without fresh data.
-      required:
-      - id
-      - level
-      - metrics
-      - name
-      x-embedded-resource: true
     Selection:
       type: object
       properties:
@@ -20799,6 +22223,83 @@ components:
         * `rs485` - RS485
 
         * `rs232` - RS232'
+    ServiceDeskQueueStatsSerializersQueueStatsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/QueueStats'
+      required:
+      - data
+    ServiceDeskSettings:
+      type: object
+      properties:
+        reopen_window_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Days after resolution during which a requester may reopen a
+            ticket.
+        auto_close_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Days after resolution before auto-closing a ticket (0 to disable).
+        max_attachment_size_bytes:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: Maximum allowed attachment size in bytes (default 25 MB).
+        allowed_attachment_extensions:
+          description: List of permitted file extensions with dots, e.g. ['.png',
+            '.pdf'].
+        max_attachments_per_ticket:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Maximum number of attachments allowed on a single ticket.
+        comment_edit_window_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Minutes after creation during which an author may edit/delete
+            their comment.
+        can_requesters_set_priority:
+          type: boolean
+          readOnly: true
+        is_sla_enabled:
+          type: boolean
+          readOnly: true
+        sla_at_risk_percent:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: A ticket is 'at risk' once this percentage of its SLA window
+            has elapsed.
+        is_csat_enabled:
+          type: boolean
+          readOnly: true
+        csat_window_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Days after resolution during which the requester can submit
+            a satisfaction rating.
+        default_ticket_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - can_requesters_set_priority
+      - default_ticket_type
+      - is_csat_enabled
+      - is_sla_enabled
+      - updated_at
     SessionLogBooking:
       type: object
       description: 'The verified booking a session ran under: its schedule and project,
@@ -21211,6 +22712,23 @@ components:
         * `walk_in` - Walk In
 
         * `api` - Api'
+    SourcingChannelEnum:
+      enum:
+      - company_procurement
+      - direct_purchase
+      - donation
+      - internal_transfer
+      - loan
+      type: string
+      description: '* `company_procurement` - Company procurement
+
+        * `direct_purchase` - Direct purchase by the lab
+
+        * `donation` - Donation / sponsorship
+
+        * `internal_transfer` - Internal transfer
+
+        * `loan` - Loan / rental'
     SpecRequirement:
       type: object
       properties:
@@ -22869,83 +24387,50 @@ components:
       required:
       - resource_count
       - status
-    SupportQueueStatsSerializersQueueStatsDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/QueueStats'
-      required:
-      - data
-    SupportSettings:
+    Surface:
       type: object
       properties:
-        reopen_window_days:
+        level:
           type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Days after resolution during which a requester may reopen a
-            ticket.
-        auto_close_days:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Days after resolution before auto-closing a ticket (0 to disable).
-        max_attachment_size_bytes:
-          type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
-          description: Maximum allowed attachment size in bytes (default 25 MB).
-        allowed_attachment_extensions:
-          description: List of permitted file extensions with dots, e.g. ['.png',
-            '.pdf'].
-        max_attachments_per_ticket:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Maximum number of attachments allowed on a single ticket.
-        comment_edit_window_minutes:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Minutes after creation during which an author may edit/delete
-            their comment.
-        can_requesters_set_priority:
-          type: boolean
-          readOnly: true
-        is_sla_enabled:
-          type: boolean
-          readOnly: true
-        sla_at_risk_percent:
-          type: integer
-          maximum: 32767
-          minimum: 0
-          description: A ticket is 'at risk' once this percentage of its SLA window
-            has elapsed.
-        is_csat_enabled:
-          type: boolean
-          readOnly: true
-        csat_window_days:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          description: Days after resolution during which the requester can submit
-            a satisfaction rating.
-        default_ticket_type:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
-        updated_at:
+        name:
           type: string
-          format: date-time
-          readOnly: true
+        width_mm:
+          type: integer
+        depth_mm:
+          type: integer
+        height_mm:
+          type: integer
+        origin_x_mm:
+          type: integer
+        origin_y_mm:
+          type: integer
+        source:
+          type: string
       required:
-      - can_requesters_set_priority
-      - default_ticket_type
-      - is_csat_enabled
-      - is_sla_enabled
-      - updated_at
+      - depth_mm
+      - height_mm
+      - level
+      - name
+      - origin_x_mm
+      - origin_y_mm
+      - source
+      - width_mm
+    SurfacePosition:
+      type: object
+      properties:
+        x_mm:
+          type: integer
+        y_mm:
+          type: integer
+        level:
+          type: integer
+        rotation_deg:
+          type: integer
+      required:
+      - level
+      - rotation_deg
+      - x_mm
+      - y_mm
     SyncInfoResponse:
       type: object
       properties:
@@ -23493,16 +24978,6 @@ components:
           readOnly: true
           nullable: true
           description: 'Gateways: last config version the gateway reported using.'
-        poll_interval_s:
-          type: integer
-          readOnly: true
-          description: 'Gateways: how often it polls its sources (seconds); sent in
-            its configuration.'
-        push_interval_s:
-          type: integer
-          readOnly: true
-          description: 'Gateways: how often it sends readings (seconds); sent in its
-            configuration.'
         reported_by:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -23522,31 +24997,6 @@ components:
           format: date-time
           readOnly: true
           nullable: true
-        connectivity:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-          description: online, stale, offline or unknown; derived from last_seen_at
-            (and, for a source, from its gateway). Separate from state and from the
-            equipment's status.
-        scan_requested_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-          description: 'Sources: staff asked its gateway to probe it; cleared when
-            a probe arrives.'
-        last_probe:
-          type: object
-          additionalProperties: {}
-          readOnly: true
-          description: 'Sources: what the latest scan found (Modbus: `unit_ids` that
-            answered).'
-        last_probe_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
         created_at:
           type: string
           format: date-time
@@ -23559,7 +25009,6 @@ components:
       - channel_count
       - config_version
       - config_version_applied
-      - connectivity
       - created_at
       - device_uid
       - equipment
@@ -23567,73 +25016,18 @@ components:
       - id
       - install_location
       - kind
-      - last_probe
-      - last_probe_at
       - last_seen_address
       - last_seen_at
       - manufacturer
       - modbus
       - model
-      - poll_interval_s
-      - push_interval_s
       - reported_by
       - role
       - room
-      - scan_requested_at
       - scope
       - state
       - updated_at
       x-embedded-resource: true
-    TelemetryEnergy:
-      type: object
-      properties:
-        target:
-          $ref: '#/components/schemas/TelemetryTarget'
-        metric:
-          type: object
-          additionalProperties: {}
-          description: Relation `{id, name}`; `id` is the metric key.
-          readOnly: true
-        unit:
-          type: string
-        interval:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-        starts_at:
-          type: string
-          format: date-time
-        ends_at:
-          type: string
-          format: date-time
-        consumption:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
-          description: Consumed over the period, in `unit`.
-        channel_count:
-          type: integer
-          description: Meter channels that contributed.
-        buckets:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnergyBucket'
-        targets:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnergyTarget'
-          description: "Per metered target, largest first (\u2264 50)."
-      required:
-      - buckets
-      - channel_count
-      - consumption
-      - ends_at
-      - interval
-      - metric
-      - starts_at
-      - target
-      - targets
-      - unit
     TelemetryGatewayBindScopeSerializersScopeBindingDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -23650,39 +25044,6 @@ components:
           $ref: '#/components/schemas/DeviceDetail'
       required:
       - data
-    TelemetryGatewayUpdateSerializersDeviceDetailDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/DeviceDetail'
-      required:
-      - data
-    TelemetryHistory:
-      type: object
-      properties:
-        target:
-          $ref: '#/components/schemas/TelemetryTarget'
-        resolution:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-        starts_at:
-          type: string
-          format: date-time
-        ends_at:
-          type: string
-          format: date-time
-        series:
-          type: array
-          items:
-            $ref: '#/components/schemas/HistorySeries'
-      required:
-      - ends_at
-      - resolution
-      - series
-      - starts_at
-      - target
     TelemetryIngestResult:
       type: object
       properties:
@@ -23696,18 +25057,6 @@ components:
       required:
       - config_version
       - results
-    TelemetryLatestReadings:
-      type: object
-      properties:
-        target:
-          $ref: '#/components/schemas/TelemetryTarget'
-        readings:
-          type: array
-          items:
-            $ref: '#/components/schemas/LatestReading'
-      required:
-      - readings
-      - target
     TelemetryMetricListSerializersMetricPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -23903,14 +25252,6 @@ components:
         * `no_response` - no_response
 
         * `error` - error'
-    TelemetryRoomSceneSerializersSceneDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/TelemetryScene'
-      required:
-      - data
     TelemetrySample:
       type: object
       properties:
@@ -23936,62 +25277,6 @@ components:
       - observed_at
       - readings
       - sample_id
-    TelemetryScene:
-      type: object
-      properties:
-        room:
-          $ref: '#/components/schemas/SceneRoom'
-        stations:
-          type: array
-          items:
-            $ref: '#/components/schemas/TelemetrySceneStation'
-        devices:
-          type: array
-          items:
-            $ref: '#/components/schemas/TelemetryEmbeddedDevice'
-          description: Sources installed in the room, with connectivity.
-        gateway:
-          allOf:
-          - $ref: '#/components/schemas/TelemetryEmbeddedDevice'
-          nullable: true
-          description: The room's gateway, if any.
-        thresholds_version:
-          type: integer
-          description: Changes when thresholds change; refetch then.
-      required:
-      - devices
-      - gateway
-      - room
-      - stations
-      - thresholds_version
-    TelemetrySceneStation:
-      type: object
-      properties:
-        id:
-          type: integer
-        name:
-          type: string
-        metrics:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/MetricState'
-          description: Keyed by metric key.
-        level:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          readOnly: true
-          description: Worst level of the metrics; unknown without fresh data.
-        children:
-          allOf:
-          - $ref: '#/components/schemas/SceneChildren'
-          description: Benches and equipment inside with their own measurements.
-      required:
-      - children
-      - id
-      - level
-      - metrics
-      - name
-      x-embedded-resource: true
     TelemetryScopeBinding:
       type: object
       properties:
@@ -24074,14 +25359,6 @@ components:
           $ref: '#/components/schemas/DeviceDetail'
       required:
       - data
-    TelemetrySourceRequestScanSerializersDeviceDetailDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/DeviceDetail'
-      required:
-      - data
     TelemetrySourceUpdateSerializersDeviceDetailDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -24105,30 +25382,6 @@ components:
       - id
       - name
       - type
-    TelemetryTargetEnergySerializersEnergyDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/TelemetryEnergy'
-      required:
-      - data
-    TelemetryTargetHistorySerializersHistoryDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/TelemetryHistory'
-      required:
-      - data
-    TelemetryTargetLatestSerializersLatestReadingsDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/TelemetryLatestReadings'
-      required:
-      - data
     TelemetryTargetOverview:
       type: object
       properties:
@@ -24156,196 +25409,6 @@ components:
           $ref: '#/components/schemas/TelemetryTargetOverview'
       required:
       - data
-    TelemetryThresholdCreateSerializersThresholdDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/Threshold'
-      required:
-      - data
-    TelemetryThresholdListSerializersThresholdPaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/TelemetryThresholdListSerializersThresholdPaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/Threshold'
-      required:
-      - data
-      - meta
-    TelemetryThresholdListSerializersThresholdPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    TelemetryThresholdListSerializersThresholdPaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/TelemetryThresholdListSerializersThresholdPagination'
-      required:
-      - pagination
-    TelemetryThresholdUpdateSerializersThresholdDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/Threshold'
-      required:
-      - data
-    Threshold:
-      type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        metric:
-          type: object
-          additionalProperties: {}
-          description: Relation `{id, name}`; `id` is the metric key.
-          readOnly: true
-        target:
-          allOf:
-          - $ref: '#/components/schemas/TelemetryTarget'
-          nullable: true
-          readOnly: true
-          description: 'Empty: the default for every target.'
-        relative_to:
-          allOf:
-          - $ref: '#/components/schemas/LabsChoiceReference'
-          nullable: true
-          readOnly: true
-        critical_low:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          readOnly: true
-          nullable: true
-        warning_low:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          readOnly: true
-          nullable: true
-        warning_high:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          readOnly: true
-          nullable: true
-        critical_high:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          readOnly: true
-          nullable: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - created_at
-      - critical_high
-      - critical_low
-      - id
-      - metric
-      - relative_to
-      - target
-      - updated_at
-      - warning_high
-      - warning_low
-    ThresholdCreate:
-      type: object
-      properties:
-        relative_to:
-          description: 'Empty: absolute.
-
-
-            * `` - Absolute (metric unit)
-
-            * `power_capacity` - Percent of the target''s power capacity'
-          oneOf:
-          - $ref: '#/components/schemas/RelativeToEnum'
-          - $ref: '#/components/schemas/BlankEnum'
-        critical_low:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          nullable: true
-          description: In the metric's unit, or percent of power capacity when relative
-            to it.
-        warning_low:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          nullable: true
-          description: In the metric's unit, or percent of power capacity when relative
-            to it.
-        warning_high:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          nullable: true
-          description: In the metric's unit, or percent of power capacity when relative
-            to it.
-        critical_high:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
-          nullable: true
-          description: In the metric's unit, or percent of power capacity when relative
-            to it.
-        metric_id:
-          type: string
-          description: Metric key, e.g. temperature_c.
-          maxLength: 64
-        target_type:
-          allOf:
-          - $ref: '#/components/schemas/InstallLocationTypeEnum'
-          description: 'Omit both for the default.
-
-
-            * `room` - Room
-
-            * `station` - Station
-
-            * `bench` - Bench
-
-            * `equipment` - Equipment'
-        target_id:
-          type: integer
-          minimum: 1
-      required:
-      - metric_id
     TicketActivity:
       type: object
       properties:
@@ -24422,8 +25485,8 @@ components:
           format: int64
         is_restricted:
           type: boolean
-          description: Restricted attachments are visible only to support agents and
-            administrators.
+          description: Restricted attachments are visible only to service desk agents
+            and administrators.
         scan_status:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -25349,6 +26412,20 @@ components:
           $ref: '#/components/schemas/TicketWorkLog'
       required:
       - data
+    ToStatusEnum:
+      enum:
+      - submitted
+      - ordered
+      - draft
+      - cancelled
+      type: string
+      description: '* `submitted` - submitted
+
+        * `ordered` - ordered
+
+        * `draft` - draft
+
+        * `cancelled` - cancelled'
     TransactionTypeEnum:
       enum:
       - payment
@@ -25679,17 +26756,15 @@ components:
           default: ''
         total_sessions:
           type: integer
-        score:
+        points:
           type: integer
-          nullable: true
-          description: Scorecard score 0-100; null with too little evidence.
         top_projects:
           type: array
           items:
             type: string
       required:
       - id
-      - score
+      - points
       - total_sessions
       - username
     UserProfileSerializersUserProfileDetailResponse:

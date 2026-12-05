@@ -11,8 +11,9 @@ paths:
         X-Agent-Signature headers (see the agentSignatureAuth security scheme). Call
         when the user enters a booking code at login. Eligible only for an approved
         booking on this computer''s bench, from its start until 10 minutes later (reserved)
-        or until it ends (in progress). Repeating a check-in is safe. Every failure
-        returns checked_in: false with no other fields.'
+        or until it ends (in progress). Repeating a check-in is safe. A failure returns
+        is_checked_in: false and a refusal with its reason code and message, as in
+        validation.'
       summary: Check a user in with a booking code; the booking becomes in progress
       tags:
       - Agents
@@ -181,8 +182,8 @@ paths:
                 $ref: '#/components/schemas/AgentBookingExtendError'
           description: 'validation_failed: unknown field or invalid value (generic
             error envelope); extension_not_allowed: details[0].code says why (already_ended,
-            not_later, too_short, needs_approval, bench_not_in_service) and details[0].limit_at
-            gives the bound'
+            not_later, too_short, needs_approval, bench_not_in_service, bench_unavailable)
+            and details[0].limit_at gives the bound'
         '429':
           content:
             application/json:
@@ -194,9 +195,9 @@ paths:
       operationId: agent_validate_booking
       description: 'Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and
         X-Agent-Signature headers (see the agentSignatureAuth security scheme). Does
-        not check in or change the booking. Unknown, unapproved, cancelled, finished,
-        other-bench and out-of-window codes all return eligible: false with no other
-        fields.'
+        not check in or change the booking. A code that cannot be used returns is_eligible:
+        false and a refusal with its reason code and a readable message; booking times
+        are included only for a booking on this computer''s bench.'
       summary: Check whether a booking code may be used to log in on this computer
         now
       tags:
@@ -415,12 +416,81 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Request rate exceeded
+  /agent/equipment/computing-profile:
+    patch:
+      operationId: agent_report_computing_profile
+      description: Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature
+        headers (see the observationSignatureAuth security scheme). Updates only agent-owned
+        computing profile fields (ip_address, os_name, disk_usage, system_info). Operational
+        hostname and RDP files remain manually managed and are refused here.
+      summary: Report hardware, OS, IP address and disk usage profile of the agent's
+        computer
+      tags:
+      - Agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAgentComputingProfileReport'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAgentComputingProfileReport'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAgentComputingProfileReport'
+      security:
+      - observationSignatureAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentComputingProfileResponse'
+          description: Computing profile recorded
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Body is not a JSON object
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Missing, invalid, stale or replayed signature, or agent not
+            active
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: The agent's computer was deleted or is no longer computing
+            equipment
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Snapshot exceeds 256 KiB
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unknown field or invalid value
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request rate exceeded
   /agent/heartbeat:
     post:
       operationId: agent_heartbeat
       description: Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature
-        headers (see the agentSignatureAuth security scheme). The body may repeat
-        agent_uid; if present it must equal X-Agent-Id.
+        headers (see the agentSignatureAuth security scheme); the signed X-Agent-Id
+        identifies the agent.
       summary: Record agent heartbeat
       tags:
       - Agents
@@ -714,74 +784,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Request rate exceeded
-  /agent/telemetry/config:
-    get:
-      operationId: agent_telemetry_config_retrieve
-      description: 'What this gateway polls: sources inside its scope, their channels
-        and the profiles to decode them.
-
-        Strong ETag over the document; send it back in `If-None-Match` to get 304
-        while nothing changed. Re-pull
-
-        every 60 s and whenever an ingest response carries a newer `config_version`.'
-      tags:
-      - Agents
-      security:
-      - observationSignatureAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentTelemetryConfigTelemetryGatewayConfigDetailResponse'
-          description: ''
-        '304':
-          description: Unchanged
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Get Agent Telemetry Config
-  /agent/telemetry/discoveries:
+  /agent/storage-quotas:
     post:
-      operationId: agent_telemetry_discoveries_create
-      description: 'Devices this gateway found on its network. Unknown ones become
-        `discovered` sources for staff to claim;
-
-        claimed ones are never changed or reassigned. Idempotent.'
+      operationId: agent_report_storage_quotas
+      description: Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature
+        headers (see the observationSignatureAuth security scheme). Safe to retry
+        with the same measured_at timestamp; existing rows for the same computer,
+        account and timestamp are counted as duplicates.
+      summary: Report per-user shared-drive storage quota measurements from the agent's
+        computer
       tags:
       - Agents
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DiscoveryReport'
+              $ref: '#/components/schemas/AgentStorageQuotaReport'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AgentStorageQuotaReport'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AgentStorageQuotaReport'
         required: true
       security:
       - observationSignatureAuth: []
@@ -790,45 +814,46 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse'
-          description: ''
+                $ref: '#/components/schemas/AgentStorageQuotaResponse'
+          description: Storage quotas processed
         '400':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Body is not a JSON object
         '401':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Missing, invalid, stale or replayed signature, or agent not
+            active
         '409':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: The agent's computer was deleted or is no longer computing
+            equipment
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Report exceeds 256 KiB
         '422':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unknown field or invalid value
         '429':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Create Agent Telemetry Discoveries
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request rate exceeded
   /agent/telemetry/samples/bulk:
     post:
       operationId: agent_telemetry_samples_bulk_create
@@ -838,24 +863,7 @@ paths:
         by one and attributed through the channel''s binding, never through ids in
         the body. Replays are safe:
 
-        an already stored `sample_id` reports `duplicate`.
-
-
-        With an `Idempotency-Key`, a retry of the same batch within 24 h gets the
-        first response again
-
-        (`Idempotency-Replayed: true`); the key reused with a different body is `409`.
-        Race guard: two
-
-        concurrent first sends of one key both run, and `sample_id` deduplication
-        keeps that harmless.'
-      parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-        description: UUID per batch; reuse it on retry with the same body to get the
-          first response.
+        an already stored `sample_id` reports `duplicate`.'
       tags:
       - Agents
       requestBody:
@@ -916,6 +924,63 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Create Agent Telemetry Samples Bulk
+  /agent/users/actions/check-access:
+    post:
+      operationId: agent_check_user_access
+      description: 'Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and
+        X-Agent-Signature headers (see the agentSignatureAuth security scheme). Matches
+        the username case-insensitively. An unknown username returns is_known: false;
+        a deactivated account returns is_active: false; both return is_lab_operator:
+        false.'
+      summary: Whether a person signing in on this computer is a lab operator
+      tags:
+      - Agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentUserAccessRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AgentUserAccessRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AgentUserAccessRequest'
+        required: true
+      security:
+      - agentSignatureAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentUserAccessResponse'
+          description: Access summary
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Body is not a JSON object
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Missing, invalid, stale or replayed signature, or agent not
+            active
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unknown field or invalid username
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request rate exceeded
   /api/agents:
     get:
       operationId: list_agents
@@ -1400,6 +1465,20 @@ components:
       - remote_user
       - remote_user_display_name
       - status
+    AgentActivityReportStatusEnum:
+      enum:
+      - offline
+      - free
+      - active
+      - inactive
+      type: string
+      description: '* `offline` - Offline
+
+        * `free` - Free
+
+        * `active` - Active
+
+        * `inactive` - Inactive'
     AgentActivityResponse:
       type: object
       properties:
@@ -1407,12 +1486,33 @@ components:
           $ref: '#/components/schemas/AgentActivityData'
       required:
       - data
+    AgentBatteryInfo:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        percent:
+          type: number
+          format: double
+          maximum: 100
+          minimum: 0
+        plugged_in:
+          type: boolean
+          nullable: true
+        secs_left:
+          type: integer
+          nullable: true
+      required:
+      - percent
     AgentBookingCheckInData:
       type: object
       properties:
         is_checked_in:
           type: boolean
           description: True when the booking is now in progress for this login.
+        refusal:
+          allOf:
+          - $ref: '#/components/schemas/AgentBookingRefusal'
+          description: Present only when not checked in.
         booking_code:
           type: string
           description: Present only when checked in.
@@ -1518,6 +1618,7 @@ components:
                   - needs_approval
                   - bench_not_in_service
                   - bench_not_free
+                  - bench_unavailable
                 message:
                   type: string
                 limit_at:
@@ -1559,11 +1660,63 @@ components:
           $ref: '#/components/schemas/AgentBookingExtendData'
       required:
       - data
+    AgentBookingRefusal:
+      type: object
+      properties:
+        code:
+          allOf:
+          - $ref: '#/components/schemas/CodeEnum'
+          description: 'Why the code cannot be used now. not_found, computer_not_placed
+            and wrong_computer say nothing about the booking; the others describe
+            a booking on this computer''s bench.
+
+
+            * `not_found` - not_found
+
+            * `computer_not_placed` - computer_not_placed
+
+            * `wrong_computer` - wrong_computer
+
+            * `pending_approval` - pending_approval
+
+            * `rejected` - rejected
+
+            * `cancelled` - cancelled
+
+            * `completed` - completed
+
+            * `expired` - expired
+
+            * `not_started` - not_started
+
+            * `check_in_window_closed` - check_in_window_closed
+
+            * `ended` - ended'
+        message:
+          type: string
+          description: Readable English text the agent may show the user.
+        starts_at:
+          type: string
+          format: date-time
+          description: Booking start; present only for a booking on this computer's
+            bench.
+        ends_at:
+          type: string
+          format: date-time
+          description: Booking end; present only for a booking on this computer's
+            bench.
+      required:
+      - code
+      - message
     AgentBookingValidationData:
       type: object
       properties:
         is_eligible:
           type: boolean
+        refusal:
+          allOf:
+          - $ref: '#/components/schemas/AgentBookingRefusal'
+          description: Present only when not eligible.
         booking_code:
           type: string
           description: Present only when eligible.
@@ -1596,6 +1749,32 @@ components:
           $ref: '#/components/schemas/AgentBookingValidationData'
       required:
       - data
+    AgentComputingProfileData:
+      type: object
+      properties:
+        ip_address:
+          type: string
+          nullable: true
+        os_name:
+          type: string
+        disk_usage: {}
+        system_info: {}
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - disk_usage
+      - ip_address
+      - os_name
+      - system_info
+      - updated_at
+    AgentComputingProfileResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AgentComputingProfileData'
+      required:
+      - data
     AgentDetailResponse:
       type: object
       properties:
@@ -1611,12 +1790,68 @@ components:
           $ref: '#/components/schemas/ObservationAcknowledgment'
       required:
       - data
+    AgentDiskUsageItem:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        mountpoint:
+          type: string
+          nullable: true
+          maxLength: 255
+        capacity_gb:
+          type: number
+          format: double
+          minimum: 0
+        used_gb:
+          type: number
+          format: double
+          minimum: 0
+        free_gb:
+          type: number
+          format: double
+          minimum: 0
+        percent:
+          type: number
+          format: double
+          maximum: 100
+          minimum: 0
+      required:
+      - capacity_gb
+      - free_gb
+      - name
+      - percent
+      - used_gb
+    AgentGpuInfo:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        name:
+          type: string
+          nullable: true
+          maxLength: 255
+        driver_version:
+          type: string
+          nullable: true
+          maxLength: 128
+        video_processor:
+          type: string
+          nullable: true
+          maxLength: 255
+        memory_mb:
+          type: integer
+          minimum: 0
+          nullable: true
     AgentHeartbeatRequest:
       type: object
       properties:
-        agent_uid:
+        agent_version:
           type: string
-          format: uuid
+          description: Current running agent version; updates AgentIdentity.agent_version
+            when non-empty.
+          maxLength: 64
     AgentHeartbeatResponse:
       type: object
       properties:
@@ -1783,6 +2018,32 @@ components:
       required:
       - data
       - meta
+    AgentMemoryInfo:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        capacity_gb:
+          type: number
+          format: double
+          minimum: 0
+        available_gb:
+          type: number
+          format: double
+          minimum: 0
+        used_gb:
+          type: number
+          format: double
+          minimum: 0
+        percent:
+          type: number
+          format: double
+          maximum: 100
+          minimum: 0
+      required:
+      - available_gb
+      - capacity_gb
+      - percent
+      - used_gb
     AgentMonitoringPolicyObservationSerializersMonitoringPolicyDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -1791,6 +2052,21 @@ components:
           $ref: '#/components/schemas/MonitoringPolicy'
       required:
       - data
+    AgentNetworkInfo:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        hostname:
+          type: string
+          nullable: true
+          maxLength: 255
+        ip_address:
+          type: string
+          nullable: true
+        mac_address:
+          type: string
+          nullable: true
+          maxLength: 64
     AgentSessionLogData:
       type: object
       properties:
@@ -1870,28 +2146,243 @@ components:
           $ref: '#/components/schemas/AgentSessionLogData'
       required:
       - data
-    AgentTelemetryConfigTelemetryGatewayConfigDetailResponse:
+    AgentStorageQuotaData:
       type: object
-      description: Base serializer for successful API responses.
+      properties:
+        recorded:
+          type: integer
+          minimum: 0
+        duplicates:
+          type: integer
+          minimum: 0
+        measured_at:
+          type: string
+          format: date-time
+      required:
+      - duplicates
+      - measured_at
+      - recorded
+    AgentStorageQuotaItem:
+      type: object
+      description: Reject unknown keys on nested agent state/quota objects.
+      properties:
+        account_identifier:
+          type: string
+          maxLength: 255
+        account_display_name:
+          type: string
+          default: ''
+          maxLength: 255
+        used_gibibytes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        quota_gibibytes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        source_account_identifier:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - account_identifier
+      - quota_gibibytes
+      - used_gibibytes
+    AgentStorageQuotaReport:
+      type: object
+      description: Batch of per-user shared-drive storage measurements captured at
+        ``measured_at``.
+      properties:
+        measured_at:
+          type: string
+          format: date-time
+        measurements:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentStorageQuotaItem'
+          maxItems: 500
+      required:
+      - measured_at
+      - measurements
+    AgentStorageQuotaResponse:
+      type: object
       properties:
         data:
-          $ref: '#/components/schemas/GatewayConfig'
+          $ref: '#/components/schemas/AgentStorageQuotaData'
       required:
       - data
-    AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse:
+    AgentSystemInfo:
       type: object
-      description: Base serializer for successful API responses.
+      description: Typed allowlist of hardware and OS facts reported by the agent
+        into ``ComputingProfile.system_info``.
       properties:
-        data:
-          $ref: '#/components/schemas/DiscoveryReportResult'
-      required:
-      - data
+        os_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        os_version:
+          type: string
+          nullable: true
+          maxLength: 128
+        os_build:
+          type: string
+          nullable: true
+          maxLength: 128
+        os_manufacturer:
+          type: string
+          nullable: true
+          maxLength: 255
+        architecture:
+          type: string
+          nullable: true
+          maxLength: 64
+        hostname:
+          type: string
+          nullable: true
+          maxLength: 255
+        ip_address:
+          type: string
+          nullable: true
+        mac_address:
+          type: string
+          nullable: true
+          maxLength: 64
+        boot_time:
+          type: string
+          nullable: true
+          maxLength: 64
+        system_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        system_manufacturer:
+          type: string
+          nullable: true
+          maxLength: 255
+        system_model:
+          type: string
+          nullable: true
+          maxLength: 255
+        system_type:
+          type: string
+          nullable: true
+          maxLength: 128
+        system_sku:
+          type: string
+          nullable: true
+          maxLength: 128
+        processor_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        processor_speed_mhz:
+          type: integer
+          minimum: 0
+          nullable: true
+        processor_cores:
+          type: integer
+          minimum: 0
+          nullable: true
+        processor_logical:
+          type: integer
+          minimum: 0
+          nullable: true
+        bios_version:
+          type: string
+          nullable: true
+          maxLength: 128
+        bios_release_date:
+          type: string
+          nullable: true
+          maxLength: 64
+        baseboard_manufacturer:
+          type: string
+          nullable: true
+          maxLength: 255
+        baseboard_product:
+          type: string
+          nullable: true
+          maxLength: 255
+        baseboard_version:
+          type: string
+          nullable: true
+          maxLength: 128
+        platform_role:
+          type: string
+          nullable: true
+          maxLength: 64
+        secure_boot_state:
+          type: boolean
+          nullable: true
+        memory:
+          allOf:
+          - $ref: '#/components/schemas/AgentMemoryInfo'
+          nullable: true
+        gpus:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentGpuInfo'
+          maxItems: 16
+        network:
+          allOf:
+          - $ref: '#/components/schemas/AgentNetworkInfo'
+          nullable: true
+        battery:
+          allOf:
+          - $ref: '#/components/schemas/AgentBatteryInfo'
+          nullable: true
+        agent_version:
+          type: string
+          nullable: true
+          maxLength: 64
+        last_updated:
+          type: string
+          nullable: true
+          maxLength: 64
     AgentTelemetryIngestTelemetryTelemetryIngestResultDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         data:
           $ref: '#/components/schemas/TelemetryIngestResult'
+      required:
+      - data
+    AgentUserAccessData:
+      type: object
+      properties:
+        username:
+          type: string
+          description: The account's username as stored, or the requested one if unknown.
+        is_known:
+          type: boolean
+          description: False when no account has this username.
+        is_active:
+          type: boolean
+          description: False for an unknown or deactivated account.
+        is_lab_operator:
+          type: boolean
+          description: True when the person holds lab operations authority (lab coordinator
+            or administrator).
+      required:
+      - is_active
+      - is_known
+      - is_lab_operator
+      - username
+    AgentUserAccessRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          description: Username of the person signing in on this computer.
+          maxLength: 150
+      required:
+      - username
+    AgentUserAccessResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AgentUserAccessData'
       required:
       - data
     CarrierId:
@@ -1926,23 +2417,41 @@ components:
       required:
       - label
       - value
-    ComputingActivityStatusEnum:
+    CodeEnum:
       enum:
-      - offline
-      - free
-      - active
-      - inactive
-      - maintaining
+      - not_found
+      - computer_not_placed
+      - wrong_computer
+      - pending_approval
+      - rejected
+      - cancelled
+      - completed
+      - expired
+      - not_started
+      - check_in_window_closed
+      - ended
       type: string
-      description: '* `offline` - Offline
+      description: '* `not_found` - not_found
 
-        * `free` - Free
+        * `computer_not_placed` - computer_not_placed
 
-        * `active` - Active
+        * `wrong_computer` - wrong_computer
 
-        * `inactive` - Inactive
+        * `pending_approval` - pending_approval
 
-        * `maintaining` - Maintaining'
+        * `rejected` - rejected
+
+        * `cancelled` - cancelled
+
+        * `completed` - completed
+
+        * `expired` - expired
+
+        * `not_started` - not_started
+
+        * `check_in_window_closed` - check_in_window_closed
+
+        * `ended` - ended'
     CreateAgentGrantRequest:
       type: object
       properties:
@@ -2028,72 +2537,6 @@ components:
       - is_complete
       - sequence
       additionalProperties: false
-    DiscoveredDevice:
-      type: object
-      properties:
-        kind:
-          type: string
-          description: Source kind, e.g. modbus_tcp.
-          maxLength: 32
-        device_uid:
-          type: string
-          description: MAC address or serial number.
-          maxLength: 64
-        address:
-          type: string
-          default: ''
-          maxLength: 255
-        manufacturer:
-          type: string
-          default: ''
-          maxLength: 120
-        model:
-          type: string
-          default: ''
-          maxLength: 120
-        probe:
-          type: object
-          additionalProperties: {}
-          nullable: true
-          description: 'Scan findings, only when the configuration listed the device
-            in `scans` (Modbus: {unit_ids: [...]}); at most 8 KiB.'
-      required:
-      - device_uid
-      - kind
-    DiscoveryReport:
-      type: object
-      properties:
-        devices:
-          type: array
-          items:
-            $ref: '#/components/schemas/DiscoveredDevice'
-      required:
-      - devices
-    DiscoveryReportResult:
-      type: object
-      properties:
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/DiscoveryResult'
-      required:
-      - results
-    DiscoveryResult:
-      type: object
-      properties:
-        device_uid:
-          type: string
-        status:
-          type: string
-          description: discovered, refreshed, known (already claimed) or rejected.
-        errors:
-          type: array
-          items:
-            $ref: '#/components/schemas/TelemetryOperationError'
-      required:
-      - device_uid
-      - errors
-      - status
     EnrollAgentRequest:
       type: object
       properties:
@@ -2258,119 +2701,6 @@ components:
       - equipment_uid
       - hardware_ids
       - name
-    GatewayConfig:
-      type: object
-      properties:
-        config_version:
-          type: integer
-          description: Report it with every sample operation.
-        scope:
-          $ref: '#/components/schemas/GatewayConfigScope'
-        poll_interval_s:
-          type: integer
-        push_interval_s:
-          type: integer
-        sources:
-          type: array
-          items:
-            $ref: '#/components/schemas/GatewayConfigSource'
-        profiles:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/GatewayConfigProfile'
-          description: Keyed by profile reference.
-        scans:
-          type: array
-          items:
-            $ref: '#/components/schemas/GatewayConfigScan'
-          description: Sources to probe; answer through discovery with `probe`.
-      required:
-      - config_version
-      - poll_interval_s
-      - profiles
-      - push_interval_s
-      - scans
-      - scope
-      - sources
-    GatewayConfigChannel:
-      type: object
-      properties:
-        channel_id:
-          type: integer
-        metric:
-          type: string
-          description: Metric key, e.g. power_w.
-        address:
-          type: object
-          additionalProperties: {}
-          description: Protocol-specific, e.g. {unit_id} for Modbus.
-        profile:
-          type: string
-          description: Device profile reference `<key>@<version>`.
-      required:
-      - channel_id
-      - metric
-    GatewayConfigProfile:
-      type: object
-      properties:
-        protocol:
-          type: string
-        read_map:
-          type: object
-          additionalProperties: {}
-      required:
-      - protocol
-      - read_map
-    GatewayConfigScan:
-      type: object
-      properties:
-        device_uid:
-          type: string
-        kind:
-          type: string
-          description: Source kind, e.g. modbus_tcp.
-        address:
-          type: string
-          description: Where to reach it (host or last seen address).
-      required:
-      - address
-      - device_uid
-      - kind
-    GatewayConfigScope:
-      type: object
-      properties:
-        id:
-          type: integer
-        name:
-          type: string
-        type:
-          type: string
-          description: room, station or equipment.
-      required:
-      - id
-      - name
-      - type
-    GatewayConfigSource:
-      type: object
-      properties:
-        device_uid:
-          type: string
-        kind:
-          type: string
-          description: Source kind, e.g. modbus_tcp.
-        settings:
-          type: object
-          additionalProperties: {}
-          description: Kind-specific connection settings.
-        channels:
-          type: array
-          items:
-            $ref: '#/components/schemas/GatewayConfigChannel'
-      required:
-      - channels
-      - device_uid
-      - kind
-      - settings
     HardwareId:
       type: object
       properties:
@@ -2586,7 +2916,20 @@ components:
         and counters are server-managed.
       properties:
         status:
-          $ref: '#/components/schemas/ComputingActivityStatusEnum'
+          allOf:
+          - $ref: '#/components/schemas/AgentActivityReportStatusEnum'
+          description: 'What the computer observes: offline, free, active or inactive.
+            Maintenance is a Downtime window, not an agent report; maintaining is
+            refused and is shown from the Downtime of the computer or its bench.
+
+
+            * `offline` - Offline
+
+            * `free` - Free
+
+            * `active` - Active
+
+            * `inactive` - Inactive'
         remote_user:
           type: string
           maxLength: 255
@@ -2602,6 +2945,28 @@ components:
         booking_code:
           type: string
           maxLength: 255
+    PatchedAgentComputingProfileReport:
+      type: object
+      description: 'Bounded computing profile snapshot reported by the agent (``PATCH
+        /agent/equipment/computing-profile``).
+
+
+        Operational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually
+        managed and are refused here.'
+      properties:
+        ip_address:
+          type: string
+          nullable: true
+        os_name:
+          type: string
+          maxLength: 255
+        disk_usage:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentDiskUsageItem'
+          maxItems: 64
+        system_info:
+          $ref: '#/components/schemas/AgentSystemInfo'
     PolicyHardwareId:
       type: object
       properties:

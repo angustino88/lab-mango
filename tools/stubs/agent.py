@@ -21,8 +21,7 @@ or approves bookings (ADR 004); book as a user with ``python -m tools.stubs scen
     python -m tools.stubs agent grant create --equipment pc-2
     python -m tools.stubs agent revoke --agent 7
 
-Formerly ``tools/stub_agent.py``; its commands are unchanged here: ``enroll --base-url ... --agent-uid ... --grant ...``
-and ``--key-file`` (default ``~/.labmango-stub-agent.json``). Profiles live in ``$LABMANGO_STUB_HOME/agents``.
+Each agent is a named profile in ``$LABMANGO_STUB_HOME/agents`` (``--profile``; ``default`` when omitted).
 Key files hold private keys: keep them outside the repository and never use them for a real device.
 """
 
@@ -59,7 +58,6 @@ from tools.stubs.common import (
 # Must match core/agents/application.py (ENROLLMENT_CONTEXT, REQUEST_SIGNATURE_CONTEXT, agent_request_message).
 ENROLLMENT_CONTEXT = b"labmango-enroll-v1"
 REQUEST_SIGNATURE_CONTEXT = b"labmango-agent-request-v1"
-DEFAULT_KEY_FILE = Path.home() / ".labmango-stub-agent.json"
 SIGNING_FAULTS = ("skew", "replay", "tamper_body", "wrong_key", "path_mismatch")
 
 
@@ -415,9 +413,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m tools.stubs agent", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    target = parser.add_mutually_exclusive_group()
-    target.add_argument("--key-file", type=Path, default=None, help=f"legacy key file (default {DEFAULT_KEY_FILE})")
-    target.add_argument("--profile", default=None, help="named profile in $LABMANGO_STUB_HOME/agents")
+    parser.add_argument("--profile", default=None, help="named profile in $LABMANGO_STUB_HOME/agents")
     parser.add_argument("--as", dest="persona", default="carol", help="persona for operator commands")
     parser.add_argument("--base-url", dest="global_base_url", default=None)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -441,7 +437,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_signing_faults(heartbeat)
 
     activity = commands.add_parser("activity", help="PATCH /agent/equipment/activity")
-    activity.add_argument("--status", choices=["offline", "free", "active", "inactive", "maintaining"])
+    activity.add_argument("--status", choices=["offline", "free", "active", "inactive"])
     for name in ("remote-user", "remote-user-display-name", "remote-computer", "remote-ip", "booking-code"):
         activity.add_argument(f"--{name}")
     _add_signing_faults(activity)
@@ -506,7 +502,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    key_file = profile_path(args.profile) if args.profile else (args.key_file or DEFAULT_KEY_FILE)
+    key_file = profile_path(args.profile or "default")
     base_url = args.global_base_url or DEFAULT_BASE_URL
     as_persona = args.persona.removeprefix("@")
 

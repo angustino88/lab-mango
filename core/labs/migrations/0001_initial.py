@@ -1,7 +1,9 @@
-"""Initial Labs schema: one migration (ADR 005, consolidated 2026-11-23; no deployed database).
+"""Initial Labs schema (ADR 010, regenerated 2026-12-03 as one file per app; no deployed database).
 
 Hand-written: the pg_trgm and btree_gist extensions (first; reverse is a no-op because extensions are
-database-wide), the four default purchase priorities, and the v1 telemetry metrics (last).
+database-wide).
+Hand-written (last): append-only and immutability triggers for requisition audit events, documents and goods
+receipts; the four default requisition priorities; the v1 telemetry metrics.
 """
 
 import uuid
@@ -13,6 +15,8 @@ import django.contrib.postgres.fields.ranges
 import django.contrib.postgres.indexes
 import django.core.validators
 import django.db.models.deletion
+import django.db.models.expressions
+import django.db.models.functions.comparison
 import django.db.models.functions.text
 import django.db.models.manager
 import django.utils.timezone
@@ -23,8 +27,9 @@ from django.db import migrations, models
 import core.infrastructure.storage.uploads
 import core.labs.models.booking.base
 import core.labs.models.finance.billing
+import core.labs.models.resource.equipment.assignment
 
-PURCHASE_PRIORITIES = (("low", "Low", 10), ("normal", "Normal", 20), ("high", "High", 30), ("urgent", "Urgent", 40))
+REQUISITION_PRIORITIES = (("low", "Low", 10), ("normal", "Normal", 20), ("high", "High", 30), ("urgent", "Urgent", 40))
 
 V1_METRICS = (
     {
@@ -63,19 +68,20 @@ V1_METRICS = (
 )
 
 
-def seed_purchase_priorities(apps, schema_editor):
-    PurchasePriority = apps.get_model("labs", "PurchasePriority")
-    manager = PurchasePriority.objects.using(schema_editor.connection.alias)
-    for code, name, rank in PURCHASE_PRIORITIES:
+def seed_requisition_priorities(apps, schema_editor):
+    RequisitionPriority = apps.get_model("labs", "RequisitionPriority")
+    manager = RequisitionPriority.objects.using(schema_editor.connection.alias)
+    for code, name, rank in REQUISITION_PRIORITIES:
         manager.get_or_create(code=code, defaults={"name": name, "rank": rank, "is_active": True})
 
 
-def unseed_purchase_priorities(apps, schema_editor):
-    PurchasePriority = apps.get_model("labs", "PurchasePriority")
-    PurchasePriority.objects.using(schema_editor.connection.alias).filter(
-        code__in=[code for code, _, _ in PURCHASE_PRIORITIES],
-        purchase_items__isnull=True,
+def unseed_requisition_priorities(apps, schema_editor):
+    RequisitionPriority = apps.get_model("labs", "RequisitionPriority")
+    RequisitionPriority.objects.using(schema_editor.connection.alias).filter(
+        code__in=[code for code, _, _ in REQUISITION_PRIORITIES],
+        requisition_items__isnull=True,
     ).delete()
+    schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
 
 def seed_metrics(apps, schema_editor):
@@ -88,10 +94,92 @@ def seed_metrics(apps, schema_editor):
 def remove_metrics(apps, schema_editor):
     metric_model = apps.get_model("labs", "MetricDefinition")
     metric_model.objects.filter(key__in=[metric["key"] for metric in V1_METRICS]).delete()
+    # Run deferred FK checks now: the schema changes that follow cannot alter a table with pending trigger events.
+    schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+
+# Append-only enforcement in PostgreSQL (AGENTS.md rule 4): evidence and audit rows cannot be rewritten by any
+# write path, including the Django admin, shell scripts or raw SQL from the application role.
+APPEND_ONLY_SQL = r"""
+CREATE OR REPLACE FUNCTION labs_requisition_audit_append_only() RETURNS trigger AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'requisition audit events are append-only' USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    -- The only permitted update clears the actor FK when a user account is removed (ON DELETE SET NULL).
+    IF NEW.actor_id IS NOT NULL AND NEW.actor_id IS DISTINCT FROM OLD.actor_id
+       OR (to_jsonb(NEW) - 'actor_id') IS DISTINCT FROM (to_jsonb(OLD) - 'actor_id') THEN
+        RAISE EXCEPTION 'requisition audit events are append-only' USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER labs_requisition_audit_append_only
+    BEFORE UPDATE OR DELETE ON labs_requisitionauditevent
+    FOR EACH ROW EXECUTE FUNCTION labs_requisition_audit_append_only();
+
+CREATE OR REPLACE FUNCTION labs_requisition_evidence_immutable() RETURNS trigger AS $$
+DECLARE
+    mutable text[] := TG_ARGV;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION '% rows are never deleted; void them instead', TG_TABLE_NAME
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    IF OLD.voided_at IS NOT NULL AND NEW.voided_at IS DISTINCT FROM OLD.voided_at THEN
+        RAISE EXCEPTION 'a voided % row cannot be restored', TG_TABLE_NAME
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    IF (to_jsonb(OLD) ->> 'receipt_id') IS NOT NULL
+       AND (to_jsonb(NEW) -> 'receipt_id') IS DISTINCT FROM (to_jsonb(OLD) -> 'receipt_id') THEN
+        RAISE EXCEPTION 'a document linked to a goods receipt cannot be re-linked'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    IF (to_jsonb(NEW) - mutable) IS DISTINCT FROM (to_jsonb(OLD) - mutable) THEN
+        RAISE EXCEPTION 'only void fields of % can change', TG_TABLE_NAME
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER labs_requisition_document_immutable
+    BEFORE UPDATE OR DELETE ON labs_requisitiondocument
+    FOR EACH ROW EXECUTE FUNCTION labs_requisition_evidence_immutable(
+        'voided_at', 'voided_by_id', 'void_reason', 'uploaded_by_id', 'receipt_id'
+    );
+
+CREATE TRIGGER labs_goods_receipt_immutable
+    BEFORE UPDATE OR DELETE ON labs_goodsreceipt
+    FOR EACH ROW EXECUTE FUNCTION labs_requisition_evidence_immutable(
+        'voided_at', 'voided_by_id', 'void_reason', 'recorded_by_id'
+    );
+
+CREATE OR REPLACE FUNCTION labs_goods_receipt_line_immutable() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'goods receipt lines are immutable; void the receipt instead'
+        USING ERRCODE = 'integrity_constraint_violation';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER labs_goods_receipt_line_immutable
+    BEFORE UPDATE OR DELETE ON labs_goodsreceiptline
+    FOR EACH ROW EXECUTE FUNCTION labs_goods_receipt_line_immutable();
+"""
+
+APPEND_ONLY_REVERSE_SQL = r"""
+DROP TRIGGER IF EXISTS labs_goods_receipt_line_immutable ON labs_goodsreceiptline;
+DROP TRIGGER IF EXISTS labs_goods_receipt_immutable ON labs_goodsreceipt;
+DROP TRIGGER IF EXISTS labs_requisition_document_immutable ON labs_requisitiondocument;
+DROP TRIGGER IF EXISTS labs_requisition_audit_append_only ON labs_requisitionauditevent;
+DROP FUNCTION IF EXISTS labs_goods_receipt_line_immutable();
+DROP FUNCTION IF EXISTS labs_requisition_evidence_immutable();
+DROP FUNCTION IF EXISTS labs_requisition_audit_append_only();
+"""
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -141,9 +229,7 @@ class Migration(migrations.Migration):
                 ("sku", models.CharField(max_length=255)),
                 (
                     "name",
-                    models.CharField(
-                        blank=True, db_index=True, default="", max_length=255
-                    ),
+                    models.CharField(blank=True, db_index=True, default="", max_length=255),
                 ),
                 ("remark", models.CharField(blank=True, default="", max_length=255)),
                 (
@@ -174,7 +260,7 @@ class Migration(migrations.Migration):
                         default="",
                         help_text="Label that already existed on the asset before it was registered.",
                         max_length=255,
-                        verbose_name="previous / legacy label",
+                        verbose_name="LOG label",
                     ),
                 ),
                 ("details", models.TextField(blank=True, default="")),
@@ -245,9 +331,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "channels",
-                    models.PositiveSmallIntegerField(
-                        blank=True, help_text="Output channels (power).", null=True
-                    ),
+                    models.PositiveSmallIntegerField(blank=True, help_text="Output channels (power).", null=True),
                 ),
                 (
                     "power_rating",
@@ -693,15 +777,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "period_start",
-                    models.DateTimeField(
-                        help_text="Inclusive start of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Inclusive start of the interval represented by this observation."),
                 ),
                 (
                     "period_end",
-                    models.DateTimeField(
-                        help_text="Exclusive end of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Exclusive end of the interval represented by this observation."),
                 ),
                 (
                     "granularity",
@@ -731,15 +811,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "recorded_at",
-                    models.DateTimeField(
-                        help_text="When this measurement was produced or ingested."
-                    ),
+                    models.DateTimeField(help_text="When this measurement was produced or ingested."),
                 ),
                 (
                     "active_laboratory_count",
-                    models.PositiveIntegerField(
-                        validators=[django.core.validators.MinValueValidator(0)]
-                    ),
+                    models.PositiveIntegerField(validators=[django.core.validators.MinValueValidator(0)]),
                 ),
             ],
             options={
@@ -783,15 +859,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "period_start",
-                    models.DateTimeField(
-                        help_text="Inclusive start of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Inclusive start of the interval represented by this observation."),
                 ),
                 (
                     "period_end",
-                    models.DateTimeField(
-                        help_text="Exclusive end of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Exclusive end of the interval represented by this observation."),
                 ),
                 (
                     "granularity",
@@ -821,15 +893,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "recorded_at",
-                    models.DateTimeField(
-                        help_text="When this measurement was produced or ingested."
-                    ),
+                    models.DateTimeField(help_text="When this measurement was produced or ingested."),
                 ),
                 (
                     "active_user_count",
-                    models.PositiveIntegerField(
-                        validators=[django.core.validators.MinValueValidator(0)]
-                    ),
+                    models.PositiveIntegerField(validators=[django.core.validators.MinValueValidator(0)]),
                 ),
             ],
             options={
@@ -882,9 +950,7 @@ class Migration(migrations.Migration):
                 ("sku", models.CharField(max_length=255)),
                 (
                     "name",
-                    models.CharField(
-                        blank=True, db_index=True, default="", max_length=255
-                    ),
+                    models.CharField(blank=True, db_index=True, default="", max_length=255),
                 ),
                 ("remark", models.CharField(blank=True, default="", max_length=255)),
                 (
@@ -962,6 +1028,35 @@ class Migration(migrations.Migration):
                         on_delete=django.db.models.deletion.SET_NULL,
                         related_name="%(app_label)s_%(class)s_owned_resources",
                         to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                ("layout_version", models.PositiveIntegerField(db_default=0, default=0, editable=False)),
+                (
+                    "shelf_count",
+                    models.PositiveSmallIntegerField(
+                        db_default=0, default=0, validators=[django.core.validators.MaxValueValidator(4)]
+                    ),
+                ),
+                (
+                    "surface_depth_mm",
+                    models.IntegerField(
+                        blank=True,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(100),
+                            django.core.validators.MaxValueValidator(10000),
+                        ],
+                    ),
+                ),
+                (
+                    "surface_width_mm",
+                    models.IntegerField(
+                        blank=True,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(100),
+                            django.core.validators.MaxValueValidator(10000),
+                        ],
                     ),
                 ),
             ],
@@ -1176,6 +1271,135 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.CreateModel(
+            name="BenchSlotWatch",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("range_start", models.DateTimeField()),
+                ("range_end", models.DateTimeField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("active", "Active"),
+                            ("cancelled", "Cancelled"),
+                            ("expired", "Expired"),
+                            ("fulfilled", "Notified"),
+                        ],
+                        default="active",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "bench",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="slot_watches",
+                        to="labs.bench",
+                    ),
+                ),
+                (
+                    "target_booking",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="followers",
+                        to="labs.benchbooking",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="bench_slot_watches",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="BenchSlotNotification",
+            fields=[
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("event_id", models.UUIDField()),
+                ("dedupe_key", models.CharField(max_length=64, unique=True)),
+                ("channel", models.CharField(max_length=16)),
+                ("kind", models.CharField(blank=True, default="", max_length=32)),
+                ("state", models.CharField(default="pending", max_length=16)),
+                ("attempts", models.PositiveSmallIntegerField(default=0)),
+                ("lease_token", models.UUIDField(blank=True, null=True)),
+                ("lease_until", models.DateTimeField(blank=True, null=True)),
+                ("created_at", models.DateTimeField(default=django.utils.timezone.now)),
+                (
+                    "available_at",
+                    models.DateTimeField(default=django.utils.timezone.now),
+                ),
+                ("expires_at", models.DateTimeField()),
+                ("finished_at", models.DateTimeField(blank=True, null=True)),
+                ("outcome", models.CharField(blank=True, default="", max_length=32)),
+                ("snapshot", models.JSONField()),
+                (
+                    "booking",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="slot_watch_notifications",
+                        to="labs.benchbooking",
+                    ),
+                ),
+                (
+                    "recipient",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="bench_slot_notifications",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "watch",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="notifications",
+                        to="labs.benchslotwatch",
+                    ),
+                ),
+            ],
+            options={
+                "abstract": False,
+            },
+        ),
+        migrations.CreateModel(
             name="BenchType",
             fields=[
                 (
@@ -1276,15 +1500,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "period_start",
-                    models.DateTimeField(
-                        help_text="Inclusive start of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Inclusive start of the interval represented by this observation."),
                 ),
                 (
                     "period_end",
-                    models.DateTimeField(
-                        help_text="Exclusive end of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Exclusive end of the interval represented by this observation."),
                 ),
                 (
                     "granularity",
@@ -1314,9 +1534,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "recorded_at",
-                    models.DateTimeField(
-                        help_text="When this measurement was produced or ingested."
-                    ),
+                    models.DateTimeField(help_text="When this measurement was produced or ingested."),
                 ),
                 (
                     "resource_kind",
@@ -1403,15 +1621,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "period_start",
-                    models.DateTimeField(
-                        help_text="Inclusive start of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Inclusive start of the interval represented by this observation."),
                 ),
                 (
                     "period_end",
-                    models.DateTimeField(
-                        help_text="Exclusive end of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Exclusive end of the interval represented by this observation."),
                 ),
                 (
                     "granularity",
@@ -1441,15 +1655,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "recorded_at",
-                    models.DateTimeField(
-                        help_text="When this measurement was produced or ingested."
-                    ),
+                    models.DateTimeField(help_text="When this measurement was produced or ingested."),
                 ),
                 (
                     "booking_count",
-                    models.PositiveIntegerField(
-                        validators=[django.core.validators.MinValueValidator(0)]
-                    ),
+                    models.PositiveIntegerField(validators=[django.core.validators.MinValueValidator(0)]),
                 ),
             ],
             options={
@@ -1900,9 +2110,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "key",
-                    models.SlugField(
-                        help_text="Model code, e.g. chint_ddsu666.", max_length=64
-                    ),
+                    models.SlugField(help_text="Model code, e.g. chint_ddsu666.", max_length=64),
                 ),
                 ("version", models.PositiveIntegerField(default=1)),
                 (
@@ -2036,6 +2244,20 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("monitor", models.BooleanField(default=False)),
+                ("rack_unit", models.PositiveSmallIntegerField(blank=True, null=True)),
+                (
+                    "rack_unit_height",
+                    models.PositiveSmallIntegerField(blank=True, null=True),
+                ),
+                (
+                    "rack_face",
+                    models.CharField(
+                        blank=True,
+                        choices=[("front", "Front"), ("rear", "Rear")],
+                        default="",
+                        max_length=8,
+                    ),
+                ),
                 ("assigned_at", models.DateTimeField()),
                 ("unassigned_at", models.DateTimeField(blank=True, null=True)),
                 (
@@ -2080,6 +2302,10 @@ class Migration(migrations.Migration):
                         verbose_name="Last modified by",
                     ),
                 ),
+                ("layout_level", models.SmallIntegerField(blank=True, null=True)),
+                ("layout_rotation_deg", models.SmallIntegerField(db_default=0, default=0)),
+                ("layout_x_mm", models.IntegerField(blank=True, null=True)),
+                ("layout_y_mm", models.IntegerField(blank=True, null=True)),
             ],
             options={
                 "base_manager_name": "all_placements",
@@ -2255,7 +2481,12 @@ class Migration(migrations.Migration):
                 (
                     "channel",
                     models.CharField(
-                        choices=[("email", "Email"), ("teams", "Teams")], max_length=8
+                        choices=[
+                            ("email", "Email"),
+                            ("teams", "Teams"),
+                            ("in_app", "Web"),
+                        ],
+                        max_length=8,
                     ),
                 ),
                 ("kind", models.CharField(max_length=16)),
@@ -2345,21 +2576,15 @@ class Migration(migrations.Migration):
                 ("definition", models.TextField()),
                 (
                     "bookable",
-                    models.BooleanField(
-                        default=True, help_text="Units can be lent and reserved."
-                    ),
+                    models.BooleanField(default=True, help_text="Units can be lent and reserved."),
                 ),
                 (
                     "placeable_on_bench",
-                    models.BooleanField(
-                        default=True, help_text="Units can be assigned to a bench."
-                    ),
+                    models.BooleanField(default=True, help_text="Units can be assigned to a bench."),
                 ),
                 (
                     "calibratable",
-                    models.BooleanField(
-                        default=True, help_text="Units may require calibration."
-                    ),
+                    models.BooleanField(default=True, help_text="Units may require calibration."),
                 ),
                 (
                     "monitored",
@@ -2412,9 +2637,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "axis",
-                    models.CharField(
-                        choices=[("lifecycle", "Lifecycle")], max_length=16
-                    ),
+                    models.CharField(choices=[("lifecycle", "Lifecycle")], max_length=16),
                 ),
                 (
                     "from_value",
@@ -2616,9 +2839,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="equipment",
             name="interfaces",
-            field=models.ManyToManyField(
-                blank=True, related_name="equipment", to="labs.equipmentinterface"
-            ),
+            field=models.ManyToManyField(blank=True, related_name="equipment", to="labs.equipmentinterface"),
         ),
         migrations.CreateModel(
             name="DeviceConnection",
@@ -3385,7 +3606,6 @@ class Migration(migrations.Migration):
                             ("service_contract", "Service contract"),
                             ("license_fee", "License fee"),
                             ("insurance", "Insurance"),
-                            ("service", "Service (legacy)"),
                             ("other", "Other"),
                         ],
                         max_length=20,
@@ -3398,9 +3618,7 @@ class Migration(migrations.Migration):
                     models.DecimalField(
                         decimal_places=2,
                         max_digits=14,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.01"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.01"))],
                     ),
                 ),
                 (
@@ -3408,9 +3626,7 @@ class Migration(migrations.Migration):
                     models.CharField(
                         default=core.labs.models.finance.billing.default_currency,
                         max_length=3,
-                        validators=[
-                            core.labs.models.finance.billing.validate_currency_code
-                        ],
+                        validators=[core.labs.models.finance.billing.validate_currency_code],
                     ),
                 ),
                 (
@@ -3514,9 +3730,7 @@ class Migration(migrations.Migration):
                     models.DecimalField(
                         decimal_places=2,
                         max_digits=14,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.01"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.01"))],
                     ),
                 ),
                 ("paid_at", models.DateField()),
@@ -3683,15 +3897,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "period_start",
-                    models.DateTimeField(
-                        help_text="Inclusive start of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Inclusive start of the interval represented by this observation."),
                 ),
                 (
                     "period_end",
-                    models.DateTimeField(
-                        help_text="Exclusive end of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Exclusive end of the interval represented by this observation."),
                 ),
                 (
                     "granularity",
@@ -3721,9 +3931,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "recorded_at",
-                    models.DateTimeField(
-                        help_text="When this measurement was produced or ingested."
-                    ),
+                    models.DateTimeField(help_text="When this measurement was produced or ingested."),
                 ),
                 (
                     "laboratory_identifier",
@@ -3734,15 +3942,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "available_seconds",
-                    models.PositiveBigIntegerField(
-                        validators=[django.core.validators.MinValueValidator(0)]
-                    ),
+                    models.PositiveBigIntegerField(validators=[django.core.validators.MinValueValidator(0)]),
                 ),
                 (
                     "unavailable_seconds",
-                    models.PositiveBigIntegerField(
-                        validators=[django.core.validators.MinValueValidator(0)]
-                    ),
+                    models.PositiveBigIntegerField(validators=[django.core.validators.MinValueValidator(0)]),
                 ),
             ],
             options={
@@ -3798,9 +4002,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "occurred_at",
-                    models.DateTimeField(
-                        help_text="Time at which the operational event occurred."
-                    ),
+                    models.DateTimeField(help_text="Time at which the operational event occurred."),
                 ),
                 (
                     "source",
@@ -3879,9 +4081,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "project_name",
-                    models.CharField(
-                        blank=True, db_index=True, default="", max_length=255
-                    ),
+                    models.CharField(blank=True, db_index=True, default="", max_length=255),
                 ),
                 (
                     "code",
@@ -3993,9 +4193,7 @@ class Migration(migrations.Migration):
                 ("event_id", models.UUIDField()),
                 (
                     "reported_at",
-                    models.DateTimeField(
-                        help_text="Timestamp at which the agent emitted the report."
-                    ),
+                    models.DateTimeField(help_text="Timestamp at which the agent emitted the report."),
                 ),
                 ("login_time", models.DateTimeField(blank=True, null=True)),
                 ("logout_time", models.DateTimeField(blank=True, null=True)),
@@ -4145,9 +4343,7 @@ class Migration(migrations.Migration):
                 ("sku", models.CharField(max_length=255)),
                 (
                     "name",
-                    models.CharField(
-                        blank=True, db_index=True, default="", max_length=255
-                    ),
+                    models.CharField(blank=True, db_index=True, default="", max_length=255),
                 ),
                 ("remark", models.CharField(blank=True, default="", max_length=255)),
                 (
@@ -4477,15 +4673,11 @@ class Migration(migrations.Migration):
                 ("vendor", models.CharField(blank=True, default="", max_length=128)),
                 (
                     "probe",
-                    models.JSONField(
-                        help_text="Probe of the closed catalog: command, file or registry."
-                    ),
+                    models.JSONField(help_text="Probe of the closed catalog: command, file or registry."),
                 ),
                 (
                     "extract",
-                    models.JSONField(
-                        help_text="Declarative mapping from the probe output to license fields."
-                    ),
+                    models.JSONField(help_text="Declarative mapping from the probe output to license fields."),
                 ),
                 (
                     "carrier",
@@ -4503,9 +4695,7 @@ class Migration(migrations.Migration):
                 ("is_enabled", models.BooleanField(default=True)),
                 (
                     "is_lab_wide",
-                    models.BooleanField(
-                        default=False, help_text="Runs on every computer with an agent."
-                    ),
+                    models.BooleanField(default=False, help_text="Runs on every computer with an agent."),
                 ),
                 ("revision", models.PositiveIntegerField(default=1)),
                 (
@@ -5192,21 +5382,15 @@ class Migration(migrations.Migration):
                 ("name", models.CharField(max_length=120)),
                 (
                     "unit",
-                    models.CharField(
-                        help_text="Display unit, e.g. °C, %, W.", max_length=32
-                    ),
+                    models.CharField(help_text="Display unit, e.g. °C, %, W.", max_length=32),
                 ),
                 (
                     "value_min",
-                    models.DecimalField(
-                        blank=True, decimal_places=4, max_digits=14, null=True
-                    ),
+                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
                 ),
                 (
                     "value_max",
-                    models.DecimalField(
-                        blank=True, decimal_places=4, max_digits=14, null=True
-                    ),
+                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
                 ),
                 (
                     "kind",
@@ -5308,9 +5492,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "unit_id",
-                    models.PositiveSmallIntegerField(
-                        help_text="Modbus unit ID = RS485 slave address (1-247)."
-                    ),
+                    models.PositiveSmallIntegerField(help_text="Modbus unit ID = RS485 slave address (1-247)."),
                 ),
             ],
         ),
@@ -5513,9 +5695,7 @@ class Migration(migrations.Migration):
                 ("event_id", models.UUIDField()),
                 (
                     "reported_at",
-                    models.DateTimeField(
-                        help_text="Timestamp at which the agent emitted the report."
-                    ),
+                    models.DateTimeField(help_text="Timestamp at which the agent emitted the report."),
                 ),
                 ("occurred_at", models.DateTimeField()),
                 (
@@ -5665,15 +5845,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "period_start",
-                    models.DateTimeField(
-                        help_text="Inclusive start of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Inclusive start of the interval represented by this observation."),
                 ),
                 (
                     "period_end",
-                    models.DateTimeField(
-                        help_text="Exclusive end of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Exclusive end of the interval represented by this observation."),
                 ),
                 (
                     "granularity",
@@ -5703,9 +5879,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "recorded_at",
-                    models.DateTimeField(
-                        help_text="When this measurement was produced or ingested."
-                    ),
+                    models.DateTimeField(help_text="When this measurement was produced or ingested."),
                 ),
                 (
                     "project_identifier",
@@ -5747,7 +5921,7 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="Purchase",
+            name="Requisition",
             fields=[
                 (
                     "id",
@@ -5774,32 +5948,84 @@ class Migration(migrations.Migration):
                         verbose_name="modified",
                     ),
                 ),
-                ("supplier", models.CharField(max_length=255)),
+                (
+                    "supplier",
+                    models.CharField(
+                        blank=True,
+                        help_text="Suggested supplier in the request; the vendor the company bought from once known.",
+                        max_length=255,
+                    ),
+                ),
                 (
                     "purchase_order_number",
-                    models.CharField(blank=True, default="", max_length=100),
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="PO number issued by the company to the vendor.",
+                        max_length=100,
+                    ),
                 ),
-                ("purchase_date", models.DateField()),
+                (
+                    "company_request_number",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Reference of this request in the company procurement system (PR / ticket number).",
+                        max_length=100,
+                    ),
+                ),
+                (
+                    "sourcing_channel",
+                    models.CharField(
+                        choices=[
+                            ("company_procurement", "Company procurement"),
+                            ("direct_purchase", "Direct purchase by the lab"),
+                            ("donation", "Donation / sponsorship"),
+                            ("internal_transfer", "Internal transfer"),
+                            ("loan", "Loan / rental"),
+                        ],
+                        default="company_procurement",
+                        help_text="How the goods reach the lab; fixed once the request leaves draft.",
+                        max_length=32,
+                    ),
+                ),
+                (
+                    "loan_return_date",
+                    models.DateField(
+                        blank=True,
+                        help_text="Loan channel: date the equipment must be returned to the lender.",
+                        null=True,
+                    ),
+                ),
+                (
+                    "needed_by_date",
+                    models.DateField(blank=True, help_text="Date the lab needs the goods.", null=True),
+                ),
+                (
+                    "submitted_at",
+                    models.DateTimeField(
+                        blank=True,
+                        help_text="When the request was sent to the company.",
+                        null=True,
+                    ),
+                ),
+                ("request_date", models.DateField()),
                 (
                     "currency",
                     models.CharField(
                         default=core.labs.models.finance.billing.default_currency,
                         help_text="ISO 4217 currency code.",
                         max_length=3,
-                        validators=[
-                            core.labs.models.finance.billing.validate_currency_code
-                        ],
+                        validators=[core.labs.models.finance.billing.validate_currency_code],
                     ),
                 ),
                 (
                     "total_amount",
                     models.DecimalField(
                         decimal_places=2,
-                        help_text="Agreed total purchase amount.",
+                        help_text="Agreed total requisition amount.",
                         max_digits=14,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.00"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.00"))],
                     ),
                 ),
                 (
@@ -5807,7 +6033,8 @@ class Migration(migrations.Migration):
                     models.CharField(
                         choices=[
                             ("draft", "Draft"),
-                            ("ordered", "Ordered"),
+                            ("submitted", "Sent to company"),
+                            ("ordered", "Ordered by company"),
                             ("received", "Received"),
                             ("cancelled", "Cancelled"),
                         ],
@@ -5843,11 +6070,81 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                "ordering": ("-purchase_date", "-id"),
+                "ordering": ("-request_date", "-id"),
             },
         ),
         migrations.CreateModel(
-            name="PurchaseAuditEvent",
+            name="GoodsReceipt",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "sequence",
+                    models.PositiveIntegerField(help_text="Receipt number within the requisition (1, 2, ...)."),
+                ),
+                (
+                    "received_at",
+                    models.DateTimeField(help_text="When the goods physically arrived."),
+                ),
+                (
+                    "received_by_name",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Person who physically took delivery, if not the recording user.",
+                        max_length=255,
+                    ),
+                ),
+                ("carrier", models.CharField(blank=True, default="", max_length=255)),
+                (
+                    "delivery_note_number",
+                    models.CharField(blank=True, default="", max_length=100),
+                ),
+                ("notes", models.TextField(blank=True, default="")),
+                ("recorded_at", models.DateTimeField(auto_now_add=True)),
+                ("voided_at", models.DateTimeField(blank=True, null=True)),
+                ("void_reason", models.TextField(blank=True, default="")),
+                (
+                    "recorded_by",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="goods_receipts_recorded",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "voided_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="goods_receipts_voided",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "requisition",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="receipts",
+                        to="labs.requisition",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("requisition", "sequence"),
+            },
+        ),
+        migrations.CreateModel(
+            name="RequisitionAuditEvent",
             fields=[
                 (
                     "id",
@@ -5866,8 +6163,29 @@ class Migration(migrations.Migration):
                             ("create", "Create"),
                             ("update", "Update"),
                             ("delete", "Delete"),
+                            ("transition", "Status transition"),
+                            ("receive", "Goods received"),
+                            ("attach", "Document attached"),
+                            ("void", "Voided"),
+                            ("reprice", "Price revision"),
+                            ("allocate", "Resource allocated"),
+                            ("transaction", "Payment or refund"),
                         ],
-                        max_length=8,
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "entity_type",
+                    models.CharField(blank=True, default="", max_length=32),
+                ),
+                ("entity_id", models.PositiveBigIntegerField(blank=True, null=True)),
+                (
+                    "actor_ref",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Immutable actor label captured at the time of the event (survives account removal).",
+                        max_length=255,
                     ),
                 ),
                 (
@@ -5875,25 +6193,31 @@ class Migration(migrations.Migration):
                     models.CharField(blank=True, max_length=128, null=True),
                 ),
                 ("request_id", models.CharField(max_length=128)),
+                ("reason", models.TextField(blank=True, default="")),
                 ("before", models.JSONField(blank=True, null=True)),
                 ("after", models.JSONField(blank=True, null=True)),
-                ("occurred_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "occurred_at",
+                    models.DateTimeField(default=django.utils.timezone.now, editable=False),
+                ),
+                ("prev_hash", models.CharField(blank=True, default="", max_length=64)),
+                ("event_hash", models.CharField(max_length=64)),
                 (
                     "actor",
                     models.ForeignKey(
                         blank=True,
                         null=True,
                         on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="purchase_audit_events",
+                        related_name="requisition_audit_events",
                         to=settings.AUTH_USER_MODEL,
                     ),
                 ),
                 (
-                    "purchase",
+                    "requisition",
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="audit_events",
-                        to="labs.purchase",
+                        to="labs.requisition",
                     ),
                 ),
             ],
@@ -5902,7 +6226,113 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="PurchaseIdempotencyRecord",
+            name="RequisitionDocument",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "document_type",
+                    models.CharField(
+                        choices=[
+                            ("quotation", "Quotation"),
+                            ("purchase_order", "Purchase order"),
+                            ("order_confirmation", "Order confirmation"),
+                            ("contract", "Contract"),
+                            ("packing_list", "Packing list"),
+                            ("delivery_note", "Delivery note"),
+                            ("goods_receipt", "Signed goods receipt"),
+                            ("handover_record", "Handover record"),
+                            ("inspection_report", "Inspection / acceptance report"),
+                            ("photo", "Photo of received goods"),
+                            ("invoice", "Invoice"),
+                            ("payment_proof", "Payment proof"),
+                            ("warranty", "Warranty certificate"),
+                            ("certificate", "Certificate (CO/CQ, calibration)"),
+                            ("donation_agreement", "Donation / sponsorship agreement"),
+                            ("transfer_record", "Internal transfer record"),
+                            ("loan_agreement", "Loan / rental agreement"),
+                            ("correction", "Correction / cancellation record"),
+                            ("other", "Other"),
+                        ],
+                        max_length=32,
+                    ),
+                ),
+                (
+                    "reference_number",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Number printed on the document (invoice no., delivery note no., ...).",
+                        max_length=100,
+                    ),
+                ),
+                ("document_date", models.DateField(blank=True, null=True)),
+                (
+                    "description",
+                    models.CharField(blank=True, default="", max_length=500),
+                ),
+                (
+                    "file",
+                    models.FileField(max_length=500, upload_to="procurement/documents/%Y/%m/"),
+                ),
+                ("original_filename", models.CharField(max_length=255)),
+                ("content_type", models.CharField(max_length=100)),
+                ("size", models.PositiveBigIntegerField()),
+                ("sha256", models.CharField(max_length=64)),
+                ("uploaded_at", models.DateTimeField(auto_now_add=True)),
+                ("voided_at", models.DateTimeField(blank=True, null=True)),
+                ("void_reason", models.TextField(blank=True, default="")),
+                (
+                    "receipt",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="documents",
+                        to="labs.goodsreceipt",
+                    ),
+                ),
+                (
+                    "requisition",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="documents",
+                        to="labs.requisition",
+                    ),
+                ),
+                (
+                    "uploaded_by",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="requisition_documents_uploaded",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "voided_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="requisition_documents_voided",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("uploaded_at", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="RequisitionIdempotencyRecord",
             fields=[
                 (
                     "id",
@@ -5937,15 +6367,11 @@ class Migration(migrations.Migration):
                 ("expires_at", models.DateTimeField()),
             ],
             options={
-                "indexes": [
-                    models.Index(
-                        fields=["expires_at"], name="purchase_idempotency_exp_idx"
-                    )
-                ],
+                "indexes": [models.Index(fields=["expires_at"], name="rqn_idempotency_exp_idx")],
                 "constraints": [
                     models.UniqueConstraint(
                         fields=("credential_ref", "key"),
-                        name="purchase_idempotency_cred_key_uniq",
+                        name="requisition_idempotency_cred_key_uniq",
                     ),
                     models.CheckConstraint(
                         condition=models.Q(
@@ -5961,13 +6387,13 @@ class Migration(migrations.Migration):
                             ),
                             _connector="OR",
                         ),
-                        name="purchase_idempotency_state_result",
+                        name="requisition_idempotency_state_result",
                     ),
                 ],
             },
         ),
         migrations.CreateModel(
-            name="PurchaseItem",
+            name="RequisitionItem",
             fields=[
                 (
                     "id",
@@ -6007,9 +6433,7 @@ class Migration(migrations.Migration):
                     models.DecimalField(
                         decimal_places=2,
                         max_digits=14,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.00"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.00"))],
                     ),
                 ),
                 ("notes", models.TextField(blank=True, default="")),
@@ -6041,11 +6465,11 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "purchase",
+                    "requisition",
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="items",
-                        to="labs.purchase",
+                        to="labs.requisition",
                     ),
                 ),
             ],
@@ -6054,7 +6478,69 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="PurchaseItemResource",
+            name="GoodsReceiptLine",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("quantity_accepted", models.PositiveIntegerField(default=0)),
+                ("quantity_rejected", models.PositiveIntegerField(default=0)),
+                ("serial_numbers", models.JSONField(blank=True, default=list)),
+                ("condition_notes", models.TextField(blank=True, default="")),
+                (
+                    "discrepancy",
+                    models.CharField(
+                        choices=[
+                            ("none", "As ordered"),
+                            ("substitute", "Substitute (different brand/model)"),
+                            ("spec_mismatch", "Specification differs"),
+                            ("damaged", "Damaged"),
+                            ("wrong_item", "Wrong item"),
+                            ("over_delivery", "Delivered more than ordered"),
+                            ("other", "Other deviation"),
+                        ],
+                        default="none",
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "received_description",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="What actually arrived (brand, model, specification) when it differs from the ordered line.",
+                        max_length=255,
+                    ),
+                ),
+                (
+                    "receipt",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="lines",
+                        to="labs.goodsreceipt",
+                    ),
+                ),
+                (
+                    "requisition_item",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="receipt_lines",
+                        to="labs.requisitionitem",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("receipt", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="RequisitionItemResource",
             fields=[
                 (
                     "id",
@@ -6087,9 +6573,7 @@ class Migration(migrations.Migration):
                     models.DecimalField(
                         decimal_places=2,
                         max_digits=14,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.00"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.00"))],
                     ),
                 ),
                 (
@@ -6117,11 +6601,11 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "purchase_item",
+                    "requisition_item",
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="resource_allocations",
-                        to="labs.purchaseitem",
+                        to="labs.requisitionitem",
                     ),
                 ),
                 (
@@ -6132,7 +6616,7 @@ class Migration(migrations.Migration):
                             ("model__in", {"bench", "equipment", "license", "station"}),
                         ),
                         on_delete=django.db.models.deletion.PROTECT,
-                        related_name="purchase_item_resources",
+                        related_name="requisition_item_resources",
                         to="contenttypes.contenttype",
                     ),
                 ),
@@ -6142,7 +6626,7 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="PurchasePriority",
+            name="RequisitionPriority",
             fields=[
                 (
                     "id",
@@ -6161,29 +6645,29 @@ class Migration(migrations.Migration):
                 ("updated_at", models.DateTimeField(auto_now=True)),
             ],
             options={
-                "verbose_name_plural": "purchase priorities",
+                "verbose_name_plural": "requisition priorities",
                 "ordering": ("-rank", "id"),
                 "constraints": [
                     models.UniqueConstraint(
                         django.db.models.functions.text.Lower("name"),
-                        name="purchasepriority_name_ci_uniq",
+                        name="requisitionpriority_name_ci_uniq",
                     )
                 ],
             },
         ),
         migrations.AddField(
-            model_name="purchaseitem",
+            model_name="requisitionitem",
             name="priority",
             field=models.ForeignKey(
                 blank=True,
                 null=True,
                 on_delete=django.db.models.deletion.PROTECT,
-                related_name="purchase_items",
-                to="labs.purchasepriority",
+                related_name="requisition_items",
+                to="labs.requisitionpriority",
             ),
         ),
         migrations.CreateModel(
-            name="PurchaseTransaction",
+            name="RequisitionTransaction",
             fields=[
                 (
                     "id",
@@ -6222,9 +6706,7 @@ class Migration(migrations.Migration):
                     models.DecimalField(
                         decimal_places=2,
                         max_digits=14,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.01"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.01"))],
                     ),
                 ),
                 ("settled_at", models.DateTimeField()),
@@ -6263,11 +6745,11 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "purchase",
+                    "requisition",
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="transactions",
-                        to="labs.purchase",
+                        to="labs.requisition",
                     ),
                 ),
             ],
@@ -6319,15 +6801,11 @@ class Migration(migrations.Migration):
                 ("remarks", models.CharField(blank=True, default="", max_length=255)),
                 (
                     "idempotency_key",
-                    models.CharField(
-                        blank=True, editable=False, max_length=128, null=True
-                    ),
+                    models.CharField(blank=True, editable=False, max_length=128, null=True),
                 ),
                 (
                     "request_hash",
-                    models.CharField(
-                        blank=True, default="", editable=False, max_length=64
-                    ),
+                    models.CharField(blank=True, default="", editable=False, max_length=64),
                 ),
                 (
                     "auditor",
@@ -6655,9 +7133,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "certificate",
-                    models.FileField(
-                        blank=True, null=True, upload_to="service_certificates/"
-                    ),
+                    models.FileField(blank=True, null=True, upload_to="service_certificates/"),
                 ),
                 ("notes", models.TextField(blank=True, default="")),
                 (
@@ -6737,15 +7213,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "period_start",
-                    models.DateTimeField(
-                        help_text="Inclusive start of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Inclusive start of the interval represented by this observation."),
                 ),
                 (
                     "period_end",
-                    models.DateTimeField(
-                        help_text="Exclusive end of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Exclusive end of the interval represented by this observation."),
                 ),
                 (
                     "granularity",
@@ -6775,9 +7247,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "recorded_at",
-                    models.DateTimeField(
-                        help_text="When this measurement was produced or ingested."
-                    ),
+                    models.DateTimeField(help_text="When this measurement was produced or ingested."),
                 ),
                 (
                     "resource_identifier",
@@ -6795,15 +7265,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "booked_seconds",
-                    models.PositiveBigIntegerField(
-                        validators=[django.core.validators.MinValueValidator(0)]
-                    ),
+                    models.PositiveBigIntegerField(validators=[django.core.validators.MinValueValidator(0)]),
                 ),
                 (
                     "available_seconds",
-                    models.PositiveBigIntegerField(
-                        validators=[django.core.validators.MinValueValidator(0)]
-                    ),
+                    models.PositiveBigIntegerField(validators=[django.core.validators.MinValueValidator(0)]),
                 ),
             ],
             options={
@@ -6821,9 +7287,7 @@ class Migration(migrations.Migration):
                 ],
                 "constraints": [
                     models.CheckConstraint(
-                        condition=models.Q(
-                            ("booked_seconds__lte", models.F("available_seconds"))
-                        ),
+                        condition=models.Q(("booked_seconds__lte", models.F("available_seconds"))),
                         name="labs_resource_utilization_booked_within_available",
                     ),
                     models.UniqueConstraint(
@@ -6879,9 +7343,7 @@ class Migration(migrations.Migration):
                 ("sku", models.CharField(max_length=255)),
                 (
                     "name",
-                    models.CharField(
-                        blank=True, db_index=True, default="", max_length=255
-                    ),
+                    models.CharField(blank=True, db_index=True, default="", max_length=255),
                 ),
                 ("remark", models.CharField(blank=True, default="", max_length=255)),
                 (
@@ -6909,9 +7371,7 @@ class Migration(migrations.Migration):
                         decimal_places=3,
                         max_digits=9,
                         null=True,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.001"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.001"))],
                     ),
                 ),
                 (
@@ -6921,9 +7381,7 @@ class Migration(migrations.Migration):
                         decimal_places=3,
                         max_digits=9,
                         null=True,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.001"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.001"))],
                     ),
                 ),
                 ("floor", models.CharField(blank=True, default="", max_length=50)),
@@ -6950,9 +7408,7 @@ class Migration(migrations.Migration):
                         decimal_places=3,
                         max_digits=9,
                         null=True,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.001"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.001"))],
                     ),
                 ),
                 (
@@ -7146,9 +7602,7 @@ class Migration(migrations.Migration):
                         decimal_places=2,
                         max_digits=6,
                         null=True,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("-273.15"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("-273.15"))],
                     ),
                 ),
                 (
@@ -7236,8 +7690,22 @@ class Migration(migrations.Migration):
                         max_length=16,
                     ),
                 ),
-                ("x_mm", models.IntegerField(blank=True, null=True)),
-                ("y_mm", models.IntegerField(blank=True, null=True)),
+                (
+                    "x_mm",
+                    models.IntegerField(
+                        blank=True,
+                        help_text="Slot centre from the room's back-left corner, across the room's width (mm).",
+                        null=True,
+                    ),
+                ),
+                (
+                    "y_mm",
+                    models.IntegerField(
+                        blank=True,
+                        help_text="Slot centre from the room's back-left corner, along the room's length (mm).",
+                        null=True,
+                    ),
+                ),
                 ("width_mm", models.PositiveIntegerField(blank=True, null=True)),
                 ("depth_mm", models.PositiveIntegerField(blank=True, null=True)),
                 (
@@ -7433,9 +7901,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="equipment",
             name="characteristics",
-            field=models.ManyToManyField(
-                blank=True, related_name="equipment", to="labs.samplecharacteristic"
-            ),
+            field=models.ManyToManyField(blank=True, related_name="equipment", to="labs.samplecharacteristic"),
         ),
         migrations.CreateModel(
             name="SampleCustomer",
@@ -7619,6 +8085,35 @@ class Migration(migrations.Migration):
                 ),
                 ("value", models.CharField(max_length=255)),
                 (
+                    "value_number",
+                    models.GeneratedField(
+                        db_persist=True,
+                        expression=models.Case(
+                            models.When(
+                                models.Q(
+                                    (
+                                        "value__regex",
+                                        "^\\s*[-+]?[0-9]{1,24}([.,][0-9]+)?\\s*$",
+                                    )
+                                ),
+                                then=django.db.models.functions.comparison.Cast(
+                                    django.db.models.functions.text.Trim(
+                                        django.db.models.functions.text.Replace(
+                                            "value",
+                                            models.Value(","),
+                                            models.Value("."),
+                                        )
+                                    ),
+                                    models.DecimalField(decimal_places=12, max_digits=38),
+                                ),
+                            ),
+                            default=None,
+                        ),
+                        help_text="value as a number when it is a plain decimal, else empty. Kept by PostgreSQL; used to compare number specifications.",
+                        output_field=models.DecimalField(decimal_places=12, max_digits=38, null=True),
+                    ),
+                ),
+                (
                     "creator",
                     models.ForeignKey(
                         blank=True,
@@ -7702,9 +8197,7 @@ class Migration(migrations.Migration):
                 ("sku", models.CharField(max_length=255)),
                 (
                     "name",
-                    models.CharField(
-                        blank=True, db_index=True, default="", max_length=255
-                    ),
+                    models.CharField(blank=True, db_index=True, default="", max_length=255),
                 ),
                 ("remark", models.CharField(blank=True, default="", max_length=255)),
                 (
@@ -7752,6 +8245,18 @@ class Migration(migrations.Migration):
                 (
                     "bench_capacity",
                     models.PositiveSmallIntegerField(blank=True, null=True),
+                ),
+                (
+                    "rack_units",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="Usable rack height in units (U) for rack stations, e.g. 42. Empty for non-rack stations.",
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(1),
+                            django.core.validators.MaxValueValidator(60),
+                        ],
+                    ),
                 ),
                 (
                     "max_concurrent_users",
@@ -8262,9 +8767,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "measured_at",
-                    models.DateTimeField(
-                        help_text="When storage capacity was measured."
-                    ),
+                    models.DateTimeField(help_text="When storage capacity was measured."),
                 ),
                 ("account_identifier", models.CharField(max_length=255)),
                 (
@@ -8285,9 +8788,7 @@ class Migration(migrations.Migration):
                     models.DecimalField(
                         decimal_places=3,
                         max_digits=14,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0"))],
                     ),
                 ),
                 (
@@ -8295,9 +8796,7 @@ class Migration(migrations.Migration):
                     models.DecimalField(
                         decimal_places=3,
                         max_digits=14,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0"))],
                     ),
                 ),
                 (
@@ -8484,6 +8983,73 @@ class Migration(migrations.Migration):
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="telemetry_targets",
                         to="labs.station",
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="TelemetryLatest",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "sample_id",
+                    models.UUIDField(help_text="The source poll cycle that produced this reading (idempotency)."),
+                ),
+                ("observed_at", models.DateTimeField()),
+                ("received_at", models.DateTimeField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("ok", "OK"),
+                            ("no_response", "No response"),
+                            ("error", "Error"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "value",
+                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
+                ),
+                (
+                    "channel",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="latest",
+                        to="labs.telemetrychannel",
+                    ),
+                ),
+                (
+                    "gateway",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="latest_ingested",
+                        to="labs.telemetrydevice",
+                    ),
+                ),
+                (
+                    "metric",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="latest_readings",
+                        to="labs.metricdefinition",
+                    ),
+                ),
+                (
+                    "target",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="latest_readings",
+                        to="labs.telemetrytarget",
                     ),
                 ),
             ],
@@ -8685,15 +9251,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "period_start",
-                    models.DateTimeField(
-                        help_text="Inclusive start of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Inclusive start of the interval represented by this observation."),
                 ),
                 (
                     "period_end",
-                    models.DateTimeField(
-                        help_text="Exclusive end of the interval represented by this observation."
-                    ),
+                    models.DateTimeField(help_text="Exclusive end of the interval represented by this observation."),
                 ),
                 (
                     "granularity",
@@ -8723,15 +9285,11 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "recorded_at",
-                    models.DateTimeField(
-                        help_text="When this measurement was produced or ingested."
-                    ),
+                    models.DateTimeField(help_text="When this measurement was produced or ingested."),
                 ),
                 (
                     "distinct_visitor_count",
-                    models.PositiveIntegerField(
-                        validators=[django.core.validators.MinValueValidator(0)]
-                    ),
+                    models.PositiveIntegerField(validators=[django.core.validators.MinValueValidator(0)]),
                 ),
             ],
             options={
@@ -8744,6 +9302,125 @@ class Migration(migrations.Migration):
                     )
                 ],
             },
+        ),
+        migrations.CreateModel(
+            name="VisualModelAsset",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=160)),
+                ("file", models.FileField(upload_to="visual_models")),
+                ("sha256", models.CharField(max_length=64, unique=True)),
+                ("size", models.PositiveIntegerField()),
+                ("source_url", models.URLField(blank=True)),
+                ("license", models.CharField(blank=True, max_length=255)),
+                ("rotation", models.FloatField(default=0)),
+                ("surface", models.FloatField(default=1)),
+                ("version", models.PositiveIntegerField(default=1)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+            ],
+            options={
+                "ordering": ("name", "id"),
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(("sha256__regex", "^[0-9a-f]{64}$")),
+                        name="visual_model_asset_sha256_valid",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("rotation__gte", -360),
+                            ("rotation__lte", 360),
+                            ("surface__gte", 0),
+                            ("surface__lte", 1),
+                        ),
+                        name="visual_model_asset_placement_bounds",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("version__gte", 1)),
+                        name="visual_model_asset_version_positive",
+                    ),
+                ],
+            },
+        ),
+        migrations.AddField(
+            model_name="stationtype",
+            name="visual_model",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="3D model from the shared library shown on the 3D dashboard.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="station_types",
+                to="labs.visualmodelasset",
+            ),
+        ),
+        migrations.AddField(
+            model_name="station",
+            name="visual_model",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="3D model from the shared library shown on the 3D dashboard.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="stations",
+                to="labs.visualmodelasset",
+            ),
+        ),
+        migrations.AddField(
+            model_name="equipmentproductmodel",
+            name="visual_model",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="3D model from the shared library shown on the 3D dashboard.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="product_models",
+                to="labs.visualmodelasset",
+            ),
+        ),
+        migrations.AddField(
+            model_name="equipmentcategory",
+            name="visual_model",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="3D model from the shared library shown on the 3D dashboard.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="equipment_categories",
+                to="labs.visualmodelasset",
+            ),
+        ),
+        migrations.AddField(
+            model_name="equipment",
+            name="visual_model",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="3D model from the shared library shown on the 3D dashboard.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="equipment_items",
+                to="labs.visualmodelasset",
+            ),
+        ),
+        migrations.AddField(
+            model_name="bench",
+            name="visual_model",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="3D model from the shared library shown on the 3D dashboard.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="benches",
+                to="labs.visualmodelasset",
+            ),
         ),
         migrations.CreateModel(
             name="BenchBookingDecisionReceipt",
@@ -8788,25 +9465,87 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                "indexes": [
-                    models.Index(
-                        fields=["expires_at"], name="bench_decision_receipt_exp_idx"
-                    )
-                ],
+                "indexes": [models.Index(fields=["expires_at"], name="bench_decision_receipt_exp_idx")],
                 "constraints": [
                     models.UniqueConstraint(
                         fields=("actor", "operation", "booking", "key"),
                         name="bench_decision_actor_op_book_key_uniq",
                     ),
                     models.CheckConstraint(
-                        condition=models.Q(
-                            ("status_code__gte", 200), ("status_code__lt", 300)
-                        ),
+                        condition=models.Q(("status_code__gte", 200), ("status_code__lt", 300)),
                         name="bench_decision_receipt_success_only",
                     ),
                     models.CheckConstraint(
                         condition=models.Q(("expires_at__gt", models.F("created_at"))),
                         name="bench_decision_receipt_expiry_valid",
+                    ),
+                ],
+            },
+        ),
+        migrations.CreateModel(
+            name="BenchBookingWriteReceipt",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "operation",
+                    models.CharField(
+                        choices=[
+                            ("create", "Create"),
+                            ("update", "Update"),
+                            ("cancel", "Cancel"),
+                        ],
+                        max_length=8,
+                    ),
+                ),
+                ("key", models.CharField(max_length=36)),
+                ("request_hash", models.CharField(max_length=64)),
+                ("status_code", models.PositiveSmallIntegerField()),
+                ("response_body", models.JSONField()),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("expires_at", models.DateTimeField()),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="bench_booking_write_receipts",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "booking",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="write_receipts",
+                        to="labs.benchbooking",
+                    ),
+                ),
+            ],
+            options={
+                "indexes": [models.Index(fields=["expires_at"], name="bench_write_receipt_exp_idx")],
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("actor", "key"),
+                        name="bench_write_receipt_actor_key_uniq",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("operation__in", ["create", "update", "cancel"])),
+                        name="bench_write_receipt_valid_operation",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("status_code__gte", 200), ("status_code__lt", 300)),
+                        name="bench_write_receipt_success_only",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("expires_at__gt", models.F("created_at"))),
+                        name="bench_write_receipt_expiry_valid",
                     ),
                 ],
             },
@@ -8861,9 +9600,7 @@ class Migration(migrations.Migration):
                 "verbose_name_plural": "Bench Favorites",
                 "ordering": ("-created", "-pk"),
                 "constraints": [
-                    models.UniqueConstraint(
-                        fields=("user", "bench"), name="bench_favorite_user_bench_uniq"
-                    )
+                    models.UniqueConstraint(fields=("user", "bench"), name="bench_favorite_user_bench_uniq")
                 ],
             },
         ),
@@ -8872,6 +9609,103 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("name", ""), _negated=True),
                 name="bench_group_name_not_empty",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="benchslotwatch",
+            index=models.Index(fields=["status", "range_end"], name="slot_watch_active_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="benchslotwatch",
+            index=models.Index(fields=["user", "status"], name="slot_watch_user_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="benchslotwatch",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("range_end__gt", models.F("range_start"))),
+                name="slot_watch_range_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchslotwatch",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("status__in", ["active", "cancelled", "expired", "fulfilled"])),
+                name="slot_watch_status_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchslotwatch",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("status", "active"), ("target_booking__isnull", True)),
+                fields=("user", "bench", "range_start", "range_end"),
+                name="slot_watch_active_unique",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchslotwatch",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("status", "active"), ("target_booking__isnull", False)),
+                fields=("user", "target_booking"),
+                name="slot_watch_follow_unique",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="benchslotnotification",
+            index=models.Index(fields=["state", "available_at"], name="slot_notice_ready_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="benchslotnotification",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "state__in",
+                        ("pending", "leased", "sent", "failed", "skipped", "expired"),
+                    )
+                ),
+                name="labs_benchslotnotification_state",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchslotnotification",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("lease_token__isnull", False),
+                        ("lease_until__isnull", False),
+                        ("state", "leased"),
+                    ),
+                    models.Q(
+                        models.Q(("state", "leased"), _negated=True),
+                        ("lease_token__isnull", True),
+                        ("lease_until__isnull", True),
+                    ),
+                    _connector="OR",
+                ),
+                name="labs_benchslotnotification_lease",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchslotnotification",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("channel__in", ["email", "teams", "in_app"])),
+                name="slot_notice_channel",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchslotnotification",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "kind__in",
+                        [
+                            "slot_ending_soon",
+                            "slot_freed",
+                            "booking_ending_soon",
+                            "booking_released",
+                        ],
+                    )
+                ),
+                name="slot_notice_kind",
             ),
         ),
         migrations.AddConstraint(
@@ -8891,9 +9725,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="building",
-            constraint=models.UniqueConstraint(
-                fields=("city", "name"), name="building_city_name_uniq"
-            ),
+            constraint=models.UniqueConstraint(fields=("city", "name"), name="building_city_name_uniq"),
         ),
         migrations.AddConstraint(
             model_name="building",
@@ -8912,6 +9744,13 @@ class Migration(migrations.Migration):
                 on_delete=django.db.models.deletion.PROTECT,
                 related_name="computing_profiles",
                 to="labs.technicaluser",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="computingactivity",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("status", "maintaining"), _negated=True),
+                name="labs_comp_activity_not_maintaining",
             ),
         ),
         migrations.AddConstraint(
@@ -8944,9 +9783,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="city",
-            constraint=models.UniqueConstraint(
-                fields=("country", "name"), name="city_country_name_uniq"
-            ),
+            constraint=models.UniqueConstraint(fields=("country", "name"), name="city_country_name_uniq"),
         ),
         migrations.AddConstraint(
             model_name="city",
@@ -8965,9 +9802,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="deviceobservationbatch",
-            index=models.Index(
-                fields=["received_at"], name="device_batch_received_idx"
-            ),
+            index=models.Index(fields=["received_at"], name="device_batch_received_idx"),
         ),
         migrations.AddConstraint(
             model_name="deviceobservationbatch",
@@ -9006,9 +9841,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="deviceprofile",
-            constraint=models.UniqueConstraint(
-                fields=("key", "version"), name="telemetry_profile_key_version_uniq"
-            ),
+            constraint=models.UniqueConstraint(fields=("key", "version"), name="telemetry_profile_key_version_uniq"),
         ),
         migrations.AddConstraint(
             model_name="deviceprofile",
@@ -9020,9 +9853,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="deviceprofile",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("status", "draft"), ("approved_at__isnull", False), _connector="OR"
-                ),
+                condition=models.Q(("status", "draft"), ("approved_at__isnull", False), _connector="OR"),
                 name="telemetry_profile_approved_has_time",
             ),
         ),
@@ -9037,9 +9868,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="displayresolution",
             constraint=models.UniqueConstraint(
-                condition=models.Q(
-                    ("height_px__isnull", False), ("width_px__isnull", False)
-                ),
+                condition=models.Q(("height_px__isnull", False), ("width_px__isnull", False)),
                 fields=("width_px", "height_px"),
                 name="display_resolution_pixels_uniq",
             ),
@@ -9052,20 +9881,14 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="bookingnotification",
-            index=models.Index(
-                fields=["state", "available_at"], name="booking_notice_ready_idx"
-            ),
+            index=models.Index(fields=["state", "available_at"], name="booking_notice_ready_idx"),
         ),
         migrations.AddConstraint(
             model_name="bookingnotification",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    models.Q(
-                        ("booking__isnull", False), ("equipment_booking__isnull", True)
-                    ),
-                    models.Q(
-                        ("booking__isnull", True), ("equipment_booking__isnull", False)
-                    ),
+                    models.Q(("booking__isnull", False), ("equipment_booking__isnull", True)),
+                    models.Q(("booking__isnull", True), ("equipment_booking__isnull", False)),
                     _connector="OR",
                 ),
                 name="booking_notice_one_booking",
@@ -9074,16 +9897,14 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="bookingnotification",
             constraint=models.CheckConstraint(
-                condition=models.Q(("channel__in", ("email", "teams"))),
+                condition=models.Q(("channel__in", ("email", "teams", "in_app"))),
                 name="booking_notice_channel",
             ),
         ),
         migrations.AddConstraint(
             model_name="bookingnotification",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("kind__in", ("created", "updated", "start", "inactive"))
-                ),
+                condition=models.Q(("kind__in", ("created", "updated", "start", "inactive"))),
                 name="booking_notice_kind",
             ),
         ),
@@ -9118,13 +9939,6 @@ class Migration(migrations.Migration):
                 name="booking_notice_lease",
             ),
         ),
-        migrations.AddConstraint(
-            model_name="equipmentcategory",
-            constraint=models.UniqueConstraint(
-                django.db.models.functions.text.Lower("name"),
-                name="equipment_category_name_uniq",
-            ),
-        ),
         migrations.AddIndex(
             model_name="equipmentevent",
             index=models.Index(
@@ -9154,9 +9968,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="equipmenthardwareid",
-            index=models.Index(
-                fields=["kind", "value"], name="equipment_hardware_id_lookup"
-            ),
+            index=models.Index(fields=["kind", "value"], name="equipment_hardware_id_lookup"),
         ),
         migrations.AddConstraint(
             model_name="equipmenthardwareid",
@@ -9266,9 +10078,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="equipmentloanbatch",
-            index=models.Index(
-                fields=["borrower", "-created"], name="equipment_loan_batch_borr_idx"
-            ),
+            index=models.Index(fields=["borrower", "-created"], name="equipment_loan_batch_borr_idx"),
         ),
         migrations.AddConstraint(
             model_name="equipmentloanbatch",
@@ -9318,12 +10128,8 @@ class Migration(migrations.Migration):
             model_name="equipmentloan",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    models.Q(
-                        ("close_reason__isnull", True), ("returned_at__isnull", True)
-                    ),
-                    models.Q(
-                        ("close_reason__isnull", False), ("returned_at__isnull", False)
-                    ),
+                    models.Q(("close_reason__isnull", True), ("returned_at__isnull", True)),
+                    models.Q(("close_reason__isnull", False), ("returned_at__isnull", False)),
                     _connector="OR",
                 ),
                 name="equipment_loan_closed_has_reason",
@@ -9360,15 +10166,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="equipmentloanreminder",
-            index=models.Index(
-                fields=["state", "available_at"], name="equipment_reminder_ready_idx"
-            ),
+            index=models.Index(fields=["state", "available_at"], name="equipment_reminder_ready_idx"),
         ),
         migrations.AddConstraint(
             model_name="equipmentloanreminder",
-            constraint=models.UniqueConstraint(
-                fields=("batch", "slot"), name="equipment_loan_reminder_once_per_slot"
-            ),
+            constraint=models.UniqueConstraint(fields=("batch", "slot"), name="equipment_loan_reminder_once_per_slot"),
         ),
         migrations.AddConstraint(
             model_name="equipmentloanreminder",
@@ -9439,34 +10241,9 @@ class Migration(migrations.Migration):
                 name="equipment_type_kind_name_uniq",
             ),
         ),
-        migrations.AddIndex(
-            model_name="equipmentproductmodel",
-            index=models.Index(
-                fields=["equipment_type", "manufacturer"],
-                name="labs_equipm_equipme_496c23_idx",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="equipmentproductmodel",
-            index=django.contrib.postgres.indexes.GinIndex(
-                fields=["name"],
-                name="equipment_model_name_trgm_idx",
-                opclasses=["gin_trgm_ops"],
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentproductmodel",
-            constraint=models.UniqueConstraint(
-                models.F("manufacturer"),
-                django.db.models.functions.text.Lower("name"),
-                name="equipment_product_model_mfr_name_uniq",
-            ),
-        ),
         migrations.AddConstraint(
             model_name="expecteddevice",
-            constraint=models.UniqueConstraint(
-                fields=("computing", "equipment"), name="expected_device_unique"
-            ),
+            constraint=models.UniqueConstraint(fields=("computing", "equipment"), name="expected_device_unique"),
         ),
         migrations.AddConstraint(
             model_name="expecteddevice",
@@ -9477,15 +10254,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="expense",
-            index=models.Index(
-                fields=["resource_type", "resource_id"], name="expense_resource_idx"
-            ),
+            index=models.Index(fields=["resource_type", "resource_id"], name="expense_resource_idx"),
         ),
         migrations.AddIndex(
             model_name="expense",
-            index=models.Index(
-                fields=["resource_type", "expense_type"], name="expense_type_idx"
-            ),
+            index=models.Index(fields=["resource_type", "expense_type"], name="expense_type_idx"),
         ),
         migrations.AddIndex(
             model_name="expense",
@@ -9496,9 +10269,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="expense",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("amount__gt", 0)), name="expense_amount_positive"
-            ),
+            constraint=models.CheckConstraint(condition=models.Q(("amount__gt", 0)), name="expense_amount_positive"),
         ),
         migrations.AddConstraint(
             model_name="expense",
@@ -9513,15 +10284,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="expensepayment",
-            index=models.Index(
-                fields=["expense", "paid_at"], name="expense_payment_date_idx"
-            ),
+            index=models.Index(fields=["expense", "paid_at"], name="expense_payment_date_idx"),
         ),
         migrations.AddIndex(
             model_name="expensepayment",
-            index=models.Index(
-                fields=["expense", "transaction_type"], name="expense_payment_type_idx"
-            ),
+            index=models.Index(fields=["expense", "transaction_type"], name="expense_payment_type_idx"),
         ),
         migrations.AddConstraint(
             model_name="expensepayment",
@@ -9532,9 +10299,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="laboratoryvisitevent",
-            index=models.Index(
-                fields=["visitor", "occurred_at"], name="lab_visit_visitor_at_idx"
-            ),
+            index=models.Index(fields=["visitor", "occurred_at"], name="lab_visit_visitor_at_idx"),
         ),
         migrations.AddIndex(
             model_name="laboratoryvisitevent",
@@ -9773,33 +10538,23 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="labsessionlog",
-            index=models.Index(
-                fields=["booking_code"], name="session_booking_code_idx"
-            ),
+            index=models.Index(fields=["booking_code"], name="session_booking_code_idx"),
         ),
         migrations.AddIndex(
             model_name="labsessionlog",
-            index=models.Index(
-                fields=["host_name", "login_time"], name="session_host_login_idx"
-            ),
+            index=models.Index(fields=["host_name", "login_time"], name="session_host_login_idx"),
         ),
         migrations.AddIndex(
             model_name="labsessionlog",
-            index=models.Index(
-                fields=["bench", "login_time"], name="session_bench_login_idx"
-            ),
+            index=models.Index(fields=["bench", "login_time"], name="session_bench_login_idx"),
         ),
         migrations.AddIndex(
             model_name="labsessionlog",
-            index=models.Index(
-                fields=["user", "login_time"], name="session_user_login_idx"
-            ),
+            index=models.Index(fields=["user", "login_time"], name="session_user_login_idx"),
         ),
         migrations.AddIndex(
             model_name="labsessionlog",
-            index=models.Index(
-                fields=["access_type", "login_time"], name="session_access_login_idx"
-            ),
+            index=models.Index(fields=["access_type", "login_time"], name="session_access_login_idx"),
         ),
         migrations.AddConstraint(
             model_name="labsessionlog",
@@ -9859,9 +10614,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="licensealert",
-            constraint=models.UniqueConstraint(
-                fields=("license", "kind", "key"), name="license_alert_once_uniq"
-            ),
+            constraint=models.UniqueConstraint(fields=("license", "kind", "key"), name="license_alert_once_uniq"),
         ),
         migrations.AddIndex(
             model_name="licenseassignment",
@@ -9936,9 +10689,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="licensecheckrun",
-            index=models.Index(
-                fields=["received_at"], name="license_check_run_received_idx"
-            ),
+            index=models.Index(fields=["received_at"], name="license_check_run_received_idx"),
         ),
         migrations.AddConstraint(
             model_name="licensecheckrun",
@@ -9983,9 +10734,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="licensestatusrecord",
-            index=models.Index(
-                fields=["license", "-created", "-id"], name="license_status_latest_idx"
-            ),
+            index=models.Index(fields=["license", "-created", "-id"], name="license_status_latest_idx"),
         ),
         migrations.AddIndex(
             model_name="licensetype",
@@ -10034,9 +10783,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="license",
-            index=models.Index(
-                fields=["product", "deleted_at"], name="license_product_deleted_idx"
-            ),
+            index=models.Index(fields=["product", "deleted_at"], name="license_product_deleted_idx"),
         ),
         migrations.AddIndex(
             model_name="license",
@@ -10104,9 +10851,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="modbussourcesettings",
-            constraint=models.UniqueConstraint(
-                fields=("network_host", "port"), name="telemetry_modbus_address_uniq"
-            ),
+            constraint=models.UniqueConstraint(fields=("network_host", "port"), name="telemetry_modbus_address_uniq"),
         ),
         migrations.AddConstraint(
             model_name="modbussourcesettings",
@@ -10125,9 +10870,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="modbussourcesettings",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("request_timeout_ms__gte", 50), ("request_timeout_ms__lte", 30000)
-                ),
+                condition=models.Q(("request_timeout_ms__gte", 50), ("request_timeout_ms__lte", 30000)),
                 name="telemetry_modbus_timeout_range",
             ),
         ),
@@ -10156,15 +10899,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="monitoringevent",
-            index=models.Index(
-                fields=["computer", "-occurred_at"], name="monitor_computer_time_idx"
-            ),
+            index=models.Index(fields=["computer", "-occurred_at"], name="monitor_computer_time_idx"),
         ),
         migrations.AddIndex(
             model_name="monitoringevent",
-            index=models.Index(
-                fields=["action", "-occurred_at"], name="monitor_action_time_idx"
-            ),
+            index=models.Index(fields=["action", "-occurred_at"], name="monitor_action_time_idx"),
         ),
         migrations.AddIndex(
             model_name="monitoringevent",
@@ -10190,9 +10929,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="projectusageobservation",
-            index=models.Index(
-                fields=["project", "period_start"], name="project_usage_project_idx"
-            ),
+            index=models.Index(fields=["project", "period_start"], name="project_usage_project_idx"),
         ),
         migrations.AddIndex(
             model_name="projectusageobservation",
@@ -10216,81 +10953,215 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddIndex(
-            model_name="purchase",
-            index=models.Index(fields=["purchase_date"], name="purchase_date_idx"),
+            model_name="requisition",
+            index=models.Index(fields=["request_date"], name="request_date_idx"),
         ),
         migrations.AddIndex(
-            model_name="purchase",
-            index=models.Index(
-                fields=["status", "purchase_date"], name="purchase_status_date_idx"
-            ),
+            model_name="requisition",
+            index=models.Index(fields=["status", "request_date"], name="requisition_status_date_idx"),
         ),
         migrations.AddConstraint(
-            model_name="purchase",
+            model_name="requisition",
             constraint=models.CheckConstraint(
                 condition=models.Q(("total_amount__gte", 0)),
-                name="purchase_total_nonnegative",
+                name="requisition_total_nonnegative",
             ),
         ),
         migrations.AddIndex(
-            model_name="purchaseauditevent",
+            model_name="goodsreceipt",
+            index=models.Index(fields=["requisition", "received_at"], name="goods_receipt_time_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="goodsreceipt",
+            constraint=models.UniqueConstraint(fields=("requisition", "sequence"), name="goods_receipt_sequence_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="goodsreceipt",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("sequence__gte", 1)),
+                name="goods_receipt_sequence_positive",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="goodsreceipt",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("void_reason", ""),
+                        ("voided_at__isnull", True),
+                        ("voided_by__isnull", True),
+                    ),
+                    models.Q(
+                        ("voided_at__isnull", False),
+                        models.Q(("void_reason", ""), _negated=True),
+                    ),
+                    _connector="OR",
+                ),
+                name="goods_receipt_void_consistent",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="requisitionauditevent",
+            index=models.Index(fields=["requisition", "occurred_at"], name="requisition_audit_time_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionauditevent",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("event_hash__regex", "^[0-9a-f]{64}$")),
+                name="rqn_audit_event_hashed",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="requisitiondocument",
             index=models.Index(
-                fields=["purchase", "occurred_at"], name="purchase_audit_time_idx"
+                fields=["requisition", "uploaded_at"],
+                name="requisition_document_time_idx",
             ),
         ),
         migrations.AddIndex(
-            model_name="purchaseitemresource",
+            model_name="requisitiondocument",
+            index=models.Index(fields=["receipt"], name="rqn_document_receipt_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitiondocument",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("voided_at__isnull", True)),
+                fields=("requisition", "sha256"),
+                name="requisition_document_active_sha_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitiondocument",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("size__gt", 0)),
+                name="requisition_document_size_positive",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitiondocument",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("sha256__regex", "^[0-9a-f]{64}$")),
+                name="requisition_document_sha256_hex",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitiondocument",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("void_reason", ""),
+                        ("voided_at__isnull", True),
+                        ("voided_by__isnull", True),
+                    ),
+                    models.Q(
+                        ("voided_at__isnull", False),
+                        models.Q(("void_reason", ""), _negated=True),
+                    ),
+                    _connector="OR",
+                ),
+                name="requisition_document_void_consistent",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="goodsreceiptline",
+            index=models.Index(fields=["requisition_item"], name="goods_receipt_line_item_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="goodsreceiptline",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("discrepancy", "none"),
+                    models.Q(("received_description", ""), _negated=True),
+                    models.Q(("condition_notes", ""), _negated=True),
+                    _connector="OR",
+                ),
+                name="goods_receipt_line_deviation_described",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="goodsreceiptline",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("discrepancy__in", ["wrong_item", "over_delivery"]),
+                        _negated=True,
+                    ),
+                    ("quantity_accepted", 0),
+                    _connector="OR",
+                ),
+                name="goods_receipt_line_reject_only_deviation",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="goodsreceiptline",
+            constraint=models.UniqueConstraint(
+                fields=("receipt", "requisition_item"),
+                name="goods_receipt_line_item_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="goodsreceiptline",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("quantity_accepted__gte", 1),
+                    ("quantity_rejected__gte", 1),
+                    _connector="OR",
+                ),
+                name="goods_receipt_line_nonempty",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="requisitionitemresource",
             index=models.Index(
                 fields=["resource_type", "resource_id"],
-                name="purchase_item_resource_idx",
+                name="requisition_item_resource_idx",
             ),
         ),
         migrations.AddConstraint(
-            model_name="purchaseitemresource",
+            model_name="requisitionitemresource",
             constraint=models.UniqueConstraint(
-                fields=("resource_type", "resource_id"), name="purchase_resource_unique"
+                fields=("resource_type", "resource_id"),
+                name="requisition_resource_unique",
             ),
         ),
         migrations.AddConstraint(
-            model_name="purchaseitemresource",
+            model_name="requisitionitemresource",
             constraint=models.CheckConstraint(
                 condition=models.Q(("acquisition_price__gte", 0)),
-                name="purchase_item_resource_price_nonnegative",
+                name="requisition_item_resource_price_nonnegative",
             ),
         ),
         migrations.AddIndex(
-            model_name="purchaseitem",
-            index=models.Index(fields=["purchase"], name="purchase_item_purchase_idx"),
+            model_name="requisitionitem",
+            index=models.Index(fields=["requisition"], name="rqn_item_requisition_idx"),
         ),
         migrations.AddConstraint(
-            model_name="purchaseitem",
+            model_name="requisitionitem",
             constraint=models.CheckConstraint(
                 condition=models.Q(("quantity__gte", 1)),
-                name="purchase_item_quantity_positive",
+                name="requisition_item_quantity_positive",
             ),
         ),
         migrations.AddConstraint(
-            model_name="purchaseitem",
+            model_name="requisitionitem",
             constraint=models.CheckConstraint(
                 condition=models.Q(("unit_price__gte", 0)),
-                name="purchase_item_price_nonnegative",
+                name="requisition_item_price_nonnegative",
             ),
         ),
         migrations.AddIndex(
-            model_name="purchasetransaction",
-            index=models.Index(
-                fields=["purchase", "settled_at"], name="purchase_txn_purchase_idx"
-            ),
+            model_name="requisitiontransaction",
+            index=models.Index(fields=["requisition", "settled_at"], name="rqn_txn_requisition_idx"),
         ),
         migrations.AddIndex(
-            model_name="purchasetransaction",
-            index=models.Index(fields=["settled_at"], name="purchase_txn_settled_idx"),
+            model_name="requisitiontransaction",
+            index=models.Index(fields=["settled_at"], name="requisition_txn_settled_idx"),
         ),
         migrations.AddConstraint(
-            model_name="purchasetransaction",
+            model_name="requisitiontransaction",
             constraint=models.CheckConstraint(
                 condition=models.Q(("amount__gt", 0)),
-                name="purchase_txn_amount_positive",
+                name="requisition_txn_amount_positive",
             ),
         ),
         migrations.AddIndex(
@@ -10302,9 +11173,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="resourceaudit",
-            index=models.Index(
-                fields=["result", "-audited_at"], name="resource_audit_result_idx"
-            ),
+            index=models.Index(fields=["result", "-audited_at"], name="resource_audit_result_idx"),
         ),
         migrations.AddConstraint(
             model_name="resourceaudit",
@@ -10323,9 +11192,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="resourcechangelog",
-            index=models.Index(
-                fields=["action", "-created"], name="resource_change_action_idx"
-            ),
+            index=models.Index(fields=["action", "-created"], name="resource_change_action_idx"),
         ),
         migrations.AddIndex(
             model_name="resourcedowntime",
@@ -10348,9 +11215,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="resourcedowntime",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("condition__in", ["in_maintenance", "out_of_service"])
-                ),
+                condition=models.Q(("condition__in", ["in_maintenance", "out_of_service"])),
                 name="downtime_condition_valid",
             ),
         ),
@@ -10420,9 +11285,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="resourceservicerecord",
-            index=models.Index(
-                fields=["kind", "next_due_at"], name="service_record_due_idx"
-            ),
+            index=models.Index(fields=["kind", "next_due_at"], name="service_record_due_idx"),
         ),
         migrations.AddConstraint(
             model_name="resourceservicerecord",
@@ -10446,9 +11309,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="room",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("lifecycle_status__in", ["planned", "in_service", "retired"])
-                ),
+                condition=models.Q(("lifecycle_status__in", ["planned", "in_service", "retired"])),
                 name="room_lifecycle_valid",
             ),
         ),
@@ -10463,9 +11324,7 @@ class Migration(migrations.Migration):
             model_name="room",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    models.Q(
-                        ("layout_columns__isnull", True), ("layout_rows__isnull", True)
-                    ),
+                    models.Q(("layout_columns__isnull", True), ("layout_rows__isnull", True)),
                     models.Q(
                         ("layout_columns__gt", 0),
                         ("layout_columns__isnull", False),
@@ -10480,26 +11339,20 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="room",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("length_m__isnull", True), ("length_m__gt", 0), _connector="OR"
-                ),
+                condition=models.Q(("length_m__isnull", True), ("length_m__gt", 0), _connector="OR"),
                 name="room_length_positive",
             ),
         ),
         migrations.AddConstraint(
             model_name="room",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("width_m__isnull", True), ("width_m__gt", 0), _connector="OR"
-                ),
+                condition=models.Q(("width_m__isnull", True), ("width_m__gt", 0), _connector="OR"),
                 name="room_width_positive",
             ),
         ),
         migrations.AddIndex(
             model_name="roomobservation",
-            index=models.Index(
-                fields=["room", "-observed_at"], name="room_observation_time_idx"
-            ),
+            index=models.Index(fields=["room", "-observed_at"], name="room_observation_time_idx"),
         ),
         migrations.AddConstraint(
             model_name="roomobservation",
@@ -10529,9 +11382,7 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(
                     ("humidity_percent__isnull", True),
-                    models.Q(
-                        ("humidity_percent__gte", 0), ("humidity_percent__lte", 100)
-                    ),
+                    models.Q(("humidity_percent__gte", 0), ("humidity_percent__lte", 100)),
                     _connector="OR",
                 ),
                 name="room_humidity_valid_range",
@@ -10539,15 +11390,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="roomslot",
-            constraint=models.UniqueConstraint(
-                fields=("room", "row_index", "col_index"), name="uniq_room_row_col"
-            ),
+            constraint=models.UniqueConstraint(fields=("room", "row_index", "col_index"), name="uniq_room_row_col"),
         ),
         migrations.AddConstraint(
             model_name="roomslot",
-            constraint=models.UniqueConstraint(
-                fields=("room", "slot_code"), name="uniq_room_slot_code"
-            ),
+            constraint=models.UniqueConstraint(fields=("room", "slot_code"), name="uniq_room_slot_code"),
         ),
         migrations.AddConstraint(
             model_name="roomslot",
@@ -10558,9 +11405,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="roomstatusrecord",
-            index=models.Index(
-                fields=["room", "-created", "-id"], name="room_status_latest_idx"
-            ),
+            index=models.Index(fields=["room", "-created", "-id"], name="room_status_latest_idx"),
         ),
         migrations.AddIndex(
             model_name="samplecharacteristic",
@@ -10578,55 +11423,18 @@ class Migration(migrations.Migration):
                 opclasses=("gin_trgm_ops",),
             ),
         ),
-        migrations.AddIndex(
-            model_name="equipment",
-            index=models.Index(
-                fields=["serial_number"], name="equipment_serial_number_idx"
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="equipment",
-            index=models.Index(
-                fields=["kind", "deleted_at"], name="equipment_kind_deleted_idx"
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="equipment",
-            index=models.Index(fields=["kind", "name"], name="equipment_kind_name_idx"),
-        ),
-        migrations.AddIndex(
-            model_name="equipment",
-            index=models.Index(
-                condition=models.Q(("deleted_at__isnull", True)),
-                fields=["kind", "name", "id"],
-                name="equipment_active_kind_name_idx",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipment",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("deleted_at__isnull", True)),
-                fields=("sku",),
-                name="equipment_active_sku_unique",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipment",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    (
-                        "lifecycle_state__in",
-                        ["planned", "in_service", "transferred_out", "retired", "lost"],
-                    )
-                ),
-                name="equipment_lifecycle_valid",
-            ),
-        ),
         migrations.AddConstraint(
             model_name="specificationdefinition",
             constraint=models.UniqueConstraint(
                 django.db.models.functions.text.Lower("name"),
                 name="specification_definition_name_uniq",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="productmodelspecification",
+            index=models.Index(
+                fields=["definition", "value_number"],
+                name="product_model_spec_number_idx",
             ),
         ),
         migrations.AddConstraint(
@@ -10749,6 +11557,87 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("rack_face", ""),
+                        ("rack_unit__isnull", True),
+                        ("rack_unit_height__isnull", True),
+                    ),
+                    models.Q(
+                        ("rack_face__in", ["front", "rear"]),
+                        ("rack_unit__gte", 1),
+                        ("rack_unit_height__gte", 1),
+                        ("rack_unit_height__lte", 60),
+                        ("station__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="equipment_placement_rack_position",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(("rack_unit__isnull", False), ("unassigned_at__isnull", True)),
+                expressions=[
+                    ("station", "="),
+                    (
+                        core.labs.models.resource.equipment.assignment.Int4Range(
+                            "rack_unit",
+                            django.db.models.expressions.CombinedExpression(
+                                models.F("rack_unit"), "+", models.F("rack_unit_height")
+                            ),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="equipment_placement_rack_no_overlap",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("layout_x_mm__isnull", True),
+                    models.Q(("bench__isnull", False), ("unassigned_at__isnull", True)),
+                    _connector="OR",
+                ),
+                name="equipment_placement_layout_bench_only",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("layout_level__isnull", True),
+                        ("layout_rotation_deg", 0),
+                        ("layout_x_mm__isnull", True),
+                        ("layout_y_mm__isnull", True),
+                    ),
+                    models.Q(
+                        ("layout_level__isnull", False), ("layout_x_mm__isnull", False), ("layout_y_mm__isnull", False)
+                    ),
+                    _connector="OR",
+                ),
+                name="equipment_placement_layout_complete",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("layout_level__range", (0, 4)),
+                    ("layout_x_mm__range", (0, 10000)),
+                    ("layout_y_mm__range", (0, 10000)),
+                    ("layout_rotation_deg__range", (0, 359)),
+                ),
+                name="equipment_placement_layout_range",
+            ),
+        ),
+        migrations.AddConstraint(
             model_name="stationslot",
             constraint=models.UniqueConstraint(
                 fields=("station", "position_index"), name="uniq_station_slot_position"
@@ -10756,92 +11645,18 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="stationslot",
-            constraint=models.UniqueConstraint(
-                fields=("station", "slot_code"), name="uniq_station_slot_code"
-            ),
+            constraint=models.UniqueConstraint(fields=("station", "slot_code"), name="uniq_station_slot_code"),
         ),
         migrations.AddConstraint(
             model_name="stationslot",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("status__in", ["in_service", "out_of_service", "retired"])
-                ),
+                condition=models.Q(("status__in", ["in_service", "out_of_service", "retired"])),
                 name="station_slot_status_valid",
             ),
         ),
         migrations.AddIndex(
-            model_name="bench",
-            index=models.Index(
-                fields=["setup_location", "deleted_at"],
-                name="bench_location_deleted_idx",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="bench",
-            index=models.Index(
-                fields=["bench_group", "deleted_at"], name="bench_group_deleted_idx"
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="bench",
-            index=models.Index(
-                fields=["type", "deleted_at"], name="bench_type_deleted_idx"
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="bench",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("deleted_at__isnull", True)),
-                fields=("sku",),
-                name="labs_bench_active_sku_uniq",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="bench",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("lifecycle_status__in", ["planned", "in_service", "retired"])
-                ),
-                name="bench_lifecycle_valid",
-            ),
-        ),
-        migrations.AddIndex(
             model_name="stationstatusrecord",
-            index=models.Index(
-                fields=["station", "-created", "-id"], name="station_status_latest_idx"
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="station",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("deleted_at__isnull", True)),
-                fields=("sku",),
-                name="labs_station_active_sku_uniq",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="station",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("lifecycle_status__in", ["planned", "in_service", "retired"])
-                ),
-                name="station_lifecycle_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="station",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("access_policy__in", ["open", "restricted"])),
-                name="station_access_policy_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="station",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("slot__isnull", False)),
-                fields=("slot",),
-                name="station_slot_uniq",
-            ),
+            index=models.Index(fields=["station", "-created", "-id"], name="station_status_latest_idx"),
         ),
         migrations.AddIndex(
             model_name="technicaluser",
@@ -10890,26 +11705,72 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="telemetrytarget",
-            constraint=models.UniqueConstraint(
-                fields=("room",), name="telemetry_target_room_uniq"
-            ),
+            constraint=models.UniqueConstraint(fields=("room",), name="telemetry_target_room_uniq"),
         ),
         migrations.AddConstraint(
             model_name="telemetrytarget",
-            constraint=models.UniqueConstraint(
-                fields=("station",), name="telemetry_target_station_uniq"
-            ),
+            constraint=models.UniqueConstraint(fields=("station",), name="telemetry_target_station_uniq"),
         ),
         migrations.AddConstraint(
             model_name="telemetrytarget",
-            constraint=models.UniqueConstraint(
-                fields=("bench",), name="telemetry_target_bench_uniq"
-            ),
+            constraint=models.UniqueConstraint(fields=("bench",), name="telemetry_target_bench_uniq"),
         ),
         migrations.AddConstraint(
             model_name="telemetrytarget",
-            constraint=models.UniqueConstraint(
-                fields=("equipment",), name="telemetry_target_equipment_uniq"
+            constraint=models.UniqueConstraint(fields=("equipment",), name="telemetry_target_equipment_uniq"),
+        ),
+        migrations.AddIndex(
+            model_name="telemetrylatest",
+            index=models.Index(fields=["metric", "observed_at"], name="telemetry_latest_metric_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrylatest",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("status", "ok"), ("value__isnull", False)),
+                    models.Q(
+                        models.Q(("status", "ok"), _negated=True),
+                        ("value__isnull", True),
+                    ),
+                    _connector="OR",
+                ),
+                name="telemetry_latest_value_matches_status",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrylatest",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("metric_id", "humidity_percent"), _negated=True),
+                    ("value__isnull", True),
+                    models.Q(("value__gte", 0), ("value__lte", 100)),
+                    _connector="OR",
+                ),
+                name="telemetry_latest_humidity_range",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrylatest",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("metric_id", "temperature_c"), _negated=True),
+                    ("value__isnull", True),
+                    ("value__gte", -273.15),
+                    _connector="OR",
+                ),
+                name="telemetry_latest_temperature_range",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrylatest",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("metric_id", "power_w"), _negated=True),
+                    ("value__isnull", True),
+                    ("value__gte", 0),
+                    _connector="OR",
+                ),
+                name="telemetry_latest_power_range",
             ),
         ),
         migrations.AddConstraint(
@@ -10959,9 +11820,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="telemetrydevice",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("role", "source"), ("installed_at__isnull", True), _connector="OR"
-                ),
+                condition=models.Q(("role", "source"), ("installed_at__isnull", True), _connector="OR"),
                 name="telemetry_gateway_not_installed",
             ),
         ),
@@ -10990,9 +11849,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="gatewayscopebinding",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("gateway_kind__in", ("room_host", "station_pc", "equipment_agent"))
-                ),
+                condition=models.Q(("gateway_kind__in", ("room_host", "station_pc", "equipment_agent"))),
                 name="telemetry_scope_gateway_kind_valid",
             ),
         ),
@@ -11067,6 +11924,158 @@ class Migration(migrations.Migration):
                 name="telemetry_channel_one_target",
             ),
         ),
+        migrations.AddConstraint(
+            model_name="station",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("deleted_at__isnull", True)),
+                fields=("sku",),
+                name="labs_station_active_sku_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="station",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("lifecycle_status__in", ["planned", "in_service", "retired"])),
+                name="station_lifecycle_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="station",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("access_policy__in", ["open", "restricted"])),
+                name="station_access_policy_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="station",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("slot__isnull", False)),
+                fields=("slot",),
+                name="station_slot_uniq",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="equipmentproductmodel",
+            index=models.Index(
+                fields=["equipment_type", "manufacturer"],
+                name="labs_equipm_equipme_496c23_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="equipmentproductmodel",
+            index=django.contrib.postgres.indexes.GinIndex(
+                fields=["name"],
+                name="equipment_model_name_trgm_idx",
+                opclasses=["gin_trgm_ops"],
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentproductmodel",
+            constraint=models.UniqueConstraint(
+                models.F("manufacturer"),
+                django.db.models.functions.text.Lower("name"),
+                name="equipment_product_model_mfr_name_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentcategory",
+            constraint=models.UniqueConstraint(
+                django.db.models.functions.text.Lower("name"),
+                name="equipment_category_name_uniq",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="equipment",
+            index=models.Index(fields=["serial_number"], name="equipment_serial_number_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="equipment",
+            index=models.Index(fields=["kind", "deleted_at"], name="equipment_kind_deleted_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="equipment",
+            index=models.Index(fields=["kind", "name"], name="equipment_kind_name_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="equipment",
+            index=models.Index(
+                condition=models.Q(("deleted_at__isnull", True)),
+                fields=["kind", "name", "id"],
+                name="equipment_active_kind_name_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipment",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("deleted_at__isnull", True)),
+                fields=("sku",),
+                name="equipment_active_sku_unique",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "lifecycle_state__in",
+                        ["planned", "in_service", "transferred_out", "retired", "lost"],
+                    )
+                ),
+                name="equipment_lifecycle_valid",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="bench",
+            index=models.Index(
+                fields=["setup_location", "deleted_at"],
+                name="bench_location_deleted_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="bench",
+            index=models.Index(fields=["bench_group", "deleted_at"], name="bench_group_deleted_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="bench",
+            index=models.Index(fields=["type", "deleted_at"], name="bench_type_deleted_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("deleted_at__isnull", True)),
+                fields=("sku",),
+                name="labs_bench_active_sku_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("lifecycle_status__in", ["planned", "in_service", "retired"])),
+                name="bench_lifecycle_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("surface_depth_mm__isnull", True), ("surface_width_mm__isnull", True)),
+                    models.Q(
+                        ("surface_depth_mm__isnull", False),
+                        ("surface_depth_mm__range", (100, 10000)),
+                        ("surface_width_mm__isnull", False),
+                        ("surface_width_mm__range", (100, 10000)),
+                    ),
+                    _connector="OR",
+                ),
+                name="bench_surface_complete",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("shelf_count__range", (0, 4))), name="bench_shelf_count_valid"
+            ),
+        ),
         migrations.AddIndex(
             model_name="computingprofile",
             index=django.contrib.postgres.indexes.GinIndex(
@@ -11089,6 +12098,7 @@ class Migration(migrations.Migration):
                 name="telemetry_modbus_unit_range",
             ),
         ),
-        migrations.RunPython(seed_purchase_priorities, unseed_purchase_priorities),
+        migrations.RunSQL(APPEND_ONLY_SQL, reverse_sql=APPEND_ONLY_REVERSE_SQL),
+        migrations.RunPython(seed_requisition_priorities, unseed_requisition_priorities),
         migrations.RunPython(seed_metrics, remove_metrics),
     ]

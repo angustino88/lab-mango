@@ -54,35 +54,24 @@ computing profiles for the `.rdp` file clean-up). It never writes them directly.
 Side effect outside the database: creating a computing unit writes its `.rdp` file. When a run rolls back (a check,
 or an apply with errors), the importer deletes the files it wrote.
 
-## 3. Template v2 (changes against the v1 data-collection template)
+## 3. Template v2
+
+Only files made from the v2 template import; sheet and column names must match it (a trailing `*` and case are
+ignored). Sheets and columns the importer does not know are listed in the report as unknown.
 
 | Area | v2 | Reason |
 |---|---|---|
-| Status columns | `Lifecycle`, `Access`, `Condition` replace the one `Status` | The system keeps these separately (resource-status design). Condition opens a downtime from now |
+| Status columns | `Lifecycle`, `Access`, `Condition` | The system keeps these separately (resource-status design). Condition opens a downtime from now |
 | Room/station lifecycle | In service or Retired | Rooms and stations are created in service; *planned* has no create path |
 | Equipment lifecycle | Planned (on order) or In service | `create_equipment` accepts only these; Transferred, Lost and Borrowed are recorded in the app afterwards |
-| Equipment placement | `Storage Room` on Equipment, or a row in **Bench Placements** (v1: Equipment Assignments) | One active placement per unit. Placements start now; history dates are not imported |
-| Detail sheets | Asset tag plus category fields only | v1 auto columns (Name, Manufacturer, Product Model) are read and ignored |
+| Equipment placement | `Storage Room` on Equipment, or a row in **Bench Placements** | One active placement per unit. Placements start now |
+| Detail sheets | Asset tag plus category fields only | |
 | Computing | Hostname, MAC address, Technical User | The operating system is reported by the agent |
-| Station Types | Its own sheet | v1 Lookups > Station Types is still read |
+| Station Types | Its own sheet | |
 | Equipment Types / Product Models | Optional Category / Kind columns | Make repeated names unambiguous |
-| Benches | No Department column | The department comes from the group (v1 column is checked against it) |
-| Equipment | No Remarks; purchase and calibration columns removed | Not writable yet; v1 columns are reported as not imported |
+| Benches | No Department column | The department comes from the group |
 | Users, Equipment Categories | Read-only, filled from the system | Users come from URS; categories are provisioned |
-| Data Check / Summary / Field Map | Removed | The Check endpoint is the data check |
 | Hidden sheets | `Lists` (choices for the dropdowns), `_Meta` (template version) | |
-
-The importer recognizes supported v1 sheet and column aliases. On Rooms, Stations, and Benches, a populated
-`Status` column is reported as ignored. Use `Lifecycle` and `Condition` on those sheets and `Access` on
-Rooms and Stations. Equipment still recognizes the following v1 `Status` values.
-
-| Equipment status in v1 | Imported state |
-|---|---|
-| Available, In-use, In-storage | In service. An in-use asset without a bench placement produces a warning. |
-| Maintenance | In-maintenance condition |
-| Planned, On Order | Planned |
-| Broken | Out-of-service condition |
-| Borrowed, Transferred, Lost | Import error. Record the change in the app. |
 
 ## 4. Sheets in slice 1
 
@@ -92,9 +81,8 @@ characteristics, technical users), Equipment Kinds, Equipment Types, Manufacture
 Spaces: Rooms (with Grid Rows × Grid Columns the room slots `R1C1 …` are created), Stations, Station Slots, Benches.
 Equipment: Equipment, the eight detail sheets, Bench Placements.
 
-Not yet imported (sheets with these names are reported as `sheet_not_imported`, never silently dropped):
-Room Slots by hand, Specification Names, Specifications, Licenses, License Assignments, Purchases, Purchase Items,
-Costs, and the equipment purchase and calibration columns. Each is a later slice through its owner's command.
+Not imported yet (each is a later slice through its owner's command): room slots by hand, specifications,
+requisitions and costs.
 
 ## 5. Findings from the owner's v1 file (dry run, 2026-11-16, empty database)
 
@@ -110,7 +98,7 @@ Costs, and the equipment purchase and calibration columns. Each is a later slice
 ## 6. Tests
 
 `core/labs/features/workbook_import/tests/`: check vs apply, the full happy path through every sheet type, matching
-existing references, all-or-nothing with error paths, create-only, v1 headers, ignored space status and equipment status mapping, administrator
+existing references, all-or-nothing with error paths, create-only, unknown sheets and columns reported, administrator
 access, a non-xlsx upload, the template round trip (download → check is valid with 0 created), and cell parsing
 (numbers, decimals with a comma, Yes/No, `YYYY-Qn`, utilities, choices, the formula guard on export).
 `test_upsert_export.py`: create mode names an existing tag (`already_exists`), an unchanged re-import in upsert
@@ -159,3 +147,27 @@ loaned) are exported blank, which keeps them. Not exported in this slice: the eq
 
 Residual risks: an export holds all inventory data (administrators only, no personal data beyond owner logins
 already in the Users sheet); a detail sheet re-applies its values even when equal.
+
+## 8. Licenses and assignments in template v2.1
+
+The same workbook can create reference data, spaces, equipment, licenses and license assignments in one transaction.
+The license sheets are optional. Existing v2.0 workbooks that omit them still load through Check and Apply.
+
+- **License Catalog** lists existing vendors, products, each product's vendor, types, categories and restrictions.
+  Manage those values through the license catalog. Workbook references match catalog names case-insensitively.
+- **Licenses** requires an asset tag and, for new records, a vendor, product, type and category. Seats default to one
+  and range from 1 to 32767. Optional values include Vendor Serial, Expires At, ownership and notes. Asset tags
+  and vendor serials are Excel text cells. Activation keys are entered through the license form.
+- **License Assignments** takes a license asset tag and equipment asset tag from the workbook or live inventory.
+  Each row grants one seat at import time. An already active pair counts as unchanged. A repeated pair in the file
+  is reported on its second row. Expired, revoked and suspended licenses cannot receive another seat through import.
+- **Update existing** patches populated license fields and retains stored values for blanks. The asset tag
+  identifies the license, and changing the seat count cannot displace active assignments.
+
+Workbook import calls the license feature's public catalog, lock, create, update and assign operations. It
+imports licenses after equipment, then grants seats. The license workflow locks equipment and then licenses,
+in ascending primary-key order within each set, before applying updates or assigning seats. Its database constraints
+protect active asset tags, vendor serials and active assignment pairs. The parent license lock guards seat capacity
+against concurrent assignments, releases and license updates. Apply and license-bearing Check use the workbook
+advisory lock. Check rolls back the whole transaction, and Apply rolls back on any row error.
+If PostgreSQL aborts a transaction due to a concurrent write, the workbook report asks the user to rerun Check.

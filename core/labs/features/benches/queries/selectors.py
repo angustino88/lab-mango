@@ -131,7 +131,20 @@ def bench_mapping_rows(*, bench_ids=(), station_ids=(), room_ids=()):
         queryset = queryset.filter(setup_location__room_id__in=room_ids, setup_location__deleted_at__isnull=True)
     else:
         return queryset.none().values("id", "uid", "sku", "name", "setup_location_id", "station_slot_id")
-    return queryset.order_by("pk").values("id", "uid", "sku", "name", "setup_location_id", "station_slot_id")
+    return queryset.order_by("pk").values(
+        "id",
+        "uid",
+        "sku",
+        "name",
+        "setup_location_id",
+        "station_slot_id",
+        "surface_width_mm",
+        "surface_depth_mm",
+        "shelf_count",
+        "layout_version",
+        "station_slot__width_mm",
+        "station_slot__depth_mm",
+    )
 
 
 MAPPING_FULLY_MAPPED = "fully_mapped"

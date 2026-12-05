@@ -9,6 +9,7 @@ from .application.change_state import (
     change_condition,
     change_lifecycle,
 )
+from .application.computing_profile import SyncComputingProfileInput, sync_computing_profile
 from .application.create_equipment import CreateEquipmentInput, create_equipment
 from .application.delete_equipment import (
     DeleteEquipmentInput,
@@ -58,10 +59,15 @@ from .application.reservations import (
     reserve_equipment_batch,
     update_reservation,
 )
+from .application.save_bench_layout import save_bench_layout
 from .application.unassign_equipment import UnassignEquipmentInput, unassign_equipment
 from .application.update_equipment import UpdateEquipmentInput, update_equipment
 from .categories.computing.application import SyncComputingActivityInput, sync_computing_activity
-from .categories.computing.queries import computing_activity_projection
+from .categories.computing.queries import (
+    annotate_effective_activity_status,
+    computing_activity_projection,
+    effective_activity_status,
+)
 from .contracts import ActiveEquipmentBenchAssignment
 from .exceptions import (
     EquipmentAlreadyAssigned,
@@ -74,6 +80,7 @@ from .exceptions import (
     ReservationConflict,
     ReservationNotOpen,
 )
+from .queries.bench_layout import get_bench_layout
 from .queries.device_matching import (
     active_bench_assignments,
     equipment_ids_on_bench,
@@ -94,6 +101,8 @@ from .queries.equipment import (
 from .queries.hardware_ids import hardware_ids_by_equipment, list_hardware_ids, match_hardware_ids
 from .queries.inactivity_notifications import inactive_equipment_candidates
 from .queries.loans import get_active_loan, get_loan_batch, list_loans
+from .queries.lookup import lookup_equipment
+from .queries.matching import MatchEquipmentInput, SpecRequirement, match_equipment
 from .queries.placements import (
     bench_id_at,
     get_active_placement,
@@ -110,10 +119,13 @@ from .queries.summaries import (
     get_equipment_category_status_summary,
     get_equipment_status_summary,
 )
-from .queries.lookup import lookup_equipment
-from .queries.matching import MatchEquipmentInput, SpecRequirement, match_equipment
+from .surface_geometry import equipment_footprint, resolve_surfaces
 
 __all__ = (
+    "get_bench_layout",
+    "save_bench_layout",
+    "equipment_footprint",
+    "resolve_surfaces",
     "MatchEquipmentInput",
     "SpecRequirement",
     "match_equipment",
@@ -198,9 +210,13 @@ __all__ = (
     "lock_active_equipment_bench_assignment",
     "change_condition",
     "change_lifecycle",
+    "annotate_effective_activity_status",
     "computing_activity_projection",
+    "effective_activity_status",
     "SyncComputingActivityInput",
+    "SyncComputingProfileInput",
     "sync_computing_activity",
+    "sync_computing_profile",
     "create_equipment",
     "delete_equipment",
     "ForceDeleteEquipmentInput",

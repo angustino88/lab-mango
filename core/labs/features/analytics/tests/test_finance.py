@@ -26,10 +26,10 @@ from core.labs.features.procurement.public import aggregate_procurement_cash_flo
 from core.labs.models import (
     Expense,
     ExpensePayment,
-    Purchase,
-    PurchaseItem,
-    PurchaseItemResource,
-    PurchaseTransaction,
+    Requisition,
+    RequisitionItem,
+    RequisitionItemResource,
+    RequisitionTransaction,
     Room,
 )
 
@@ -47,6 +47,7 @@ def user(db):
     URSGroup.objects.create(group=group, urs_group_id=320001, labs_role="coord")
     caller.groups.add(group)
     return caller
+
 
 PARAMS = {"currency": "EUR", "start_month": "2026-01", "end_month": "2026-03"}
 WINDOW = {"currency": "EUR", "start_month": date(2026, 1, 1), "end_month": date(2026, 3, 1)}
@@ -74,19 +75,23 @@ def _synthetic_payment(expense, amount, paid_at, kind="payment"):
     )
 
 
-def _synthetic_purchase(currency="EUR"):
-    return Purchase.objects.create(
+def _synthetic_requisition(currency="EUR"):
+    return Requisition.objects.create(
         supplier="Synthetic supplier",
-        purchase_date=date(2020, 1, 1),
+        request_date=date(2020, 1, 1),
         currency=currency,
         total_amount="999999.00",
         status="cancelled",
     )
 
 
-def _synthetic_transaction(purchase, amount, settled_at, kind="payment"):
-    return PurchaseTransaction.objects.create(
-        purchase=purchase, amount=amount, settled_at=settled_at, transaction_type=kind, reference="synthetic-shared"
+def _synthetic_transaction(requisition, amount, settled_at, kind="payment"):
+    return RequisitionTransaction.objects.create(
+        requisition=requisition,
+        amount=amount,
+        settled_at=settled_at,
+        transaction_type=kind,
+        reference="synthetic-shared",
     )
 
 
@@ -99,13 +104,13 @@ def test_actuals_signed_net_sources_no_dedup_and_zero_fill(django_assert_num_que
     _synthetic_payment(expense, "700.00", date(2025, 12, 31))
     _synthetic_payment(expense, "800.00", date(2026, 4, 1))
     _synthetic_payment(_synthetic_expense("USD"), "900.00", date(2026, 1, 1))
-    _synthetic_expense(expense_type="service")
-    purchase = _synthetic_purchase()
-    PurchaseItem.objects.create(purchase=purchase, description="Synthetic line A", unit_price="500.00")
-    PurchaseItem.objects.create(purchase=purchase, description="Synthetic line B", unit_price="500.00")
-    _synthetic_transaction(purchase, "0.30", datetime(2026, 1, 1, tzinfo=timezone.utc))
-    _synthetic_transaction(purchase, "2.00", datetime(2026, 3, 31, tzinfo=timezone.utc), "refund")
-    _synthetic_transaction(_synthetic_purchase("USD"), "999.00", datetime(2026, 1, 1, tzinfo=timezone.utc))
+    _synthetic_expense(expense_type="service_contract")
+    requisition = _synthetic_requisition()
+    RequisitionItem.objects.create(requisition=requisition, description="Synthetic line A", unit_price="500.00")
+    RequisitionItem.objects.create(requisition=requisition, description="Synthetic line B", unit_price="500.00")
+    _synthetic_transaction(requisition, "0.30", datetime(2026, 1, 1, tzinfo=timezone.utc))
+    _synthetic_transaction(requisition, "2.00", datetime(2026, 3, 31, tzinfo=timezone.utc), "refund")
+    _synthetic_transaction(_synthetic_requisition("USD"), "999.00", datetime(2026, 1, 1, tzinfo=timezone.utc))
     with django_assert_num_queries(2):
         result = get_finance_monthly_trends(**WINDOW)
     assert result["combined"]["payments"] == {"amount": "0.60", "currency": "EUR"}
@@ -133,14 +138,14 @@ def test_timezone_half_open_boundaries_and_date_only_expenses():
     expense = _synthetic_expense()
     _synthetic_payment(expense, "10.00", date(2026, 3, 1))
     _synthetic_payment(expense, "90.00", date(2026, 4, 1))
-    purchase = _synthetic_purchase()
+    requisition = _synthetic_requisition()
     for instant, amount in [
         ("2026-02-28T22:59:59+00:00", "100.00"),
         ("2026-02-28T23:00:00+00:00", "1.00"),
         ("2026-03-31T21:59:59+00:00", "2.00"),
         ("2026-03-31T22:00:00+00:00", "200.00"),
     ]:
-        _synthetic_transaction(purchase, amount, datetime.fromisoformat(instant))
+        _synthetic_transaction(requisition, amount, datetime.fromisoformat(instant))
     result = get_finance_monthly_trends(
         currency="EUR", start_month=date(2026, 3, 1), end_month=date(2026, 3, 1), timezone="Europe/Berlin"
     )
@@ -273,13 +278,13 @@ def _expense(*, currency="EUR", expense_type="rent"):
     )
 
 
-def _purchase(*, currency="EUR"):
-    return Purchase.objects.create(
+def _requisition(*, currency="EUR"):
+    return Requisition.objects.create(
         supplier="Synthetic supplier",
         total_amount=Decimal("999.00"),
         currency=currency,
         status="cancelled",
-        purchase_date=date(2020, 1, 1),
+        request_date=date(2020, 1, 1),
     )
 
 
@@ -287,9 +292,9 @@ def _payment(expense, amount, when, kind="payment"):
     return ExpensePayment.objects.create(expense=expense, amount=Decimal(amount), paid_at=when, transaction_type=kind)
 
 
-def _transaction(purchase, amount, when, kind="payment"):
-    return PurchaseTransaction.objects.create(
-        purchase=purchase,
+def _transaction(requisition, amount, when, kind="payment"):
+    return RequisitionTransaction.objects.create(
+        requisition=requisition,
         amount=Decimal(amount),
         settled_at=when,
         transaction_type=kind,
@@ -343,11 +348,11 @@ def test_exact_signed_refunds_currency_and_source_totals(django_assert_num_queri
     _payment(expense, "0.10", date(2026, 1, 1))
     _payment(expense, "0.20", date(2026, 1, 31))
     _payment(expense, "5.00", date(2026, 2, 1), "refund")
-    purchase = _purchase()
-    _transaction(purchase, "10.00", datetime(2026, 1, 1, tzinfo=ZoneInfo("UTC")))
-    _transaction(purchase, "20.00", datetime(2026, 3, 31, 23, 59, tzinfo=ZoneInfo("UTC")), "refund")
+    requisition = _requisition()
+    _transaction(requisition, "10.00", datetime(2026, 1, 1, tzinfo=ZoneInfo("UTC")))
+    _transaction(requisition, "20.00", datetime(2026, 3, 31, 23, 59, tzinfo=ZoneInfo("UTC")), "refund")
     _payment(_expense(currency="USD"), "100.00", date(2026, 1, 1))
-    _transaction(_purchase(currency="USD"), "100.00", datetime(2026, 1, 1, tzinfo=ZoneInfo("UTC")))
+    _transaction(_requisition(currency="USD"), "100.00", datetime(2026, 1, 1, tzinfo=ZoneInfo("UTC")))
     with django_assert_num_queries(2):
         report = get_finance_summary(**QUERY)
     assert report["combined"] == {
@@ -373,14 +378,14 @@ def test_timezone_half_open_boundaries_and_date_only_payments(zone_name):
     zone = ZoneInfo(zone_name)
     start = datetime(2026, 3, 1, tzinfo=zone)
     end = datetime(2026, 4, 1, tzinfo=zone)
-    purchase = _purchase()
+    requisition = _requisition()
     for instant, amount in [
         (start - timedelta(microseconds=1), "100.00"),
         (start, "1.00"),
         (end - timedelta(microseconds=1), "2.00"),
         (end, "100.00"),
     ]:
-        _transaction(purchase, amount, instant)
+        _transaction(requisition, amount, instant)
     expense = _expense()
     for day, amount in [
         (date(2026, 2, 28), "100.00"),
@@ -400,23 +405,23 @@ def test_timezone_half_open_boundaries_and_date_only_payments(zone_name):
 
 
 @pytest.mark.django_db
-def test_purchase_items_allocations_do_not_multiply_cash_flow():
-    purchase = _purchase()
+def test_requisition_items_allocations_do_not_multiply_cash_flow():
+    requisition = _requisition()
     content_type = ContentType.objects.get_for_model(Room)
     for number in range(3):
-        item = PurchaseItem.objects.create(
-            purchase=purchase, description="Synthetic line", quantity=2, unit_price="5.00"
+        item = RequisitionItem.objects.create(
+            requisition=requisition, description="Synthetic line", quantity=2, unit_price="5.00"
         )
         for offset in range(2):
-            PurchaseItemResource.objects.create(
-                purchase_item=item,
+            RequisitionItemResource.objects.create(
+                requisition_item=item,
                 resource_type=content_type,
                 resource_id=100 + number * 2 + offset,
                 acquisition_price="5.00",
             )
     instant = datetime(2026, 1, 1, tzinfo=ZoneInfo("UTC"))
-    _transaction(purchase, "3.00", instant)
-    _transaction(purchase, "3.00", instant)  # Same reference is deliberately not deduplicated.
+    _transaction(requisition, "3.00", instant)
+    _transaction(requisition, "3.00", instant)  # Same reference is deliberately not deduplicated.
     _payment(_expense(), "3.00", date(2026, 1, 1))
     report = get_finance_summary(**QUERY)
     assert report["combined"]["net"]["amount"] == "9.00"

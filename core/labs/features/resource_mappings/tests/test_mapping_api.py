@@ -105,7 +105,7 @@ def test_mapping_endpoints_return_flat_placement_closure(client, placement, reso
 
     assert response.status_code == 200
     data = response.json()["data"]
-    assert set(data) == {
+    assert set(data) - {"visual_models"} == {
         "rooms",
         "room_slots",
         "stations",
@@ -115,6 +115,7 @@ def test_mapping_endpoints_return_flat_placement_closure(client, placement, reso
         "licenses",
         "license_assignments",
     }
+    assert (data.get("visual_models") == []) is (resource == "rooms")
     assert item.pk in {row["id"] for row in data[root_collection]}
     assert data["rooms"][0]["id"] == placement["room"].pk
     assert data["room_slots"][0]["id"] == placement["room_slot"].pk
@@ -125,6 +126,7 @@ def test_mapping_endpoints_return_flat_placement_closure(client, placement, reso
     assert equipment_row["id"] == placement["equipment"].pk
     assert equipment_row["bench_id"] == placement["bench"].pk
     assert equipment_row["bench_assignment"] == {
+        "layout": None,
         "id": placement["equipment_assignment"].pk,
         "role": "host",
         "position": 4,
@@ -154,7 +156,7 @@ def test_mapping_endpoints_return_flat_placement_closure(client, placement, reso
     assert "bookings" not in equipment_row
     assert "activity" not in equipment_row
     assert "nodes" not in data and "edges" not in data
-    assert set(response.json()["meta"]["pagination"]) == set(data)
+    assert set(response.json()["meta"]["pagination"]) == set(data) - {"visual_models"}
 
 
 @pytest.mark.django_db

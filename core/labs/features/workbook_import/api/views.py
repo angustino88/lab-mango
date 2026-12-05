@@ -41,9 +41,9 @@ from ..queries.sheets import (
     CHOICE_LISTS,
     FIRST_DATA_ROW,
     HEADER_ROW,
+    IDENTIFIER,
     LISTS_SHEET,
     MAX_DATA_ROWS,
-    NOT_YET_IMPORTED,
     SHEETS,
     TEMPLATE_VERSION,
 )
@@ -53,7 +53,7 @@ MAX_WORKBOOK_BYTES = 10 * 1024 * 1024
 META_SHEET = "_Meta"
 _ZIP_MAGIC = b"PK\x03\x04"
 _READ_SHEETS = (
-    tuple(name for sheet in SHEETS for name in (sheet.name, *sheet.aliases)) + NOT_YET_IMPORTED + (META_SHEET,)
+    tuple(sheet.name for sheet in SHEETS) + (META_SHEET,)
 )
 
 
@@ -240,6 +240,7 @@ def _template_layouts(
                         width=column.width,
                         choices=column.choices,
                         read_only=sheet.read_only,
+                        number_format="@" if column.kind == IDENTIFIER else None,
                     )
                     for column in columns
                 ),

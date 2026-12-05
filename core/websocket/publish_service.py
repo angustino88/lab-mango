@@ -90,6 +90,22 @@ def publish_computing_activity_update(computing_id: int, data: dict) -> None:
     )
 
 
+def publish_computing_update(computing_id: int, event_type: str, data: dict) -> None:
+    """Publish a signal-only monitoring update to WS clients watching one computer."""
+    from django.utils import timezone
+
+    _publish(
+        f"ws:computing:{computing_id}",
+        {
+            "type": "monitoring_update",
+            "computer_id": computing_id,
+            "event_type": event_type,
+            "data": data,
+            "timestamp": timezone.now().isoformat(),
+        },
+    )
+
+
 def publish_dashboard_status_update(event_type: str, data: dict) -> None:
     """Broadcast monitoring updates for all-labs dashboard."""
     from django.utils import timezone
@@ -103,6 +119,52 @@ def publish_dashboard_status_update(event_type: str, data: dict) -> None:
             "timestamp": timezone.now().isoformat(),
         },
     )
+
+
+def schedule_computing_monitoring_signal(
+    computing_id: int,
+    event_type: str,
+    data: dict | None = None,
+) -> None:
+    """Schedule a post-commit, signal-only WS update for a computer, its active bench, and the dashboard.
+
+    Runs inside ``transaction.on_commit`` so rolled-back writes never emit stale signals, and catches
+    all errors so Redis/lookup issues never break the committed write path.
+    """
+    from django.db import transaction
+
+    extra = dict(data or {})
+
+    def _do_publish() -> None:
+        try:
+            from core.labs.models.resource.equipment.assignment import EquipmentAssignment
+
+            bench_id = (
+                EquipmentAssignment.objects.filter(
+                    equipment_id=computing_id,
+                    unassigned_at__isnull=True,
+                )
+                .values_list("bench_id", flat=True)
+                .first()
+            )
+            payload = {
+                **extra,
+                "computer_id": computing_id,
+                "bench_id": bench_id,
+            }
+            publish_computing_update(computing_id=computing_id, event_type=event_type, data=payload)
+            if bench_id is not None:
+                publish_monitoring_update(bench_id=bench_id, event_type=event_type, data=payload)
+            publish_dashboard_status_update(event_type=event_type, data=payload)
+        except Exception:
+            logger.error(
+                "Failed to publish monitoring signal %s for computing_id=%s",
+                event_type,
+                computing_id,
+                exc_info=True,
+            )
+
+    transaction.on_commit(_do_publish)
 
 
 def serialize_notification_payload(

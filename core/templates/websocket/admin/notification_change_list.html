@@ -1,0 +1,39 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block content_title %}
+  {{ block.super }}
+  {% if lm_cl_strip %}
+    <div class="lm-notif-strip{% if lm_cl_strip.variant %} lm-notif-strip--{{ lm_cl_strip.variant }}{% endif %}">
+      <div class="lm-notif-strip__main">
+        <div class="lm-notif-strip__top">
+          <h2 class="lm-notif-strip__title">{{ lm_cl_strip.title }}</h2>
+          <div class="lm-notif-strip__stats">
+            {% for stat in lm_cl_strip.stats %}
+              <span class="lm-pill lm-pill--{{ stat.tone }}">
+                {% if stat.dot %}<span class="lm-pill__dot" aria-hidden="true"></span>{% endif %}
+                {{ stat.label }}
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+        <p class="lm-notif-strip__desc">{{ lm_cl_strip.description }}</p>
+      </div>
+      {% if lm_cl_strip.add_url %}
+        <div class="lm-notif-strip__actions">
+          <a href="{{ lm_cl_strip.add_url }}" class="lm-btn lm-btn--primary">+ {{ lm_cl_strip.add_label }}</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block object-tools-items %}
+  {% if not lm_cl_strip.add_url %}{{ block.super }}{% endif %}
+{% endblock %}
+
+{% block content %}
+  {{ block.super }}
+  {# Standalone CSRF form outside #changelist-form so inline row POST buttons never nest <form> tags. #}
+  <form id="lm-row-action-form" method="post" style="display:none">{% csrf_token %}</form>
+{% endblock %}

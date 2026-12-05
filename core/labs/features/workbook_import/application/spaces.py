@@ -271,20 +271,6 @@ def import_spaces(run: ImportRun) -> None:
         )
         data.update(_owned(run, catalog, row, with_department=False))
         existing = run.existing(Bench, row)
-        department = row.get("department")
-        if department is not None:
-            group_id = data.get("group_id", existing.group_id if existing is not None else None)
-            group_department = (
-                None
-                if group_id is None
-                else Group.objects.filter(pk=group_id).values_list("department__name", flat=True).first()
-            )
-            if group_department is None or group_department.casefold() != department.casefold():
-                raise run.fail(
-                    row,
-                    "A bench takes its department from its group; pick a group of that department.",
-                    key="department",
-                )
         bench_group = catalog.optional(row, "bench_group", BenchGroup)
         if bench_group is not None:
             data["bench_group_id"] = bench_group

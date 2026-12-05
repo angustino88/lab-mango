@@ -20,7 +20,7 @@ from core.labs.models import Bench, Equipment, Room, Station, StationSlot
 from core.labs.models.resource.base.downtime import condition_expression
 from core.labs.models.resource.equipment.assignment import EquipmentAssignment
 
-from .sheets import CHOICE_LISTS, CHOICE_VALUES, MAX_DATA_ROWS, SHEETS_BY_KEY, template_columns
+from .sheets import CHOICE_LISTS, CHOICE_VALUES, MAX_DATA_ROWS, SHEETS_BY_KEY
 
 EXPORTED_SHEETS = ("rooms", "stations", "station_slots", "benches", "equipment", "bench_placements")
 
@@ -59,7 +59,7 @@ def _ordered(sheet_key: str, values: dict[str, Any]) -> tuple[Any, ...]:
     """Values by column key → one row in template column order. A list fills numbered columns in turn."""
     lists = {key: list(value) for key, value in values.items() if isinstance(value, list)}
     row = []
-    for column in template_columns(SHEETS_BY_KEY[sheet_key]):
+    for column in SHEETS_BY_KEY[sheet_key].columns:
         if column.key in lists:
             row.append(_cell(lists[column.key].pop(0)) if lists[column.key] else None)
         else:

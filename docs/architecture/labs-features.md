@@ -31,8 +31,8 @@ Scope: feature responsibilities, model ownership, dependencies, workflow boundar
 | `equipment` | Equipment identity/lifecycle, equipment reference data and category behavior, assignment history, equipment status | Bench placement, license lifecycle, procurement/payment truth |
 | `licenses` | License identity/lifecycle/status, license agreements and billing terms, equipment-license assignment, payments against license agreements | Equipment identity/assignment, procurement acquisition costs, expenses |
 | `bookings` | Booking and approval state machines, schedule/availability decisions, booking-specific reminders and transitions | Resource lifecycle status, live activity status, infrastructure scheduling |
-| `procurement` | Purchase orders/items, acquisition allocation to supported resources, purchase transactions and acquisition cost facts | License agreements/recurring entitlement costs; general expense/payment accounting |
-| `finance` | Expense types, expenses, billing periods, and payments/refunds against expenses | Purchase order/acquisition allocation, license agreement terms and payments |
+| `procurement` | Requisitions/items, acquisition allocation to supported resources, requisition transactions and acquisition cost facts | License agreements/recurring entitlement costs; general expense/payment accounting |
+| `finance` | Expense types, expenses, billing periods, and payments/refunds against expenses | Requisition/acquisition allocation, license agreement terms and payments |
 | `monitoring` | Incoming monitoring facts/events, source reconciliation and monitoring adapters | Resource lifecycle or booking state transitions unless an explicit command is invoked |
 | `activity` | Live computing activity and its transitions, derived from telemetry/agent facts | Booking state and resource lifecycle state |
 | `session` (package `lab_sessions`) | Lab session logs and session-specific activity records; agent session-log ingestion (`record_session_log`, see `core/labs/features/lab_sessions/docs/architecture.md`) | Booking approval or resource assignment |
@@ -84,7 +84,7 @@ These state concepts remain separate and have separate owners:
 **Verified relationship examples:**
 
 - Room contains stations through the room relation; stations may occupy room slots. Benches optionally refer to a station and a unique station slot. Equipment assignment rows associate equipment and benches; a conditional unique constraint prevents an equipment item from having more than one active bench assignment.
-- License assignments associate licenses and equipment. Purchase items and resource allocation records represent acquisition allocation separately from license agreements. These are different business facts and must not be collapsed into one generic financial record.
+- License assignments associate licenses and equipment. Requisition items and resource allocation records represent acquisition allocation separately from license agreements. These are different business facts and must not be collapsed into one generic financial record.
 - Booking models are abstracted around shared schedule/state fields and concrete bench/equipment bookings. Their feature ownership and API activation remain to be implemented/verified.
 
 The examples above are verified from the model code; they do not imply that every business invariant is database-enforced or that runtime authorization has been reviewed.

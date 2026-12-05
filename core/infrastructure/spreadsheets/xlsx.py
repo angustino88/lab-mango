@@ -61,6 +61,7 @@ class ColumnLayout:
     # A formula range used as a dropdown, e.g. "Departments!$A$4:$A$2000".
     choices: str | None = None
     read_only: bool = False
+    number_format: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -287,6 +288,8 @@ def _write_sheet(workbook: Workbook, layout: SheetLayout) -> None:
         hint.font = _HINT_FONT
         hint.alignment = Alignment(wrap_text=True, vertical="top")
         sheet.column_dimensions[letter].width = column.width
+        if column.number_format is not None:
+            sheet.column_dimensions[letter].number_format = column.number_format
         if column.choices and not column.read_only:
             validation = DataValidation(type="list", formula1=f"={column.choices}", allow_blank=True)
             validation.error = "Pick a value from the list, or add it to its reference sheet first."

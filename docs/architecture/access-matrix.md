@@ -21,10 +21,10 @@ marked below (higher roles hold everything lower roles hold). Superusers hold ev
 | `assessment.read_any` | Read the KPI assessment of any user or bench |  | yes | yes |
 | `reference_data.import` | Add lab reference data: lab projects and bench, location and license catalogs |  | yes | yes |
 | `agent.manage` | Read, register, grant, revoke and decommission agents |  | yes | yes |
-| `support.handle` | Handle support tickets as an agent |  | yes | yes |
+| `service_desk.handle` | Handle service desk tickets as an agent |  | yes | yes |
 | `equipment_reference.manage` | Add equipment reference data: catalogs and the lookups equipment points at (OD12) |  |  | yes |
 | `license_check.manage` | Change which license checks agents run |  |  | yes |
 | `workbook.import` | Import the lab data workbook |  |  | yes |
 | `telemetry_profile.approve` | Approve telemetry device profiles after their bench test |  |  | yes |
-| `support.administer` | Administer the support desk |  |  | yes |
+| `service_desk.administer` | Administer the service desk |  |  | yes |
 | `directory.read` | Read user groups and their members |  |  | yes |

@@ -91,6 +91,9 @@ def sync_computing_activity(command: SyncComputingActivityInput, *, actor=None) 
         raise ValidationError({name: "Unknown or read-only field." for name in sorted(unexpected)})
     if "status" in values and values["status"] not in ComputingActivityStatus.values:
         raise ValidationError({"status": "Select a valid status."})
+    if values.get("status") == ComputingActivityStatus.MAINTAINING:
+        # Maintenance is a Downtime window, not something a computer reports or a coordinator sets here.
+        raise ValidationError({"status": "Maintaining is derived from Downtime and cannot be set."})
 
     computing = Equipment.objects.get(
         pk=command.computing_id, deleted_at__isnull=True, computing_profile__isnull=False
@@ -164,7 +167,7 @@ def mark_stale_computing_activities_offline(*, now: datetime | None = None) -> i
     """Mark non-offline agent-reported activities offline after a strict 10-minute timeout.
 
     Rows without an agent heartbeat are deliberately excluded: they may represent
-    coordinator-only or legacy state, not an agent whose liveness is known. A sweep
+    coordinator-entered state, not an agent whose liveness is known. A sweep
     may serialize with an in-flight report; the report's later heartbeat refresh
     makes the row eligible only after a future cutoff passes.
     """

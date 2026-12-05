@@ -7,12 +7,14 @@ from rest_framework.response import Response
 from rest_framework.utils.urls import remove_query_param, replace_query_param
 
 from core.common.api.api_views import AppAPIView
-from core.labs.features.base.access import LAB_OPERATIONS_ACCESS
+from core.labs.features.base.access import DASHBOARD_ACCESS, LAB_OPERATIONS_ACCESS
 
 from ..queries import MappingPageNotFound, MappingQueryError, get_resource_mapping, list_bench_mappings
 from .serializers import (
     BenchMappingListQuerySerializer,
     BenchMappingListResponseSerializer,
+    FloorplanQuerySerializer,
+    FloorplanResponseSerializer,
     ResourceMappingQuerySerializer,
     ResourceMappingResponseSerializer,
 )
@@ -29,6 +31,9 @@ class ResourceMappingAPIView(AppAPIView):
     )
 
     resource_type = ""
+    floorplan_only = False
+    query_serializer = ResourceMappingQuerySerializer
+    response_serializer = ResourceMappingResponseSerializer
 
     def handle_get(self, request: Request, resource_id: int, *args, **kwargs) -> Response:
         query, error = self._validated_mapping_query()
@@ -38,6 +43,7 @@ class ResourceMappingAPIView(AppAPIView):
             result = get_resource_mapping(
                 resource_type=self.resource_type,
                 resource_id=resource_id,
+                floorplan_only=self.floorplan_only,
                 page_size=query["page_size"],
                 cursors={
                     collection: query.get(f"{collection}_cursor")
@@ -51,10 +57,10 @@ class ResourceMappingAPIView(AppAPIView):
             return self.respond_problem("bad_request", code="invalid_query", detail="The mapping query is invalid.")
         if result is None:
             return self.respond_problem("not_found", code="not_found", detail="Resource not found.")
-        return Response(ResourceMappingResponseSerializer(result).data)
+        return Response(self.response_serializer(result, context={"request": request}).data)
 
     def _validated_mapping_query(self):
-        serializer = ResourceMappingQuerySerializer(data=self.request.query_params)
+        serializer = self.query_serializer(data=self.request.query_params)
         unknown = set(self.request.query_params) - set(serializer.fields)
         errors = {key: ["Unknown query parameter."] for key in sorted(unknown)}
         for key in set(serializer.fields) & set(self.request.query_params):
@@ -123,6 +129,26 @@ class BenchMappingListAPIView(AppAPIView):
             "summary": result["summary"],
         }
         return Response(BenchMappingListResponseSerializer({"data": result["data"], "meta": meta}).data)
+
+
+@extend_schema_view(
+    get=extend_schema(parameters=[FloorplanQuerySerializer], summary="Read the dashboard room floor plan")
+)
+class DashboardRoomLayoutAPIView(ResourceMappingAPIView):
+    """Equipment and geometry needed to open Inspect from the read-only dashboard."""
+
+    permission_classes = DASHBOARD_ACCESS
+    schema_tags = ("Dashboard",)
+    resource_type = "rooms"
+    floorplan_only = True
+    query_serializer = FloorplanQuerySerializer
+    response_serializer = FloorplanResponseSerializer
+    get_contract = OperationContract(
+        query=FloorplanQuerySerializer,
+        success=ResponseContract.documented(200, FloorplanResponseSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+    )
 
 
 @extend_schema_view(

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from django.core.exceptions import ValidationError
 
-from core.labs.features.bench_bookings.contracts import scheduled_start_is_due
+from core.labs.features.bench_bookings.contracts import AgentBookingRefusal, scheduled_start_is_due
 from core.labs.features.bench_bookings.exceptions import AgentExtensionNotAllowed, BenchBookingConflict
 from core.labs.models import BookingApprovalStatus, BookingStatus
 
@@ -95,6 +95,70 @@ def ensure_no_conflicting_bookings(*, has_conflicts: bool) -> None:
         raise BenchBookingConflict("The bench is not free for the requested period.")
 
 
+# Reasons an agent login with a booking code is refused, with the text the agent may show the user.
+# The first three never reveal anything about the booking: the code is unknown, this computer has no
+# bench, or the booking is on another bench. The others describe a booking on this computer's bench.
+AGENT_LOGIN_REFUSAL_MESSAGES: dict[str, str] = {
+    "not_found": "No booking has this code.",
+    "computer_not_placed": "This computer is not placed on a bench, so no booking can be used on it.",
+    "wrong_computer": "This booking is for another computer.",
+    "pending_approval": "This booking is waiting for approval.",
+    "rejected": "This booking was rejected.",
+    "cancelled": "This booking was cancelled.",
+    "completed": "This booking has already ended.",
+    "expired": "This booking expired because nobody checked in within 10 minutes of its start.",
+    "not_started": "This booking has not started yet.",
+    "check_in_window_closed": "Check-in closed 10 minutes after the booking started.",
+    "ended": "This booking has already ended.",
+}
+AGENT_LOGIN_REFUSAL_REASONS = tuple(AGENT_LOGIN_REFUSAL_MESSAGES)
+# Refusals that say nothing about the booking itself, so they carry no booking times.
+AGENT_LOGIN_OPAQUE_REFUSALS = frozenset({"not_found", "computer_not_placed", "wrong_computer"})
+
+
+def agent_login_refusal(
+    *,
+    status: str,
+    approval_status: str,
+    starts_at: datetime,
+    ends_at: datetime,
+    booking_bench_id: int,
+    computer_bench_id: int | None,
+    now: datetime,
+) -> str | None:
+    """Why an agent may not log a user in with this booking now, or None when it may.
+
+    A reserved booking is usable from its start until the activation window closes, the moment the
+    reconciliation job would expire it. An in-progress booking is usable until it ends. The bench is
+    checked first, so a booking on another bench is only ever ``wrong_computer``.
+    """
+    if computer_bench_id is None:
+        return "computer_not_placed"
+    if computer_bench_id != booking_bench_id:
+        return "wrong_computer"
+    if approval_status == BookingApprovalStatus.REJECTED:
+        return "rejected"
+    if approval_status != BookingApprovalStatus.APPROVED:
+        return "pending_approval"
+    if status == BookingStatus.CANCELLED:
+        return "cancelled"
+    if status == BookingStatus.COMPLETED:
+        return "completed"
+    if status == BookingStatus.EXPIRED:
+        return "expired"
+    if now < starts_at:
+        return "not_started"
+    if now >= ends_at:
+        return "ended"
+    if status == BookingStatus.RESERVED:
+        return (
+            None if scheduled_start_is_due(starts_at=starts_at, ends_at=ends_at, now=now) else "check_in_window_closed"
+        )
+    if status == BookingStatus.IN_PROGRESS:
+        return None
+    return "ended"  # an unknown status is never usable
+
+
 def is_agent_login_eligible(
     *,
     status: str,
@@ -105,18 +169,30 @@ def is_agent_login_eligible(
     computer_bench_id: int | None,
     now: datetime,
 ) -> bool:
-    """Whether an agent may log a user in with this booking on a computer at ``computer_bench_id``.
+    """Whether an agent may log a user in with this booking on a computer at ``computer_bench_id``."""
+    return (
+        agent_login_refusal(
+            status=status,
+            approval_status=approval_status,
+            starts_at=starts_at,
+            ends_at=ends_at,
+            booking_bench_id=booking_bench_id,
+            computer_bench_id=computer_bench_id,
+            now=now,
+        )
+        is None
+    )
 
-    A reserved booking is usable from its start until the activation window closes, the moment the
-    reconciliation job would expire it. An in-progress booking is usable until it ends.
-    """
-    if approval_status != BookingApprovalStatus.APPROVED or computer_bench_id != booking_bench_id:
-        return False
-    if status == BookingStatus.RESERVED:
-        return scheduled_start_is_due(starts_at=starts_at, ends_at=ends_at, now=now)
-    if status == BookingStatus.IN_PROGRESS:
-        return starts_at <= now < ends_at
-    return False
+
+def agent_login_refusal_for(
+    *, reason: str, starts_at: datetime | None = None, ends_at: datetime | None = None
+) -> AgentBookingRefusal:
+    """Build the ``AgentBookingRefusal`` for ``reason``; booking times are dropped for opaque reasons."""
+    if reason in AGENT_LOGIN_OPAQUE_REFUSALS:
+        starts_at = ends_at = None
+    return AgentBookingRefusal(
+        reason=reason, message=AGENT_LOGIN_REFUSAL_MESSAGES[reason], starts_at=starts_at, ends_at=ends_at
+    )
 
 
 def ensure_agent_extension(

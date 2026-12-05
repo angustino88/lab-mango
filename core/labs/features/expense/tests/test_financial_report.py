@@ -1,4 +1,5 @@
 """Tests for financial reporting queries and API endpoints."""
+
 from __future__ import annotations
 
 import itertools
@@ -117,7 +118,7 @@ class TestFinancialReportQueries:
         # 4. Overdue expense (valid_until in past, no payment)
         Expense.objects.create(
             name="Hardware Repair",
-            expense_type=ExpenseType.SERVICE,
+            expense_type=ExpenseType.SERVICE_CONTRACT,
             amount=Decimal("400.00"),
             currency="EUR",
             valid_from=today - timedelta(days=60),

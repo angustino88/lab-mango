@@ -27,7 +27,7 @@ if __name__ == "__main__":
             "core.agents",
             "core.routing",
             "core.labs",
-            "core.support_desk",
+            "core.service_desk",
             "core.websocket",
         ],
         AUTH_USER_MODEL="users.User",

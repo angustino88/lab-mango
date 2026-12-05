@@ -98,7 +98,7 @@ def test_signed_heartbeat_records_liveness(enrolled):
     assert identity.last_seen_at is not None
 
 
-def test_heartbeat_body_may_omit_agent_uid(enrolled):
+def test_heartbeat_accepts_an_empty_body(enrolled):
     identity, key, _ = enrolled
     body = b"{}"
     assert post_heartbeat(body, signed_headers(key, identity.agent_uid, body)).status_code == 200
@@ -189,15 +189,6 @@ def test_revoked_agent_is_denied_on_the_next_request(enrolled):
     transition_agent_state(identity.agent_uid, AgentIdentity.State.REVOKED, actor=actor)
 
     assert_unauthenticated(post_heartbeat(body, signed_headers(key, identity.agent_uid, body)))
-
-
-def test_body_agent_uid_must_match_signed_identity(enrolled):
-    identity, key, _ = enrolled
-    body = json.dumps({"agent_uid": str(uuid.uuid4())}).encode()
-
-    response = post_heartbeat(body, signed_headers(key, identity.agent_uid, body))
-
-    assert response.status_code == 400
 
 
 def test_operator_token_cannot_send_agent_heartbeat(enrolled):

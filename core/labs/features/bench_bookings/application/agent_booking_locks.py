@@ -25,19 +25,32 @@ def lock_agent_booking(*, agent_uid: UUID, booking_code: str, actor: object) -> 
     other booking writer on that bench, and the booking row lock serialises agent actions on it.
     Must run inside the caller's transaction. Every reason for refusal returns the same None.
     """
+    locked = lock_agent_booking_or_reason(agent_uid=agent_uid, booking_code=booking_code, actor=actor)
+    return locked if isinstance(locked, LockedAgentBooking) else None
+
+
+def lock_agent_booking_or_reason(*, agent_uid: UUID, booking_code: str, actor: object) -> LockedAgentBooking | str:
+    """``lock_agent_booking``, but a refusal is its reason: ``not_found``, ``computer_not_placed`` or
+    ``wrong_computer`` (``policies.AGENT_LOGIN_REFUSAL_MESSAGES``).
+
+    An agent that is no longer active is ``not_found``: authentication already refuses such agents, so
+    this only happens in a race with revocation.
+    """
     code = booking_code.strip()
     if not code:
-        return None
+        return "not_found"
     try:
         identity = require_active_agent_identity(agent_uid, actor=actor)
     except AgentEnrollmentConflict:
-        return None
+        return "not_found"
     placement = lock_active_equipment_bench_assignment(equipment_id=identity.equipment_id)
-    if placement is None:
-        return None
     booking_bench_id = BenchBooking.objects.filter(booking_code=code).values_list("bench_id", flat=True).first()
-    if booking_bench_id is None or booking_bench_id != placement.bench_id:
-        return None
+    if booking_bench_id is None:
+        return "not_found"
+    if placement is None:
+        return "computer_not_placed"
+    if booking_bench_id != placement.bench_id:
+        return "wrong_computer"
     bench = lock_benches((booking_bench_id,))[booking_bench_id]
     booking = (
         BenchBooking.objects.select_for_update(of=("self",))
@@ -46,5 +59,5 @@ def lock_agent_booking(*, agent_uid: UUID, booking_code: str, actor: object) -> 
         .first()
     )
     if booking is None:  # moved to another bench between the read and the lock
-        return None
+        return "wrong_computer"
     return LockedAgentBooking(booking=booking, bench=bench, computer_bench_id=placement.bench_id)

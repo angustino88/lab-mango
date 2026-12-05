@@ -12,7 +12,7 @@ Owner: `docs/architecture/feature-template.md` section 3. This file turns it int
 | Feature A `api/`, `tasks.py`, `handlers.py` | A's own `application`, `queries`, models | A's `public.py` (root facades are for other features) |
 | `contracts.py` | stdlib, `core.common` contracts | ORM, settings, DRF, any feature layer |
 | Models (`core/<domain>/models/`) | other models, `core.common` | features, DRF, Celery, Channels |
-| `core.common`, `core.infrastructure` | stdlib, third-party | any business app (`core.labs`, `core.users`, `core.support_desk`, `core.agents`, `core.routing`, `core.websocket`) or `config` |
+| `core.common`, `core.infrastructure` | stdlib, third-party | any business app (`core.labs`, `core.users`, `core.service_desk`, `core.agents`, `core.routing`, `core.websocket`) or `config` |
 
 Example. Bad, in `core/labs/features/benches/application/services.py`:
 `from core.labs.features.bench_bookings.queries import active_bookings_for_bench`.

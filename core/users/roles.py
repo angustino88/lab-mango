@@ -9,7 +9,7 @@ Stored values are persisted and must not change; labels are the names people see
 * Lab Administrator (``admin``): owns the lab system: user directory, equipment reference data, agent
   configuration, imports, device profile approval.
 * Lab Coordinator (``coord``): runs daily lab operations: resources, downtime, everyone's bookings and
-  their approval, monitoring, procurement, expenses and finance reports, support requests.
+  their approval, monitoring, procurement, expenses and finance reports, service desk requests.
 * Lab Member (``member``): uses the lab: dashboard, leaderboard and own bench bookings.
 
 *Lab operator* is the umbrella term for a person whose role grants lab operations authority

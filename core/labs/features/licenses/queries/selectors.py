@@ -3,7 +3,7 @@
 from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, QuerySet, Subquery
 from django.db.models.functions import Coalesce
 
-from core.labs.models import License, LicenseStatusRecord, PurchaseItemResource
+from core.labs.models import License, LicenseStatusRecord, RequisitionItemResource
 from core.labs.models.resource.license.assignment import LicenseAssignment
 
 from .status import license_status_expression
@@ -71,7 +71,7 @@ def active_license_assignment_mapping_rows(*, equipment_ids=(), bench_ids=(), st
 
 
 def list_licenses(*, search: str | None = None) -> QuerySet[License]:
-    acquisition = PurchaseItemResource.objects.filter(
+    acquisition = RequisitionItemResource.objects.filter(
         resource_type__app_label=License._meta.app_label,
         resource_type__model=License._meta.model_name,
         resource_id=OuterRef("pk"),
@@ -104,7 +104,7 @@ def list_licenses(*, search: str | None = None) -> QuerySet[License]:
             active_seat_count=Coalesce(Subquery(active_seats, output_field=IntegerField()), 0),
             current_status=license_status_expression(),
             acquisition_price=Subquery(acquisition.values("acquisition_price")[:1]),
-            acquisition_currency=Subquery(acquisition.values("purchase_item__purchase__currency")[:1]),
+            acquisition_currency=Subquery(acquisition.values("requisition_item__requisition__currency")[:1]),
         )
         .order_by("name", "id")
     )

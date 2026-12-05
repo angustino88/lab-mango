@@ -41,3 +41,12 @@ and totals computed on one page only).
   placed with no unit → `needs_equipment`; otherwise `fully_mapped`. The client applies the same rule to single reads.
 - Query budget: summary 1 + page 1 + one per related collection (7), whatever the page size (asserted in tests).
 - Access: Labs staff, like the other mapping reads.
+
+### 3.2 Models used by a room page
+
+The room mapping and dashboard floor plan (`GET /api/labs/dashboard/rooms/{resource_id}/layout`)
+include `data.visual_models` for the effective models referenced by stations, benches, and equipment
+on that page. Clients join models by ID and deduplicate IDs while following collection cursors.
+Each entry has the download URL, content hash, yaw correction, and work-surface reference. The
+dashboard endpoint serves dashboard readers without exposing the editable model library. Mapped
+stations include their type and recorded dimensions so readers and operators share the same view.

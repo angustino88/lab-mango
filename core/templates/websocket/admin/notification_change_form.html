@@ -1,0 +1,85 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls %}
+
+{% block content %}
+  <div class="lm-notif-form">
+    {% if lm_form_strip %}
+      <div class="lm-notif-strip{% if lm_form_strip.variant %} lm-notif-strip--{{ lm_form_strip.variant }}{% endif %}">
+        <div class="lm-notif-strip__main">
+          <div class="lm-notif-strip__top">
+            {% if lm_form_strip.badge %}
+              <span class="lm-pill lm-pill--{{ lm_form_strip.badge.tone }}">
+                {% if lm_form_strip.badge.dot %}<span class="lm-pill__dot" aria-hidden="true"></span>{% endif %}
+                {{ lm_form_strip.badge.label }}
+              </span>
+            {% endif %}
+            <h2 class="lm-notif-strip__title">{{ lm_form_strip.title }}</h2>
+          </div>
+          <p class="lm-notif-strip__desc">{{ lm_form_strip.description }}</p>
+        </div>
+
+        {% if lm_form_strip.post_action or lm_form_strip.link_action %}
+          <div class="lm-notif-strip__actions">
+            {% if lm_form_strip.post_action %}
+              <form
+                method="post"
+                action="{{ lm_form_strip.post_action.url }}"
+                {% if lm_form_strip.post_action.confirm %}data-lm-confirm="{{ lm_form_strip.post_action.confirm }}"{% endif %}
+              >
+                {% csrf_token %}
+                <button type="submit" class="lm-btn lm-btn--{{ lm_form_strip.post_action.style }}">
+                  {{ lm_form_strip.post_action.label }}
+                </button>
+              </form>
+            {% endif %}
+            {% if lm_form_strip.link_action %}
+              <a href="{{ lm_form_strip.link_action.url }}" class="lm-btn lm-btn--{{ lm_form_strip.link_action.style }}">
+                {{ lm_form_strip.link_action.label }}
+              </a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if lm_preview_mode %}
+      <div class="lm-preview-card" data-lm-notif-preview data-mode="{{ lm_preview_mode }}">
+        <div class="lm-preview-card__header">
+          <span class="lm-preview-card__eyebrow">
+            {% if lm_preview_mode == "banner" %}
+              Live preview · Sticky top banner
+            {% else %}
+              Live preview · One-time popup &amp; bell item
+            {% endif %}
+          </span>
+          <span class="lm-preview-card__meta" data-lm-preview-meta></span>
+        </div>
+
+        {% if lm_preview_mode == "banner" %}
+          <div class="lm-banner-preview" data-lm-preview-surface data-tone="info" data-dismissible="true">
+            <div class="lm-banner-preview__lead">
+              <span class="lm-banner-preview__icon" data-lm-preview-icon aria-hidden="true">i</span>
+              <div class="lm-banner-preview__text">
+                <div class="lm-banner-preview__title" data-lm-preview-title>Your banner headline appears here</div>
+                <div class="lm-banner-preview__details" data-lm-preview-details></div>
+              </div>
+            </div>
+            <span class="lm-banner-preview__sticky-tag">Sticky · Cannot dismiss</span>
+            <span class="lm-banner-preview__dismiss" aria-hidden="true" title="Dismiss button shown to users">×</span>
+          </div>
+        {% else %}
+          <div class="lm-alert-preview" data-lm-preview-surface data-tone="info">
+            <span class="lm-banner-preview__icon" data-lm-preview-icon aria-hidden="true">i</span>
+            <div class="lm-alert-preview__body">
+              <div class="lm-alert-preview__title" data-lm-preview-title>Your one-time alert headline appears here</div>
+              <div class="lm-alert-preview__details" data-lm-preview-details></div>
+              <div class="lm-alert-preview__foot">Lab Mango · Notification bell &amp; one-time toast</div>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {{ block.super }}
+  </div>
+{% endblock %}

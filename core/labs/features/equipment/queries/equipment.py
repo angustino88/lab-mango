@@ -4,7 +4,7 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.db.models import Case, CharField, Exists, OuterRef, Prefetch, Q, QuerySet, Subquery, Value, When
-from django.db.models.functions import Cast, Now
+from django.db.models.functions import Cast, JSONObject, Now
 
 from core.labs.features.equipment.contracts import ActiveEquipmentBenchAssignment
 from core.labs.models import (
@@ -20,7 +20,7 @@ from core.labs.models import (
     EquipmentManufacturer,
     EquipmentProductModel,
     EquipmentType,
-    PurchaseItemResource,
+    RequisitionItemResource,
     ResourceServiceRecord,
 )
 from core.labs.models.resource.base.downtime import condition_expression
@@ -85,7 +85,7 @@ def with_display_status(queryset):
 
 def with_equipment_info(queryset):
     """Project canonical equipment acquisition data onto base or category queries."""
-    acquisition = PurchaseItemResource.objects.filter(
+    acquisition = RequisitionItemResource.objects.filter(
         resource_content_type_filter(Equipment, field_name="resource_type"),
         resource_id=OuterRef("pk"),
     )
@@ -96,7 +96,7 @@ def with_equipment_info(queryset):
         latest_calibration_at=Subquery(calibration.values("performed_at")[:1]),
         latest_calibration_due_at=Subquery(calibration.values("next_due_at")[:1]),
         acquisition_price=Subquery(acquisition.values("acquisition_price")[:1]),
-        acquisition_currency=Subquery(acquisition.values("purchase_item__purchase__currency")[:1]),
+        acquisition_currency=Subquery(acquisition.values("requisition_item__requisition__currency")[:1]),
         has_active_assignment=Exists(
             EquipmentAssignment.objects.filter(
                 equipment_id=OuterRef("pk"),
@@ -244,6 +244,18 @@ def equipment_mapping_rows(*, equipment_ids=(), bench_ids=(), station_ids=(), ro
             mapping_role=Subquery(active_assignments.values("role")[:1]),
             mapping_position=Subquery(active_assignments.values("position")[:1]),
             mapping_monitor=Subquery(active_assignments.values("monitor")[:1]),
+            mapping_layout=Subquery(
+                active_assignments.filter(layout_x_mm__isnull=False)
+                .annotate(
+                    layout=JSONObject(
+                        x_mm="layout_x_mm",
+                        y_mm="layout_y_mm",
+                        level="layout_level",
+                        rotation_deg="layout_rotation_deg",
+                    )
+                )
+                .values("layout")[:1]
+            ),
             mapping_assigned_at=Subquery(active_assignments.values("assigned_at")[:1]),
         )
     )
@@ -289,6 +301,8 @@ def equipment_mapping_rows(*, equipment_ids=(), bench_ids=(), station_ids=(), ro
             "mapping_position",
             "mapping_monitor",
             "mapping_assigned_at",
+            "dimensions",
+            "mapping_layout",
         )
     )
 
@@ -348,7 +362,9 @@ def bench_computers(*, bench_ids) -> dict[int, list[dict[str, Any]]]:
             equipment__kind__category__monitored=True,
         )
         .order_by("bench_id", "position", "equipment__name", "equipment_id")
-        .values("bench_id", "equipment_id", "equipment__sku", "equipment__name", "equipment__computing_profile__hostname")
+        .values(
+            "bench_id", "equipment_id", "equipment__sku", "equipment__name", "equipment__computing_profile__hostname"
+        )
     )
     computers: dict[int, list[dict[str, Any]]] = {}
     for row in rows:
@@ -364,7 +380,15 @@ def bench_computers(*, bench_ids) -> dict[int, list[dict[str, Any]]]:
 
 
 # Typed foreign keys and the computing profile read by the equipment collection (step 6).
-TYPED_JOINS = ("material", "size", "resolution", "protocol", "customer", "computing_profile__technical_user", "activity")
+TYPED_JOINS = (
+    "material",
+    "size",
+    "resolution",
+    "protocol",
+    "customer",
+    "computing_profile__technical_user",
+    "activity",
+)
 TYPED_PREFETCHES = ("interfaces", "characteristics")
 
 

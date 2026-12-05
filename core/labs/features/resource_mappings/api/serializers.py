@@ -6,9 +6,10 @@ References between collections use the id form (REL-16): the client joins them i
 from rest_framework import serializers
 
 from core.common.api.summary_serializers import embedded_resource
+from core.labs.features.base.serializers import NamedReferenceSerializer
 
 
-class ResourceMappingQuerySerializer(serializers.Serializer):
+class FloorplanQuerySerializer(serializers.Serializer):
     page_size = serializers.IntegerField(min_value=1, max_value=100, required=False, default=25)
     rooms_cursor = serializers.CharField(required=False)
     room_slots_cursor = serializers.CharField(required=False)
@@ -16,6 +17,9 @@ class ResourceMappingQuerySerializer(serializers.Serializer):
     station_slots_cursor = serializers.CharField(required=False)
     benches_cursor = serializers.CharField(required=False)
     equipment_cursor = serializers.CharField(required=False)
+
+
+class ResourceMappingQuerySerializer(FloorplanQuerySerializer):
     licenses_cursor = serializers.CharField(required=False)
     license_assignments_cursor = serializers.CharField(required=False)
 
@@ -101,6 +105,7 @@ class MappingStationSerializer(serializers.Serializer):
     visual_model_id = serializers.IntegerField(
         allow_null=True, required=False, help_text="3D library model shown for this resource, after catalog defaults."
     )
+    type = NamedReferenceSerializer(allow_null=True, required=False)
     layout = MappingStationLayoutSerializer(required=False)
     capacity = MappingStationCapacitySerializer(required=False)
     conditions = MappingConditionsSerializer(allow_null=True, required=False)
@@ -121,6 +126,32 @@ class MappingStationSlotSerializer(serializers.Serializer):
         return fields
 
 
+class SurfaceSerializer(serializers.Serializer):
+    level = serializers.IntegerField()
+    name = serializers.CharField()
+    width_mm = serializers.IntegerField()
+    depth_mm = serializers.IntegerField()
+    height_mm = serializers.IntegerField()
+    origin_x_mm = serializers.IntegerField()
+    origin_y_mm = serializers.IntegerField()
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["source"] = serializers.CharField()
+        return fields
+
+
+class EquipmentFootprintSerializer(serializers.Serializer):
+    width = serializers.FloatField()
+    depth = serializers.FloatField()
+
+
+class SurfacePositionSerializer(serializers.Serializer):
+    x_mm = serializers.IntegerField()
+    y_mm = serializers.IntegerField()
+    level = serializers.IntegerField()
+    rotation_deg = serializers.IntegerField()
+
+
 @embedded_resource
 class MappingBenchSerializer(serializers.Serializer):
     id = serializers.IntegerField()
@@ -132,6 +163,8 @@ class MappingBenchSerializer(serializers.Serializer):
     visual_model_id = serializers.IntegerField(
         allow_null=True, required=False, help_text="3D library model shown for this resource, after catalog defaults."
     )
+    surfaces = SurfaceSerializer(many=True)
+    layout_version = serializers.IntegerField()
 
 
 class MappingEquipmentCategorySerializer(serializers.Serializer):
@@ -151,6 +184,7 @@ class MappingEquipmentAssignmentSerializer(serializers.Serializer):
     position = serializers.IntegerField()
     is_monitored = serializers.BooleanField()
     assigned_at = serializers.DateTimeField()
+    layout = SurfacePositionSerializer(allow_null=True)
 
 
 @embedded_resource
@@ -166,6 +200,7 @@ class MappingEquipmentSerializer(serializers.Serializer):
     visual_model_id = serializers.IntegerField(
         allow_null=True, required=False, help_text="3D library model shown for this resource, after catalog defaults."
     )
+    footprint_mm = EquipmentFootprintSerializer()
 
 
 @embedded_resource
@@ -192,13 +227,16 @@ class MappingPaginationSerializer(serializers.Serializer):
     previous_cursor = serializers.CharField(allow_null=True)
 
 
-class ResourceMappingPaginationSerializer(serializers.Serializer):
+class FloorplanPaginationSerializer(serializers.Serializer):
     rooms = MappingPaginationSerializer()
     room_slots = MappingPaginationSerializer()
     stations = MappingPaginationSerializer()
     station_slots = MappingPaginationSerializer()
     benches = MappingPaginationSerializer()
     equipment = MappingPaginationSerializer()
+
+
+class ResourceMappingPaginationSerializer(FloorplanPaginationSerializer):
     licenses = MappingPaginationSerializer()
     license_assignments = MappingPaginationSerializer()
 
@@ -207,15 +245,44 @@ class ResourceMappingMetaSerializer(serializers.Serializer):
     pagination = ResourceMappingPaginationSerializer()
 
 
-class ResourceMappingDataSerializer(serializers.Serializer):
+@embedded_resource
+class MappingVisualModelSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    url = serializers.SerializerMethodField()
+    sha256 = serializers.CharField()
+    rotation = serializers.FloatField()
+    surface = serializers.FloatField()
+
+    def get_url(self, asset) -> str:
+        request = self.context.get("request")
+        return request.build_absolute_uri(asset["url"]) if request else asset["url"]
+
+
+class FloorplanDataSerializer(serializers.Serializer):
     rooms = MappingRoomSerializer(many=True)
     room_slots = MappingRoomSlotSerializer(many=True)
     stations = MappingStationSerializer(many=True)
     station_slots = MappingStationSlotSerializer(many=True)
     benches = MappingBenchSerializer(many=True)
     equipment = MappingEquipmentSerializer(many=True)
+    visual_models = MappingVisualModelSerializer(many=True, required=False)
+
+
+class ResourceMappingDataSerializer(FloorplanDataSerializer):
     licenses = MappingLicenseSerializer(many=True)
     license_assignments = MappingLicenseAssignmentSerializer(many=True)
+
+
+class FloorplanMetaSerializer(serializers.Serializer):
+    pagination = FloorplanPaginationSerializer()
+
+
+class FloorplanResponseSerializer(serializers.Serializer):
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["data"] = FloorplanDataSerializer()
+        fields["meta"] = FloorplanMetaSerializer()
+        return fields
 
 
 class ResourceMappingResponseSerializer(serializers.Serializer):

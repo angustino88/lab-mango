@@ -263,3 +263,77 @@ def test_concurrent_placements_leave_one_active(kind):
     assert errors == []
     active = list(EquipmentPlacement.objects.filter(equipment=unit, unassigned_at__isnull=True))
     assert len(active) == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("updates", "constraint"),
+    [
+        ({"layout_x_mm": 1}, "equipment_placement_layout_complete"),
+        ({"layout_rotation_deg": 12}, "equipment_placement_layout_complete"),
+        ({"layout_x_mm": -1, "layout_y_mm": 0, "layout_level": 0}, "equipment_placement_layout_range"),
+        ({"layout_x_mm": 2, "layout_y_mm": 3, "layout_level": 5}, "equipment_placement_layout_range"),
+        (
+            {"layout_x_mm": 2, "layout_y_mm": 3, "layout_level": 0, "layout_rotation_deg": 360},
+            "equipment_placement_layout_range",
+        ),
+    ],
+)
+def test_layout_rejects_incomplete_or_impossible_rows(unit, bench, updates, constraint):
+    placement = _place(unit, bench_id=bench.pk)
+    with pytest.raises(IntegrityError) as error, transaction.atomic():
+        EquipmentPlacement.objects.filter(pk=placement.pk).update(**updates)
+    assert error.value.__cause__.diag.constraint_name == constraint
+
+
+@pytest.mark.django_db
+def test_layout_requires_active_bench_placement(unit, room, bench):
+    resting = _place(unit, room_id=room.pk)
+    fields = {"layout_x_mm": 120, "layout_y_mm": 100, "layout_level": 0}
+    with pytest.raises(IntegrityError) as error, transaction.atomic():
+        EquipmentPlacement.objects.filter(pk=resting.pk).update(**fields)
+    assert error.value.__cause__.diag.constraint_name == "equipment_placement_layout_bench_only"
+    placed = _place(unit, bench_id=bench.pk)
+    with pytest.raises(IntegrityError) as error, transaction.atomic():
+        EquipmentPlacement.objects.filter(pk=placed.pk).update(**fields, unassigned_at=timezone.now())
+    assert error.value.__cause__.diag.constraint_name == "equipment_placement_layout_bench_only"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("move_to_room", [True, False])
+def test_closing_arranged_placement_clears_geometry_and_return_starts_automatic(unit, bench, room, move_to_room):
+    first = _place(unit, bench_id=bench.pk)
+    EquipmentPlacement.objects.filter(pk=first.pk).update(
+        layout_x_mm=120, layout_y_mm=100, layout_level=0, layout_rotation_deg=90
+    )
+    if move_to_room:
+        _place(unit, room_id=room.pk)
+    else:
+        remove_placement(RemovePlacementInput(equipment_id=unit.pk), actor=None)
+    first.refresh_from_db()
+    returned = _place(unit, bench_id=bench.pk)
+    assert first.unassigned_at is not None
+    assert returned.pk != first.pk
+    for placement in (first, returned):
+        assert (
+            placement.layout_x_mm,
+            placement.layout_y_mm,
+            placement.layout_level,
+            placement.layout_rotation_deg,
+        ) == (None, None, None, 0)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("updates", "constraint"),
+    [
+        ({"surface_width_mm": 200}, "bench_surface_complete"),
+        ({"surface_width_mm": 10001, "surface_depth_mm": 750}, "bench_surface_complete"),
+        ({"surface_width_mm": 1800, "surface_depth_mm": 99}, "bench_surface_complete"),
+        ({"shelf_count": 5}, "bench_shelf_count_valid"),
+    ],
+)
+def test_bench_surface_constraints(bench, updates, constraint):
+    with pytest.raises(IntegrityError) as error, transaction.atomic():
+        Bench.objects.filter(pk=bench.pk).update(**updates)
+    assert error.value.__cause__.diag.constraint_name == constraint

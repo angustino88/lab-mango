@@ -85,7 +85,7 @@ Acceptance criteria for the redesign:
   resolution, power channels and rating, material, dimensions); `ProductModelSpecification` is an
   entity-attribute-value table for the same kind of fact; `metadata`, `details`, `remark`, `log_label`
   are four more free-form fields.
-- **Generic foreign keys** for service records (string id) and purchase allocations (bigint id), with no
+- **Generic foreign keys** for service records (string id) and requisition allocations (bigint id), with no
   referential integrity. Calibration has no interval and gates nothing.
 - **Boundary leaks.** Benches, bench bookings, dashboard, licenses, monitoring, analytics, and leaderboard
   query `EquipmentAssignment`, `EquipmentStatusRecord`, or `ComputingActivity` directly (for example

@@ -3,10 +3,11 @@
 from dataclasses import dataclass
 
 from django.db import transaction
-from django.utils import timezone
 
 from core.labs.models import Equipment
 from core.labs.models.resource.equipment.assignment import EquipmentAssignment
+
+from ._placement import close_placement
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,7 +23,5 @@ def unassign_equipment(command: UnassignEquipmentInput, *, actor):
     ).first()
     if assignment is None:
         return None
-    assignment.unassigned_at = timezone.now()
-    assignment.last_modified_by = actor
-    assignment.save(update_fields=("unassigned_at", "last_modified_by"))
+    close_placement(assignment, actor=actor)
     return assignment

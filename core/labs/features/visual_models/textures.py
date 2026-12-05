@@ -1185,3 +1185,1029 @@ def tex_workstation_front() -> bytes:
     for x in range(38, w - 34, 24):
         d.line([x, 134, x, h - 28], fill=(20, 24, 30), width=3)
     return _to_png(img)
+
+
+def tex_embedded_badge(title: str, subtitle: str) -> bytes:
+    """Unbranded panel legend with a bundled Pillow font for deterministic builds."""
+    badge = Image.new("RGB", (360, 132), (21, 32, 42))
+    draw = ImageDraw.Draw(badge)
+    draw.rectangle((0, 0, 12, 131), fill=(72, 203, 203))
+    draw.text((27, 23), title, font=ImageFont.load_default(size=29), fill=(235, 243, 249))
+    draw.text((28, 79), subtitle, font=ImageFont.load_default(size=20), fill=(164, 199, 211))
+    return _to_png(badge)
+
+
+def _draw_led_ring(
+    d: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    fill: tuple[int, int, int],
+    label: str = "",
+    *,
+    radius: int = 8,
+    label_y_offset: int = 16,
+    font_size: int = 17,
+    label_fill: tuple[int, int, int] = (75, 80, 88),
+) -> None:
+    """Crisp recessed status LED ring with optional centered label below."""
+    d.ellipse([x - radius, y - radius, x + radius, y + radius], fill=(175, 180, 186), outline=(122, 128, 136), width=2)
+    inner = max(3, radius - 3)
+    d.ellipse([x - inner, y - inner, x + inner, y + inner], fill=fill)
+    if label:
+        f = _font(font_size, bold=True)
+        bbox = d.textbbox((0, 0), label, font=f)
+        tw = bbox[2] - bbox[0]
+        d.text((x - tw // 2, y + label_y_offset), label, fill=label_fill, font=f)
+
+
+def _draw_centered_text(
+    d: ImageDraw.ImageDraw,
+    cx: int,
+    y: int,
+    text: str,
+    *,
+    fill: tuple[int, int, int],
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+) -> None:
+    bbox = d.textbbox((0, 0), text, font=font)
+    d.text((cx - (bbox[2] - bbox[0]) // 2, y), text, fill=fill, font=font)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_thermal_preview() -> bytes:
+    """High-DPI illustrative ironbow thermal PCB heatmap with hotspot crosshair and scale bar."""
+    w, h = 320, 240
+    image = Image.new("RGB", (w, h), (18, 16, 40))
+    palette = (
+        (22, 14, 64),
+        (82, 22, 132),
+        (178, 42, 108),
+        (238, 114, 38),
+        (254, 198, 52),
+        (255, 250, 210),
+    )
+    pixels = image.load()
+    assert pixels is not None
+    for y in range(28, 214):
+        for x in range(14, 274):
+            board = 0.16 if 28 < x < 258 and 42 < y < 198 else 0.0
+            mcu = 0.78 * math.exp(-(((x - 156) / 42) ** 2 + ((y - 118) / 34) ** 2))
+            vrm = 0.56 * math.exp(-(((x - 76) / 24) ** 2 + ((y - 152) / 22) ** 2))
+            ldo = 0.36 * math.exp(-(((x - 216) / 20) ** 2 + ((y - 84) / 18) ** 2))
+            trace = 0.14 * math.exp(-(((y - 134) / 8) ** 2)) if 76 < x < 160 else 0.0
+            shade = min(4.999, (board + mcu + vrm + ldo + trace) * 5.0)
+            idx = int(shade)
+            frac = shade - idx
+            c0, c1 = palette[idx], palette[idx + 1]
+            pixels[x, y] = (
+                round(c0[0] + (c1[0] - c0[0]) * frac),
+                round(c0[1] + (c1[1] - c0[1]) * frac),
+                round(c0[2] + (c1[2] - c0[2]) * frac),
+            )
+    d = ImageDraw.Draw(image)
+    # Top HUD bar
+    d.rectangle([0, 0, w - 1, 26], fill=(16, 20, 28))
+    d.text((10, 5), "84.6 C", fill=(255, 240, 150), font=_font(16, bold=True, mono=True))
+    d.text((112, 6), "e=0.95  IRON", fill=(195, 208, 222), font=_font(13, bold=True))
+    d.rectangle([282, 7, 308, 19], outline=(190, 205, 220), width=1)
+    d.rectangle([284, 9, 302, 17], fill=(55, 220, 120))
+    d.rectangle([308, 10, 311, 16], fill=(190, 205, 220))
+    # Right-side continuous thermal scale bar
+    bar_x0, bar_x1 = 284, 298
+    bar_y0, bar_y1 = 44, 198
+    for y in range(bar_y0, bar_y1):
+        t = 1.0 - (y - bar_y0) / (bar_y1 - bar_y0)
+        s = min(4.999, t * 5.0)
+        idx = int(s)
+        frac = s - idx
+        c0, c1 = palette[idx], palette[idx + 1]
+        col = (
+            round(c0[0] + (c1[0] - c0[0]) * frac),
+            round(c0[1] + (c1[1] - c0[1]) * frac),
+            round(c0[2] + (c1[2] - c0[2]) * frac),
+        )
+        d.line([(bar_x0, y), (bar_x1, y)], fill=col)
+    d.rectangle([bar_x0, bar_y0, bar_x1, bar_y1], outline=(180, 190, 204), width=1)
+    d.text((278, 29), "85C", fill=(255, 244, 180), font=_font(12, bold=True))
+    d.text((278, 202), "22C", fill=(155, 170, 215), font=_font(12, bold=True))
+    # Central hotspot crosshair
+    cx, cy = 156, 118
+    d.ellipse([cx - 12, cy - 12, cx + 12, cy + 12], outline=(255, 255, 255), width=2)
+    d.line([(cx - 18, cy), (cx - 6, cy)], fill=(255, 255, 255), width=2)
+    d.line([(cx + 6, cy), (cx + 18, cy)], fill=(255, 255, 255), width=2)
+    d.line([(cx, cy - 18), (cx, cy - 6)], fill=(255, 255, 255), width=2)
+    d.line([(cx, cy + 6), (cx, cy + 18)], fill=(255, 255, 255), width=2)
+    # Bottom status bar
+    d.rectangle([0, 216, w - 1, h - 1], fill=(16, 20, 28))
+    d.text((12, 220), "SP1 84.6C   MIN 22.4C   AUTO", fill=(185, 200, 218), font=_font(12, bold=True, mono=True))
+    return _to_png(image)
+
+
+# --- Vector VN1640A / VN5610A / VN7640 / VN4610 / VN8914 / VN5650 textures --------------------------------
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn1640a_top() -> bytes:
+    """Vector VN1640A white top faceplate matching VN1630A design language with 5 labeled LEDs."""
+    w, h = 640, 560
+    img = Image.new("RGB", (w, h), (242, 244, 246))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
+    _draw_vector_logo(d, 56, 40, scale=1.05)
+    d.rectangle([48, 128, w - 48, 228], fill=(122, 126, 132))
+    d.text((70, 145), "VN1640A", fill=(250, 251, 252), font=_font(60, bold=True))
+    d.rectangle([48, 228, w - 48, 304], fill=(196, 16, 46))
+    d.text((70, 246), "CAN FD/LIN Interface", fill=(252, 252, 253), font=_font(36, bold=True))
+    d.text((66, 326), "4 x Piggyback  ·  CAN FD  ·  LIN  ·  IO", fill=(72, 78, 86), font=_font(22, bold=True))
+    leds = (
+        ("CH1", (40, 210, 110)),
+        ("CH2", (40, 210, 110)),
+        ("CH3", (240, 175, 35)),
+        ("CH4", (40, 210, 110)),
+        ("Status", (50, 220, 125)),
+    )
+    for i, (lbl, fill) in enumerate(leds):
+        _draw_led_ring(d, 198 + i * 90, 444, fill, lbl, radius=10, label_y_offset=18, font_size=18)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn1640a_front() -> bytes:
+    """Vector VN1640A matte-black front plate labeling the 4 single-channel DB9 connectors."""
+    w, h = 640, 240
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(22, bold=True)
+    _draw_centered_text(d, 192, 10, "CH1", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 448, 10, "CH2", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 192, 206, "CH3", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 448, 206, "CH4", fill=(232, 236, 240), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn1640a_rear() -> bytes:
+    """Vector VN1640A matte-black rear plate labeling USB host and Sync port."""
+    w, h = 640, 240
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(24, bold=True)
+    _draw_centered_text(d, 195, 22, "USB", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 445, 22, "Sync", fill=(232, 236, 240), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn5610a_top() -> bytes:
+    """Vector VN5610A white top faceplate matching the VN5000 Ethernet family aesthetic."""
+    w, h = 640, 580
+    img = Image.new("RGB", (w, h), (242, 244, 246))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
+    _draw_vector_logo(d, 56, 38, scale=1.05)
+    d.rectangle([44, 126, w - 44, 294], fill=(196, 16, 46))
+    d.text((74, 150), "VN5610A", fill=(252, 252, 253), font=_font(62, bold=True))
+    d.text((74, 232), "Ethernet/CAN Interface", fill=(246, 238, 240), font=_font(30, bold=False))
+    specs = ("100BASE-T1 (BroadR-Reach\u00ae)", "100BASE-TX  ·  1000BASE-T", "2 x CAN / CAN FD  ·  DoIP IO")
+    f_spec = _font(21, bold=True)
+    for i, line in enumerate(specs):
+        d.text((66, 320 + i * 28), line, fill=(58, 64, 72), font=f_spec)
+    f_grp = _font(18, bold=True)
+    d.text((58, 504), "ETH", fill=(52, 58, 66), font=f_grp)
+    for i, (lbl, col) in enumerate((("1", (42, 215, 115)), ("2", (42, 215, 115)), ("BR", (55, 200, 245)))):
+        _draw_led_ring(d, 134 + i * 56, 488, col, lbl, radius=9, label_y_offset=16, font_size=17)
+    d.text((310, 504), "CAN", fill=(52, 58, 66), font=f_grp)
+    for i, lbl in enumerate(("1", "2")):
+        _draw_led_ring(d, 392 + i * 52, 488, (240, 175, 35), lbl, radius=9, label_y_offset=16, font_size=17)
+    _draw_led_ring(d, 536, 488, (42, 215, 115), "Status", radius=10, label_y_offset=16, font_size=17)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn5610a_front() -> bytes:
+    """Vector VN5610A matte-black Ethernet front plate (ETH 1, 100BASE-T1 DB9, ETH 2)."""
+    w, h = 640, 210
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(22, bold=True)
+    _draw_centered_text(d, 128, 18, "ETH 1", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 320, 18, "100BASE-T1", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 512, 18, "ETH 2", fill=(232, 236, 240), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn5610a_rear() -> bytes:
+    """Vector VN5610A matte-black rear plate (USB, CAN 1/2, Sync/Pwr)."""
+    w, h = 640, 210
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(22, bold=True)
+    _draw_centered_text(d, 132, 18, "USB", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 320, 18, "CAN 1/2", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 508, 18, "Sync/Pwr", fill=(232, 236, 240), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn7640_top() -> bytes:
+    """Vector VN7640 white top faceplate for FlexRay / CAN FD / LIN multi-bus interface."""
+    w, h = 640, 560
+    img = Image.new("RGB", (w, h), (242, 244, 246))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
+    _draw_vector_logo(d, 56, 38, scale=1.05)
+    d.rectangle([48, 126, w - 48, 224], fill=(122, 126, 132))
+    d.text((70, 142), "VN7640", fill=(250, 251, 252), font=_font(60, bold=True))
+    d.rectangle([48, 224, w - 48, 300], fill=(196, 16, 46))
+    d.text((70, 242), "FlexRay / CAN FD / LIN", fill=(252, 252, 253), font=_font(34, bold=True))
+    d.text((64, 324), "4 x Piggyback  ·  CH5 DAIO  ·  ETH Host  ·  Sync", fill=(68, 74, 82), font=_font(20, bold=True))
+    leds = (
+        ("FR1", (55, 200, 245)),
+        ("CH2", (40, 210, 110)),
+        ("CH3", (40, 210, 110)),
+        ("CH4", (240, 175, 35)),
+        ("ETH", (40, 210, 110)),
+        ("Status", (50, 220, 125)),
+    )
+    for i, (lbl, fill) in enumerate(leds):
+        _draw_led_ring(d, 108 + i * 86, 444, fill, lbl, radius=9, label_y_offset=18, font_size=17)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn7640_front() -> bytes:
+    """Vector VN7640 matte-black bus-side front plate labeling CH1..CH4."""
+    w, h = 640, 240
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(21, bold=True)
+    _draw_centered_text(d, 198, 10, "CH1 / FR", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 442, 10, "CH2", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 198, 206, "CH3", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 442, 206, "CH4", fill=(232, 236, 240), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn7640_rear() -> bytes:
+    """Vector VN7640 matte-black rear plate labeling CH5 DAIO, USB, ETH, Sync and 12V Power."""
+    w, h = 640, 240
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(19, bold=True)
+    _draw_centered_text(d, 152, 12, "USB", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 152, 206, "CH5 DAIO", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 354, 18, "ETH Host", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 524, 12, "Sync", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 524, 206, "12V Pwr", fill=(232, 236, 240), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn4610_top() -> bytes:
+    """Vector VN4610 white top faceplate for 802.11p V2X / GNSS / CAN FD interface."""
+    w, h = 640, 680
+    img = Image.new("RGB", (w, h), (242, 244, 246))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
+    _draw_vector_logo(d, 56, 44, scale=1.08)
+    d.rectangle([48, 138, w - 48, 242], fill=(122, 126, 132))
+    d.text((70, 156), "VN4610", fill=(250, 251, 252), font=_font(62, bold=True))
+    d.rectangle([48, 242, w - 48, 324], fill=(196, 16, 46))
+    d.text((70, 260), "V2X / 802.11p / GNSS", fill=(252, 252, 253), font=_font(36, bold=True))
+    specs = ("2 x IEEE 802.11p (5.9 GHz)", "Integrated GNSS Receiver", "2 x CAN / CAN FD  ·  DAIO")
+    f_spec = _font(22, bold=True)
+    for i, line in enumerate(specs):
+        d.text((68, 360 + i * 32), line, fill=(58, 64, 72), font=f_spec)
+    leds = (
+        ("RF1", (55, 200, 245)),
+        ("RF2", (55, 200, 245)),
+        ("GNSS", (40, 210, 110)),
+        ("CAN1", (240, 175, 35)),
+        ("CAN2", (240, 175, 35)),
+        ("Status", (50, 220, 125)),
+    )
+    for i, (lbl, fill) in enumerate(leds):
+        _draw_led_ring(d, 98 + i * 88, 560, fill, lbl, radius=9, label_y_offset=18, font_size=17)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn4610_front() -> bytes:
+    """Vector VN4610 matte-black front plate labeling RF1, RF2, GNSS SMA jacks & CAN 1/2."""
+    w, h = 640, 240
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(20, bold=True)
+    _draw_centered_text(d, 110, 28, "RF 1", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 212, 28, "RF 2", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 314, 28, "GNSS", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 488, 10, "CAN 1", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 488, 206, "CAN 2", fill=(232, 236, 240), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn4610_rear() -> bytes:
+    """Vector VN4610 matte-black rear plate labeling DAIO, USB, ETH and Sync/Pwr."""
+    w, h = 640, 240
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(19, bold=True)
+    _draw_centered_text(d, 152, 12, "USB", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 152, 206, "DAIO", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 362, 18, "ETH", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 524, 18, "Sync/Pwr", fill=(232, 236, 240), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn8914_top() -> bytes:
+    """Vector VN8914 white top faceplate seated forward of the extruded heatsink fins."""
+    w, h = 720, 340
+    img = Image.new("RGB", (w, h), (242, 244, 246))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
+    _draw_vector_logo(d, 44, 24, scale=0.96)
+    d.text((430, 34), "RT MODULAR BASE", fill=(102, 108, 118), font=_font(20, bold=True))
+    d.rectangle([40, 96, 310, 178], fill=(122, 126, 132))
+    d.text((62, 110), "VN8914", fill=(250, 251, 252), font=_font(48, bold=True))
+    d.rectangle([310, 96, w - 40, 178], fill=(196, 16, 46))
+    d.text((330, 114), "VN8970 Plug-In", fill=(252, 252, 253), font=_font(32, bold=True))
+    d.text((44, 198), "FlexRay  ·  CAN FD  ·  LIN  ·  Standalone RT", fill=(64, 70, 78), font=_font(20, bold=True))
+    leds = (
+        ("PWR", (40, 210, 110)),
+        ("RT", (55, 200, 245)),
+        ("TRIG", (240, 175, 35)),
+        ("LOG", (40, 210, 110)),
+        ("ERR", (225, 55, 55)),
+    )
+    for i, (lbl, fill) in enumerate(leds):
+        _draw_led_ring(d, 130 + i * 114, 268, fill, lbl, radius=9, label_y_offset=16, font_size=16)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn8914_front() -> bytes:
+    """Vector VN8914 two-zone front plate: upper brushed VN8970 plug-in blade + lower operator keypad."""
+    w, h = 760, 260
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    # Upper brushed aluminum plug-in module fascia
+    d.rectangle([8, 8, w - 9, 160], fill=(196, 202, 210), outline=(92, 98, 108), width=3)
+    d.rectangle([10, 10, w - 11, 22], fill=(196, 16, 46))
+    f_ch = _font(19, bold=True)
+    for i, lbl in enumerate(("CH1", "CH2", "CH3", "CH4", "CH5")):
+        _draw_centered_text(d, 112 + i * 134, 28, lbl, fill=(32, 36, 44), font=f_ch)
+    d.text((22, 134), "VN8970 PLUG-IN MODULE", fill=(52, 58, 68), font=_font(14, bold=True))
+    # Lower matte-black operator keypad & status LED legends
+    d.rectangle([8, 168, w - 9, h - 9], fill=(24, 28, 34), outline=(50, 56, 66), width=2)
+    f_btn = _font(14, bold=True)
+    for i, lbl in enumerate(("START", "STOP", "TRIG", "F1")):
+        _draw_centered_text(d, 108 + i * 96, 228, lbl, fill=(210, 216, 224), font=f_btn)
+    for i, lbl in enumerate(("PWR", "RUN", "LOG", "SYNC")):
+        _draw_centered_text(d, 512 + i * 58, 228, lbl, fill=(195, 202, 212), font=f_btn)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn8914_rear() -> bytes:
+    """Vector VN8914 matte-black rear host/power plate."""
+    w, h = 760, 260
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(18, bold=True)
+    _draw_centered_text(d, 118, 24, "ETH 1", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 220, 24, "ETH 2", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 412, 24, "USB DEV", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 412, 218, "USB HOST 1-3", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 594, 24, "SYNC", fill=(232, 236, 240), font=f)
+    _draw_centered_text(d, 676, 24, "12V PWR", fill=(232, 236, 240), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn5650_top() -> bytes:
+    """Vector VN5650 flagship multi-channel Automotive Ethernet white top faceplate."""
+    w, h = 840, 680
+    img = Image.new("RGB", (w, h), (242, 244, 246))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=5)
+    _draw_vector_logo(d, 60, 40, scale=1.22)
+    d.rectangle([48, 136, w - 48, 308], fill=(196, 16, 46))
+    d.text((80, 158), "VN5650", fill=(252, 252, 253), font=_font(68, bold=True))
+    d.text((80, 244), "Multi-Channel Ethernet / CAN Interface", fill=(246, 238, 240), font=_font(31, bold=False))
+    left_specs = ("100BASE-T1 / 1000BASE-T1", "100BASE-TX / 1000BASE-T", "10GBASE-T Host  ·  SFP+")
+    right_specs = ("12 x Automotive Ethernet", "2 x CAN / CAN FD  ·  DAIO", "IEEE 802.1AS / PTP Sync")
+    f_spec = _font(21, bold=True)
+    for i, (ls, rs) in enumerate(zip(left_specs, right_specs, strict=True)):
+        d.text((64, 340 + i * 30), ls, fill=(52, 58, 66), font=f_spec)
+        d.text((456, 340 + i * 30), rs, fill=(52, 58, 66), font=f_spec)
+    # 12 ETH port status LEDs in two neat rows of 6 + CAN 1/2 + Status
+    d.text((54, 488), "ETH", fill=(52, 58, 66), font=_font(19, bold=True))
+    for i in range(6):
+        _draw_led_ring(d, 144 + i * 74, 496, (42, 215, 115), str(i + 1), radius=8, label_y_offset=13, font_size=15)
+        _draw_led_ring(d, 144 + i * 74, 574, (55, 200, 245), str(i + 7), radius=8, label_y_offset=13, font_size=15)
+    d.text((606, 488), "CAN", fill=(52, 58, 66), font=_font(19, bold=True))
+    _draw_led_ring(d, 682, 496, (240, 175, 35), "1", radius=8, label_y_offset=13, font_size=15)
+    _draw_led_ring(d, 742, 496, (240, 175, 35), "2", radius=8, label_y_offset=13, font_size=15)
+    _draw_led_ring(d, 682, 574, (42, 215, 115), "SYNC", radius=8, label_y_offset=13, font_size=15)
+    _draw_led_ring(d, 742, 574, (42, 215, 115), "PWR", radius=8, label_y_offset=13, font_size=15)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn5650_front() -> bytes:
+    """Vector VN5650 matte-black front plate labeling 12 Ethernet channels + 2 CAN FD ports."""
+    w, h = 840, 160
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(17, bold=True)
+    for i in range(6):
+        _draw_centered_text(d, 96 + i * 94, 12, f"ETH {i + 1}", fill=(228, 232, 238), font=f)
+        _draw_centered_text(d, 96 + i * 94, 130, f"ETH {i + 7}", fill=(228, 232, 238), font=f)
+    _draw_centered_text(d, 718, 12, "CAN 1", fill=(228, 232, 238), font=f)
+    _draw_centered_text(d, 718, 130, "CAN 2", fill=(228, 232, 238), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vn5650_rear() -> bytes:
+    """Vector VN5650 matte-black rear host plate labeling 10G Host, SFP+, USB-C, Sync & 12V Power."""
+    w, h = 840, 160
+    img = Image.new("RGB", (w, h), (22, 25, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
+    f = _font(18, bold=True)
+    _draw_centered_text(d, 118, 16, "HOST 10G", fill=(228, 232, 238), font=f)
+    _draw_centered_text(d, 254, 16, "SFP+", fill=(228, 232, 238), font=f)
+    _draw_centered_text(d, 384, 16, "USB-C", fill=(228, 232, 238), font=f)
+    _draw_centered_text(d, 558, 16, "DAIO", fill=(228, 232, 238), font=f)
+    _draw_centered_text(d, 692, 16, "SYNC", fill=(228, 232, 238), font=f)
+    _draw_centered_text(d, 768, 16, "12V DC", fill=(228, 232, 238), font=f)
+    return _to_png(img)
+
+
+# --- Upgraded high-DPI textures for existing instruments & bench accessories -------------------------------
+
+
+@functools.lru_cache(maxsize=32)
+def tex_smu_front() -> bytes:
+    """Keithley 2450-style SourceMeter SMU front panel with live touchscreen readouts & I-V sweep."""
+    w, h = 760, 310
+    img = Image.new("RGB", (w, h), (32, 36, 44))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 6, w - 6, h - 6], radius=12, fill=(38, 42, 50), outline=(66, 72, 84), width=3)
+    # Top brand header
+    d.text((22, 14), "SOURCE MEASURE UNIT  ·  200V / 1A / 20W", fill=(208, 216, 228), font=_font(16, bold=True))
+    d.rounded_rectangle([626, 12, 738, 36], radius=5, fill=(28, 148, 76))
+    d.text((638, 16), "OUTPUT ON", fill=(246, 252, 248), font=_font(14, bold=True))
+    # 5-inch capacitive touchscreen area (left)
+    sx0, sy0, sx1, sy1 = 22, 46, 426, 254
+    d.rounded_rectangle([sx0, sy0, sx1, sy1], radius=8, fill=(10, 16, 26), outline=(78, 92, 110), width=2)
+    # Top blue status strip inside touchscreen
+    d.rectangle([sx0 + 2, sy0 + 2, sx1 - 2, sy0 + 28], fill=(22, 58, 96))
+    d.text(
+        (sx0 + 12, sy0 + 7),
+        "4-WIRE SENSE   ·   AUTO RANGE   ·   LOCAL",
+        fill=(215, 235, 252),
+        font=_font(12, bold=True),
+    )
+    # Primary MEASURE readout (bright cyan)
+    d.text((sx0 + 14, sy0 + 34), "MEASURE CURRENT", fill=(120, 175, 205), font=_font(12, bold=True))
+    d.text((sx0 + 14, sy0 + 50), "+124.832 mA", fill=(65, 232, 255), font=_font(36, bold=True, mono=True))
+    # Secondary SOURCE readout (amber-gold)
+    d.line([(sx0 + 12, sy0 + 98), (sx0 + 266, sy0 + 98)], fill=(38, 52, 70), width=1)
+    d.text((sx0 + 14, sy0 + 104), "SOURCE VOLTAGE", fill=(185, 162, 110), font=_font(12, bold=True))
+    d.text((sx0 + 14, sy0 + 120), "+5.0000 V", fill=(252, 206, 68), font=_font(28, bold=True, mono=True))
+    d.text((sx0 + 14, sy0 + 154), "LIMIT: 250.0 mA", fill=(150, 220, 160), font=_font(13, bold=True, mono=True))
+    # Miniature live I-V curve plot on right side of screen
+    gx0, gy0, gx1, gy1 = sx0 + 276, sy0 + 38, sx1 - 12, sy0 + 168
+    d.rectangle([gx0, gy0, gx1, gy1], fill=(14, 24, 36), outline=(52, 74, 96), width=1)
+    for k in range(1, 4):
+        gy = gy0 + k * (gy1 - gy0) // 4
+        d.line([(gx0 + 1, gy), (gx1 - 1, gy)], fill=(26, 42, 58), width=1)
+    pts = []
+    for k in range(24):
+        t = k / 23.0
+        px = gx0 + 6 + int(t * (gx1 - gx0 - 12))
+        py = gy1 - 8 - int((t**1.8) * (gy1 - gy0 - 22))
+        pts.append((px, py))
+    d.line(pts, fill=(65, 232, 255), width=2)
+    d.text((gx0 + 6, gy0 + 4), "I-V", fill=(170, 205, 225), font=_font(11, bold=True))
+    # Touchscreen softkey bar
+    for i, label in enumerate(("SOURCE", "MEAS", "GRAPH", "MENU")):
+        kx0 = sx0 + 8 + i * 98
+        d.rounded_rectangle(
+            [kx0, sy1 - 28, kx0 + 90, sy1 - 6], radius=4, fill=(28, 42, 62), outline=(66, 92, 122), width=1
+        )
+        _draw_centered_text(d, kx0 + 45, sy1 - 23, label, fill=(224, 236, 248), font=_font(12, bold=True))
+    # Front-panel silkscreen labels for power, USB, rotary dial & 4-wire binding posts
+    d.text((28, 272), "POWER", fill=(185, 194, 206), font=_font(13, bold=True))
+    d.text((112, 272), "USB", fill=(185, 194, 206), font=_font(13, bold=True))
+    d.text((456, 52), "NAVIGATE", fill=(185, 194, 206), font=_font(13, bold=True))
+    d.text((572, 52), "FORCE", fill=(235, 190, 190), font=_font(14, bold=True))
+    d.text((666, 52), "SENSE", fill=(185, 210, 235), font=_font(14, bold=True))
+    d.text((544, 108), "HI", fill=(242, 95, 95), font=_font(15, bold=True))
+    d.text((544, 194), "LO", fill=(195, 202, 212), font=_font(15, bold=True))
+    d.text((646, 266), "GUARD", fill=(110, 220, 130), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_rf_shield_box_front() -> bytes:
+    """Industrial Rohde & Schwarz style RF shielded fixture nameplate."""
+    w, h = 520, 180
+    img = Image.new("RGB", (w, h), (28, 34, 42))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(112, 124, 140), width=3)
+    d.rectangle([4, 4, 20, h - 5], fill=(38, 148, 214))
+    d.text((38, 22), "RF SHIELDED TEST BOX", fill=(240, 245, 250), font=_font(30, bold=True))
+    d.text((38, 66), "100 MHz – 12 GHz   ·   > 85 dB ISOLATION", fill=(120, 205, 245), font=_font(19, bold=True))
+    d.line([(38, 104), (w - 28, 104)], fill=(70, 80, 94), width=2)
+    d.text((38, 118), "50 OHM RF FEEDTHROUGH  ·  ESD SAFE CHAMBER", fill=(185, 196, 210), font=_font(15, bold=True))
+    d.text((38, 144), "CLOSE DRAWER & ENGAGE CAM LOCK BEFORE TX", fill=(242, 188, 68), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_rf_shield_box_rear() -> bytes:
+    """Rear bulkhead feedthrough silkscreen for RF shielded test box."""
+    w, h = 640, 240
+    img = Image.new("RGB", (w, h), (26, 30, 36))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(78, 86, 98), width=3)
+    f = _font(18, bold=True)
+    for i, lbl in enumerate(("RF 1", "RF 2", "RF 3", "RF 4")):
+        _draw_centered_text(d, 92 + i * 86, 26, lbl, fill=(238, 204, 96), font=f)
+    _draw_centered_text(d, 456, 26, "USB 3.0", fill=(140, 205, 245), font=f)
+    _draw_centered_text(d, 558, 26, "ETH 1G", fill=(140, 205, 245), font=f)
+    _draw_centered_text(
+        d, 320, 202, "FILTERED RF / DATA BULKHEAD  ·  50 OHM SMA", fill=(176, 186, 198), font=_font(15, bold=True)
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_dry_cabinet_controller() -> bytes:
+    """Glowing digital RH% / temperature controller display for ESD dry cabinet."""
+    w, h = 480, 140
+    img = Image.new("RGB", (w, h), (14, 18, 24))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=8, fill=(14, 18, 24), outline=(74, 84, 98), width=2)
+    d.text((18, 12), "DRY STORAGE  ·  ESD SAFE", fill=(150, 170, 190), font=_font(13, bold=True))
+    d.rounded_rectangle([358, 10, 464, 30], radius=4, fill=(20, 92, 52))
+    d.text((368, 13), "DEHUMIDIFY", fill=(120, 252, 165), font=_font(12, bold=True))
+    d.text((20, 38), "03.8", fill=(62, 245, 135), font=_font(54, bold=True, mono=True))
+    d.text((160, 64), "%RH", fill=(95, 215, 145), font=_font(22, bold=True))
+    d.line([(236, 40), (236, 118)], fill=(46, 56, 70), width=2)
+    d.text((254, 40), "23.4", fill=(70, 215, 250), font=_font(42, bold=True, mono=True))
+    d.text((368, 56), "C", fill=(125, 210, 240), font=_font(20, bold=True))
+    d.text((254, 98), "SET 05.0%  ·  N2 AUTO", fill=(242, 186, 62), font=_font(14, bold=True, mono=True))
+    d.text((20, 106), "ULTRA-LOW HUMIDITY", fill=(110, 132, 152), font=_font(12, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_usb_can_fd_top() -> bytes:
+    """Compact metallic-blue & silver top faceplate for USB-to-CAN FD bus interface."""
+    w, h = 480, 280
+    img = Image.new("RGB", (w, h), (24, 52, 92))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 6, w - 7, h - 7], radius=14, fill=(24, 52, 92), outline=(140, 178, 224), width=3)
+    d.rectangle([16, 18, w - 16, 112], fill=(235, 240, 246))
+    d.text((32, 26), "USB-CAN FD", fill=(18, 42, 78), font=_font(42, bold=True))
+    d.text((32, 80), "ISO 11898-2  ·  UP TO 12 Mbit/s", fill=(64, 86, 116), font=_font(18, bold=True))
+    d.text((30, 134), "GALVANICALLY ISOLATED BUS INTERFACE", fill=(185, 218, 248), font=_font(16, bold=True))
+    d.text((30, 166), "DB9:  2=CAN-L   7=CAN-H   3=GND", fill=(150, 188, 222), font=_font(15, bold=True, mono=True))
+    for lx, lbl, col in ((120, "PWR", (48, 225, 120)), (240, "CAN", (48, 225, 120)), (360, "ERR", (245, 175, 40))):
+        _draw_led_ring(d, lx, 220, col, lbl, radius=9, label_y_offset=14, font_size=15, label_fill=(220, 232, 246))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_ble_devkit_pcb() -> bytes:
+    """High-DPI royal-blue PCB silkscreen for Bluetooth LE radio evaluation kit."""
+    w, h = 560, 360
+    img = Image.new("RGB", (w, h), (16, 54, 118))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, outline=(198, 214, 232), width=3)
+    # Copper traces & ground stitch vias
+    for i in range(12):
+        y = 56 + i * 21
+        d.line([(46, y), (166, y)], fill=(28, 78, 152), width=2)
+        d.line([(394, y), (514, y)], fill=(28, 78, 152), width=2)
+    for x in range(36, w - 30, 26):
+        d.ellipse([x - 3, 18, x + 3, 24], fill=(212, 178, 72))
+        d.ellipse([x - 3, h - 24, x + 3, h - 18], fill=(212, 178, 72))
+    # Daughterboard socket silkscreen outline
+    d.rectangle([182, 46, 378, 234], outline=(232, 240, 248), width=2)
+    d.text((196, 56), "RF MODULE", fill=(232, 240, 248), font=_font(16, bold=True))
+    # Header legends
+    d.text((54, 34), "P0.0-15", fill=(232, 240, 248), font=_font(13, bold=True))
+    d.text((436, 34), "P1.0-15", fill=(232, 240, 248), font=_font(13, bold=True))
+    d.text((178, 250), "BLE 5.3 DEV KIT", fill=(242, 246, 252), font=_font(24, bold=True))
+    d.text((182, 282), "2.4 GHz RADIO  ·  SWD  ·  UART", fill=(176, 210, 244), font=_font(14, bold=True))
+    d.text((88, 314), "RST   USER", fill=(232, 240, 248), font=_font(13, bold=True))
+    d.text((374, 314), "USB-C", fill=(232, 240, 248), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_current_profiler_pcb() -> bytes:
+    """High-DPI dark-emerald PCB silkscreen for embedded current profiler (PPK2-style)."""
+    w, h = 520, 340
+    img = Image.new("RGB", (w, h), (14, 78, 42))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, outline=(218, 232, 222), width=3)
+    # Copper measurement traces
+    for i in range(6):
+        x = 76 + i * 24
+        d.line([(x, 82), (x, 220)], fill=(26, 108, 60), width=3)
+    d.text((104, 18), "USB DATA", fill=(238, 244, 240), font=_font(14, bold=True))
+    d.text((314, 18), "USB PWR", fill=(238, 244, 240), font=_font(14, bold=True))
+    d.rectangle([28, 174, w - 28, 246], fill=(10, 56, 30), outline=(190, 226, 200), width=2)
+    d.text((44, 184), "CURRENT PROFILER", fill=(244, 250, 246), font=_font(24, bold=True))
+    d.text((44, 216), "100 nA – 1 A  ·  100 kSPS  ·  SOURCE / AMPERE", fill=(168, 232, 186), font=_font(13, bold=True))
+    d.text((66, 294), "VOUT  VIN  GND", fill=(238, 244, 240), font=_font(14, bold=True))
+    d.text((294, 294), "LOGIC  D0 – D7", fill=(238, 244, 240), font=_font(14, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_industrial_usb_hub_top() -> bytes:
+    """Crisp matte-anodized industrial top plate for 7-port metal USB hub."""
+    w, h = 640, 260
+    img = Image.new("RGB", (w, h), (24, 28, 34))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(76, 84, 96), width=3)
+    d.rectangle([4, 4, w - 5, 16], fill=(42, 148, 218))
+    d.text((24, 28), "HOST USB 3.2", fill=(168, 182, 198), font=_font(15, bold=True))
+    d.text((454, 28), "7–48V DC IN +/-", fill=(120, 228, 142), font=_font(15, bold=True))
+    d.text((24, 76), "INDUSTRIAL 7-PORT USB 3.2 HUB", fill=(240, 244, 248), font=_font(26, bold=True))
+    d.text((24, 114), "15 kV ESD  ·  5 Gbps  ·  DIN / BENCH MOUNT", fill=(132, 196, 238), font=_font(17, bold=True))
+    d.line([(20, 166), (w - 20, 166)], fill=(64, 72, 84), width=2)
+    f_num = _font(22, bold=True)
+    for port in range(7):
+        px = 74 + port * 82
+        _draw_centered_text(d, px, 184, str(port + 1), fill=(232, 238, 244), font=f_num)
+        d.polygon([(px - 7, 218), (px + 7, 218), (px, 232)], fill=(72, 186, 242))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_differential_probe_top() -> bytes:
+    """Active high-voltage differential probe top silkscreen with polarity & range markings."""
+    w, h = 360, 440
+    img = Image.new("RGB", (w, h), (26, 30, 36))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 6, w - 7, h - 7], radius=14, outline=(74, 82, 94), width=3)
+    d.rectangle([14, 16, w - 14, 96], fill=(236, 186, 22))
+    _draw_centered_text(d, w // 2, 26, "ACTIVE PROBE", fill=(22, 24, 28), font=_font(28, bold=True))
+    _draw_centered_text(d, w // 2, 62, "DIFFERENTIAL · 1 GHz", fill=(32, 34, 38), font=_font(18, bold=True))
+    _draw_centered_text(d, w // 2, 122, "±42 Vpk CAT I", fill=(235, 240, 246), font=_font(24, bold=True))
+    _draw_centered_text(d, w // 2, 158, "50 OHM OUTPUT", fill=(158, 174, 192), font=_font(17, bold=True))
+    d.line([(30, 198), (w - 30, 198)], fill=(68, 76, 88), width=2)
+    _draw_centered_text(d, w // 2, 214, "ATTENUATION", fill=(170, 184, 200), font=_font(16, bold=True))
+    d.text((54, 244), "10:1", fill=(236, 242, 248), font=_font(22, bold=True))
+    d.text((238, 244), "100:1", fill=(236, 242, 248), font=_font(22, bold=True))
+    _draw_centered_text(d, w // 2, 300, "OVERLOAD / PWR", fill=(140, 225, 165), font=_font(15, bold=True))
+    d.text((88, 368), "+", fill=(242, 72, 72), font=_font(44, bold=True))
+    d.text((246, 368), "-", fill=(208, 214, 222), font=_font(44, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_pcb_holder_board() -> bytes:
+    """High-DPI populated DUT PCB silkscreen mounted inside the PCB assembly holder."""
+    w, h = 560, 320
+    img = Image.new("RGB", (w, h), (16, 94, 44))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, outline=(204, 226, 208), width=3)
+    # Copper trace fan-out from center MCU
+    for i in range(10):
+        y = 74 + i * 18
+        d.line([(82, y), (220, y)], fill=(30, 128, 62), width=2)
+        d.line([(300, y), (484, y)], fill=(30, 128, 62), width=2)
+    for i in range(8):
+        x = 128 + i * 38
+        d.line([(x, 38), (x, 268)], fill=(24, 114, 54), width=2)
+    d.rectangle([196, 98, 310, 212], outline=(232, 242, 234), width=2)
+    d.text((208, 76), "U1 ARM-M7", fill=(236, 244, 238), font=_font(15, bold=True))
+    for i in range(6):
+        tx = 82 + i * 74
+        d.ellipse([tx - 6, 268, tx + 6, 280], fill=(218, 182, 68), outline=(140, 112, 34), width=1)
+        d.text((tx - 12, 284), f"TP{i + 1}", fill=(230, 240, 232), font=_font(12, bold=True))
+    d.text((356, 30), "DUT BOARD REV 2.4", fill=(236, 244, 238), font=_font(16, bold=True))
+    d.text((356, 54), "CAN / SPI / JTAG", fill=(176, 228, 188), font=_font(14, bold=True))
+    return _to_png(img)
+
+
+# --- New lab hardware, instrument & IT 3D model textures ---------------------------------------------------
+
+
+@functools.lru_cache(maxsize=32)
+def tex_breakout_box_top() -> bytes:
+    """Brushed-aluminum 32-channel automotive ECU harness breakout box panel."""
+    w, h = 760, 420
+    img = Image.new("RGB", (w, h), (212, 218, 226))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(98, 108, 120), width=4)
+    d.rectangle([4, 4, w - 5, 58], fill=(28, 34, 44))
+    d.rectangle([4, 58, w - 5, 66], fill=(196, 16, 46))
+    d.text((22, 18), "AUTOMOTIVE ECU BREAKOUT BOX  ·  32-CH", fill=(242, 246, 250), font=_font(21, bold=True))
+    d.text((624, 20), "60V / 15A", fill=(244, 194, 58), font=_font(18, bold=True))
+    # Row bands & pin numbers aligned with 4x8 banana jack grid
+    row_labels = (
+        ("PWR / KL30 / KL15", (196, 36, 36)),
+        ("CAN-H / CAN-L / FD", (204, 146, 14)),
+        ("LIN / FLEXRAY / ETH", (26, 108, 182)),
+        ("GND / SENSE / SHIELD", (36, 44, 54)),
+    )
+    f_row = _font(14, bold=True)
+    f_pin = _font(15, bold=True, mono=True)
+    for r, (label, col) in enumerate(row_labels):
+        ry = 86 + r * 80
+        d.rectangle([18, ry, 28, ry + 56], fill=col)
+        d.text((38, ry - 2), label, fill=(44, 52, 62), font=f_row)
+        for c in range(8):
+            px = 78 + c * 86
+            pin_no = r * 8 + c + 1
+            _draw_centered_text(d, px, ry + 48, f"{pin_no:02d}", fill=(34, 40, 48), font=f_pin)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_ac_source_front() -> bytes:
+    """4U programmable AC/DC power source front panel with OLED telemetry and output legends."""
+    w, h = 840, 340
+    img = Image.new("RGB", (w, h), (26, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, fill=(30, 34, 42), outline=(68, 76, 88), width=3)
+    d.rectangle([14, 14, w - 14, 48], fill=(20, 24, 30))
+    d.text((24, 22), "PROGRAMMABLE AC/DC POWER SOURCE  ·  3 kVA", fill=(214, 222, 232), font=_font(17, bold=True))
+    d.rounded_rectangle([702, 18, 818, 44], radius=5, fill=(28, 152, 80))
+    d.text((714, 23), "AC OUT ON", fill=(246, 252, 248), font=_font(15, bold=True))
+    # High-contrast multi-parameter OLED screen
+    d.rounded_rectangle([24, 64, 434, 260], radius=8, fill=(8, 14, 24), outline=(72, 88, 108), width=2)
+    d.text((40, 76), "Vrms", fill=(130, 178, 212), font=_font(15, bold=True))
+    d.text((40, 96), "230.0 V", fill=(252, 208, 64), font=_font(40, bold=True, mono=True))
+    d.text((246, 76), "FREQ", fill=(130, 178, 212), font=_font(15, bold=True))
+    d.text((246, 96), "50.00 Hz", fill=(72, 230, 255), font=_font(34, bold=True, mono=True))
+    d.line([(36, 152), (420, 152)], fill=(38, 52, 68), width=2)
+    d.text((40, 164), "Irms: 4.82 A", fill=(90, 238, 145), font=_font(24, bold=True, mono=True))
+    d.text((246, 164), "P: 1.11 kVA", fill=(235, 240, 248), font=_font(22, bold=True, mono=True))
+    d.text(
+        (40, 212),
+        "PF 0.99   ·   PHASE 0.0°   ·   AC+DC MODE",
+        fill=(166, 198, 224),
+        font=_font(15, bold=True, mono=True),
+    )
+    # Right-side control & output legends
+    d.text((464, 68), "VOLTAGE / FREQ", fill=(185, 196, 210), font=_font(14, bold=True))
+    d.text((640, 68), "AC TEST OUTLET", fill=(242, 188, 68), font=_font(14, bold=True))
+    d.text((464, 282), "POWER", fill=(185, 196, 210), font=_font(14, bold=True))
+    d.text((612, 282), "L    N    PE   OUTPUT", fill=(236, 176, 176), font=_font(14, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vna_screen() -> bytes:
+    """High-DPI RF Vector Network Analyzer dual display: Smith Chart + S11/S21 log magnitude."""
+    w, h = 680, 420
+    img = Image.new("RGB", (w, h), (10, 14, 22))
+    d = ImageDraw.Draw(img)
+    # Top banner
+    d.rectangle([0, 0, w - 1, 34], fill=(18, 28, 44))
+    d.text(
+        (14, 8), "VNA  ·  100 MHz – 18.0 GHz   IFBW 1 kHz   CAL ON", fill=(214, 232, 248), font=_font(15, bold=True)
+    )
+    d.text((572, 8), "2-PORT", fill=(72, 232, 148), font=_font(15, bold=True))
+    # Left pane: Smith Chart
+    cx, cy, r = 168, 212, 134
+    d.rectangle([14, 44, 326, 376], fill=(12, 18, 28), outline=(52, 68, 88), width=2)
+    d.text((24, 52), "Tr1  S11  Smith  50 Ω", fill=(74, 224, 255), font=_font(14, bold=True))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(76, 102, 128), width=2)
+    d.line([(cx - r, cy), (cx + r, cy)], fill=(54, 76, 98), width=1)
+    # Constant-resistance circles touching right edge (cx + r, cy)
+    for frac in (0.35, 0.55, 0.78):
+        rr = int(r * frac)
+        d.ellipse([cx + r - 2 * rr, cy - rr, cx + r, cy + rr], outline=(42, 62, 82), width=1)
+    # Constant-reactance arcs (upper/lower)
+    for sign in (-1, 1):
+        d.arc(
+            [cx, cy + sign * 2 - r, cx + 2 * r, cy + sign * 2 + r],
+            120 if sign > 0 else 180,
+            180 if sign > 0 else 240,
+            fill=(42, 62, 82),
+            width=1,
+        )
+    # S11 spiral locus
+    smith_pts = []
+    for k in range(60):
+        t = k / 59.0
+        ang = 0.6 + t * 4.4
+        rad = r * (0.72 - 0.54 * math.sin(t * math.pi))
+        smith_pts.append((cx + int(rad * math.cos(ang)), cy + int(rad * math.sin(ang))))
+    d.line(smith_pts, fill=(74, 224, 255), width=3)
+    # Right pane: S11 / S21 Log Mag plot
+    gx0, gy0, gx1, gy1 = 342, 44, 666, 376
+    d.rectangle([gx0, gy0, gx1, gy1], fill=(12, 18, 28), outline=(52, 68, 88), width=2)
+    d.text((gx0 + 10, gy0 + 8), "Tr2 S21  10 dB/div", fill=(252, 206, 62), font=_font(14, bold=True))
+    d.text((gx0 + 178, gy0 + 8), "M1: -24.8 dB", fill=(74, 224, 255), font=_font(14, bold=True))
+    for i in range(1, 8):
+        x = gx0 + i * (gx1 - gx0) // 8
+        d.line([(x, gy0 + 34), (x, gy1 - 24)], fill=(28, 42, 58), width=1)
+    for j in range(1, 6):
+        y = gy0 + 34 + j * (gy1 - gy0 - 58) // 6
+        d.line([(gx0 + 6, y), (gx1 - 6, y)], fill=(28, 42, 58), width=1)
+    s21_pts, s11_pts = [], []
+    for k in range(72):
+        t = k / 71.0
+        px = gx0 + 10 + int(t * (gx1 - gx0 - 20))
+        # Bandpass S21 curve (gold)
+        passband = math.exp(-(((t - 0.52) / 0.22) ** 2))
+        py21 = gy1 - 36 - int(passband * 228)
+        s21_pts.append((px, py21))
+        # Return-loss S11 notch (cyan)
+        notch = 0.82 * math.exp(-(((t - 0.52) / 0.08) ** 2)) + 0.35 * math.exp(-(((t - 0.38) / 0.07) ** 2))
+        py11 = gy0 + 72 + int(notch * 215)
+        s11_pts.append((px, py11))
+    d.line(s21_pts, fill=(252, 206, 62), width=3)
+    d.line(s11_pts, fill=(74, 224, 255), width=2)
+    # Bottom status bar
+    d.rectangle([0, 386, w - 1, h - 1], fill=(18, 28, 44))
+    d.text(
+        (14, 393),
+        "START 100 MHz     CENTER 9.05 GHz     STOP 18.0 GHz     PWR 0 dBm",
+        fill=(186, 206, 226),
+        font=_font(13, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_hot_air_front() -> bytes:
+    """Digital hot-air SMD rework station front panel with temp & airflow readouts."""
+    w, h = 520, 220
+    img = Image.new("RGB", (w, h), (24, 28, 36))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, fill=(26, 30, 38), outline=(66, 74, 88), width=3)
+    d.text((22, 16), "HOT-AIR SMD REWORK  ·  1000W", fill=(208, 218, 228), font=_font(17, bold=True))
+    # Dual glowing LED readout window
+    d.rounded_rectangle([22, 48, 336, 152], radius=8, fill=(10, 12, 18), outline=(72, 82, 98), width=2)
+    d.text((38, 56), "TEMP", fill=(215, 110, 110), font=_font(13, bold=True))
+    d.text((36, 74), "380", fill=(255, 68, 58), font=_font(58, bold=True, mono=True))
+    d.text((148, 96), "C", fill=(245, 110, 100), font=_font(24, bold=True))
+    d.line([(188, 56), (188, 144)], fill=(44, 52, 66), width=2)
+    d.text((204, 56), "AIRFLOW", fill=(110, 200, 230), font=_font(13, bold=True))
+    d.text((204, 78), "65%", fill=(68, 222, 255), font=_font(44, bold=True, mono=True))
+    # Preset channel buttons CH1/CH2/CH3
+    for i, lbl in enumerate(("CH1", "CH2", "CH3")):
+        bx = 354 + i * 50
+        d.rounded_rectangle([bx, 58, bx + 42, 90], radius=5, fill=(44, 54, 68), outline=(92, 108, 126), width=1)
+        _draw_centered_text(d, bx + 21, 66, lbl, fill=(230, 238, 246), font=_font(13, bold=True))
+    d.text((356, 110), "PREHEAT 160C", fill=(245, 178, 52), font=_font(15, bold=True))
+    d.text(
+        (24, 176), "ESD SAFE   ·   BRUSHLESS TURBINE   ·   AUTO COOL", fill=(142, 160, 178), font=_font(14, bold=True)
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_bms_simulator_front() -> bytes:
+    """2U 12-channel EV/BMS battery cell simulator front panel with cell-stack OLED bargraph."""
+    w, h = 900, 200
+    img = Image.new("RGB", (w, h), (26, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(68, 76, 88), width=3)
+    d.rectangle([4, 4, w - 5, 36], fill=(18, 22, 28))
+    d.rectangle([4, 36, w - 5, 41], fill=(34, 178, 118))
+    d.text(
+        (18, 10),
+        "EV BMS BATTERY CELL SIMULATOR  ·  12-CH ISOLATED (0–5V / 5A)",
+        fill=(224, 234, 242),
+        font=_font(16, bold=True),
+    )
+    d.rounded_rectangle([768, 8, 884, 31], radius=4, fill=(24, 134, 76))
+    d.text((778, 12), "HV ISO OK", fill=(240, 252, 244), font=_font(13, bold=True))
+    # OLED Cell Stack Display (left)
+    d.rounded_rectangle([18, 52, 344, 184], radius=6, fill=(8, 16, 24), outline=(70, 92, 110), width=2)
+    d.text(
+        (28, 58), "PACK 44.66 V   ·   SOC 78%   ·   25.0 C", fill=(104, 240, 165), font=_font(13, bold=True, mono=True)
+    )
+    for i in range(12):
+        bx = 28 + i * 25
+        bar_h = 56 + (i % 3) * 6
+        d.rectangle([bx, 152 - bar_h, bx + 17, 152], fill=(42, 206, 138))
+        d.text((bx + 2, 158), f"{i + 1:02d}", fill=(168, 198, 212), font=_font(10, bold=True, mono=True))
+    # Channel terminal labels on right
+    d.text((366, 54), "CELL OUTPUTS  (CH 1 – CH 12  ·  SENSE +/-)", fill=(204, 214, 226), font=_font(15, bold=True))
+    for i in range(6):
+        _draw_centered_text(
+            d, 404 + i * 82, 82, f"C{i * 2 + 1}/C{i * 2 + 2}", fill=(176, 226, 190), font=_font(14, bold=True)
+        )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_fume_extractor_panel() -> bytes:
+    """Control panel display for benchtop ESD solder fume extractor."""
+    w, h = 360, 180
+    img = Image.new("RGB", (w, h), (22, 32, 42))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 6, w - 7, h - 7], radius=8, outline=(74, 92, 110), width=3)
+    d.text((20, 16), "HEPA / CARBON EXTRACTOR", fill=(214, 228, 240), font=_font(18, bold=True))
+    d.rounded_rectangle([20, 48, 340, 128], radius=6, fill=(10, 18, 26), outline=(58, 86, 108), width=2)
+    d.text((34, 58), "FILTER 92%", fill=(72, 238, 142), font=_font(26, bold=True, mono=True))
+    d.text((216, 64), "140 m3/h", fill=(74, 218, 252), font=_font(20, bold=True, mono=True))
+    # Speed bars
+    d.text((34, 98), "FAN", fill=(164, 188, 208), font=_font(14, bold=True))
+    for i in range(6):
+        col = (68, 216, 248) if i < 5 else (42, 54, 68)
+        d.rectangle([82 + i * 38, 98, 112 + i * 38, 114], fill=col)
+    d.text((22, 144), "ESD SAFE  ·  H13 HEPA  ·  LOW NOISE", fill=(144, 174, 198), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_kvm_screen() -> bytes:
+    """17-inch rackmount KVM console dark Linux terminal display."""
+    w, h = 640, 420
+    img = Image.new("RGB", (w, h), (14, 18, 24))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 32], fill=(28, 38, 54))
+    d.text(
+        (14, 7),
+        "KVM CONSOLE  ·  PORT 03: lab-hil-node-01  (1920x1080)",
+        fill=(214, 228, 246),
+        font=_font(14, bold=True),
+    )
+    f_term = _font(15, bold=False, mono=True)
+    lines = (
+        ("Ubuntu 24.04.2 LTS lab-hil-node-01 tty1", (210, 222, 236)),
+        ("", (0, 0, 0)),
+        ("[  OK  ] Started LabMango Telemetry Agent.", (72, 232, 138)),
+        ("[  OK  ] Mounted /srv/hil-captures (NVMe RAID-1).", (72, 232, 138)),
+        ("[  OK  ] Reached target CANoe Real-Time Bridge.", (72, 232, 138)),
+        ("", (0, 0, 0)),
+        ("Host: 10.24.0.12   Load: 0.42   Temp: 38.2 C", (92, 208, 248)),
+        ("IFACE  eth0 UP 10GbE  |  can0 UP 5M FD  |  can1 UP 2M", (244, 202, 74)),
+        ("", (0, 0, 0)),
+        ("lab-ops@lab-hil-node-01:~$ systemctl status lab-agent", (226, 234, 244)),
+        ("● lab-agent.service - Active: active (running)", (72, 232, 138)),
+        ("lab-ops@lab-hil-node-01:~$ _", (240, 246, 252)),
+    )
+    for i, (txt, col) in enumerate(lines):
+        if txt:
+            d.text((18, 48 + i * 27), txt, fill=col, font=f_term)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_edge_gateway_front() -> bytes:
+    """Fanless rugged industrial edge PC & DIN gateway front silkscreen."""
+    w, h = 680, 200
+    img = Image.new("RGB", (w, h), (22, 26, 32))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(62, 70, 82), width=3)
+    d.rectangle([4, 4, w - 5, 36], fill=(32, 38, 48))
+    d.text(
+        (18, 10), "INDUSTRIAL EDGE GATEWAY  ·  FANLESS PoE / CAN / 5G", fill=(224, 232, 242), font=_font(16, bold=True)
+    )
+    f = _font(14, bold=True)
+    for i in range(4):
+        _draw_centered_text(d, 74 + i * 74, 48, f"PoE {i + 1}", fill=(140, 210, 248), font=f)
+    _draw_centered_text(d, 386, 48, "USB 3.2", fill=(214, 222, 232), font=f)
+    _draw_centered_text(d, 496, 48, "COM/CAN", fill=(244, 202, 82), font=f)
+    _draw_centered_text(d, 614, 48, "9-48V DC", fill=(116, 232, 146), font=f)
+    d.text((22, 170), "PWR   HDD   5G   CAN   WDT", fill=(176, 190, 206), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_lidar_radar_label() -> bytes:
+    """ADAS LiDAR & 77 GHz mmWave radar sensor DUT calibration baseplate label."""
+    w, h = 420, 220
+    img = Image.new("RGB", (w, h), (26, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(84, 96, 112), width=3)
+    d.rectangle([4, 4, w - 5, 42], fill=(20, 96, 152))
+    d.text((18, 11), "ADAS SENSOR DUT RIG", fill=(242, 248, 254), font=_font(20, bold=True))
+    d.text((18, 60), "LiDAR: 128-CH · 905 nm CLASS 1", fill=(86, 226, 252), font=_font(16, bold=True))
+    d.text((18, 92), "RADAR: 77 GHz 4D mmWave", fill=(246, 204, 72), font=_font(16, bold=True))
+    d.line([(18, 128), (w - 18, 128)], fill=(66, 76, 90), width=2)
+    d.text((18, 142), "1000BASE-T1  ·  FAKRA  ·  PTP SYNC", fill=(192, 204, 218), font=_font(15, bold=True))
+    d.text((18, 176), "BORESIGHT CALIBRATED  ±0.05°", fill=(118, 232, 152), font=_font(14, bold=True))
+    return _to_png(img)

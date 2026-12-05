@@ -47,6 +47,12 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("hil-test-rack", 0.983),
         ("embedded-test-rack", 0.908),
         ("cable-tray-overhead", 0.900),
+        ("esd-assembly-table", 0.900),
+        ("two-tier-instrument-bench", 0.900),
+        ("sit-stand-engineering-desk", 1.080),
+        ("vibration-isolation-table", 0.860),
+        ("perforated-cleanroom-table", 0.900),
+        ("mobile-tool-drawer-cabinet", 0.839),
     ],
 )
 def test_work_surface_models_align_with_their_deck_height(key, expected_surface_m):
@@ -55,15 +61,50 @@ def test_work_surface_models_align_with_their_deck_height(key, expected_surface_
     assert model.surface * (high[1] - low[1]) == pytest.approx(expected_surface_m, abs=0.015)
 
 
+def test_instrument_bench_shelves_match_layout_presets():
+    model = next(item for item in REFERENCE_MODELS if item.key == "two-tier-instrument-bench")
+    steelwork = model.build().meshes["light_grey"]
+    surfaces = {
+        tuple(round(value * 1000) for value in point)
+        for point, normal in zip(steelwork.positions, steelwork.normals, strict=True)
+        if normal == (0, 1, 0)
+    }
+    # Each deck sits 2 mm below its placement plane and 2 mm inside its edge.
+    for height in (1198, 1498):
+        assert {(x, height, z) for x in (-798, 798) for z in (-373, -115)} <= surfaces
+
+
+def test_dry_cabinet_glazing_preserves_visibility_of_shelves():
+    model = next(item for item in REFERENCE_MODELS if item.key == "electronics-dry-cabinet")
+    data, _low, _high = _bounds(build_glb(model))
+    glazing = next(material for material in data["materials"] if material["name"] == "cabinet_glazing")
+    assert glazing["alphaMode"] == "BLEND"
+    assert 0 < glazing["pbrMetallicRoughness"]["baseColorFactor"][3] < 0.5
+
+
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
         ("Server rack", "server-rack"),
+        ("12U Open-frame rack", "open-frame-rack-12u"),
+        ("Open-frame rack 12U", "open-frame-rack-12u"),
+        ("12U server rack", "open-frame-rack-12u"),
+        ("42U open-frame rack", "server-rack"),
         ("Embedded test rack", "embedded-test-rack"),
         ("Workbench", "lab-workbench"),
         ("ESD work table", "lab-workbench"),
+        ("ESD assembly table", "esd-assembly-table"),
+        ("Perforated cleanroom table", "perforated-cleanroom-table"),
+        ("Mobile tool drawer cabinet", "mobile-tool-drawer-cabinet"),
+        ("Electronics dry cabinet", "electronics-dry-cabinet"),
+        ("Two-tier instrument bench", "two-tier-instrument-bench"),
+        ("Sit–stand engineering desk", "sit-stand-engineering-desk"),
+        ("Anti-vibration table", "vibration-isolation-table"),
         ("ESD corner bench", "esd-corner-bench"),
         ("Chemical cabinet", "storage-cabinet"),
+        ("Locker", "storage-cabinet"),
+        ("Ventilated equipment locker", "ventilated-equipment-locker"),
+        ("Flammable ventilated locker", "safety-cabinet"),
         ("Flammable safety cabinet", "safety-cabinet"),
         ("SMD component drawer cabinet", "component-drawer-cabinet"),
         ("Wall shelving", "storage-shelving"),
@@ -86,12 +127,41 @@ def test_station_type_names_match_reference_models(name, expected):
     ("name", "expected"),
     [
         ("Vector VN1630A", "vector-vn1630a"),
+        ("Vector VN1640", "vector-vn1630a"),
+        ("Vector VN1640A", "vector-vn1640a"),
+        ("Vector VN5610A", "vector-vn5610a"),
+        ("Vector VN 5610", "vector-vn5610a"),
+        ("Vector VN5650", "vector-vn5650"),
+        ("Vector VN7640", "vector-vn7640"),
+        ("Vector VN 4610", "vector-vn4610"),
+        ("Vector VN8914 + VN8970", "vector-vn8914"),
+        ("Keithley Model 2450", "source-measure-unit"),
+        ("Rohde & Schwarz TS7124M", "rf-shielded-test-box"),
+        ("FLIR E8 Pro", "handheld-thermal-camera"),
         ("Vector CANcaseXL", "vector-vn1630a"),
         ("Vector VN5620", "vector-vn5620"),
         ("Vector VT8012A HIL Chassis", "vector-vt-system"),
+        ("Automotive ECU Breakout Box", "can-bus-breakout-box"),
+        ("Chroma 61500 AC Source", "programmable-ac-source"),
+        ("Rohde & Schwarz ZNB 20", "vector-network-analyzer"),
+        ("Weller WTHA 1 Hot Air", "hot-air-rework-station"),
+        ("Pickering BMS Simulator", "battery-cell-simulator"),
+        ("Weller Zero Smog EL", "esd-fume-extractor"),
+        ("ATEN CL1000 LCD KVM", "rack-kvm-console"),
+        ("Neousys Nuvo-9000 Edge Gateway", "industrial-edge-gateway"),
+        ("Ouster OS1-128 LiDAR", "automotive-radar-lidar-sensor"),
         ("Lauterbach TRACE32 PowerDebug", "lauterbach-powerdebug"),
         ("SEGGER J-Link PRO", "segger-jlink"),
         ("Saleae Logic Pro 16", "logic-analyzer-debugger"),
+        ("PEAK-System PCAN-USB FD", "usb-can-fd-interface"),
+        ("PEAK-System PCAN-PCI", None),
+        ("Unrelated vendor model 004023", None),
+        ("Renesas DA14531-00FXDEVKT-P", "ble-development-kit"),
+        ("Renesas DA14531", None),
+        ("Nordic Semiconductor Power Profiler Kit II", "current-profiler"),
+        ("StarTech HB30A7AME", "industrial-usb-hub"),
+        ("Pro's Kit SN-390", "pcb-assembly-holder"),
+        ("Tektronix TDP0500", "differential-probe"),
         ("Raspberry Pi 5", "raspberry-pi"),
         ("STMicroelectronics NUCLEO-H743ZI2", "stm32-nucleo-board"),
         ("Bosch ADAS ECU Gen4", "automotive-ecu-dut"),
@@ -124,9 +194,23 @@ def test_product_model_names_match_reference_models(name, expected):
         ("Networking", "network-switch"),
         ("Power", "dc-power-supply"),
         ("Furniture", "lab-chair"),
+        ("ESD parts bin", "esd-parts-bin"),
+        ("Instrument transport case", "instrument-transit-case"),
         ("Instrument", "benchtop-instrument"),
         ("Oscilloscope", "oscilloscope"),
         ("RF spectrum analyzer", "rf-signal-analyzer"),
+        ("Vector network analyzer", "vector-network-analyzer"),
+        ("RF shielded test box", "rf-shielded-test-box"),
+        ("Source-measure unit", "source-measure-unit"),
+        ("Thermal imaging camera", "handheld-thermal-camera"),
+        ("ECU breakout box", "can-bus-breakout-box"),
+        ("Programmable AC source", "programmable-ac-source"),
+        ("Hot air rework", "hot-air-rework-station"),
+        ("Battery simulator", "battery-cell-simulator"),
+        ("Solder fume extractor", "esd-fume-extractor"),
+        ("Rack KVM console", "rack-kvm-console"),
+        ("Industrial edge gateway", "industrial-edge-gateway"),
+        ("ADAS LiDAR sensor", "automotive-radar-lidar-sensor"),
         ("Soldering rework", "soldering-rework-station"),
         ("Rack UPS", "rack-ups-pdu"),
         ("ECU dev board", "embedded-dev-kit"),

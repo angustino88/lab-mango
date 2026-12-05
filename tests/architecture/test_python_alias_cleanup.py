@@ -8,9 +8,9 @@ REMOVED_MODULE_EXPORTS = (
     ("core.labs.models", ("LicenseBillingPeriod", "LicenseAgreement", "LicensePayment")),
     ("core.labs.models.finance.expense", ("ExpenseBillingPeriod",)),
     ("core.labs.models.finance", ("ExpenseBillingPeriod",)),
-    ("core.labs.models", ("ExpenseBillingPeriod", "PurchaseTransactionType")),
-    ("core.labs.models.procurement.purchase", ("PurchaseTransactionType",)),
-    ("core.labs.models.procurement", ("PurchaseTransactionType",)),
+    ("core.labs.models", ("ExpenseBillingPeriod", "RequisitionTransactionType")),
+    ("core.labs.models.procurement.requisition", ("RequisitionTransactionType",)),
+    ("core.labs.models.procurement", ("RequisitionTransactionType",)),
     (
         "core.labs.models.resource.equipment",
         (

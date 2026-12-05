@@ -22,7 +22,8 @@ paths:
           type: string
           minLength: 1
         description: 'Filter by computing activity status (free, active, inactive,
-          offline, maintaining).
+          offline, maintaining). maintaining follows a current in_maintenance Downtime
+          of the computer or its bench.
 
 
           * `offline` - Offline
@@ -181,6 +182,47 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Get Dashboard Benches by Bench ID
+  /api/labs/dashboard/rooms:
+    get:
+      operationId: labs_dashboard_rooms_retrieve
+      description: Room names for navigating the interactive dashboard.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Dashboard
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The requested page does not exist (page beyond the last page).
+      summary: Get Dashboard Rooms
   /api/labs/dashboard/summary:
     get:
       operationId: labs_dashboard_summary_retrieve
@@ -520,6 +562,8 @@ components:
           nullable: true
         activity_status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         remote_user:
           type: string
         remote_user_display_name:
@@ -562,6 +606,8 @@ components:
           default: ''
         activity_status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         last_agent_report_at:
           type: string
           format: date-time
@@ -587,6 +633,8 @@ components:
       properties:
         status:
           type: string
+          description: Reported activity; maintaining while the computer or its bench
+            has a current in_maintenance Downtime.
         last_agent_report_at:
           type: string
           format: date-time
@@ -755,6 +803,50 @@ components:
           $ref: '#/components/schemas/DashboardOperationalSummary'
       required:
       - data
+    DashboardRoomListSerializersNamedReferencePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsNamedReference'
+      required:
+      - data
+      - meta
+    DashboardRoomListSerializersNamedReferencePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    DashboardRoomListSerializersNamedReferencePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePagination'
+      required:
+      - pagination
     DashboardUser:
       type: object
       description: User relation for booking ownership (REL-3).

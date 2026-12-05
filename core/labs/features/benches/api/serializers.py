@@ -68,6 +68,9 @@ class BenchCreateSerializer(StrictWriteMixin, serializers.ModelSerializer):
             "documentation_url",
             "setup_location_id",
             "station_slot_id",
+            "surface_width_mm",
+            "surface_depth_mm",
+            "shelf_count",
             "criticality",
             "requested_power_w",
             "requested_load_kg",
@@ -90,7 +93,12 @@ class BenchUpdateSerializer(BenchCreateSerializer):
         attrs = super().validate(attrs)
         if not self.partial:
             for field_name in self.fields:
-                if self.fields[field_name].read_only or field_name == "sku":
+                if self.fields[field_name].read_only or field_name in {
+                    "sku",
+                    "surface_width_mm",
+                    "surface_depth_mm",
+                    "shelf_count",
+                }:
                     continue
                 try:
                     default = self.fields[field_name].get_default()
@@ -186,6 +194,10 @@ class BenchSerializer(AppModelSerializer):
             "documentation_url",
             "setup_location",
             "station_slot",
+            "surface_width_mm",
+            "surface_depth_mm",
+            "shelf_count",
+            "layout_version",
             "room",
             "lifecycle_status",
             "condition",

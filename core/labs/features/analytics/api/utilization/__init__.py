@@ -1,1 +1,1 @@
-"""Legacy utilization capability."""
+"""Utilization analytics API."""

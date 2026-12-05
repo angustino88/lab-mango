@@ -30,7 +30,7 @@ Integrity, concurrency, migration, and inheritance rules: `.github/instructions/
 Placement, naming, base classes, `on_delete`, index naming: `docs/conventions/django-models.md`.
 
 ## Lab Mango modeling cautions (domain-specific; not covered elsewhere)
-- Purchase orders, purchase items, owned resources, license agreements, and actual payments are distinct
+- Requisition orders, requisition items, owned resources, license agreements, and actual payments are distinct
   entities: a commitment is not a payment.
 - Billing periods and effective dates are stored fields, never inferred from timestamps.
 - Lab-local time is presentation only; store UTC.

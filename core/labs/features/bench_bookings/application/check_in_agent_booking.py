@@ -7,12 +7,12 @@ from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
 
-from core.labs.features.bench_bookings.contracts import AgentBookingLogin
+from core.labs.features.bench_bookings.contracts import AgentBookingLogin, AgentBookingRefusal
 from core.labs.models import BookingStatus
 from core.labs.models.booking import ensure_booking_status_transition
 
 from . import policies
-from .agent_booking_locks import lock_agent_booking
+from .agent_booking_locks import LockedAgentBooking, lock_agent_booking_or_reason
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,24 +26,25 @@ class CheckInAgentBookingInput:
 @transaction.atomic
 def check_in_agent_booking(
     command: CheckInAgentBookingInput, *, actor: object, now: datetime | None = None
-) -> AgentBookingLogin | None:
-    """Check in with this code on the agent's computer, or return None when the booking is not usable.
+) -> AgentBookingLogin | AgentBookingRefusal:
+    """Check in with this code on the agent's computer, or return why the booking is not usable.
 
     Eligibility is ``policies.is_agent_login_eligible``, the same rule as the read-only login check.
     A reserved booking moves to in progress; an in-progress booking is left as it is, so a user who
-    logs out and back in checks in again without error. Every failure returns the same None.
+    logs out and back in checks in again without error. A refusal names its reason, as in
+    ``check_agent_booking_login``.
 
     Race guard: ``lock_agent_booking`` (identity, equipment, bench, booking); the booking row lock
     makes two concurrent check-ins move the booking once. ``actor`` is the agent, never a Django user.
     No notification is recorded, matching ``activate_bench_bookings``.
     """
     now = now or timezone.now()
-    locked = lock_agent_booking(agent_uid=command.agent_uid, booking_code=command.booking_code, actor=actor)
-    if locked is None:
-        return None
+    locked = lock_agent_booking_or_reason(agent_uid=command.agent_uid, booking_code=command.booking_code, actor=actor)
+    if not isinstance(locked, LockedAgentBooking):
+        return policies.agent_login_refusal_for(reason=locked)
     booking = locked.booking
 
-    eligible = policies.is_agent_login_eligible(
+    reason = policies.agent_login_refusal(
         status=booking.status,
         approval_status=booking.approval_status,
         starts_at=booking.starts_at,
@@ -52,8 +53,8 @@ def check_in_agent_booking(
         computer_bench_id=locked.computer_bench_id,
         now=now,
     )
-    if not eligible:
-        return None
+    if reason is not None:
+        return policies.agent_login_refusal_for(reason=reason, starts_at=booking.starts_at, ends_at=booking.ends_at)
     if booking.status == BookingStatus.RESERVED:
         ensure_booking_status_transition(current_status=booking.status, target_status=BookingStatus.IN_PROGRESS)
         booking.status = BookingStatus.IN_PROGRESS
