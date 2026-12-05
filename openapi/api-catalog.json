@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 607,
-  "generated_at": "2026-12-05",
+  "generated_at": "2026-12-06",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",

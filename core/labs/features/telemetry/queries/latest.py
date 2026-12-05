@@ -6,7 +6,7 @@ from typing import Any
 
 from django.utils import timezone
 
-from core.labs.models.telemetry import TelemetryLatest, TelemetryReadingStatus
+from core.labs.models.telemetry import TelemetryLatest, TelemetryReadingStatus, TelemetryTarget
 
 from .placement import resolve_placement
 
@@ -73,3 +73,27 @@ def current_conditions(*, room_ids=(), station_ids=()) -> dict[str, dict[int, Cu
         "rooms": {room_id: _summarise(items) for room_id, items in per_room.items()},
         "stations": {station_id: _summarise(items) for station_id, items in per_station.items()},
     }
+
+
+def room_feed_power(*, room_ids) -> dict[int, float]:
+    """Total fresh `power_w` of channels bound to each room itself: the room's incoming feed meters.
+
+    Unlike `current_conditions`, readings of stations, benches and equipment inside the room are not added,
+    so this is the facility's draw (IT load plus cooling, UPS losses and the rest) where the feed is metered.
+    A room without such a channel is absent from the result. Two queries whatever the number of rooms.
+    """
+    targets = dict(TelemetryTarget.objects.filter(room_id__in=set(room_ids)).values_list("pk", "room_id"))
+    if not targets:
+        return {}
+    totals: dict[int, float] = {}
+    for target_id, value in TelemetryLatest.objects.filter(
+        target_id__in=targets,
+        metric_id="power_w",
+        status=TelemetryReadingStatus.OK,
+        observed_at__gte=timezone.now() - FRESH_FOR,
+    ).values_list("target_id", "value"):
+        if value is None:  # an ok reading always has a value; the column is nullable for other statuses
+            continue
+        room_id = targets[target_id]
+        totals[room_id] = round(totals.get(room_id, 0.0) + float(value), 1)
+    return totals

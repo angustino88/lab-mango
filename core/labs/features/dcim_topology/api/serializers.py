@@ -222,6 +222,20 @@ class DcimPowerSummarySerializer(serializers.Serializer):
     feed_a_load_w = serializers.FloatField(min_value=0)
     feed_b_load_w = serializers.FloatField(min_value=0)
     estimated_pue = serializers.FloatField(allow_null=True)
+    measured_pue = serializers.FloatField(
+        allow_null=True, help_text="Metered room feed power over metered IT load; null unless both are metered."
+    )
+    pue_basis = serializers.ChoiceField(
+        choices=["measured", "estimated"],
+        allow_null=True,
+        help_text="Which PUE the dashboard should show: measured when available, else estimated.",
+    )
+    facility_power_w = serializers.FloatField(
+        allow_null=True, min_value=0, help_text="Current power of the channels bound to the room's own feed."
+    )
+    metered_station_count = serializers.IntegerField(
+        min_value=0, help_text="Placed stations whose load comes from a live power reading."
+    )
     redundant_station_count = serializers.IntegerField(min_value=0)
     unfed_station_count = serializers.IntegerField(min_value=0)
     spof_station_ids = serializers.ListField(child=serializers.IntegerField())

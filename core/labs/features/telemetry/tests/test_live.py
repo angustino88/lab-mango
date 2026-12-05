@@ -6,6 +6,7 @@ from decimal import Decimal
 
 import pytest
 from asgiref.sync import async_to_sync
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from core.labs.features.telemetry.application import live
@@ -89,8 +90,10 @@ def test_connectivity_changes_are_announced_once_and_offline_alerts(
 
 
 def test_telemetry_websocket_admits_operators_and_dashboard_readers_of_rooms_and_stations(setup):
-    operator = _client("ws-coord", "coord").handler._force_user
-    member = _client("ws-member", "member").handler._force_user
+    _client("ws-coord", "coord")
+    _client("ws-member", "member")
+    users = get_user_model().objects
+    operator, member = users.get(username="ws-coord"), users.get(username="ws-member")
     room, station = setup["room"].pk, setup["station"].pk
     assert async_to_sync(_access)(operator.pk, "room", room) == OPERATOR
     assert async_to_sync(_access)(member.pk, "room", room) == READER

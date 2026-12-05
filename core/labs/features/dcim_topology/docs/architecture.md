@@ -26,6 +26,11 @@ Owned models live in `core/labs/models/dcim_topology/models.py`:
   `can_edit` reflects `lab_operations.manage`). Returns bounded collections (`<= 250` nodes, `<= 500` links,
   `<= 100` zones) plus server-computed `power_summary` (A/B load split, PUE, SPOF stations) and
   `thermal_summary` (ASHRAE TC 9.9 compliance, dew point, cooling utilization). Supports `ETag` / `304`.
+  Station loads come from live telemetry `power_w`, else installed plus reserved capacity. `measured_pue`
+  is the room feed's metered power (telemetry channels bound to the room itself, `room_feed_power`) over
+  the IT load, and is set only when the feed and every placed station are metered and the feed reading
+  is at least the IT load. Otherwise `estimated_pue` applies (fixed overhead ratios), and `pue_basis` says
+  which one to show.
 - `POST /api/labs/rooms/{room_id}/dcim-topology/actions/bootstrap`: `LAB_OPERATIONS_ACCESS`. Idempotently
   scaffolds a baseline 2N power chain, cooling units, fiber/copper uplinks, and aisle containment zones for
   existing rooms (`is_replace=false` preserves existing topology).

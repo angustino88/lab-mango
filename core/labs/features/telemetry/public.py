@@ -4,7 +4,7 @@ from .application.gateway_link import DiscoveredDevice, DiscoveryResult, gateway
 from .application.ingest import IngestOperation, IngestReading, IngestResult, ingest_samples
 from .contracts import Placement, TargetRef
 from .queries import resolve_placement
-from .queries.latest import CurrentConditions, current_conditions
+from .queries.latest import CurrentConditions, current_conditions, room_feed_power
 
 __all__ = (
     "CurrentConditions",
@@ -20,4 +20,5 @@ __all__ = (
     "ingest_samples",
     "record_discoveries",
     "resolve_placement",
+    "room_feed_power",
 )

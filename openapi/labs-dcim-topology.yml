@@ -1224,6 +1224,34 @@ components:
           type: number
           format: double
           nullable: true
+        measured_pue:
+          type: number
+          format: double
+          nullable: true
+          description: Metered room feed power over metered IT load; null unless both
+            are metered.
+        pue_basis:
+          nullable: true
+          description: 'Which PUE the dashboard should show: measured when available,
+            else estimated.
+
+
+            * `measured` - measured
+
+            * `estimated` - estimated'
+          oneOf:
+          - $ref: '#/components/schemas/PueBasisEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        facility_power_w:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+          description: Current power of the channels bound to the room's own feed.
+        metered_station_count:
+          type: integer
+          minimum: 0
+          description: Placed stations whose load comes from a live power reading.
         redundant_station_count:
           type: integer
           minimum: 0
@@ -1237,9 +1265,13 @@ components:
       required:
       - capacity_w
       - estimated_pue
+      - facility_power_w
       - feed_a_load_w
       - feed_b_load_w
       - it_load_w
+      - measured_pue
+      - metered_station_count
+      - pue_basis
       - redundant_station_count
       - spof_station_ids
       - unfed_station_count
@@ -1279,6 +1311,9 @@ components:
       - cooling_utilization_ratio
       - heat_load_w
       - max_inlet_temp_c
+    NullEnum:
+      enum:
+      - null
     PatchedDcimContainmentZoneUpdate:
       type: object
       properties:
@@ -1495,6 +1530,14 @@ components:
           $ref: '#/components/schemas/ProblemDetail'
       required:
       - error
+    PueBasisEnum:
+      enum:
+      - measured
+      - estimated
+      type: string
+      description: '* `measured` - measured
+
+        * `estimated` - estimated'
     RoomDcimTopology:
       type: object
       properties:

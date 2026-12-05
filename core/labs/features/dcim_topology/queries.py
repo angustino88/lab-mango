@@ -7,7 +7,7 @@ from typing import Any
 
 from core.labs.features.equipment.public import station_installed_totals
 from core.labs.features.locations.public import station_mapping_rows
-from core.labs.features.telemetry.public import current_conditions
+from core.labs.features.telemetry.public import current_conditions, room_feed_power
 from core.labs.models import (
     DcimContainmentZone,
     DcimInfrastructureNode,
@@ -72,15 +72,18 @@ def _compute_summaries(
     stations: list[dict[str, Any]],
     installed_totals: dict[int, dict[str, Any]],
     station_conditions: dict[int, Any],
+    facility_power_w: float | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     placed_stations = [station for station in stations if station.get("slot_id") is not None]
     station_load_w: dict[int, float] = {}
+    metered_station_ids: set[int] = set()
     for station in placed_stations:
         sid = station["id"]
         cond = station_conditions.get(sid)
         live_w = getattr(cond, "power_w", None) if cond is not None else None
         if live_w is not None and live_w > 0:
             station_load_w[sid] = float(live_w)
+            metered_station_ids.add(sid)
         else:
             installed_w = float(installed_totals.get(sid, {}).get("power_w", 0.0) or 0.0)
             reserved_w = float(station.get("power_reserved_w") or 0.0)
@@ -151,6 +154,14 @@ def _compute_summaries(
         lighting_misc_w = max(400.0, it_load_w * 0.03)
         estimated_pue = round((it_load_w + cooling_overhead_w + ups_loss_w + lighting_misc_w) / it_load_w, 2)
 
+    # Measured PUE needs both sides metered: the room's incoming feed and every placed station's IT draw.
+    # A feed reading below the IT load means the meters do not cover the same circuits, so it is not used.
+    measured_pue: float | None = None
+    is_fully_metered = bool(placed_stations) and len(metered_station_ids) == len(placed_stations)
+    if facility_power_w is not None and is_fully_metered and 0 < it_load_w <= facility_power_w:
+        measured_pue = round(facility_power_w / it_load_w, 2)
+    pue_basis = "measured" if measured_pue is not None else ("estimated" if estimated_pue is not None else None)
+
     compliant_count = 0
     excursion_count = 0
     dew_points: list[float] = []
@@ -182,6 +193,10 @@ def _compute_summaries(
         "feed_a_load_w": round(feed_a_load_w, 1),
         "feed_b_load_w": round(feed_b_load_w, 1),
         "estimated_pue": estimated_pue,
+        "measured_pue": measured_pue,
+        "pue_basis": pue_basis,
+        "facility_power_w": facility_power_w,
+        "metered_station_count": len(metered_station_ids),
         "redundant_station_count": redundant_count,
         "unfed_station_count": unfed_count,
         "spof_station_ids": spof_station_ids,
@@ -223,6 +238,7 @@ def get_room_dcim_topology(*, room_id: int) -> dict[str, Any]:
     station_ids = [station["id"] for station in stations]
     installed = station_installed_totals(station_ids=station_ids) if station_ids else {}
     conditions = current_conditions(room_ids=[room.pk], station_ids=station_ids)
+    facility_power_w = room_feed_power(room_ids=[room.pk]).get(room.pk)
 
     power_summary, thermal_summary = _compute_summaries(
         room=room,
@@ -231,6 +247,7 @@ def get_room_dcim_topology(*, room_id: int) -> dict[str, Any]:
         stations=stations,
         installed_totals=installed,
         station_conditions=conditions["stations"],
+        facility_power_w=facility_power_w,
     )
 
     return {

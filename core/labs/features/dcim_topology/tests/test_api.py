@@ -335,3 +335,43 @@ def test_dew_point_approximation_matches_ashrae_reference():
     # Soft-deleted room hidden as 404.
     room = Room.objects.create(sku="DCIM-DEL", name="Deleted Room", deleted_at=timezone.now())
     assert _client("coord").get(f"/api/labs/rooms/{room.pk}/dcim-topology").status_code == 404
+
+
+def _summaries(room_with_stations, *, live_w, facility_power_w):
+    from types import SimpleNamespace
+
+    from core.labs.features.dcim_topology.queries import _compute_summaries
+
+    room, stations = room_with_stations
+    rows = [{"id": station.pk, "slot_id": station.slot_id, "power_reserved_w": 4500} for station in stations]
+    conditions = {
+        station.pk: SimpleNamespace(power_w=watts, temperature_c=None, humidity_percent=None)
+        for station, watts in zip(stations, live_w)
+        if watts is not None
+    }
+    power, _thermal = _compute_summaries(
+        room=room,
+        nodes=[],
+        links=[],
+        stations=rows,
+        installed_totals={},
+        station_conditions=conditions,
+        facility_power_w=facility_power_w,
+    )
+    return power
+
+
+def test_pue_is_measured_only_when_the_feed_and_every_station_are_metered(room_with_stations):
+    measured = _summaries(room_with_stations, live_w=[3000, 3000, 4000], facility_power_w=14000.0)
+    assert (measured["pue_basis"], measured["measured_pue"], measured["metered_station_count"]) == ("measured", 1.4, 3)
+    assert measured["estimated_pue"] is not None
+
+    # One station without a reading: its load is an allocation, so the ratio would be a guess.
+    partial = _summaries(room_with_stations, live_w=[3000, 3000, None], facility_power_w=14000.0)
+    assert (partial["pue_basis"], partial["measured_pue"], partial["metered_station_count"]) == ("estimated", None, 2)
+
+    # No feed meter, or a feed reading below the IT load (meters on different circuits): estimated.
+    no_feed = _summaries(room_with_stations, live_w=[3000, 3000, 4000], facility_power_w=None)
+    assert (no_feed["pue_basis"], no_feed["facility_power_w"]) == ("estimated", None)
+    inconsistent = _summaries(room_with_stations, live_w=[3000, 3000, 4000], facility_power_w=9000.0)
+    assert inconsistent["measured_pue"] is None
