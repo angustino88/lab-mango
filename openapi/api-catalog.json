@@ -149968,7 +149968,7 @@
                     "type": "string",
                     "format": "decimal",
                     "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$",
-                    "description": "Consumed over the period, in `unit`."
+                    "description": "Consumed over the period, in `unit`. A meter on a room's feed or a station supersedes the meters inside it, so nothing is counted twice."
                   },
                   "channel_count": {
                     "type": "integer",
@@ -149987,7 +149987,7 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "description": "Per metered target, largest first (≤ 50)."
+                    "description": "Every metered target, largest first (≤ 50), including superseded meters."
                   }
                 },
                 "required": [

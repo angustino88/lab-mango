@@ -35,6 +35,7 @@ from core.labs.models.telemetry import (
 
 from .health import stale_after
 from .latest import FRESH_FOR
+from .metering import outermost
 from .placement import resolve_placement
 
 _RANK: dict[str, int] = {
@@ -66,6 +67,7 @@ class MetricState:
 @dataclass(slots=True)
 class FreshReading:
     target_id: int
+    target_type: str
     metric_id: str
     value: Decimal
     observed_at: datetime
@@ -143,7 +145,13 @@ def fresh_readings(*, now: datetime | None = None) -> list[FreshReading]:
     now = now or timezone.now()
     rows = list(
         TelemetryLatest.objects.filter(status=TelemetryReadingStatus.OK, observed_at__gte=now - FRESH_FOR).values(
-            "target_id", "metric_id", "value", "observed_at", "gateway__poll_interval_s", "gateway__push_interval_s"
+            "target_id",
+            "target__target_type",
+            "metric_id",
+            "value",
+            "observed_at",
+            "gateway__poll_interval_s",
+            "gateway__push_interval_s",
         )
     )
     placements = resolve_placement(target_ids={row["target_id"] for row in rows}) if rows else {}
@@ -156,6 +164,7 @@ def fresh_readings(*, now: datetime | None = None) -> list[FreshReading]:
         result.append(
             FreshReading(
                 target_id=row["target_id"],
+                target_type=row["target__target_type"],
                 metric_id=row["metric_id"],
                 value=row["value"],
                 observed_at=row["observed_at"],
@@ -198,6 +207,8 @@ def metric_states(
             continue
         current = [item for item in items if not item.is_stale]
         shown = current or items
+        if metric.combine == MetricCombination.SUM:
+            shown = outermost(shown)  # a feed or PDU meter already measures what is inside it
         value = _combine(metric.combine, [item.value for item in shown])
         threshold = thresholds.lookup(metric_id, target_id=target_id, station_id=station_id, room_id=room_id)
         uses_capacity = threshold is not None and threshold.relative_to == ThresholdRelativeTo.POWER_CAPACITY

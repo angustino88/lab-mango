@@ -703,11 +703,19 @@ class EnergySerializer(serializers.Serializer):
     starts_at = serializers.DateTimeField(source="from")
     ends_at = serializers.DateTimeField(source="to")
     consumption = serializers.DecimalField(
-        source="total", max_digits=18, decimal_places=4, help_text="Consumed over the period, in `unit`."
+        source="total",
+        max_digits=18,
+        decimal_places=4,
+        help_text=(
+            "Consumed over the period, in `unit`. A meter on a room's feed or a station supersedes the meters "
+            "inside it, so nothing is counted twice."
+        ),
     )
     channel_count = serializers.IntegerField(help_text="Meter channels that contributed.")
     buckets = EnergyBucketSerializer(many=True)
-    targets = EnergyTargetSerializer(many=True, help_text="Per metered target, largest first (≤ 50).")
+    targets = EnergyTargetSerializer(
+        many=True, help_text="Every metered target, largest first (≤ 50), including superseded meters."
+    )
 
     class Meta:
         ref_name = "TelemetryEnergy"

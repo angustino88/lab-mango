@@ -826,6 +826,14 @@ Authorization (deny-by-default, object-scoped):
   back), a drop counting as a reset, so buckets add up exactly. `GET …/targets/{type}/{id}/energy?interval=hour|day`
   (hour ≤ 31 d, day ≤ 731 d by local day) returns `consumption`, buckets and the per-target breakdown; descendants
   are included by default. Readings and rollups are attributed as when measured.
+- **Summed metrics count the outermost meter** (`queries/metering.py`): when power or energy is added up over an
+  area, a meter bound to a room itself (its feed) supersedes every meter placed in the room, and a meter bound to a
+  station (its PDU) supersedes the meters placed in the station. This applies to the room and station values of
+  the scene, `current_conditions` and `consumption`. The energy `targets` breakdown still lists every meter.
+  Placement knows only room and station, so meter a bench or its equipment, not both.
+- **Room feed power for DCIM**: `room_feed_power` (public) returns the fresh `power_w` of channels bound to the room
+  itself. The DCIM topology reports a `measured_pue` (feed over IT load) when the feed and every placed station are
+  metered, and otherwise its fixed-ratio `estimated_pue`.
 - **Power thresholds** default to percentages of `power_capacity_w` (warning 80 %, critical 95 %); a station
   without a capacity is judged only by absolute bounds, if any.
 

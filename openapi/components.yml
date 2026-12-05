@@ -26560,7 +26560,8 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
-          description: Consumed over the period, in `unit`.
+          description: Consumed over the period, in `unit`. A meter on a room's feed
+            or a station supersedes the meters inside it, so nothing is counted twice.
         channel_count:
           type: integer
           description: Meter channels that contributed.
@@ -26572,7 +26573,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EnergyTarget'
-          description: "Per metered target, largest first (\u2264 50)."
+          description: "Every metered target, largest first (\u2264 50), including\
+            \ superseded meters."
       required:
       - buckets
       - channel_count

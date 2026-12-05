@@ -3,7 +3,8 @@
 Consumption comes from the hour rollups of counter metrics (default `energy_wh`): each bucket's `delta` is the
 exact rise since the channel's previous reading, with a drop counted as a meter reset (see `storage.roll_up`),
 so the sum over buckets is the consumption of the period. Channels are attributed as when they were measured,
-like history. `interval=day` groups hours by local calendar day (settings.TIME_ZONE). No money: tariffs and
+like history. Meters do not add up twice: a meter on a room's feed or a station supersedes the meters placed
+inside it (`metering.outermost`), while `targets` still lists every meter. `interval=day` groups hours by local calendar day (settings.TIME_ZONE). No money: tariffs and
 cost belong to a separate finance change.
 
 Bounds: `hour` spans at most 31 days, `day` at most 731 days; at most `MAX_TARGETS` targets in the breakdown.
@@ -11,6 +12,7 @@ One fixed set of queries per call.
 """
 
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -26,6 +28,8 @@ from core.labs.models.telemetry import (
     TelemetryTarget,
 )
 
+from .metering import outermost
+from .placement import resolve_placement
 from .readings import resource, target_ids_within
 
 HOUR = "hour"
@@ -33,6 +37,14 @@ DAY = "day"
 MAX_SPAN = {HOUR: timedelta(days=31), DAY: timedelta(days=731)}
 MAX_TARGETS = 50
 DEFAULT_METRIC = "energy_wh"
+
+
+@dataclass(frozen=True, slots=True)
+class _Meter:
+    target_id: int
+    target_type: str
+    room_id: int | None
+    station_id: int | None
 
 
 def _bucket(at: datetime, interval: str) -> datetime:
@@ -73,6 +85,20 @@ def consumption(
     if len(target_ids) > MAX_TARGETS:
         raise HistoryTooLarge(f"More than {MAX_TARGETS} metered targets; choose a smaller area.")
 
+    # Only the outermost meters add to the consumption (a feed or PDU meter stands for what is inside it);
+    # every meter still appears in the per-target breakdown.
+    placements = resolve_placement(target_ids=target_ids)
+    types = dict(TelemetryTarget.objects.filter(pk__in=target_ids).values_list("pk", "target_type"))
+    counted = {
+        meter.target_id
+        for meter in outermost(
+            _Meter(target_id, types[target_id], placement.room_id, placement.station_id)
+            for target_id, placement in placements.items()
+            if target_id in types
+        )
+    }
+    counted |= set(target_ids) - set(placements)  # not located now: nothing to supersede it with
+
     by_bucket: dict[datetime, Decimal] = defaultdict(Decimal)
     by_target: dict[int, Decimal] = defaultdict(Decimal)
     channels: set[int] = set()
@@ -80,7 +106,8 @@ def consumption(
         "bucket_start", "target_id", "channel_id", "delta"
     ):
         value = row["delta"] or Decimal(0)
-        by_bucket[_bucket(row["bucket_start"], interval)] += value
+        if row["target_id"] in counted:
+            by_bucket[_bucket(row["bucket_start"], interval)] += value
         by_target[row["target_id"]] += value
         channels.add(row["channel_id"])
 
