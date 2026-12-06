@@ -35063,6 +35063,101 @@
         "summary": "Create Rooms Observations by Room ID"
       }
     },
+    "/api/labs/rooms/{room_id}/placement-review": {
+      "get": {
+        "operationId": "labs_rooms_placement_review_retrieve_by_room_id",
+        "description": "Advisory placement review of the room's stations; with ``station_id`` and ``slot_id``, a preview of a move.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "orientation_degrees",
+            "schema": {
+              "type": "integer",
+              "maximum": 359,
+              "minimum": 0
+            }
+          },
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "slot_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "station_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Rooms"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomPlacementReviewSerializersRoomPlacementReviewDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Rooms Placement Review by Room ID"
+      }
+    },
     "/api/labs/rooms/{room_id}/slots": {
       "get": {
         "operationId": "labs_rooms_slots_retrieve_by_room_id",
@@ -77021,6 +77116,123 @@
         "type": "string",
         "description": "* `overhead` - Overhead ladder tray\n* `underfloor` - Raised-floor plenum\n* `direct` - Direct run"
       },
+      "PlacedStationReview": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slot_id": {
+            "type": "integer"
+          },
+          "slot_code": {
+            "type": "string"
+          },
+          "is_rack": {
+            "type": "boolean",
+            "description": "Racks (stations with rack units) also get the airflow rules."
+          },
+          "grid_location": {
+            "type": "string",
+            "nullable": true,
+            "description": "TIA-606 style floor-grid location: the 600 mm tile under the footprint's back-left corner, columns lettered from AA, rows numbered from 01. Null when the slot has no coordinates."
+          },
+          "orientation_degrees": {
+            "type": "integer",
+            "nullable": true
+          },
+          "is_footprint_assumed": {
+            "type": "boolean",
+            "description": "The station and slot record no size; a 600 x 1200 mm cabinet was assumed."
+          },
+          "front_clearance_mm": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Clear floor in front, to the nearest obstacle or wall."
+          },
+          "rear_clearance_mm": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Clear floor behind, to the nearest obstacle or wall."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacementFinding"
+            }
+          }
+        },
+        "required": [
+          "findings",
+          "front_clearance_mm",
+          "grid_location",
+          "is_footprint_assumed",
+          "is_rack",
+          "name",
+          "orientation_degrees",
+          "rear_clearance_mm",
+          "slot_code",
+          "slot_id",
+          "station_id"
+        ]
+      },
+      "PlacementFinding": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation or unmeasured."
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "message": {
+            "type": "string"
+          },
+          "related_station_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "related_node_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "related_node_code",
+          "related_station_id",
+          "severity"
+        ]
+      },
+      "PlacementSummary": {
+        "type": "object",
+        "properties": {
+          "error_count": {
+            "type": "integer"
+          },
+          "warning_count": {
+            "type": "integer"
+          },
+          "info_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "error_count",
+          "info_count",
+          "warning_count"
+        ]
+      },
       "PolicyHardwareId": {
         "type": "object",
         "properties": {
@@ -81365,6 +81577,56 @@
         "required": [
           "observed_at",
           "source"
+        ]
+      },
+      "RoomPlacementReview": {
+        "type": "object",
+        "description": "Advisory review of where the room's stations stand: walls, overlaps, service clearance, hot/cold aisles.",
+        "properties": {
+          "room_id": {
+            "type": "integer"
+          },
+          "tile_mm": {
+            "type": "integer",
+            "description": "Floor-tile pitch of the grid locations."
+          },
+          "is_room_measured": {
+            "type": "boolean",
+            "description": "The room has a width and length, so walls were checked."
+          },
+          "preview_station_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PlacementSummary"
+          },
+          "stations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacedStationReview"
+            }
+          }
+        },
+        "required": [
+          "is_room_measured",
+          "preview_station_id",
+          "room_id",
+          "stations",
+          "summary",
+          "tile_mm"
+        ]
+      },
+      "RoomPlacementReviewSerializersRoomPlacementReviewDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomPlacementReview"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "RoomReplaceSerializersRoomDetailResponse": {

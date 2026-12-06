@@ -1,6 +1,7 @@
 """Room HTTP mapping only; synchronous handlers use AppAPIView's async dispatch."""
 
 from drf_api_contracts import OperationContract, ResponseContract
+from rest_framework import status
 
 from core.common.api.filtering import FilterMetadataMixin, FilterMetadataSerializer
 from core.common.api.options import SizeClass
@@ -12,6 +13,7 @@ from core.labs.features.locations.api.views import LocationAPIView
 from core.labs.features.locations.queries import list_room_options
 from core.labs.features.locations.rooms.application import room_images, services
 from core.labs.features.locations.rooms.queries import selectors
+from core.labs.features.locations.rooms.queries.placement import review_room_placement
 from core.labs.features.locations.rooms.queries.summaries import get_room_status_summary
 
 from .filters import ROOM_FILTERS
@@ -24,6 +26,8 @@ from .serializers import (
     RoomObservationSerializer,
     RoomObservationWriteSerializer,
     RoomOptionsQuerySerializer,
+    RoomPlacementReviewQuerySerializer,
+    RoomPlacementReviewSerializer,
     RoomSerializer,
     RoomSlotSerializer,
     RoomStatusRecordSerializer,
@@ -128,6 +132,24 @@ class RoomSlotGenerateAPIView(RoomAPIView):
             lambda: services.generate_room_slots(room_id=room_id, actor=request.user),
             project=lambda room: selectors.list_room_slots(room_id=room.pk),
         )
+
+
+class RoomPlacementReviewAPIView(RoomAPIView):
+    """Advisory placement review of the room's stations; with ``station_id`` and ``slot_id``, a preview of a move."""
+
+    get_contract = OperationContract(
+        query=RoomPlacementReviewQuerySerializer,
+        success=ResponseContract.success("RoomPlacementReview", RoomPlacementReviewSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+        validation_error=ResponseContract.problem(status.HTTP_422_UNPROCESSABLE_ENTITY),
+    )
+
+    def handle_get(self, request, room_id, **kwargs):
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: review_room_placement(room_id=room_id, **(query or {})))
 
 
 class RoomLifecycleAPIView(RoomAPIView):

@@ -304,6 +304,8 @@ paths:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1image
   /api/labs/rooms/{room_id}/observations:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1observations
+  /api/labs/rooms/{room_id}/placement-review:
+    $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1placement-review
   /api/labs/rooms/{room_id}/slots:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1slots
   /api/labs/rooms/filters:
