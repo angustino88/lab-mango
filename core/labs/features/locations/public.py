@@ -22,6 +22,7 @@ from .rooms.queries import (
     room_status_history,
 )
 from .rooms.queries.lookup import lookup_rooms
+from .rooms.queries.placement import Footprint, overlaps, station_footprint
 from .rooms.queries.summaries import get_room_status_summary
 from .stations.application import (
     change_station_lifecycle,
@@ -99,4 +100,7 @@ __all__ = (
     "update_station",
     "update_station_slot",
     "update_station_type",
+    "Footprint",
+    "overlaps",
+    "station_footprint",
 )

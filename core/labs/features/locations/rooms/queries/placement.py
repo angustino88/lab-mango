@@ -1,8 +1,9 @@
 """Placement review: how the stations of a room sit on its floor, checked against common data-centre practice.
 
-Advisory only. Nothing here blocks a write: a room's slots are surveyed by people, and a finding is something to
-look at, not a refusal. The review reads the measured plan (room size, slot centres, footprints, orientation) and
-the room's DCIM floor equipment and containment zones.
+Advisory, with two exceptions: moving a station so it would reach past the walls or overlap another station is
+refused by the station commands (``validate_floor_position``), because neither can happen on a real floor. The
+rest are findings to look at, not refusals. The review reads the measured plan (room size, slot centres,
+footprints, orientation) and the room's DCIM floor equipment and containment zones.
 
 Coordinates are the room's: millimetres from its back-left corner, +X to the right, +Y to the front. A station at
 0 degrees faces +Y (its front, the air intake of a rack, points to the front of the room); orientation turns it
@@ -374,9 +375,10 @@ def _dot(a: tuple[float, float], b: tuple[float, float]) -> float:
 # --- Loading ---------------------------------------------------------------------------------------------------
 
 
-def _station_footprint(
+def station_footprint(
     station: Station, slot: RoomSlot, *, degrees: int | None = None
 ) -> tuple[Footprint | None, bool]:
+    """The station's footprint in the slot, and whether its size was assumed; None without slot coordinates."""
     if slot.x_mm is None or slot.y_mm is None:
         return None, False
     width = station.width_mm or slot.width_mm
@@ -435,7 +437,7 @@ def review_room_placement(
     for station in stations:
         slot = station.slot
         degrees = orientation_degrees if station.pk == preview_id else None
-        footprint, assumed = _station_footprint(station, slot, degrees=degrees)
+        footprint, assumed = station_footprint(station, slot, degrees=degrees)
         placed.append(
             Placed(
                 station_id=station.pk,
@@ -523,6 +525,7 @@ def review_room_placement(
 
 
 __all__ = [
+    "station_footprint",
     "Footprint",
     "clear_distance",
     "grid_location",

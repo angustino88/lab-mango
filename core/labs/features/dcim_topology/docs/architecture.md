@@ -34,6 +34,11 @@ Owned models live in `core/labs/models/dcim_topology/models.py`:
 - `POST /api/labs/rooms/{room_id}/dcim-topology/actions/bootstrap`: `LAB_OPERATIONS_ACCESS`. Idempotently
   scaffolds a baseline 2N power chain, cooling units, fiber/copper uplinks, and aisle containment zones for
   existing rooms (`is_replace=false` preserves existing topology).
+  Containment is drawn from the racks (`application/aisles.py`): racks on the 90-degree grid are grouped into
+  rows, two fronts facing each other get a contained cold aisle (`CAC-nn`), two rears a hot aisle (`HA-nn`),
+  a front facing a rear gets no zone (the placement review flags it), and a row's open side gets a perimeter
+  zone up to 1.2 m deep (`CA-nn` cold, `HA-nn` hot), cut at the wall. Rooms without measured racks keep the
+  previous fixed pair (`CAC-01`, `HAC-01`). Run it with `is_replace=true` after re-arranging racks.
 - `POST /api/labs/rooms/{room_id}/dcim-nodes`, `PATCH|DELETE /api/labs/dcim-nodes/{node_id}`
 - `POST /api/labs/rooms/{room_id}/dcim-links`, `PATCH|DELETE /api/labs/dcim-links/{link_id}`
 - `POST /api/labs/rooms/{room_id}/dcim-containment-zones`, `PATCH|DELETE /api/labs/dcim-containment-zones/{zone_id}`

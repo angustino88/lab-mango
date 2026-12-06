@@ -262,3 +262,41 @@ def test_endpoint_previews_a_move_and_rejects_bad_previews(hall):
     assert client.get(url, {"station_id": stations[1].pk}).status_code == 422
     assert client.get(url, {"nope": 1}).status_code == 400
     assert client.get(f"/api/labs/rooms/{room.pk + 999}/placement-review").status_code == 404
+
+
+@pytest.mark.django_db
+def test_moves_that_cannot_happen_on_a_real_floor_are_refused(hall):
+    room, stations, free = hall
+    client = _client("coord")
+
+    def place(station, **body):
+        return client.post(f"/api/labs/stations/{station.pk}/actions/place", body, format="json")
+
+    # A slot surveyed half a rack into Rack 00 and Rack 01.
+    overlapping = RoomSlot.objects.create(
+        room=room,
+        row_index=1,
+        col_index=2,
+        slot_code="R1C2",
+        x_mm=3000,
+        y_mm=2400,
+        width_mm=600,
+        depth_mm=1200,
+    )
+    refused = place(stations[3], room_id=room.pk, slot_id=overlapping.pk)
+    assert refused.status_code == 409
+    assert "overlap Rack 00" in str(refused.json())
+
+    # A free spot inside the room is fine; turning the rack so it crosses the wall is refused.
+    assert place(stations[3], room_id=room.pk, slot_id=free.pk).status_code == 200
+    turned = place(stations[3], orientation_degrees=90)
+    assert turned.status_code == 200  # 1200 mm deep across X at x=4500: still inside an 8 m room
+
+    edge = RoomSlot.objects.get(pk=free.pk)
+    edge.x_mm = 7600
+    edge.save(update_fields=["x_mm"])
+    stations[3].refresh_from_db()
+    assert place(stations[3], orientation_degrees=0).status_code == 200  # 600 mm wide at 7600: inside
+    crossing = place(stations[3], orientation_degrees=90)  # 1200 mm across X at 7600: past the 8 m wall
+    assert crossing.status_code == 409
+    assert "past the room's walls" in str(crossing.json())

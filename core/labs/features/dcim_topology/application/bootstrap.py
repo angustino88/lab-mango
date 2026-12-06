@@ -7,6 +7,7 @@ from typing import Any
 
 from django.db import transaction
 
+from core.labs.features.locations.public import station_footprint
 from core.labs.models import (
     AshraeClass,
     CablePathway,
@@ -23,6 +24,7 @@ from core.labs.models import (
 from ..contracts import BootstrapRoomTopologyInput
 from ..queries import get_room_dcim_topology
 from ._locks import lock_room, notify_topology_updated
+from .aisles import COLD, Rack, derive_aisle_zones
 
 
 def _room_dimensions_mm(room) -> tuple[int, int]:
@@ -368,45 +370,99 @@ def bootstrap_room_topology(command: BootstrapRoomTopologyInput, *, actor) -> di
 
     DcimTopologyLink.objects.bulk_create(links_to_create)
 
-    zone_w = max(2200, width_mm - 2600)
     DcimContainmentZone.objects.bulk_create(
-        [
-            DcimContainmentZone(
-                room=room,
-                code="CAC-01",
-                name="Cold Aisle Containment 1",
-                zone_type=ContainmentZoneType.COLD_AISLE,
-                ashrae_class=AshraeClass.RECOMMENDED,
-                x_mm=width_mm // 2,
-                y_mm=int(depth_mm * 0.42),
-                width_mm=zone_w,
-                depth_mm=max(1200, int(depth_mm * 0.22)),
-                height_mm=2350,
-                target_temp_min_c=Decimal("18.00"),
-                target_temp_max_c=Decimal("27.00"),
-                is_enclosed=True,
-                creator=acting,
-                last_modified_by=acting,
-            ),
-            DcimContainmentZone(
-                room=room,
-                code="HAC-01",
-                name="Hot Aisle Exhaust Zone 1",
-                zone_type=ContainmentZoneType.HOT_AISLE,
-                ashrae_class=AshraeClass.A1,
-                x_mm=width_mm // 2,
-                y_mm=int(depth_mm * 0.70),
-                width_mm=zone_w,
-                depth_mm=max(1000, int(depth_mm * 0.18)),
-                height_mm=2350,
-                target_temp_min_c=Decimal("26.00"),
-                target_temp_max_c=Decimal("38.00"),
-                is_enclosed=False,
-                creator=acting,
-                last_modified_by=acting,
-            ),
-        ]
+        _containment_zones(room, stations, width_mm=width_mm, depth_mm=depth_mm, acting=acting)
     )
 
     notify_topology_updated(room.pk)
     return get_room_dcim_topology(room_id=room.pk)
+
+
+def _containment_zones(room, stations, *, width_mm: int, depth_mm: int, acting) -> list[DcimContainmentZone]:
+    """Aisle zones derived from the racks' rows and facing (see ``aisles``).
+
+    Without measured racks (a grid-only room) the zones fall back to one cold and one hot aisle across the room.
+    """
+    racks = []
+    for station in stations:
+        if station.rack_units is None or station.slot is None:
+            continue
+        footprint, _ = station_footprint(station, station.slot)
+        if footprint is not None:
+            racks.append(Rack(footprint.x, footprint.y, footprint.width, footprint.depth, int(footprint.degrees)))
+    derived = derive_aisle_zones(racks, (width_mm, depth_mm)) if racks else []
+    if not derived:
+        return _fallback_zones(room, width_mm=width_mm, depth_mm=depth_mm, acting=acting)
+    zones = []
+    counters = {ContainmentZoneType.COLD_AISLE: 0, ContainmentZoneType.HOT_AISLE: 0}
+    for aisle in derived:
+        cold = aisle.zone_type == COLD
+        kind = ContainmentZoneType.COLD_AISLE if cold else ContainmentZoneType.HOT_AISLE
+        counters[kind] += 1
+        number = counters[kind]
+        if cold:
+            code = f"{'CAC' if aisle.is_enclosed else 'CA'}-{number:02d}"
+            name = f"Cold Aisle {number}" + (" (contained)" if aisle.is_enclosed else "")
+        else:
+            code = f"HA-{number:02d}"
+            name = f"Hot Aisle {number}"
+        zones.append(
+            DcimContainmentZone(
+                room=room,
+                code=code,
+                name=name,
+                zone_type=kind,
+                ashrae_class=AshraeClass.RECOMMENDED if cold else AshraeClass.A1,
+                x_mm=aisle.x_mm,
+                y_mm=aisle.y_mm,
+                width_mm=aisle.width_mm,
+                depth_mm=aisle.depth_mm,
+                height_mm=2350,
+                target_temp_min_c=Decimal("18.00") if cold else Decimal("26.00"),
+                target_temp_max_c=Decimal("27.00") if cold else Decimal("38.00"),
+                is_enclosed=aisle.is_enclosed,
+                creator=acting,
+                last_modified_by=acting,
+            )
+        )
+    return zones
+
+
+def _fallback_zones(room, *, width_mm: int, depth_mm: int, acting) -> list[DcimContainmentZone]:
+    zone_w = max(2200, width_mm - 2600)
+    return [
+        DcimContainmentZone(
+            room=room,
+            code="CAC-01",
+            name="Cold Aisle Containment 1",
+            zone_type=ContainmentZoneType.COLD_AISLE,
+            ashrae_class=AshraeClass.RECOMMENDED,
+            x_mm=width_mm // 2,
+            y_mm=int(depth_mm * 0.42),
+            width_mm=zone_w,
+            depth_mm=max(1200, int(depth_mm * 0.22)),
+            height_mm=2350,
+            target_temp_min_c=Decimal("18.00"),
+            target_temp_max_c=Decimal("27.00"),
+            is_enclosed=True,
+            creator=acting,
+            last_modified_by=acting,
+        ),
+        DcimContainmentZone(
+            room=room,
+            code="HAC-01",
+            name="Hot Aisle Exhaust Zone 1",
+            zone_type=ContainmentZoneType.HOT_AISLE,
+            ashrae_class=AshraeClass.A1,
+            x_mm=width_mm // 2,
+            y_mm=int(depth_mm * 0.70),
+            width_mm=zone_w,
+            depth_mm=max(1000, int(depth_mm * 0.18)),
+            height_mm=2350,
+            target_temp_min_c=Decimal("26.00"),
+            target_temp_max_c=Decimal("38.00"),
+            is_enclosed=False,
+            creator=acting,
+            last_modified_by=acting,
+        ),
+    ]

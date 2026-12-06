@@ -20,6 +20,7 @@ from core.labs.features.equipment.public import (
 from core.labs.features.locations.application.lifecycle import apply_lifecycle, record_initial
 from core.labs.features.locations.exceptions import LocationConflict
 from core.labs.features.locations.stations.application.policies import (
+    validate_floor_position,
     validate_occupied_slot,
     validate_room_capacity,
     validate_room_slot,
@@ -134,7 +135,11 @@ def _validate_station(station):
     _check_station_unique(station)
 
 
-def _placement(station, rooms, *, old_slot_id, actor):
+# A change to any of these moves the station's footprint on the floor plan.
+FOOTPRINT_FIELDS = ("room_id", "slot_id", "orientation_degrees", "width_mm", "depth_mm")
+
+
+def _placement(station, rooms, *, old_slot_id, actor, footprint_changed=True):
     ids = sorted({pk for pk in (old_slot_id, station.slot_id) if pk is not None})
     slots = {slot.pk: slot for slot in RoomSlot.objects.select_for_update().filter(pk__in=ids).order_by("pk")}
     if set(ids) != slots.keys():
@@ -150,6 +155,14 @@ def _placement(station, rooms, *, old_slot_id, actor):
     if station.slot_id is not None:
         station.slot = slots[station.slot_id]
         validate_room_slot(station, station.slot, staying=old_slot_id == station.slot_id)
+        if footprint_changed and station.room_id is not None:
+            others = (
+                Station.objects.filter(room_id=station.room_id, slot__isnull=False)
+                .exclude(pk=station.pk)
+                .select_related("slot")
+                .order_by("pk")
+            )
+            validate_floor_position(station, station.slot, rooms[station.room_id], list(others))
     _validate_station(station)
     # Slot occupancy is computed from Station.slot (unique, ``uniq`` constraint), never stored.
     station.save(actor=actor)
@@ -176,8 +189,10 @@ def update_station(*, station_id, actor, **data):
     station, rooms = _lock_station_with_rooms(station_id, data)
     old_slot_id = station.slot_id
     old_room_id = station.room_id
+    old_footprint = tuple(getattr(station, field) for field in FOOTPRINT_FIELDS)
     data = drop_unchanged_immutable_fields(station, data)
     _apply(station, data, STATION_WRITE_FIELDS)
+    footprint_changed = tuple(getattr(station, field) for field in FOOTPRINT_FIELDS) != old_footprint
     if "rack_units" in data:
         # The station row lock (above) is the one place_equipment takes before mounting a unit.
         top = highest_rack_unit(station_id=station.pk)
@@ -185,7 +200,7 @@ def update_station(*, station_id, actor, **data):
             raise ValidationError({"rack_units": f"Mounted equipment reaches unit {top}; unmount it first."})
     if station.room_id is not None and station.room_id != old_room_id:
         _ensure_bookings_fit_new_room(station, rooms[station.room_id])
-    return _placement(station, rooms, old_slot_id=old_slot_id, actor=actor)
+    return _placement(station, rooms, old_slot_id=old_slot_id, actor=actor, footprint_changed=footprint_changed)
 
 
 def _ensure_bookings_fit_new_room(station, room):

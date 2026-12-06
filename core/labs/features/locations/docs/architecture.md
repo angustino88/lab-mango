@@ -72,7 +72,7 @@ A separate Bench command is required for bench placement into station slots. Kee
 
 ### Placement review
 
-**Verified.** `GET /api/labs/rooms/{room_id}/placement-review` (`rooms/queries/placement.py`) checks where the room's placed stations stand on its measured plan. It is advisory: it never blocks a placement command, because room slots are surveyed by people and a finding is something to look at. With `station_id` and `slot_id` (and optionally `orientation_degrees`) it previews a move without saving it; the dashboard calls it while a station is dragged. Same access as the room's other reads.
+**Verified.** `GET /api/labs/rooms/{room_id}/placement-review` (`rooms/queries/placement.py`) checks where the room's placed stations stand on its measured plan. It is advisory, with two exceptions the station commands refuse (409) when a move or turn changes the footprint: reaching past the room's walls, and overlapping another placed station (`validate_floor_position`). Neither can happen on a real floor; everything else is a finding to look at. With `station_id` and `slot_id` (and optionally `orientation_degrees`) it previews a move without saving it; the dashboard calls it while a station is dragged. Same access as the room's other reads.
 
 Room coordinates are millimetres from the back-left corner, +X right, +Y front. A station at 0 degrees faces +Y; the station's orientation wins over the slot's when it is set, as on the 3D dashboard. Rules (figures as commonly read; check the editions a site adopted):
 
