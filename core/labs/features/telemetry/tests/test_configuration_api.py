@@ -33,7 +33,11 @@ def _asset() -> int:
 
 
 class EnvelopeClient(APIClient):
-    """Exposes a success payload's `data` envelope as `response.body`."""
+    """Exposes a success payload's `data` envelope as `response.body`.
+
+    The verb methods are re-declared only to type their responses as `Any`: the stubs' response type has no
+    `body`, which `generic` adds at runtime.
+    """
 
     def generic(self, *args, **kwargs) -> Any:
         response: Any = super().generic(*args, **kwargs)
@@ -41,8 +45,23 @@ class EnvelopeClient(APIClient):
         response.body = payload.get("data") if isinstance(payload, dict) else payload
         return response
 
+    def get(self, *args, **kwargs) -> Any:
+        return super().get(*args, **kwargs)
 
-def _client(username: str, role: str | None) -> APIClient:
+    def post(self, *args, **kwargs) -> Any:
+        return super().post(*args, **kwargs)
+
+    def put(self, *args, **kwargs) -> Any:
+        return super().put(*args, **kwargs)
+
+    def patch(self, *args, **kwargs) -> Any:
+        return super().patch(*args, **kwargs)
+
+    def delete(self, *args, **kwargs) -> Any:
+        return super().delete(*args, **kwargs)
+
+
+def _client(username: str, role: str | None) -> EnvelopeClient:
     user = User.objects.create_user(username=username, display_name=username)
     if role:
         grant_labs_role(user, role)

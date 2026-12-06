@@ -34,6 +34,9 @@ MEMBER_READ_ROUTES = (
     "api/labs/benches/booking-choices",
     "api/labs/benches/<int:bench_id>/layout",
     "api/labs/dashboard/rooms/<int:resource_id>/layout",
+    "api/labs/rooms/<int:room_id>/dcim-topology",
+    # Room scene for the 3D view: readers approved by the owner 2026-12-04 (devices hidden from them).
+    "api/labs/telemetry/rooms/<int:room_id>/scene",
 )
 _factory = APIRequestFactory()
 _URS_IDS = itertools.count(880000)

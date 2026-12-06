@@ -12,7 +12,14 @@ from .channels import (
     unbind_channel,
     update_channel,
 )
-from .gateways import BindGatewayScopeInput, RegisterGatewayInput, bind_gateway_scope, register_gateway
+from .gateways import (
+    BindGatewayScopeInput,
+    RegisterGatewayInput,
+    UpdateGatewayInput,
+    bind_gateway_scope,
+    register_gateway,
+    update_gateway,
+)
 from .profiles import (
     ApproveDeviceProfileInput,
     CreateDeviceProfileInput,
@@ -27,8 +34,16 @@ from .sources import (
     UpdateSourceInput,
     claim_source,
     register_source,
+    request_scan,
     retire_device,
     update_source,
+)
+from .thresholds import (
+    CreateThresholdInput,
+    UpdateThresholdInput,
+    create_threshold,
+    delete_threshold,
+    update_threshold,
 )
 
 __all__ = [
@@ -39,12 +54,15 @@ __all__ = [
     "ClaimSourceInput",
     "CreateChannelsFromProfileInput",
     "CreateDeviceProfileInput",
+    "CreateThresholdInput",
     "ModbusSettingsInput",
     "RegisterGatewayInput",
     "RegisterSourceInput",
     "RetireDeviceInput",
     "UnbindChannelInput",
     "UpdateChannelInput",
+    "UpdateGatewayInput",
+    "UpdateThresholdInput",
     "UpdateSourceInput",
     "approve_device_profile",
     "bind_channel_target",
@@ -53,10 +71,15 @@ __all__ = [
     "claim_source",
     "create_channels_from_profile",
     "create_device_profile",
+    "create_threshold",
+    "delete_threshold",
     "register_gateway",
     "register_source",
+    "request_scan",
     "retire_device",
     "unbind_channel",
     "update_channel",
+    "update_gateway",
     "update_source",
+    "update_threshold",
 ]

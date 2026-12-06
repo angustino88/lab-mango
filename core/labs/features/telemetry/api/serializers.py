@@ -17,6 +17,7 @@ from core.labs.features.base.serializers import (
     to_choice_reference,
 )
 from core.labs.features.telemetry.contracts import TargetRef
+from core.labs.features.telemetry.queries.health import CONNECTIVITY_CHOICES, connectivity
 from core.labs.models.telemetry import (
     GATEWAY_KINDS,
     SOURCE_KINDS,
@@ -35,7 +36,12 @@ from core.labs.models.telemetry import (
     TelemetryDeviceKind,
     TelemetryDeviceRole,
     TelemetryDeviceState,
+    TelemetryLevel,
+    TelemetryReadingStatus,
+    TelemetryRollupResolution,
     TelemetryTargetType,
+    TelemetryThreshold,
+    ThresholdRelativeTo,
 )
 
 # ---- relations ---------------------------------------------------------------------------------
@@ -356,6 +362,13 @@ class DeviceSerializer(AppModelSerializer):
     modbus = serializers.SerializerMethodField()
     channel_count = serializers.IntegerField(read_only=True)
     reported_by = serializers.SerializerMethodField()
+    connectivity = serializers.SerializerMethodField(
+        help_text="online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its "
+        "gateway). Separate from state and from the equipment's status."
+    )
+    last_probe = serializers.DictField(
+        read_only=True, help_text="Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+    )
 
     class Meta:
         model = TelemetryDevice
@@ -375,14 +388,24 @@ class DeviceSerializer(AppModelSerializer):
             "channel_count",
             "config_version",
             "config_version_applied",
+            "poll_interval_s",
+            "push_interval_s",
             "reported_by",
             "last_seen_address",
             "first_seen_at",
             "last_seen_at",
+            "connectivity",
+            "scan_requested_at",
+            "last_probe",
+            "last_probe_at",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_connectivity(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(connectivity(obj), CONNECTIVITY_CHOICES)
 
     @extend_schema_field(ChoiceReferenceSerializer)
     def get_role(self, obj) -> dict[str, str] | None:
@@ -456,6 +479,11 @@ class GatewayCreateSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(choices=[(kind.value, kind.label) for kind in GATEWAY_KINDS])
 
 
+class GatewayUpdateSerializer(serializers.Serializer):
+    poll_interval_s = serializers.IntegerField(min_value=1, max_value=3600, required=False)
+    push_interval_s = serializers.IntegerField(min_value=1, max_value=3600, required=False)
+
+
 class _SourceWriteSerializer(serializers.Serializer):
     modbus = ModbusSettingsInputSerializer(required=False, allow_null=True, default=None)
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
@@ -507,3 +535,321 @@ class TargetOverviewSerializer(serializers.Serializer):
 
     class Meta:
         ref_name = "TelemetryTargetOverview"
+
+
+# ---- measurements: current values and history (§7.2) ------------------------------------------
+
+
+class _MeasurementQuerySerializer(serializers.Serializer):
+    metrics = serializers.CharField(
+        required=False, help_text="Comma-separated metric keys, e.g. power_w,temperature_c."
+    )
+    include_descendants = serializers.BooleanField(
+        required=False, default=False, help_text="Also what is placed inside (stations, benches, equipment)."
+    )
+
+    def validate_metrics(self, value):
+        keys = sorted({key.strip() for key in value.split(",") if key.strip()})
+        unknown = set(keys) - set(MetricDefinition.objects.filter(pk__in=keys).values_list("pk", flat=True))
+        if unknown:
+            raise serializers.ValidationError(f"Unknown metrics: {', '.join(sorted(unknown))}.")
+        return keys
+
+
+class LatestQuerySerializer(_MeasurementQuerySerializer):
+    pass
+
+
+class HistoryQuerySerializer(_MeasurementQuerySerializer):
+    resolution = serializers.ChoiceField(
+        choices=[("raw", "Raw readings"), *TelemetryRollupResolution.choices],
+        required=False,
+        help_text="raw (≤ 24 h), 1m (≤ 30 d) or 1h (≤ 2 y); default 1m up to 2 days, else 1h.",
+    )
+
+    def get_fields(self):
+        # `from` and `to` are Python keywords, so they are declared here.
+        fields = super().get_fields()
+        fields["from"] = serializers.DateTimeField(required=False, help_text="Start (inclusive); default 24 h ago.")
+        fields["to"] = serializers.DateTimeField(required=False, help_text="End (exclusive); default now.")
+        return fields
+
+
+_METRIC_RELATION = serializers.DictField(help_text="Relation `{id, name}`; `id` is the metric key.")
+
+
+def _metric_reference(metric) -> dict:
+    return {"id": metric.key, "name": metric.name}
+
+
+class LatestReadingSerializer(serializers.Serializer):
+    channel = serializers.SerializerMethodField()
+    target = serializers.SerializerMethodField()
+    metric = serializers.SerializerMethodField()
+    unit = serializers.CharField(source="metric.unit")
+    value = serializers.DecimalField(max_digits=14, decimal_places=4, allow_null=True)
+    status = serializers.SerializerMethodField()
+    observed_at = serializers.DateTimeField()
+    is_stale = serializers.BooleanField(help_text="Older than the gateway's expected reporting interval.")
+
+    @extend_schema_field(NamedReferenceSerializer)
+    def get_channel(self, obj) -> dict:
+        return {"id": obj.channel_id, "name": obj.channel.label or obj.metric.name}
+
+    @extend_schema_field(TargetSerializer)
+    def get_target(self, obj) -> dict | None:
+        return target_reference(obj.target)
+
+    @extend_schema_field(_METRIC_RELATION)
+    def get_metric(self, obj) -> dict:
+        return _metric_reference(obj.metric)
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_status(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.status, TelemetryReadingStatus.choices)
+
+
+class LatestReadingsSerializer(serializers.Serializer):
+    target = TargetSerializer()
+    readings = LatestReadingSerializer(many=True)
+
+    class Meta:
+        ref_name = "TelemetryLatestReadings"
+
+
+class HistoryPointSerializer(serializers.Serializer):
+    observed_at = serializers.DateTimeField(source="at", help_text="Bucket start, or the reading time when raw.")
+    value = serializers.DecimalField(max_digits=18, decimal_places=4, help_text="Mean (counters: increase).")
+    min = serializers.DecimalField(max_digits=18, decimal_places=4)
+    max = serializers.DecimalField(max_digits=18, decimal_places=4)
+
+
+class HistorySeriesSerializer(serializers.Serializer):
+    target = serializers.SerializerMethodField()
+    metric = serializers.SerializerMethodField()
+    unit = serializers.CharField(source="metric.unit")
+    channel = serializers.SerializerMethodField(help_text="Raw series only: the channel; otherwise channels combined.")
+    points = HistoryPointSerializer(many=True)
+
+    @extend_schema_field(TargetSerializer)
+    def get_target(self, obj) -> dict | None:
+        return target_reference(obj.target)
+
+    @extend_schema_field(_METRIC_RELATION)
+    def get_metric(self, obj) -> dict:
+        return _metric_reference(obj.metric)
+
+    @extend_schema_field(NamedReferenceSerializer(allow_null=True))
+    def get_channel(self, obj) -> dict | None:
+        return {"id": obj.channel_id, "name": f"channel {obj.channel_id}"} if obj.channel_id else None
+
+
+class HistorySerializer(serializers.Serializer):
+    target = TargetSerializer()
+    resolution = serializers.SerializerMethodField()
+    starts_at = serializers.DateTimeField(source="from")
+    ends_at = serializers.DateTimeField(source="to")
+    series = HistorySeriesSerializer(many=True)
+
+    class Meta:
+        ref_name = "TelemetryHistory"
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_resolution(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj["resolution"], [("raw", "Raw readings"), *TelemetryRollupResolution.choices])
+
+
+# ---- energy consumption (metering only) ---------------------------------------------------------
+
+ENERGY_INTERVALS = [("hour", "Per hour"), ("day", "Per day")]
+
+
+class EnergyQuerySerializer(serializers.Serializer):
+    interval = serializers.ChoiceField(
+        choices=ENERGY_INTERVALS, required=False, default="day", help_text="hour (≤ 31 d) or day (≤ 731 d)."
+    )
+    metric = serializers.SlugField(required=False, default="energy_wh", help_text="A counter metric key.")
+    include_descendants = serializers.BooleanField(
+        required=False, default=True, help_text="Include what is placed inside (default yes)."
+    )
+
+    def get_fields(self):
+        # `from` and `to` are Python keywords, so they are declared here.
+        fields = super().get_fields()
+        fields["from"] = serializers.DateTimeField(required=False, help_text="Start; default 7 local days ago.")
+        fields["to"] = serializers.DateTimeField(required=False, help_text="End (exclusive); default now.")
+        return fields
+
+
+class EnergyBucketSerializer(serializers.Serializer):
+    starts_at = serializers.DateTimeField(source="at", help_text="Hour, or local midnight per day.")
+    value = serializers.DecimalField(max_digits=18, decimal_places=4)
+
+
+class EnergyTargetSerializer(serializers.Serializer):
+    target = serializers.SerializerMethodField()
+    value = serializers.DecimalField(max_digits=18, decimal_places=4)
+
+    @extend_schema_field(TargetSerializer)
+    def get_target(self, obj) -> dict | None:
+        return target_reference(obj["target"])
+
+
+class EnergySerializer(serializers.Serializer):
+    target = TargetSerializer()
+    metric = serializers.SerializerMethodField()
+    unit = serializers.CharField(source="metric.unit")
+    interval = serializers.SerializerMethodField()
+    starts_at = serializers.DateTimeField(source="from")
+    ends_at = serializers.DateTimeField(source="to")
+    consumption = serializers.DecimalField(
+        source="total",
+        max_digits=18,
+        decimal_places=4,
+        help_text=(
+            "Consumed over the period, in `unit`. A meter on a room's feed or a station supersedes the meters "
+            "inside it, so nothing is counted twice."
+        ),
+    )
+    channel_count = serializers.IntegerField(help_text="Meter channels that contributed.")
+    buckets = EnergyBucketSerializer(many=True)
+    targets = EnergyTargetSerializer(
+        many=True, help_text="Every metered target, largest first (≤ 50), including superseded meters."
+    )
+
+    class Meta:
+        ref_name = "TelemetryEnergy"
+
+    @extend_schema_field(_METRIC_RELATION)
+    def get_metric(self, obj) -> dict:
+        return _metric_reference(obj["metric"])
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_interval(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj["interval"], ENERGY_INTERVALS)
+
+
+# ---- thresholds and the room scene (§7.5) ------------------------------------------------------
+
+_BOUND_HELP = "In the metric's unit, or percent of power capacity when relative to it."
+
+
+class ThresholdSerializer(AppModelSerializer):
+    metric = serializers.SerializerMethodField()
+    target = serializers.SerializerMethodField(help_text="Empty: the default for every target.")
+    relative_to = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TelemetryThreshold
+        fields = (
+            "id",
+            "metric",
+            "target",
+            "relative_to",
+            "critical_low",
+            "warning_low",
+            "warning_high",
+            "critical_high",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = fields
+
+    @extend_schema_field(_METRIC_RELATION)
+    def get_metric(self, obj) -> dict:
+        return _metric_reference(obj.metric)
+
+    @extend_schema_field(TargetSerializer(allow_null=True))
+    def get_target(self, obj) -> dict | None:
+        return target_reference(obj.target)
+
+    @extend_schema_field(ChoiceReferenceSerializer(allow_null=True))
+    def get_relative_to(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.relative_to or None, ThresholdRelativeTo.choices)
+
+
+class _ThresholdBoundsSerializer(serializers.Serializer):
+    relative_to = serializers.ChoiceField(
+        choices=ThresholdRelativeTo.choices, required=False, allow_blank=True, help_text="Empty: absolute."
+    )
+    critical_low = serializers.DecimalField(14, 4, required=False, allow_null=True, help_text=_BOUND_HELP)
+    warning_low = serializers.DecimalField(14, 4, required=False, allow_null=True, help_text=_BOUND_HELP)
+    warning_high = serializers.DecimalField(14, 4, required=False, allow_null=True, help_text=_BOUND_HELP)
+    critical_high = serializers.DecimalField(14, 4, required=False, allow_null=True, help_text=_BOUND_HELP)
+
+
+class ThresholdCreateSerializer(_ThresholdBoundsSerializer):
+    metric_id = serializers.CharField(max_length=64, help_text="Metric key, e.g. temperature_c.")
+
+    def get_fields(self):
+        fields = super().get_fields()
+        fields.update(_target_fields("target", required=False, help_text="Omit both for the default."))
+        return fields
+
+
+class ThresholdUpdateSerializer(_ThresholdBoundsSerializer):
+    pass
+
+
+class ThresholdListQuerySerializer(serializers.Serializer):
+    metric_id = serializers.CharField(required=False)
+
+
+class MetricStateSerializer(serializers.Serializer):
+    value = serializers.DecimalField(max_digits=18, decimal_places=4, allow_null=True)
+    observed_at = serializers.DateTimeField(allow_null=True)
+    is_stale = serializers.BooleanField(help_text="No reading within the gateway's expected interval.")
+    level = serializers.SerializerMethodField()
+    capacity = serializers.DecimalField(
+        max_digits=18, decimal_places=4, allow_null=True, help_text="Power capacity the bands are relative to."
+    )
+    channel_count = serializers.IntegerField(source="channels")
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_level(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.level, TelemetryLevel.choices)
+
+
+def _level(value) -> dict[str, str] | None:
+    return to_choice_reference(value, TelemetryLevel.choices)
+
+
+@embedded_resource
+class SceneRoomSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    metrics = serializers.DictField(child=MetricStateSerializer(), help_text="Keyed by metric key.")
+    level = serializers.SerializerMethodField(help_text="Worst level of the metrics; unknown without fresh data.")
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_level(self, obj) -> dict[str, str] | None:
+        return _level(obj["level"])
+
+
+class SceneChildrenSerializer(serializers.Serializer):
+    benches_with_telemetry = serializers.IntegerField()
+    equipment_with_telemetry = serializers.IntegerField()
+    worst_level = serializers.SerializerMethodField()
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_worst_level(self, obj) -> dict[str, str] | None:
+        return _level(obj["worst_level"])
+
+
+@embedded_resource
+class SceneStationSerializer(SceneRoomSerializer):
+    children = SceneChildrenSerializer(help_text="Benches and equipment inside with their own measurements.")
+
+    class Meta:
+        ref_name = "TelemetrySceneStation"
+
+
+class SceneSerializer(serializers.Serializer):
+    room = SceneRoomSerializer()
+    stations = SceneStationSerializer(many=True)
+    devices = EmbeddedDeviceSerializer(many=True, help_text="Sources installed in the room, with connectivity.")
+    gateway = EmbeddedDeviceSerializer(allow_null=True, help_text="The room's gateway, if any.")
+    thresholds_version = serializers.IntegerField(help_text="Changes when thresholds change; refetch then.")
+
+    class Meta:
+        ref_name = "TelemetryScene"

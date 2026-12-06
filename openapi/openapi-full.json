@@ -1332,10 +1332,197 @@
         }
       }
     },
+    "/agent/telemetry/config": {
+      "get": {
+        "operationId": "agent_telemetry_config_retrieve",
+        "description": "What this gateway polls: sources inside its scope, their channels and the profiles to decode them.\nStrong ETag over the document; send it back in `If-None-Match` to get 304 while nothing changed. Re-pull\nevery 60 s and whenever an ingest response carries a newer `config_version`.",
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "observationSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTelemetryConfigTelemetryGatewayConfigDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "304": {
+            "description": "Unchanged"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Agent Telemetry Config"
+      }
+    },
+    "/agent/telemetry/discoveries": {
+      "post": {
+        "operationId": "agent_telemetry_discoveries_create",
+        "description": "Devices this gateway found on its network. Unknown ones become `discovered` sources for staff to claim;\nclaimed ones are never changed or reassigned. Idempotent.",
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoveryReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "observationSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Agent Telemetry Discoveries"
+      }
+    },
     "/agent/telemetry/samples/bulk": {
       "post": {
         "operationId": "agent_telemetry_samples_bulk_create",
-        "description": "Readings from a gateway's sources. Each operation is one source's poll cycle; readings are judged one\nby one and attributed through the channel's binding, never through ids in the body. Replays are safe:\nan already stored `sample_id` reports `duplicate`.",
+        "description": "Readings from a gateway's sources. Each operation is one source's poll cycle; readings are judged one\nby one and attributed through the channel's binding, never through ids in the body. Replays are safe:\nan already stored `sample_id` reports `duplicate`.\n\nWith an `Idempotency-Key`, a retry of the same batch within 24 h gets the first response again\n(`Idempotency-Replayed: true`); the key reused with a different body is `409`. Race guard: two\nconcurrent first sends of one key both run, and `sample_id` deduplication keeps that harmless.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID per batch; reuse it on retry with the same body to get the first response."
+          }
+        ],
         "tags": [
           "Agents"
         ],
@@ -11057,6 +11244,516 @@
           }
         },
         "summary": "Get Dashboard Summary"
+      }
+    },
+    "/api/labs/dcim-containment-zones/{zone_id}": {
+      "patch": {
+        "operationId": "labs_dcim_containment_zones_partial_update_by_zone_id",
+        "description": "Update or remove a thermal containment zone.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "zone_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimContainmentZoneUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimContainmentZoneUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimContainmentZoneUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimContainmentZoneUpdateSerializersDcimContainmentZoneDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Dcim Containment Zones by Zone ID"
+      },
+      "delete": {
+        "operationId": "labs_dcim_containment_zones_destroy_by_zone_id",
+        "description": "Update or remove a thermal containment zone.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "zone_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Dcim Containment Zones by Zone ID"
+      }
+    },
+    "/api/labs/dcim-links/{link_id}": {
+      "patch": {
+        "operationId": "labs_dcim_links_partial_update_by_link_id",
+        "description": "Update or remove a DCIM topology link.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimLinkUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimLinkUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimLinkUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimLinkUpdateSerializersDcimLinkDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Dcim Links by Link ID"
+      },
+      "delete": {
+        "operationId": "labs_dcim_links_destroy_by_link_id",
+        "description": "Update or remove a DCIM topology link.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Dcim Links by Link ID"
+      }
+    },
+    "/api/labs/dcim-nodes/{node_id}": {
+      "patch": {
+        "operationId": "labs_dcim_nodes_partial_update_by_node_id",
+        "description": "Update or remove a facility infrastructure node.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimNodeUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimNodeUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedDcimNodeUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimNodeUpdateSerializersDcimNodeDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Dcim Nodes by Node ID"
+      },
+      "delete": {
+        "operationId": "labs_dcim_nodes_destroy_by_node_id",
+        "description": "Update or remove a facility infrastructure node.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Dcim Nodes by Node ID"
       }
     },
     "/api/labs/departments": {
@@ -33075,6 +33772,515 @@
         "summary": "Generate Slots Rooms by Room ID"
       }
     },
+    "/api/labs/rooms/{room_id}/dcim-containment-zones": {
+      "post": {
+        "operationId": "labs_rooms_dcim_containment_zones_create_by_room_id",
+        "description": "Create a hot/cold aisle thermal containment zone inside a room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimContainmentZoneCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimContainmentZoneCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimContainmentZoneCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimContainmentZoneCreateSerializersDcimContainmentZoneDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Rooms Dcim Containment Zones by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/dcim-links": {
+      "post": {
+        "operationId": "labs_rooms_dcim_links_create_by_room_id",
+        "description": "Create a directed power circuit, fiber/copper cable, or cooling loop inside a room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimLinkCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimLinkCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimLinkCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimLinkCreateSerializersDcimLinkDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Rooms Dcim Links by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/dcim-nodes": {
+      "post": {
+        "operationId": "labs_rooms_dcim_nodes_create_by_room_id",
+        "description": "Create a facility infrastructure node (UPS, PDU, Busway, CRAC/CRAH, Cable Tray, Patch Panel) in a room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimNodeCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimNodeCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DcimNodeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DcimNodeCreateSerializersDcimNodeDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Rooms Dcim Nodes by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/dcim-topology": {
+      "get": {
+        "operationId": "labs_rooms_dcim_topology_retrieve_by_room_id",
+        "description": "Read the complete 3D DCIM facility topology (power chain, cooling, cabling, containment) for one room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDcimTopologySerializersRoomDcimTopologyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Rooms Dcim Topology by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/dcim-topology/actions/bootstrap": {
+      "post": {
+        "operationId": "labs_rooms_dcim_topology_actions_bootstrap_create_by_room_id",
+        "description": "Idempotently scaffold a baseline 2N power chain, cooling units, fiber uplinks and containment for a room.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dcim Topology"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRoomTopology"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRoomTopology"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRoomTopology"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDcimTopologyBootstrapSerializersRoomDcimTopologyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Bootstrap Rooms Dcim Topology by Room ID"
+      }
+    },
     "/api/labs/rooms/{room_id}/expenses": {
       "get": {
         "operationId": "labs_rooms_expenses_retrieve_by_room_id",
@@ -33855,6 +35061,101 @@
           }
         },
         "summary": "Create Rooms Observations by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/placement-review": {
+      "get": {
+        "operationId": "labs_rooms_placement_review_retrieve_by_room_id",
+        "description": "Advisory placement review of the room's stations; with ``station_id`` and ``slot_id``, a preview of a move.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "orientation_degrees",
+            "schema": {
+              "type": "integer",
+              "maximum": 359,
+              "minimum": 0
+            }
+          },
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "slot_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "station_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Rooms"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomPlacementReviewSerializersRoomPlacementReviewDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Rooms Placement Review by Room ID"
       }
     },
     "/api/labs/rooms/{room_id}/slots": {
@@ -38040,6 +39341,105 @@
         "summary": "Create Telemetry Gateways"
       }
     },
+    "/api/labs/telemetry/gateways/{device_id}": {
+      "patch": {
+        "operationId": "labs_telemetry_gateways_partial_update_by_device_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedGatewayUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedGatewayUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedGatewayUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryGatewayUpdateSerializersDeviceDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Telemetry Gateways by Device ID"
+      }
+    },
     "/api/labs/telemetry/gateways/{device_id}/actions/bind-scope": {
       "post": {
         "operationId": "labs_telemetry_gateways_actions_bind_scope_create_by_device_id",
@@ -38217,6 +39617,66 @@
           }
         },
         "summary": "Get Telemetry Metrics"
+      }
+    },
+    "/api/labs/telemetry/rooms/{room_id}/scene": {
+      "get": {
+        "operationId": "labs_telemetry_rooms_scene_retrieve_by_room_id",
+        "description": "Current values and server-computed levels of a room and its stations for the 3D view (≤ 200 stations).\nLayout stays on `/api/labs/rooms/{id}/mapping`; merge by station id. Refetch on reconnect and whenever\n`thresholds_version` changes.\n\nDashboard readers read it too (owner decision 2026-12-04), so every 3D view shows the same levels. Device\nconfiguration is operator data: for anyone without `lab_operations.manage`, `devices` is empty and\n`gateway` is null.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryRoomSceneSerializersSceneDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Telemetry Rooms Scene by Room ID"
       }
     },
     "/api/labs/telemetry/sources": {
@@ -38508,6 +39968,66 @@
         "summary": "Bind Target Telemetry Sources by Device ID"
       }
     },
+    "/api/labs/telemetry/sources/{device_id}/actions/request-scan": {
+      "post": {
+        "operationId": "labs_telemetry_sources_actions_request_scan_create_by_device_id",
+        "description": "Ask the gateway that reaches this source to probe it; the result arrives as the device's `last_probe`.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetrySourceRequestScanSerializersDeviceDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Request Scan Telemetry Sources by Device ID"
+      }
+    },
     "/api/labs/telemetry/sources/{device_id}/channels": {
       "get": {
         "operationId": "labs_telemetry_sources_channels_retrieve_by_device_id",
@@ -38759,6 +40279,685 @@
           }
         },
         "summary": "Get Telemetry Targets by Target Type Resource ID"
+      }
+    },
+    "/api/labs/telemetry/targets/{target_type}/{resource_id}/energy": {
+      "get": {
+        "operationId": "labs_telemetry_targets_energy_retrieve_by_target_type_resource_id",
+        "description": "Energy consumed by this room, station, bench or equipment item, per hour or day (metering, no cost).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Start; default 7 local days ago."
+          },
+          {
+            "in": "query",
+            "name": "include_descendants",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "Include what is placed inside (default yes)."
+          },
+          {
+            "in": "query",
+            "name": "interval",
+            "schema": {
+              "enum": [
+                "hour",
+                "day"
+              ],
+              "type": "string",
+              "default": "day",
+              "minLength": 1
+            },
+            "description": "hour (≤ 31 d) or day (≤ 731 d).\n\n* `hour` - Per hour\n* `day` - Per day"
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "schema": {
+              "type": "string",
+              "default": "energy_wh",
+              "pattern": "^[-a-zA-Z0-9_]+$",
+              "minLength": 1
+            },
+            "description": "A counter metric key."
+          },
+          {
+            "in": "path",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "target_type",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "End (exclusive); default now."
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryTargetEnergySerializersEnergyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Telemetry Targets Energy by Target Type Resource ID"
+      }
+    },
+    "/api/labs/telemetry/targets/{target_type}/{resource_id}/history": {
+      "get": {
+        "operationId": "labs_telemetry_targets_history_retrieve_by_target_type_resource_id",
+        "description": "Series per target and metric; raw ≤ 24 h, 1m ≤ 30 d, 1h ≤ 2 y, ≤ 50 series, else 422.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Start (inclusive); default 24 h ago."
+          },
+          {
+            "in": "query",
+            "name": "include_descendants",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Also what is placed inside (stations, benches, equipment)."
+          },
+          {
+            "in": "query",
+            "name": "metrics",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Comma-separated metric keys, e.g. power_w,temperature_c."
+          },
+          {
+            "in": "query",
+            "name": "resolution",
+            "schema": {
+              "enum": [
+                "raw",
+                "1m",
+                "1h"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "raw (≤ 24 h), 1m (≤ 30 d) or 1h (≤ 2 y); default 1m up to 2 days, else 1h.\n\n* `raw` - Raw readings\n* `1m` - 1 minute\n* `1h` - 1 hour"
+          },
+          {
+            "in": "path",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "target_type",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "End (exclusive); default now."
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryTargetHistorySerializersHistoryDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Telemetry Targets History by Target Type Resource ID"
+      }
+    },
+    "/api/labs/telemetry/targets/{target_type}/{resource_id}/latest": {
+      "get": {
+        "operationId": "labs_telemetry_targets_latest_retrieve_by_target_type_resource_id",
+        "description": "The newest reading of each channel about this room, station, bench or equipment item (≤ 200).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_descendants",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Also what is placed inside (stations, benches, equipment)."
+          },
+          {
+            "in": "query",
+            "name": "metrics",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Comma-separated metric keys, e.g. power_w,temperature_c."
+          },
+          {
+            "in": "path",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "target_type",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryTargetLatestSerializersLatestReadingsDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Telemetry Targets Latest by Target Type Resource ID"
+      }
+    },
+    "/api/labs/telemetry/thresholds": {
+      "get": {
+        "operationId": "labs_telemetry_thresholds_retrieve",
+        "description": "Warning and critical bands: defaults per metric, and overrides per room, station, bench or item.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "metric_id",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryThresholdListSerializersThresholdPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Telemetry Thresholds"
+      },
+      "post": {
+        "operationId": "labs_telemetry_thresholds_create",
+        "description": "Warning and critical bands: defaults per metric, and overrides per room, station, bench or item.",
+        "tags": [
+          "Telemetry"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThresholdCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ThresholdCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ThresholdCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryThresholdCreateSerializersThresholdDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Telemetry Thresholds"
+      }
+    },
+    "/api/labs/telemetry/thresholds/{threshold_id}": {
+      "patch": {
+        "operationId": "labs_telemetry_thresholds_partial_update_by_threshold_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "threshold_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedThresholdUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedThresholdUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedThresholdUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryThresholdUpdateSerializersThresholdDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Telemetry Thresholds by Threshold ID"
+      },
+      "delete": {
+        "operationId": "labs_telemetry_thresholds_destroy_by_threshold_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "threshold_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Telemetry"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Telemetry Thresholds by Threshold ID"
       }
     },
     "/api/labs/visual-model-assets": {
@@ -49854,6 +52053,30 @@
           }
         }
       },
+      "AgentTelemetryConfigTelemetryGatewayConfigDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/GatewayConfig"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DiscoveryReportResult"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "AgentTelemetryIngestTelemetryTelemetryIngestResultDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -50022,6 +52245,18 @@
           "count",
           "trend"
         ]
+      },
+      "AshraeClassEnum": {
+        "enum": [
+          "recommended",
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "h1"
+        ],
+        "type": "string",
+        "description": "* `recommended` - ASHRAE Recommended (18–27 °C)\n* `a1` - Class A1 (15–32 °C)\n* `a2` - Class A2 (10–35 °C)\n* `a3` - Class A3 (5–40 °C)\n* `a4` - Class A4 (5–45 °C)\n* `h1` - Class H1 High-Density (18–22 °C)"
       },
       "Asset": {
         "type": "object",
@@ -53897,6 +56132,16 @@
           }
         ]
       },
+      "BootstrapRoomTopology": {
+        "type": "object",
+        "properties": {
+          "is_replace": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, replaces existing facility nodes, links, and containment zones in the room."
+          }
+        }
+      },
       "BuildingCatalogCreate": {
         "type": "object",
         "properties": {
@@ -56222,6 +58467,858 @@
           "username"
         ]
       },
+      "DcimContainmentZone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "room_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "code": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "zone_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "ashrae_class": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "x_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "y_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "width_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "depth_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "height_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "target_temp_min_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "readOnly": true
+          },
+          "target_temp_max_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "readOnly": true
+          },
+          "is_enclosed": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "ashrae_class",
+          "code",
+          "created_at",
+          "depth_mm",
+          "height_mm",
+          "id",
+          "is_enclosed",
+          "name",
+          "room_id",
+          "target_temp_max_c",
+          "target_temp_min_c",
+          "updated_at",
+          "width_mm",
+          "x_mm",
+          "y_mm",
+          "zone_type"
+        ],
+        "x-embedded-resource": true
+      },
+      "DcimContainmentZoneCreate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "zone_type": {
+            "$ref": "#/components/schemas/ZoneTypeEnum"
+          },
+          "ashrae_class": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AshraeClassEnum"
+              }
+            ],
+            "default": "recommended"
+          },
+          "x_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000,
+            "default": 0
+          },
+          "y_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000,
+            "default": 0
+          },
+          "width_mm": {
+            "type": "integer",
+            "maximum": 50000,
+            "minimum": 200,
+            "default": 2400
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 50000,
+            "minimum": 200,
+            "default": 1200
+          },
+          "height_mm": {
+            "type": "integer",
+            "maximum": 6000,
+            "minimum": 500,
+            "default": 2400
+          },
+          "target_temp_min_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "default": "18.00"
+          },
+          "target_temp_max_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "default": "27.00"
+          },
+          "is_enclosed": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "zone_type"
+        ]
+      },
+      "DcimContainmentZoneCreateSerializersDcimContainmentZoneDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimContainmentZone"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimContainmentZoneUpdateSerializersDcimContainmentZoneDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimContainmentZone"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "room_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "label": {
+            "type": "string",
+            "readOnly": true
+          },
+          "link_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "power_feed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "pathway": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "source_node_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "source_station_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "target_node_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "target_station_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rated_capacity_w": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "bandwidth_gbps": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
+            "readOnly": true,
+            "nullable": true
+          },
+          "source_port": {
+            "type": "string",
+            "readOnly": true
+          },
+          "target_port": {
+            "type": "string",
+            "readOnly": true
+          },
+          "waypoints_mm": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 100000,
+                "minimum": -100000
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "readOnly": true,
+            "maxItems": 32
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "bandwidth_gbps",
+          "created_at",
+          "id",
+          "label",
+          "link_type",
+          "pathway",
+          "power_feed",
+          "rated_capacity_w",
+          "room_id",
+          "source_node_id",
+          "source_port",
+          "source_station_id",
+          "target_node_id",
+          "target_port",
+          "target_station_id",
+          "updated_at",
+          "waypoints_mm"
+        ],
+        "x-embedded-resource": true
+      },
+      "DcimLinkCreate": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "default": "",
+            "maxLength": 64
+          },
+          "link_type": {
+            "$ref": "#/components/schemas/DcimLinkTypeEnum"
+          },
+          "power_feed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PowerFeedEnum"
+              }
+            ],
+            "default": "none"
+          },
+          "pathway": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PathwayEnum"
+              }
+            ],
+            "default": "overhead"
+          },
+          "source_node_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "source_station_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "target_node_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "target_station_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "rated_capacity_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "bandwidth_gbps": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
+            "nullable": true
+          },
+          "source_port": {
+            "type": "string",
+            "default": "",
+            "maxLength": 64
+          },
+          "target_port": {
+            "type": "string",
+            "default": "",
+            "maxLength": 64
+          },
+          "waypoints_mm": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 100000,
+                "minimum": -100000
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "maxItems": 32
+          }
+        },
+        "required": [
+          "link_type"
+        ]
+      },
+      "DcimLinkCreateSerializersDcimLinkDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimLink"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimLinkTypeEnum": {
+        "enum": [
+          "power",
+          "fiber",
+          "copper",
+          "cooling"
+        ],
+        "type": "string",
+        "description": "* `power` - Power circuit\n* `fiber` - Fiber optic trunk\n* `copper` - Copper patch\n* `cooling` - Chilled water / airflow loop"
+      },
+      "DcimLinkUpdateSerializersDcimLinkDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimLink"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "room_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "code": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "power_feed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "position_x_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "position_y_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "elevation_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "width_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "depth_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "height_mm": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "orientation_degrees": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "rated_power_w": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rated_cooling_w": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "supply_air_temp_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "readOnly": true,
+            "nullable": true
+          },
+          "airflow_cfm": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "is_redundant": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "airflow_cfm",
+          "code",
+          "created_at",
+          "depth_mm",
+          "elevation_mm",
+          "height_mm",
+          "id",
+          "is_redundant",
+          "kind",
+          "metadata",
+          "name",
+          "orientation_degrees",
+          "position_x_mm",
+          "position_y_mm",
+          "power_feed",
+          "rated_cooling_w",
+          "rated_power_w",
+          "room_id",
+          "supply_air_temp_c",
+          "updated_at",
+          "width_mm"
+        ],
+        "x-embedded-resource": true
+      },
+      "DcimNodeCreate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DcimNodeKindEnum"
+          },
+          "power_feed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PowerFeedEnum"
+              }
+            ],
+            "default": "none"
+          },
+          "position_x_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000,
+            "default": 0
+          },
+          "position_y_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000,
+            "default": 0
+          },
+          "elevation_mm": {
+            "type": "integer",
+            "maximum": 10000,
+            "minimum": -2000,
+            "default": 0
+          },
+          "width_mm": {
+            "type": "integer",
+            "maximum": 20000,
+            "minimum": 100,
+            "default": 800
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 20000,
+            "minimum": 100,
+            "default": 800
+          },
+          "height_mm": {
+            "type": "integer",
+            "maximum": 6000,
+            "minimum": 50,
+            "default": 2000
+          },
+          "orientation_degrees": {
+            "type": "integer",
+            "maximum": 359,
+            "minimum": 0,
+            "default": 0
+          },
+          "rated_power_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "rated_cooling_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "supply_air_temp_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "nullable": true
+          },
+          "airflow_cfm": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "is_redundant": {
+            "type": "boolean",
+            "default": false
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name"
+        ]
+      },
+      "DcimNodeCreateSerializersDcimNodeDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimNode"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimNodeKindEnum": {
+        "enum": [
+          "ups",
+          "pdu",
+          "busway",
+          "crac",
+          "crah",
+          "cable_tray",
+          "patch_panel"
+        ],
+        "type": "string",
+        "description": "* `ups` - UPS\n* `pdu` - Floor PDU\n* `busway` - Overhead busway\n* `crac` - CRAC cooling unit\n* `crah` - CRAH cooling unit\n* `cable_tray` - Overhead cable tray\n* `patch_panel` - Core switch / patch panel"
+      },
+      "DcimNodeUpdateSerializersDcimNodeDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DcimNode"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DcimPowerSummary": {
+        "type": "object",
+        "properties": {
+          "capacity_w": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "it_load_w": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "feed_a_load_w": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "feed_b_load_w": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "estimated_pue": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "measured_pue": {
+            "type": "number",
+            "format": "double",
+            "nullable": true,
+            "description": "Metered room feed power over metered IT load; null unless both are metered."
+          },
+          "pue_basis": {
+            "nullable": true,
+            "description": "Which PUE the dashboard should show: measured when available, else estimated.\n\n* `measured` - measured\n* `estimated` - estimated",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PueBasisEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "facility_power_w": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "nullable": true,
+            "description": "Current power of the channels bound to the room's own feed."
+          },
+          "metered_station_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Placed stations whose load comes from a live power reading."
+          },
+          "redundant_station_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unfed_station_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spof_station_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "capacity_w",
+          "estimated_pue",
+          "facility_power_w",
+          "feed_a_load_w",
+          "feed_b_load_w",
+          "it_load_w",
+          "measured_pue",
+          "metered_station_count",
+          "pue_basis",
+          "redundant_station_count",
+          "spof_station_ids",
+          "unfed_station_count"
+        ]
+      },
+      "DcimThermalSummary": {
+        "type": "object",
+        "properties": {
+          "cooling_capacity_w": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "heat_load_w": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "cooling_utilization_ratio": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "ashrae_compliant_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ashrae_excursion_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "avg_dew_point_c": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "max_inlet_temp_c": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ashrae_compliant_count",
+          "ashrae_excursion_count",
+          "avg_dew_point_c",
+          "cooling_capacity_w",
+          "cooling_utilization_ratio",
+          "heat_load_w",
+          "max_inlet_temp_c"
+        ]
+      },
       "DepartmentCatalogCreate": {
         "type": "object",
         "properties": {
@@ -56566,6 +59663,16 @@
             "nullable": true,
             "description": "Gateways: last config version the gateway reported using."
           },
+          "poll_interval_s": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Gateways: how often it polls its sources (seconds); sent in its configuration."
+          },
+          "push_interval_s": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Gateways: how often it sends readings (seconds); sent in its configuration."
+          },
           "reported_by": {
             "allOf": [
               {
@@ -56592,6 +59699,34 @@
             "readOnly": true,
             "nullable": true
           },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -56607,6 +59742,7 @@
           "channel_count",
           "config_version",
           "config_version_applied",
+          "connectivity",
           "created_at",
           "device_uid",
           "equipment",
@@ -56614,14 +59750,19 @@
           "id",
           "install_location",
           "kind",
+          "last_probe",
+          "last_probe_at",
           "last_seen_address",
           "last_seen_at",
           "manufacturer",
           "modbus",
           "model",
+          "poll_interval_s",
+          "push_interval_s",
           "reported_by",
           "role",
           "room",
+          "scan_requested_at",
           "scope",
           "state",
           "updated_at"
@@ -57140,6 +60281,16 @@
             "nullable": true,
             "description": "Gateways: last config version the gateway reported using."
           },
+          "poll_interval_s": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Gateways: how often it polls its sources (seconds); sent in its configuration."
+          },
+          "push_interval_s": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Gateways: how often it sends readings (seconds); sent in its configuration."
+          },
           "reported_by": {
             "allOf": [
               {
@@ -57161,6 +60312,34 @@
             "nullable": true
           },
           "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+          },
+          "last_probe_at": {
             "type": "string",
             "format": "date-time",
             "readOnly": true,
@@ -57189,6 +60368,7 @@
           "channels",
           "config_version",
           "config_version_applied",
+          "connectivity",
           "created_at",
           "device_uid",
           "equipment",
@@ -57196,14 +60376,19 @@
           "id",
           "install_location",
           "kind",
+          "last_probe",
+          "last_probe_at",
           "last_seen_address",
           "last_seen_at",
           "manufacturer",
           "modbus",
           "model",
+          "poll_interval_s",
+          "push_interval_s",
           "reported_by",
           "role",
           "room",
+          "scan_requested_at",
           "scope",
           "state",
           "updated_at"
@@ -57497,6 +60682,97 @@
           "version"
         ],
         "x-protocol-spec": "docs/agent-platform/routing-sync.md"
+      },
+      "DiscoveredDevice": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Source kind, e.g. modbus_tcp.",
+            "maxLength": 32
+          },
+          "device_uid": {
+            "type": "string",
+            "description": "MAC address or serial number.",
+            "maxLength": 64
+          },
+          "address": {
+            "type": "string",
+            "default": "",
+            "maxLength": 255
+          },
+          "manufacturer": {
+            "type": "string",
+            "default": "",
+            "maxLength": 120
+          },
+          "model": {
+            "type": "string",
+            "default": "",
+            "maxLength": 120
+          },
+          "probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "nullable": true,
+            "description": "Scan findings, only when the configuration listed the device in `scans` (Modbus: {unit_ids: [...]}); at most 8 KiB."
+          }
+        },
+        "required": [
+          "device_uid",
+          "kind"
+        ]
+      },
+      "DiscoveryReport": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveredDevice"
+            }
+          }
+        },
+        "required": [
+          "devices"
+        ]
+      },
+      "DiscoveryReportResult": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryResult"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "DiscoveryResult": {
+        "type": "object",
+        "properties": {
+          "device_uid": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "discovered, refreshed, known (already claimed) or rejected."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelemetryOperationError"
+            }
+          }
+        },
+        "required": [
+          "device_uid",
+          "errors",
+          "status"
+        ]
       },
       "DiscrepancyEnum": {
         "enum": [
@@ -58241,6 +61517,47 @@
         },
         "required": [
           "labs"
+        ]
+      },
+      "EnergyBucket": {
+        "type": "object",
+        "properties": {
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Hour, or local midnight per day."
+          },
+          "value": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$"
+          }
+        },
+        "required": [
+          "starts_at",
+          "value"
+        ]
+      },
+      "EnergyTarget": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryTarget"
+              }
+            ],
+            "readOnly": true
+          },
+          "value": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$"
+          }
+        },
+        "required": [
+          "target",
+          "value"
         ]
       },
       "EnrollAgentRequest": {
@@ -64770,6 +68087,164 @@
         "type": "string",
         "description": "* `mbap` - Modbus TCP (MBAP header)\n* `rtu_over_tcp` - Modbus RTU frames over a TCP socket"
       },
+      "GatewayConfig": {
+        "type": "object",
+        "properties": {
+          "config_version": {
+            "type": "integer",
+            "description": "Report it with every sample operation."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/GatewayConfigScope"
+          },
+          "poll_interval_s": {
+            "type": "integer"
+          },
+          "push_interval_s": {
+            "type": "integer"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayConfigSource"
+            }
+          },
+          "profiles": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/GatewayConfigProfile"
+            },
+            "description": "Keyed by profile reference."
+          },
+          "scans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayConfigScan"
+            },
+            "description": "Sources to probe; answer through discovery with `probe`."
+          }
+        },
+        "required": [
+          "config_version",
+          "poll_interval_s",
+          "profiles",
+          "push_interval_s",
+          "scans",
+          "scope",
+          "sources"
+        ]
+      },
+      "GatewayConfigChannel": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "integer"
+          },
+          "metric": {
+            "type": "string",
+            "description": "Metric key, e.g. power_w."
+          },
+          "address": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Protocol-specific, e.g. {unit_id} for Modbus."
+          },
+          "profile": {
+            "type": "string",
+            "description": "Device profile reference `<key>@<version>`."
+          }
+        },
+        "required": [
+          "channel_id",
+          "metric"
+        ]
+      },
+      "GatewayConfigProfile": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "type": "string"
+          },
+          "read_map": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "protocol",
+          "read_map"
+        ]
+      },
+      "GatewayConfigScan": {
+        "type": "object",
+        "properties": {
+          "device_uid": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Source kind, e.g. modbus_tcp."
+          },
+          "address": {
+            "type": "string",
+            "description": "Where to reach it (host or last seen address)."
+          }
+        },
+        "required": [
+          "address",
+          "device_uid",
+          "kind"
+        ]
+      },
+      "GatewayConfigScope": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "room, station or equipment."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
+      "GatewayConfigSource": {
+        "type": "object",
+        "properties": {
+          "device_uid": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Source kind, e.g. modbus_tcp."
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Kind-specific connection settings."
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayConfigChannel"
+            }
+          }
+        },
+        "required": [
+          "channels",
+          "device_uid",
+          "kind",
+          "settings"
+        ]
+      },
       "GatewayCreate": {
         "type": "object",
         "properties": {
@@ -65643,6 +69118,83 @@
           "value"
         ],
         "additionalProperties": false
+      },
+      "HistoryPoint": {
+        "type": "object",
+        "properties": {
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Bucket start, or the reading time when raw."
+          },
+          "value": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$",
+            "description": "Mean (counters: increase)."
+          },
+          "min": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$"
+          },
+          "max": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$"
+          }
+        },
+        "required": [
+          "max",
+          "min",
+          "observed_at",
+          "value"
+        ]
+      },
+      "HistorySeries": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryTarget"
+              }
+            ],
+            "readOnly": true
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Relation `{id, name}`; `id` is the metric key.",
+            "readOnly": true
+          },
+          "unit": {
+            "type": "string"
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Raw series only: the channel; otherwise channels combined."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "metric",
+          "points",
+          "target",
+          "unit"
+        ]
       },
       "ImportProblem": {
         "type": "object",
@@ -66742,6 +70294,68 @@
           "id",
           "name",
           "uid"
+        ]
+      },
+      "LatestReading": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryTarget"
+              }
+            ],
+            "readOnly": true
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Relation `{id, name}`; `id` is the metric key.",
+            "readOnly": true
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "description": "Older than the gateway's expected reporting interval."
+          }
+        },
+        "required": [
+          "channel",
+          "is_stale",
+          "metric",
+          "observed_at",
+          "status",
+          "target",
+          "unit",
+          "value"
         ]
       },
       "LeaderboardAssessment": {
@@ -70918,6 +74532,52 @@
           "value_min"
         ]
       },
+      "MetricState": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$",
+            "nullable": true
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "is_stale": {
+            "type": "boolean",
+            "description": "No reading within the gateway's expected interval."
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "capacity": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$",
+            "nullable": true,
+            "description": "Power capacity the bands are relative to."
+          },
+          "channel_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "capacity",
+          "channel_count",
+          "is_stale",
+          "level",
+          "observed_at",
+          "value"
+        ]
+      },
       "ModeEnum": {
         "enum": [
           "delta",
@@ -72223,6 +75883,220 @@
           }
         }
       },
+      "PatchedDcimContainmentZoneUpdate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "zone_type": {
+            "$ref": "#/components/schemas/ZoneTypeEnum"
+          },
+          "ashrae_class": {
+            "$ref": "#/components/schemas/AshraeClassEnum"
+          },
+          "x_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000
+          },
+          "y_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000
+          },
+          "width_mm": {
+            "type": "integer",
+            "maximum": 50000,
+            "minimum": 200
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 50000,
+            "minimum": 200
+          },
+          "height_mm": {
+            "type": "integer",
+            "maximum": 6000,
+            "minimum": 500
+          },
+          "target_temp_min_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$"
+          },
+          "target_temp_max_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$"
+          },
+          "is_enclosed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PatchedDcimLinkUpdate": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "link_type": {
+            "$ref": "#/components/schemas/DcimLinkTypeEnum"
+          },
+          "power_feed": {
+            "$ref": "#/components/schemas/PowerFeedEnum"
+          },
+          "pathway": {
+            "$ref": "#/components/schemas/PathwayEnum"
+          },
+          "source_node_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "source_station_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "target_node_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "target_station_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "rated_capacity_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "bandwidth_gbps": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
+            "nullable": true
+          },
+          "source_port": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "target_port": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "waypoints_mm": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 100000,
+                "minimum": -100000
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "maxItems": 32
+          }
+        }
+      },
+      "PatchedDcimNodeUpdate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DcimNodeKindEnum"
+          },
+          "power_feed": {
+            "$ref": "#/components/schemas/PowerFeedEnum"
+          },
+          "position_x_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000
+          },
+          "position_y_mm": {
+            "type": "integer",
+            "maximum": 100000,
+            "minimum": -100000
+          },
+          "elevation_mm": {
+            "type": "integer",
+            "maximum": 10000,
+            "minimum": -2000
+          },
+          "width_mm": {
+            "type": "integer",
+            "maximum": 20000,
+            "minimum": 100
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 20000,
+            "minimum": 100
+          },
+          "height_mm": {
+            "type": "integer",
+            "maximum": 6000,
+            "minimum": 50
+          },
+          "orientation_degrees": {
+            "type": "integer",
+            "maximum": 359,
+            "minimum": 0
+          },
+          "rated_power_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "rated_cooling_w": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "supply_air_temp_c": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+            "nullable": true
+          },
+          "airflow_cfm": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "is_redundant": {
+            "type": "boolean"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
       "PatchedDraftLinePatchInput": {
         "type": "object",
         "properties": {
@@ -72442,6 +76316,21 @@
             "items": {
               "type": "integer"
             }
+          }
+        }
+      },
+      "PatchedGatewayUpdate": {
+        "type": "object",
+        "properties": {
+          "poll_interval_s": {
+            "type": "integer",
+            "maximum": 3600,
+            "minimum": 1
+          },
+          "push_interval_s": {
+            "type": "integer",
+            "maximum": 3600,
+            "minimum": 1
           }
         }
       },
@@ -73043,6 +76932,50 @@
           }
         }
       },
+      "PatchedThresholdUpdate": {
+        "type": "object",
+        "properties": {
+          "relative_to": {
+            "description": "Empty: absolute.\n\n* `` - Absolute (metric unit)\n* `power_capacity` - Percent of the target's power capacity",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RelativeToEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "critical_low": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "nullable": true,
+            "description": "In the metric's unit, or percent of power capacity when relative to it."
+          },
+          "warning_low": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "nullable": true,
+            "description": "In the metric's unit, or percent of power capacity when relative to it."
+          },
+          "warning_high": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "nullable": true,
+            "description": "In the metric's unit, or percent of power capacity when relative to it."
+          },
+          "critical_high": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "nullable": true,
+            "description": "In the metric's unit, or percent of power capacity when relative to it."
+          }
+        }
+      },
       "PatchedTicketUpdateRequest": {
         "type": "object",
         "properties": {
@@ -73174,6 +77107,132 @@
           }
         }
       },
+      "PathwayEnum": {
+        "enum": [
+          "overhead",
+          "underfloor",
+          "direct"
+        ],
+        "type": "string",
+        "description": "* `overhead` - Overhead ladder tray\n* `underfloor` - Raised-floor plenum\n* `direct` - Direct run"
+      },
+      "PlacedStationReview": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slot_id": {
+            "type": "integer"
+          },
+          "slot_code": {
+            "type": "string"
+          },
+          "is_rack": {
+            "type": "boolean",
+            "description": "Racks (stations with rack units) also get the airflow rules."
+          },
+          "grid_location": {
+            "type": "string",
+            "nullable": true,
+            "description": "TIA-606 style floor-grid location: the 600 mm tile under the footprint's back-left corner, columns lettered from AA, rows numbered from 01. Null when the slot has no coordinates."
+          },
+          "orientation_degrees": {
+            "type": "integer",
+            "nullable": true
+          },
+          "is_footprint_assumed": {
+            "type": "boolean",
+            "description": "The station and slot record no size; a 600 x 1200 mm cabinet was assumed."
+          },
+          "front_clearance_mm": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Clear floor in front, to the nearest obstacle or wall."
+          },
+          "rear_clearance_mm": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Clear floor behind, to the nearest obstacle or wall."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacementFinding"
+            }
+          }
+        },
+        "required": [
+          "findings",
+          "front_clearance_mm",
+          "grid_location",
+          "is_footprint_assumed",
+          "is_rack",
+          "name",
+          "orientation_degrees",
+          "rear_clearance_mm",
+          "slot_code",
+          "slot_id",
+          "station_id"
+        ]
+      },
+      "PlacementFinding": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation or unmeasured."
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "message": {
+            "type": "string"
+          },
+          "related_station_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "related_node_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "related_node_code",
+          "related_station_id",
+          "severity"
+        ]
+      },
+      "PlacementSummary": {
+        "type": "object",
+        "properties": {
+          "error_count": {
+            "type": "integer"
+          },
+          "warning_count": {
+            "type": "integer"
+          },
+          "info_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "error_count",
+          "info_count",
+          "warning_count"
+        ]
+      },
       "PolicyHardwareId": {
         "type": "object",
         "properties": {
@@ -73188,6 +77247,16 @@
           "kind",
           "value"
         ]
+      },
+      "PowerFeedEnum": {
+        "enum": [
+          "none",
+          "feed_a",
+          "feed_b",
+          "dual"
+        ],
+        "type": "string",
+        "description": "* `none` - Unassigned\n* `feed_a` - Feed A\n* `feed_b` - Feed B\n* `dual` - Dual (A + B)"
       },
       "Priority": {
         "type": "object",
@@ -73512,6 +77581,14 @@
         ],
         "type": "string",
         "description": "* `modbus` - Modbus"
+      },
+      "PueBasisEnum": {
+        "enum": [
+          "measured",
+          "estimated"
+        ],
+        "type": "string",
+        "description": "* `measured` - measured\n* `estimated` - estimated"
       },
       "QueueStats": {
         "type": "object",
@@ -73895,6 +77972,13 @@
           "id",
           "name"
         ]
+      },
+      "RelativeToEnum": {
+        "enum": [
+          "power_capacity"
+        ],
+        "type": "string",
+        "description": "* `` - Absolute (metric unit)\n* `power_capacity` - Percent of the target's power capacity"
       },
       "ReportPeriod": {
         "type": "object",
@@ -76925,6 +81009,74 @@
           "data"
         ]
       },
+      "RoomDcimTopology": {
+        "type": "object",
+        "properties": {
+          "room_id": {
+            "type": "integer"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DcimNode"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DcimLink"
+            }
+          },
+          "containment_zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DcimContainmentZone"
+            }
+          },
+          "power_summary": {
+            "$ref": "#/components/schemas/DcimPowerSummary"
+          },
+          "thermal_summary": {
+            "$ref": "#/components/schemas/DcimThermalSummary"
+          },
+          "can_edit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "can_edit",
+          "containment_zones",
+          "links",
+          "nodes",
+          "power_summary",
+          "room_id",
+          "thermal_summary"
+        ]
+      },
+      "RoomDcimTopologyBootstrapSerializersRoomDcimTopologyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomDcimTopology"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RoomDcimTopologySerializersRoomDcimTopologyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomDcimTopology"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "RoomDetailSerializersRoomDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -77425,6 +81577,56 @@
         "required": [
           "observed_at",
           "source"
+        ]
+      },
+      "RoomPlacementReview": {
+        "type": "object",
+        "description": "Advisory review of where the room's stations stand: walls, overlaps, service clearance, hot/cold aisles.",
+        "properties": {
+          "room_id": {
+            "type": "integer"
+          },
+          "tile_mm": {
+            "type": "integer",
+            "description": "Floor-tile pitch of the grid locations."
+          },
+          "is_room_measured": {
+            "type": "boolean",
+            "description": "The room has a width and length, so walls were checked."
+          },
+          "preview_station_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PlacementSummary"
+          },
+          "stations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacedStationReview"
+            }
+          }
+        },
+        "required": [
+          "is_room_measured",
+          "preview_station_id",
+          "room_id",
+          "stations",
+          "summary",
+          "tile_mm"
+        ]
+      },
+      "RoomPlacementReviewSerializersRoomPlacementReviewDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomPlacementReview"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "RoomReplaceSerializersRoomDetailResponse": {
@@ -78186,6 +82388,64 @@
         "required": [
           "pagination"
         ]
+      },
+      "SceneChildren": {
+        "type": "object",
+        "properties": {
+          "benches_with_telemetry": {
+            "type": "integer"
+          },
+          "equipment_with_telemetry": {
+            "type": "integer"
+          },
+          "worst_level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "benches_with_telemetry",
+          "equipment_with_telemetry",
+          "worst_level"
+        ]
+      },
+      "SceneRoom": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MetricState"
+            },
+            "description": "Keyed by metric key."
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Worst level of the metrics; unknown without fresh data."
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "metrics",
+          "name"
+        ],
+        "x-embedded-resource": true
       },
       "Selection": {
         "type": "object",
@@ -81957,6 +86217,16 @@
             "nullable": true,
             "description": "Gateways: last config version the gateway reported using."
           },
+          "poll_interval_s": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Gateways: how often it polls its sources (seconds); sent in its configuration."
+          },
+          "push_interval_s": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Gateways: how often it sends readings (seconds); sent in its configuration."
+          },
           "reported_by": {
             "allOf": [
               {
@@ -81983,6 +86253,34 @@
             "readOnly": true,
             "nullable": true
           },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status."
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Sources: what the latest scan found (Modbus: `unit_ids` that answered)."
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -81998,6 +86296,7 @@
           "channel_count",
           "config_version",
           "config_version_applied",
+          "connectivity",
           "created_at",
           "device_uid",
           "equipment",
@@ -82005,19 +86304,92 @@
           "id",
           "install_location",
           "kind",
+          "last_probe",
+          "last_probe_at",
           "last_seen_address",
           "last_seen_at",
           "manufacturer",
           "modbus",
           "model",
+          "poll_interval_s",
+          "push_interval_s",
           "reported_by",
           "role",
           "room",
+          "scan_requested_at",
           "scope",
           "state",
           "updated_at"
         ],
         "x-embedded-resource": true
+      },
+      "TelemetryEnergy": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/TelemetryTarget"
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Relation `{id, name}`; `id` is the metric key.",
+            "readOnly": true
+          },
+          "unit": {
+            "type": "string"
+          },
+          "interval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consumption": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$",
+            "description": "Consumed over the period, in `unit`. A meter on a room's feed or a station supersedes the meters inside it, so nothing is counted twice."
+          },
+          "channel_count": {
+            "type": "integer",
+            "description": "Meter channels that contributed."
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnergyBucket"
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnergyTarget"
+            },
+            "description": "Every metered target, largest first (≤ 50), including superseded meters."
+          }
+        },
+        "required": [
+          "buckets",
+          "channel_count",
+          "consumption",
+          "ends_at",
+          "interval",
+          "metric",
+          "starts_at",
+          "target",
+          "targets",
+          "unit"
+        ]
       },
       "TelemetryGatewayBindScopeSerializersScopeBindingDetailResponse": {
         "type": "object",
@@ -82043,6 +86415,55 @@
           "data"
         ]
       },
+      "TelemetryGatewayUpdateSerializersDeviceDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DeviceDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TelemetryHistory": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/TelemetryTarget"
+          },
+          "resolution": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistorySeries"
+            }
+          }
+        },
+        "required": [
+          "ends_at",
+          "resolution",
+          "series",
+          "starts_at",
+          "target"
+        ]
+      },
       "TelemetryIngestResult": {
         "type": "object",
         "properties": {
@@ -82060,6 +86481,24 @@
         "required": [
           "config_version",
           "results"
+        ]
+      },
+      "TelemetryLatestReadings": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/TelemetryTarget"
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LatestReading"
+            }
+          }
+        },
+        "required": [
+          "readings",
+          "target"
         ]
       },
       "TelemetryMetricListSerializersMetricPaginatedResponse": {
@@ -82346,6 +86785,18 @@
         "type": "string",
         "description": "* `ok` - ok\n* `no_response` - no_response\n* `error` - error"
       },
+      "TelemetryRoomSceneSerializersSceneDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TelemetryScene"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "TelemetrySample": {
         "type": "object",
         "properties": {
@@ -82379,6 +86830,90 @@
           "readings",
           "sample_id"
         ]
+      },
+      "TelemetryScene": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "$ref": "#/components/schemas/SceneRoom"
+          },
+          "stations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelemetrySceneStation"
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelemetryEmbeddedDevice"
+            },
+            "description": "Sources installed in the room, with connectivity."
+          },
+          "gateway": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryEmbeddedDevice"
+              }
+            ],
+            "nullable": true,
+            "description": "The room's gateway, if any."
+          },
+          "thresholds_version": {
+            "type": "integer",
+            "description": "Changes when thresholds change; refetch then."
+          }
+        },
+        "required": [
+          "devices",
+          "gateway",
+          "room",
+          "stations",
+          "thresholds_version"
+        ]
+      },
+      "TelemetrySceneStation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MetricState"
+            },
+            "description": "Keyed by metric key."
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Worst level of the metrics; unknown without fresh data."
+          },
+          "children": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SceneChildren"
+              }
+            ],
+            "description": "Benches and equipment inside with their own measurements."
+          }
+        },
+        "required": [
+          "children",
+          "id",
+          "level",
+          "metrics",
+          "name"
+        ],
+        "x-embedded-resource": true
       },
       "TelemetryScopeBinding": {
         "type": "object",
@@ -82498,6 +87033,18 @@
           "data"
         ]
       },
+      "TelemetrySourceRequestScanSerializersDeviceDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DeviceDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "TelemetrySourceUpdateSerializersDeviceDetailDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -82528,6 +87075,42 @@
           "id",
           "name",
           "type"
+        ]
+      },
+      "TelemetryTargetEnergySerializersEnergyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TelemetryEnergy"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TelemetryTargetHistorySerializersHistoryDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TelemetryHistory"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TelemetryTargetLatestSerializersLatestReadingsDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TelemetryLatestReadings"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "TelemetryTargetOverview": {
@@ -82567,6 +87150,241 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "TelemetryThresholdCreateSerializersThresholdDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Threshold"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TelemetryThresholdListSerializersThresholdPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TelemetryThresholdListSerializersThresholdPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Threshold"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "TelemetryThresholdListSerializersThresholdPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TelemetryThresholdListSerializersThresholdPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TelemetryThresholdListSerializersThresholdPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "TelemetryThresholdUpdateSerializersThresholdDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Threshold"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "Threshold": {
+        "type": "object",
+        "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Relation `{id, name}`; `id` is the metric key.",
+            "readOnly": true
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryTarget"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Empty: the default for every target."
+          },
+          "relative_to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "critical_low": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "readOnly": true,
+            "nullable": true
+          },
+          "warning_low": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "readOnly": true,
+            "nullable": true
+          },
+          "warning_high": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "readOnly": true,
+            "nullable": true
+          },
+          "critical_high": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "readOnly": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created_at",
+          "critical_high",
+          "critical_low",
+          "id",
+          "metric",
+          "relative_to",
+          "target",
+          "updated_at",
+          "warning_high",
+          "warning_low"
+        ]
+      },
+      "ThresholdCreate": {
+        "type": "object",
+        "properties": {
+          "relative_to": {
+            "description": "Empty: absolute.\n\n* `` - Absolute (metric unit)\n* `power_capacity` - Percent of the target's power capacity",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RelativeToEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "critical_low": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "nullable": true,
+            "description": "In the metric's unit, or percent of power capacity when relative to it."
+          },
+          "warning_low": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "nullable": true,
+            "description": "In the metric's unit, or percent of power capacity when relative to it."
+          },
+          "warning_high": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "nullable": true,
+            "description": "In the metric's unit, or percent of power capacity when relative to it."
+          },
+          "critical_high": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
+            "nullable": true,
+            "description": "In the metric's unit, or percent of power capacity when relative to it."
+          },
+          "metric_id": {
+            "type": "string",
+            "description": "Metric key, e.g. temperature_c.",
+            "maxLength": 64
+          },
+          "target_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InstallLocationTypeEnum"
+              }
+            ],
+            "description": "Omit both for the default.\n\n* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment"
+          },
+          "target_id": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "metric_id"
         ]
       },
       "TicketActivity": {
@@ -85293,6 +90111,15 @@
         "required": [
           "file"
         ]
+      },
+      "ZoneTypeEnum": {
+        "enum": [
+          "cold_aisle",
+          "hot_aisle",
+          "ambient"
+        ],
+        "type": "string",
+        "description": "* `cold_aisle` - Cold aisle containment\n* `hot_aisle` - Hot aisle containment\n* `ambient` - Ambient room zone"
       }
     },
     "securitySchemes": {
@@ -85379,6 +90206,10 @@
     {
       "name": "Dashboard",
       "description": "Dashboard endpoints"
+    },
+    {
+      "name": "Dcim Topology",
+      "description": "Dcim Topology endpoints"
     },
     {
       "name": "Downtime",

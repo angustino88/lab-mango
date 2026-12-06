@@ -7,7 +7,14 @@ never as 0.
 
 Race guard and idempotency: each channel's latest row is locked (`select_for_update`) and replaced only by a
 newer observation; replaying a batch (same `sample_id`) reports `duplicate` and changes nothing. The raw
-history (`TelemetryReading`, partitioned) and rollups are later steps of the proposal.
+history (`TelemetryReading`, partitioned by day) receives every accepted `ok` reading with the same attribution;
+its unique `(channel, sample_id, observed_at)` makes a replay a no-op there too.
+
+Health inputs (§6.9): every authenticated batch is a sign of life of the gateway, so its `last_seen_at` moves
+even when every reading is refused; a source is seen only when the gateway got an answer from it (at least one
+`ok` reading accepted), so a source that only reports `no_response` goes stale. `first_seen_at` is set once.
+The highest `config_version` the batch reports becomes the gateway's `config_version_applied`. These are
+single conditional UPDATEs: `last_seen_at` never moves backwards, and a replayed batch changes nothing new.
 """
 
 from dataclasses import dataclass, field
@@ -21,7 +28,6 @@ from django.utils import timezone
 
 from core.labs.models.telemetry import (
     ChannelTargetBinding,
-    GatewayScopeBinding,
     MetricDefinition,
     TelemetryChannel,
     TelemetryDevice,
@@ -29,13 +35,12 @@ from core.labs.models.telemetry import (
     TelemetryDeviceState,
     TelemetryLatest,
     TelemetryReadingStatus,
-    TelemetryTarget,
-    TelemetryTargetType,
 )
 
-from ..exceptions import GatewayHasNoScope, GatewayNotRegistered
 from ..queries.placement import resolve_placement
-from .gateways import gateway_uid
+from .gateway_link import authenticated_gateway, current_scope, placement_within_scope
+from .live import PublishedReading, nudge_level_evaluation, publish_readings
+from .storage import RawReading, record_readings
 
 FUTURE_TOLERANCE = timedelta(minutes=2)
 MAX_AGE = timedelta(days=1)
@@ -54,6 +59,7 @@ class IngestReading:
     channel_id: int
     value: Decimal | None = None
     status: str = TelemetryReadingStatus.OK
+    profile_version: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +68,7 @@ class IngestOperation:
     sample_id: UUID
     observed_at: datetime
     readings: tuple[IngestReading, ...]
+    config_version: int | None = None
 
 
 @dataclass(slots=True)
@@ -76,15 +83,6 @@ class IngestResult:
     config_version: int
 
 
-def _within_scope(scope: GatewayScopeBinding, target: TelemetryTarget, placement) -> bool:
-    scope_target = scope.target
-    if scope_target.target_type == TelemetryTargetType.ROOM:
-        return placement.room_id == scope_target.room_id
-    if scope_target.target_type == TelemetryTargetType.STATION:
-        return placement.station_id == scope_target.station_id
-    return target.pk == scope_target.pk
-
-
 def _value_error(metric: MetricDefinition, value: Decimal) -> bool:
     low, high = _LIMITS.get(metric.key, (None, None))
     bounds = [(low, high), (metric.value_min, metric.value_max)]
@@ -96,21 +94,8 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
     if len(operations) > MAX_OPERATIONS:
         raise ValueError(f"At most {MAX_OPERATIONS} operations per batch.")
     now = timezone.now()
-    gateway = TelemetryDevice.objects.filter(
-        device_uid=gateway_uid(gateway_equipment_id),
-        role=TelemetryDeviceRole.GATEWAY,
-        state=TelemetryDeviceState.CLAIMED,
-    ).first()
-    if gateway is None:
-        raise GatewayNotRegistered()
-    scope = (
-        GatewayScopeBinding.objects.select_related("target")
-        .filter(gateway=gateway, valid_from__lte=now)
-        .filter(Q(valid_to__isnull=True) | Q(valid_to__gt=now))
-        .first()
-    )
-    if scope is None:
-        raise GatewayHasNoScope()
+    gateway = authenticated_gateway(gateway_equipment_id)
+    scope = current_scope(gateway, now)
 
     # Load everything the batch refers to in a fixed number of queries.
     uids = {operation.device_uid for operation in operations}
@@ -129,6 +114,8 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
 
     results: list[OperationResult] = []
     seen_sources: set[int] = set()
+    raw: list[RawReading] = []
+    published: list[PublishedReading] = []
     for operation in operations:
         source = sources.get(operation.device_uid)
         if source is None or source.state != TelemetryDeviceState.CLAIMED:
@@ -137,7 +124,7 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
         if not now - MAX_AGE <= operation.observed_at <= now + FUTURE_TOLERANCE:
             results.append(OperationResult("rejected", [{"code": "observed_at_out_of_range"}]))
             continue
-        accepted = duplicates = 0
+        accepted = duplicates = answered = 0
         errors: list[dict] = []
         for index, reading in enumerate(operation.readings):
             channel = channels.get(reading.channel_id)
@@ -157,7 +144,7 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
             if placement is None:
                 errors.append({"reading": index, "code": "target_not_located"})
                 continue
-            if not _within_scope(scope, binding.target, placement):
+            if not placement_within_scope(scope, binding.target_id, placement):
                 errors.append({"reading": index, "code": "outside_gateway_scope"})
                 continue
             ok = reading.status == TelemetryReadingStatus.OK
@@ -173,11 +160,44 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
                 value=reading.value if ok else None,
                 received_at=now,
             )
+            answered += ok
+            if ok:
+                assert reading.value is not None  # the serializer requires a value for an ok reading
+                raw.append(
+                    RawReading(
+                        observed_at=operation.observed_at,
+                        received_at=now,
+                        channel_id=channel.pk,
+                        target_id=binding.target_id,
+                        metric_id=channel.metric_id,
+                        value=reading.value,
+                        room_id=placement.room_id,
+                        station_id=placement.station_id,
+                        source_id=source.pk,
+                        gateway_id=gateway.pk,
+                        sample_id=operation.sample_id,
+                        profile_version=reading.profile_version,
+                    )
+                )
             accepted += outcome == "stored"
+            if outcome == "stored":
+                published.append(
+                    PublishedReading(
+                        channel_id=channel.pk,
+                        target_type=binding.target.target_type,
+                        target_id=binding.target.resource_id,
+                        metric=channel.metric_id,
+                        observed_at=operation.observed_at,
+                        value=reading.value if ok else None,
+                        status=reading.status,
+                        placement=placement,
+                    )
+                )
             duplicates += outcome == "duplicate"
             if outcome == "older":
                 accepted += 1  # valid, just not newer than what the dashboard already shows
-        seen_sources.add(source.pk)
+        if answered:
+            seen_sources.add(source.pk)
         total = len(operation.readings)
         if errors and not (accepted or duplicates):
             status = "rejected"
@@ -189,9 +209,30 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
             status = "accepted"
         results.append(OperationResult(status, errors))
 
-    if seen_sources:
-        TelemetryDevice.objects.filter(pk__in=seen_sources | {gateway.pk}).update(last_seen_at=now)
+    record_readings(raw)
+    publish_readings(published)
+    if published:
+        nudge_level_evaluation()
+    _mark_seen(device_ids=seen_sources | {gateway.pk}, now=now)
+    _record_applied_config(gateway=gateway, operations=operations)
     return IngestResult(results=results, config_version=gateway.config_version)
+
+
+def _mark_seen(*, device_ids: set[int], now: datetime) -> None:
+    devices = TelemetryDevice.objects.filter(pk__in=device_ids)
+    devices.filter(Q(last_seen_at__isnull=True) | Q(last_seen_at__lt=now)).update(last_seen_at=now)
+    devices.filter(first_seen_at__isnull=True).update(first_seen_at=now)
+
+
+def _record_applied_config(*, gateway: TelemetryDevice, operations: list[IngestOperation]) -> None:
+    """Store the config version the gateway says it polls with; a version it was never given is ignored."""
+    reported = [op.config_version for op in operations if op.config_version is not None]
+    if not reported:
+        return
+    applied = max(reported)
+    TelemetryDevice.objects.filter(pk=gateway.pk, config_version__gte=applied).exclude(
+        config_version_applied=applied
+    ).update(config_version_applied=applied)
 
 
 def _store_latest(*, channel, target_id, gateway, operation, status, value, received_at) -> str:

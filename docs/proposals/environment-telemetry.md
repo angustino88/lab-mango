@@ -4,12 +4,20 @@
 > new device and operator API contracts, device authn, object-scoped authz, background jobs, cross-feature
 > dependencies, retention).
 >
-> Implemented: configuration (targets, metrics, devices, profiles, channels, bindings, gateway scope); gateway
-> ingest `POST /agent/telemetry/samples/bulk` into `TelemetryLatest` (§6.8, §7.1 without `Idempotency-Key`
-> replay; a replayed `sample_id` reports `duplicate`); current room and station conditions (mean temperature and
-> humidity, total power of readings fresh within 15 minutes) on the resource-mapping rows the 3D dashboard reads.
-> Pending: raw `TelemetryReading` partitions and retention (§6.6), rollups (§6.7), the config and discovery
-> gateway endpoints, operator history and latest endpoints (§7.2), device health (§6.9) and real-time push (§7.4).
+> Implemented (slices 1–5 and the operator frontend of slice 7): configuration; gateway config pull
+> (`GET /agent/telemetry/config`, ETag = config version), discovery (`POST /agent/telemetry/discoveries`) and
+> ingest into the raw daily-partitioned `TelemetryReading` plus `TelemetryLatest`; minute and hour rollups,
+> retention (raw 7 d, 1m 30 d, 1h 2 y) and partition maintenance as Celery beat tasks; per-gateway poll and push
+> intervals and interval-aware connectivity, stored and swept every minute; `TelemetryThreshold` (seeded with the
+> dashboard's former constants) and stored target levels; operator latest, history, thresholds and room scene
+> endpoints; live push on `ws/telemetry/{type}/{id}` and operator notifications for critical levels and offline
+> gateways.
+> Backend completion (2026-12-04): ingest `Idempotency-Key` replay and the 256 KiB limit; scan requests
+> (`request-scan`, configuration `scans`, discovery `probe`); the room scene and room/station live push for
+> `dashboard.read` readers (owner decision 2026-12-04; device configuration stays operator-only); energy
+> metering (`energy_wh` counter, exact counter rollups, `…/targets/{type}/{id}/energy`).
+> Pending: the collector service (slice 6, separate repository); D8-C (agent identity purpose) and equipment
+> self-reporting, deferred by the owner; energy cost and other §12 extensions. As-built deviations: §12.2.
 
 Field devices (sensors, meters, converters, other network devices) measure power, temperature, humidity
 and, later, other metrics. A **gateway** (collector software with a Lab Mango identity) reads them and pushes
@@ -428,6 +436,13 @@ everything placed inside it on request).
 
 ### 6.9 Health: separate state machines
 
+**As built (2026-12).** `connectivity` is derived on read (`core/labs/features/telemetry/queries/health.py`), not
+stored, so no beat task is needed for it to be correct: `online` within 60 s of `last_seen_at`, `stale` until
+10 min, then `offline`; retired devices are `offline`; a source whose covering gateway is not `online` is
+`unknown`. A fixed 60 s stands in for 3 × `poll_interval` until the gateway config endpoint (§7.1) stores one.
+Ingest marks the gateway seen on every authenticated batch and a source only when one of its `ok` readings was
+accepted. Device responses carry `connectivity` as `{value, label}`.
+
 Per device (gateway or source): `connectivity` ∈ {`online`, `stale`, `offline`, `unknown`}, `last_seen_at`,
 `changed_at`. Per channel: `TelemetryLatest.status`. None of these is equipment lifecycle status or computing
 live activity (AGENTS.md rule 2). A source behind an offline gateway is `unknown`, not `offline`
@@ -763,7 +778,7 @@ Authorization (deny-by-default, object-scoped):
 | Extension | Attaches at |
 |---|---|
 | Threshold alerts (bands per metric/target; `power_w > Station.power_capacity_w`) | rule table in telemetry, evaluated after commit; notify via `core.websocket` |
-| Energy for expenses | `energy_wh` counter metric + channels; money logic is its own T2 change |
+| Energy for expenses | Metering **implemented** (`energy_wh`, consumption endpoint); tariffs and cost are their own T2 change |
 | New source kinds (SNMP PDU, IPMI, HTTP/JSON devices) | kind + settings table + channel addressing + collector adapter (D6) |
 | Equipment self-reporting (TP4) | `equipment_agent` gateway + `agent_self` source; needs D8-C |
 | New target types (rack, building) | one nullable FK on `TelemetryTarget` + placement rule (D5) |
@@ -775,12 +790,52 @@ Authorization (deny-by-default, object-scoped):
 | Slice | Content | Status |
 |---|---|---|
 | 1 | Configuration models + migrations (targets, metrics, profiles, devices, Modbus settings, channels, bindings); placement resolver via locations/benches/equipment public selectors; constraint and placement tests | **Implemented** (branch `claude/eloquent-franklin-6hbxgx`) |
-| 2 | Storage: partitioned `TelemetryReading`, `TelemetryLatest`, `TelemetryRollup`, health; partition/rollup/connectivity tasks; written migration plan | Next |
-| 3 | Gateway API: config, discovery, ingest | |
+| 2 | Storage: partitioned `TelemetryReading`, `TelemetryLatest`, `TelemetryRollup`, health; partition/rollup/connectivity tasks; written migration plan | **Implemented** (migration `labs.0008`, plan in its docstring) |
+| 3 | Gateway API: config, discovery, ingest | **Implemented** |
 | 4 | Operator configuration API (devices, channels, bindings, profiles + approval) + OpenAPI | **Implemented** (§7.3 as built) |
-| 5 | Operator read API, scene API, `TelemetryThreshold`, WS routes | |
-| 6 | Gateway collector service (separate repository) | |
-| 7 | Frontend: sensor configuration screens, then 3D dashboard (`angustino88/beauty`) | Configuration screens in progress |
+| 5 | Operator read API, scene API, `TelemetryThreshold`, WS routes | **Implemented** (operator-only; see the status note) |
+| 6 | Gateway collector service (separate repository) | Not started (other repository) |
+| 7 | Frontend: sensor configuration screens, then 3D dashboard (`angustino88/beauty`) | **Implemented** for operators: scene-driven 3D values and levels with live refresh, gateway chip, target history charts, thresholds page, gateway intervals |
+
+### 12.2 As built: deviations from the design above
+
+- **Rollups are stored per channel**, not per target; reads combine channels with `MetricDefinition.combine`
+  (power summed, the rest averaged). Rebinding a channel therefore never rewrites old buckets. Rollups are
+  recomputed for buckets touched by recently *received* readings, so late batches are folded in.
+- **The raw reading table has no foreign keys** (and the model is `managed=False`): partitions are created and
+  attached by `ensure_partitions`, and FKs on a partitioned table would block the test database flush and slow
+  partition attach. Integrity comes from ingest, which only writes known channels and targets.
+- **Operator URLs** are `/api/labs/telemetry/targets/{type}/{id}/latest|history`,
+  `/api/labs/telemetry/thresholds[/{id}]`, `/api/labs/telemetry/rooms/{id}/scene` and
+  `PATCH /api/labs/telemetry/gateways/{id}` (intervals).
+- **WebSocket message types are singular**: `telemetry.latest`, `telemetry.status_changed`,
+  `telemetry.connectivity`, plus `heartbeat`.
+- **Scene and push for readers**: `dashboard.read` holders read `/telemetry/rooms/{id}/scene` with `devices`
+  empty and `gateway` null, and may open `ws/telemetry/room|station/{id}`, receiving `telemetry.latest` and
+  `telemetry.status_changed` only (`telemetry.connectivity` names devices). Bench and equipment channels stay
+  operator-only.
+- **Ingest replay** (`Idempotency-Key`, optional UUID): the first response is cached for 24 h per gateway and
+  key and returned with `Idempotency-Replayed: true`; the key with another body is `409
+  idempotency_key_reused`. Concurrent first sends both run, which `sample_id` deduplication makes harmless.
+- **Scans**: `POST /telemetry/sources/{id}/actions/request-scan` marks the source and bumps the config version of
+  the gateway that reaches it (the covering scope, else the reporter; none → `409
+  telemetry_no_gateway_for_source`). The configuration lists `scans: [{device_uid, kind, address}]`; the gateway
+  answers through discovery with `probe` (≤ 8 KiB), stored as `last_probe`/`last_probe_at`. On a claimed source
+  discovery writes only a requested probe, and only from the gateway that reaches it.
+- **Energy**: a counter's rollup `delta` is the rise since the channel's previous reading (looked up to an hour
+  back), a drop counting as a reset, so buckets add up exactly. `GET …/targets/{type}/{id}/energy?interval=hour|day`
+  (hour ≤ 31 d, day ≤ 731 d by local day) returns `consumption`, buckets and the per-target breakdown; descendants
+  are included by default. Readings and rollups are attributed as when measured.
+- **Summed metrics count the outermost meter** (`queries/metering.py`): when power or energy is added up over an
+  area, a meter bound to a room itself (its feed) supersedes every meter placed in the room, and a meter bound to a
+  station (its PDU) supersedes the meters placed in the station. This applies to the room and station values of
+  the scene, `current_conditions` and `consumption`. The energy `targets` breakdown still lists every meter.
+  Placement knows only room and station, so meter a bench or its equipment, not both.
+- **Room feed power for DCIM**: `room_feed_power` (public) returns the fresh `power_w` of channels bound to the room
+  itself. The DCIM topology reports a `measured_pue` (feed over IT load) when the feed and every placed station are
+  metered, and otherwise its fixed-ratio `estimated_pue`.
+- **Power thresholds** default to percentages of `power_capacity_w` (warning 80 %, critical 95 %); a station
+  without a capacity is judged only by absolute bounds, if any.
 
 ---
 

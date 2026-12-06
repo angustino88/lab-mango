@@ -309,3 +309,16 @@ def publish_task_progress(
             "timestamp": timezone.now().isoformat(),
         },
     )
+
+
+TELEMETRY_TARGET_TYPES = ("room", "station", "bench", "equipment")
+
+
+def telemetry_channel(target_type: str, resource_id: int) -> str:
+    """Redis channel behind ws/telemetry/{target_type}/{resource_id} (docs/proposals/environment-telemetry.md §7.4)."""
+    return f"ws:telemetry:{target_type}:{resource_id}"
+
+
+def publish_telemetry(target_type: str, resource_id: int, message_type: str, data: dict) -> None:
+    """Publish one telemetry message (`telemetry.latest`, `telemetry.status_changed`, `telemetry.connectivity`)."""
+    _publish(telemetry_channel(target_type, resource_id), {"type": message_type, "data": data})

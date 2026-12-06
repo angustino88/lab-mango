@@ -17,6 +17,8 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     ],
     "BookingStatusEnum": "core.labs.models.BookingStatus",
     "ComputingActivityStatusEnum": "core.labs.models.ComputingActivityStatus",
+    "DcimLinkTypeEnum": "core.labs.models.DcimLinkType",
+    "DcimNodeKindEnum": "core.labs.models.DcimNodeKind",
     # Downtime resource types (core.labs.features.downtime.application.targets.RESOURCE_MODELS).
     "DowntimeResourceTypeEnum": ["room", "station", "bench", "equipment"],
     # Downtime window state (core.labs.features.downtime.queries.STATES); keeps the agents StateEnum name.
@@ -30,6 +32,8 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     # choice set is published as ``type``, ``target_type`` and ``install_location_type``; pinned so it keeps one name.
     "InstallLocationTypeEnum": "core.labs.models.telemetry.target.TelemetryTargetType",
     "LicenseStatusEnum": "core.labs.models.LicenseStatus",
+    # Service-desk ticket link ``link_type``: pinned so other ``link_type`` enums do not rename it.
+    "LinkTypeEnum": "core.service_desk.contracts.LinkType.choices",
     # Downtime ``kind`` (planned / unplanned): pinned so other ``kind`` enums do not rename it.
     "KindEnum": "core.labs.models.resource.base.downtime.DowntimeKind",
     # Routing sync change-feed ``mode`` (core/routing/queries/selectors.py): pinned so the workbook import

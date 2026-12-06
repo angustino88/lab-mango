@@ -36,6 +36,13 @@ class TelemetryDeviceState(models.TextChoices):
     RETIRED = "retired", _("Retired")
 
 
+class TelemetryConnectivity(models.TextChoices):
+    ONLINE = "online", _("Online")
+    STALE = "stale", _("Stale")
+    OFFLINE = "offline", _("Offline")
+    UNKNOWN = "unknown", _("Unknown")
+
+
 class TelemetryDevice(TimeStampedModel, UserStampedModel):
     """A gateway or a source in the telemetry system.
 
@@ -91,6 +98,26 @@ class TelemetryDevice(TimeStampedModel, UserStampedModel):
     )
     first_seen_at = models.DateTimeField(null=True, blank=True)
     last_seen_at = models.DateTimeField(null=True, blank=True)
+    poll_interval_s = models.PositiveIntegerField(
+        default=10, help_text="Gateways: how often it polls its sources (seconds); sent in its configuration."
+    )
+    push_interval_s = models.PositiveIntegerField(
+        default=10, help_text="Gateways: how often it sends readings (seconds); sent in its configuration."
+    )
+    connectivity = models.CharField(
+        max_length=16,
+        choices=TelemetryConnectivity.choices,
+        default=TelemetryConnectivity.UNKNOWN,
+        help_text="Last connectivity published (health sweep); the live value is derived on read.",
+    )
+    connectivity_changed_at = models.DateTimeField(null=True, blank=True)
+    scan_requested_at = models.DateTimeField(
+        null=True, blank=True, help_text="Sources: staff asked its gateway to probe it; cleared when a probe arrives."
+    )
+    last_probe = models.JSONField(
+        default=dict, blank=True, help_text="Sources: kind-specific probe findings (Modbus: unit IDs that answered)."
+    )
+    last_probe_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         app_label = "labs"
@@ -118,6 +145,11 @@ class TelemetryDevice(TimeStampedModel, UserStampedModel):
             models.CheckConstraint(
                 condition=Q(config_version_applied__isnull=True) | Q(config_version_applied__lte=F("config_version")),
                 name="telemetry_device_applied_version_known",
+            ),
+            models.CheckConstraint(
+                condition=Q(poll_interval_s__gte=1, poll_interval_s__lte=3600)
+                & Q(push_interval_s__gte=1, push_interval_s__lte=3600),
+                name="telemetry_device_intervals_range",
             ),
         ]
 

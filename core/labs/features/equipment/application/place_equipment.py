@@ -86,13 +86,29 @@ def place_equipment(command: PlaceEquipmentInput, *, actor):
     if command.rack_unit is not None and station is not None:
         top = command.rack_unit + (command.rack_unit_height or 1) - 1
         if not station.rack_units:
-            raise ValidationError({"rack_unit": "Set the station's rack height (rack units) before mounting equipment."})
+            raise ValidationError(
+                {"rack_unit": "Set the station's rack height (rack units) before mounting equipment."}
+            )
         if top > station.rack_units:
             raise ValidationError({"rack_unit": f"The unit does not fit: this rack has {station.rack_units} U."})
         rack_position = (command.rack_unit, command.rack_unit_height, command.rack_face)
-    return rest_equipment(
+    result = rest_equipment(
         equipment, station=station, room=room, location_note=note, rack_position=rack_position, actor=actor
     )
+    if station is not None or rack_position is not None:
+        from functools import partial
+
+        from core.websocket.publish_service import publish_dashboard_status_update
+
+        transaction.on_commit(
+            partial(
+                publish_dashboard_status_update,
+                "rack_layout_updated",
+                {"station_id": station.pk if station is not None else None, "equipment_id": equipment.pk},
+            ),
+            robust=True,
+        )
+    return result
 
 
 @transaction.atomic
@@ -108,7 +124,21 @@ def remove_placement(command: RemovePlacementInput, *, actor):
         return None
     if current.bench_id is not None:
         return unassign_equipment(UnassignEquipmentInput(command.equipment_id), actor=actor)
+    station_id = current.station_id
     close_placement(current, actor=actor)
+    if station_id is not None:
+        from functools import partial
+
+        from core.websocket.publish_service import publish_dashboard_status_update
+
+        transaction.on_commit(
+            partial(
+                publish_dashboard_status_update,
+                "rack_layout_updated",
+                {"station_id": station_id, "equipment_id": equipment.pk},
+            ),
+            robust=True,
+        )
     return current
 
 

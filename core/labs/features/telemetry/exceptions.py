@@ -52,6 +52,13 @@ class DeviceStateConflict(Conflict):
     default_message = "This action is not allowed for the device in its current state."
 
 
+class NoGatewayForSource(Conflict):
+    """No claimed gateway reaches this source (none covers where it is installed, none reported it)."""
+
+    code = "telemetry_no_gateway_for_source"
+    default_message = "No gateway reaches this device yet. Give a gateway a scope that covers where it is installed."
+
+
 class ModbusAddressInUse(Conflict):
     """Another source already uses this network address and port (`telemetry_modbus_address_uniq`)."""
 
@@ -93,6 +100,7 @@ __all__ = [
     "DeviceAlreadyRegistered",
     "DeviceStateConflict",
     "GatewayKindMismatch",
+    "HistoryTooLarge",
     "ModbusAddressInUse",
     "ProfileApprovalForbidden",
     "ProfileNotApproved",
@@ -100,7 +108,22 @@ __all__ = [
     "TargetNotFound",
     "TargetNotLocated",
     "TargetOutsideInstallRoom",
+    "ThresholdExists",
 ]
+
+
+class ThresholdExists(Conflict):
+    """One threshold per metric and target (and one default per metric)."""
+
+    code = "telemetry_threshold_exists"
+    default_message = "This metric already has a threshold here. Change that one instead."
+
+
+class HistoryTooLarge(ValidationFailed):
+    """A measurement read exceeds its bounds (range per resolution, series or channel count)."""
+
+    code = "telemetry_history_too_large"
+    default_message = "This request covers too much data. Narrow the time range, metrics or target."
 
 
 class GatewayNotRegistered(Forbidden):

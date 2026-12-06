@@ -70,6 +70,20 @@ sequenceDiagram
 
 A separate Bench command is required for bench placement into station slots. Keep the slot owner and transaction boundary explicit in any cross-feature placement operation.
 
+### Placement review
+
+**Verified.** `GET /api/labs/rooms/{room_id}/placement-review` (`rooms/queries/placement.py`) checks where the room's placed stations stand on its measured plan. It is advisory, with two exceptions the station commands refuse (409) when a move or turn changes the footprint: reaching past the room's walls, and overlapping another placed station (`validate_floor_position`). Neither can happen on a real floor; everything else is a finding to look at. With `station_id` and `slot_id` (and optionally `orientation_degrees`) it previews a move without saving it; the dashboard calls it while a station is dragged. Same access as the room's other reads.
+
+Room coordinates are millimetres from the back-left corner, +X right, +Y front. A station at 0 degrees faces +Y; the station's orientation wins over the slot's when it is set, as on the 3D dashboard. Rules (figures as commonly read; check the editions a site adopted):
+
+- Footprint outside the room, or overlapping another station or floor-standing DCIM equipment: error.
+- Under 914 mm (36 in) clear in front, or the slot's `clearance_width_mm` when larger: rack vendors' service clearance and the NEC 110.26 working depth for low-voltage equipment.
+- Racks only: under 914 mm clear behind (TIA-942 hot-aisle minimum, 0.9 m); a front under 1.2 m is noted (TIA-942 cold aisle: two full 600 mm tiles between cabinet fronts); a rack whose nearest neighbour in front faces the same way breathes that rack's exhaust (TIA-942 alternates rows: fronts face each other across cold aisles, rears across hot aisles); intake drawn from a DCIM hot-aisle zone, or exhaust into a cold-aisle zone.
+- A footprint in the 914 mm working space in front of a UPS or floor PDU (NEC 110.26(A)).
+- Orientation off the 90-degree grid; a slot without coordinates (nothing else is checked).
+
+Each placed station gets a TIA-606 style grid location: the 600 mm tile under the back-left corner of its footprint, columns lettered from `AA`, rows numbered from `01`.
+
 ### Status and observations
 
 **Verified.** Room and station status records are distinct from static room/station fields; room observations are timestamped observations. **Proposed.** Status changes are append/transition commands, not incidental serializer writes; observations and telemetry do not directly mutate resource lifecycle.

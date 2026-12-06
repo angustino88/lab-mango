@@ -102,3 +102,12 @@ On the owner's request ("the migration shall only initial 001, since database is
 | `labs.0004_backfill_bench_inspection_records` | Existing-row backfill dropped (blank DB). |
 | `labs.0005_remove_bench_inspection_dates` | Removal of `Bench.last_inspected_at` and `Bench.next_inspection_due_at` folded into `labs.0001_initial`. Migration-specific test `test_inspection_retirement.py` removed. |
 | Retired deprecated schema | Removed `LicenseAgreement`, `LicensePayment`, and `ComputingProfile.monitored_devices` directly from `labs.0001_initial`. |
+
+## Addendum (2026-12-06): telemetry history and DCIM topology folded into `labs.0001_initial`
+
+| Removed file | Handling |
+|---|---|
+| `labs.0002_telemetry_history` | Appended to `labs.0001_initial` after the existing hand-written operations, unchanged and in order: telemetry history, rollups, thresholds, gateway health, scans, the partitioned `labs_telemetryreading` table (SQL), the default thresholds and the `energy_wh` metric. Its two un-seed steps now run `SET CONSTRAINTS ALL IMMEDIATE`, as `remove_metrics` does, so `migrate labs zero` works. |
+| `labs.0003_dcim_topology` | DCIM infrastructure nodes, topology links and containment zones, appended last. |
+
+Checked by migrating a fresh database before and after the fold: `pg_dump --schema-only` and the seeded metrics and thresholds are identical, `makemigrations --check` reports no changes, and `migrate labs zero` followed by `migrate` restores the identical schema. Every app again has exactly one `0001_initial`.

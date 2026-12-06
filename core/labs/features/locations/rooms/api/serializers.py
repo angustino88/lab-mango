@@ -236,12 +236,73 @@ class RoomForceDeleteResultSerializer(serializers.Serializer):
     released = RoomForceDeleteReleasedSerializer(read_only=True)
 
 
+class RoomPlacementReviewQuerySerializer(serializers.Serializer):
+    """Preview a move: the review as if ``station_id`` stood in ``slot_id``, optionally turned. Nothing is saved."""
+
+    station_id = serializers.IntegerField(required=False, min_value=1)
+    slot_id = serializers.IntegerField(required=False, min_value=1)
+    orientation_degrees = serializers.IntegerField(required=False, min_value=0, max_value=359)
+
+
+class PlacementFindingSerializer(serializers.Serializer):
+    code = serializers.CharField(
+        help_text="outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, "
+        "intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation or unmeasured."
+    )
+    severity = choice_field((("error", "Error"), ("warning", "Warning"), ("info", "Info")))
+    message = serializers.CharField()
+    related_station_id = serializers.IntegerField(allow_null=True)
+    related_node_code = serializers.CharField(allow_null=True)
+
+
+class PlacedStationReviewSerializer(serializers.Serializer):
+    station_id = serializers.IntegerField()
+    name = serializers.CharField()
+    slot_id = serializers.IntegerField()
+    slot_code = serializers.CharField()
+    is_rack = serializers.BooleanField(help_text="Racks (stations with rack units) also get the airflow rules.")
+    grid_location = serializers.CharField(
+        allow_null=True,
+        help_text="TIA-606 style floor-grid location: the 600 mm tile under the footprint's back-left corner, "
+        "columns lettered from AA, rows numbered from 01. Null when the slot has no coordinates.",
+    )
+    orientation_degrees = serializers.IntegerField(allow_null=True)
+    is_footprint_assumed = serializers.BooleanField(
+        help_text="The station and slot record no size; a 600 x 1200 mm cabinet was assumed."
+    )
+    front_clearance_mm = serializers.IntegerField(allow_null=True, help_text="Clear floor in front, to the nearest obstacle or wall.")
+    rear_clearance_mm = serializers.IntegerField(allow_null=True, help_text="Clear floor behind, to the nearest obstacle or wall.")
+    findings = PlacementFindingSerializer(many=True)
+
+
+class PlacementSummarySerializer(serializers.Serializer):
+    error_count = serializers.IntegerField()
+    warning_count = serializers.IntegerField()
+    info_count = serializers.IntegerField()
+
+
+class RoomPlacementReviewSerializer(serializers.Serializer):
+    """Advisory review of where the room's stations stand: walls, overlaps, service clearance, hot/cold aisles."""
+
+    room_id = serializers.IntegerField()
+    tile_mm = serializers.IntegerField(help_text="Floor-tile pitch of the grid locations.")
+    is_room_measured = serializers.BooleanField(help_text="The room has a width and length, so walls were checked.")
+    preview_station_id = serializers.IntegerField(allow_null=True)
+    summary = PlacementSummarySerializer()
+    stations = PlacedStationReviewSerializer(many=True)
+
+
 class RoomOptionsQuerySerializer(OptionsQueryMixin):
     building_id = serializers.IntegerField(required=False, min_value=1)
     city_id = serializers.IntegerField(required=False, min_value=1)
 
 
 __all__ = [
+    "PlacedStationReviewSerializer",
+    "PlacementFindingSerializer",
+    "PlacementSummarySerializer",
+    "RoomPlacementReviewQuerySerializer",
+    "RoomPlacementReviewSerializer",
     "RoomCreateSerializer",
     "RoomForceDeleteReleasedSerializer",
     "RoomForceDeleteResultSerializer",

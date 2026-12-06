@@ -9,9 +9,11 @@ from django.core.exceptions import ValidationError
 
 from core.labs.features.locations.application.policies import check_limit, validate_utilities
 from core.labs.features.locations.exceptions import LocationConflict
+from core.labs.features.locations.rooms.queries.placement import TOUCH_MM, overlaps, station_footprint
 
 __all__ = (
     "LocationConflict",
+    "validate_floor_position",
     "validate_station_capacity",
     "validate_occupied_slot",
     "validate_room_slot",
@@ -79,7 +81,23 @@ def validate_room_capacity(room, station, other_stations):
     validate_utilities(station.utilities, room.utilities)
 
 
-__all__ = [
-    "LocationConflict", "validate_occupied_slot", "validate_room_capacity", "validate_room_slot",
-    "validate_station_capacity",
-]
+
+def validate_floor_position(station, slot, room, others):
+    """A station may not reach past the room's walls or overlap another placed station on the measured plan.
+
+    Only physical impossibilities are refused; clearances and aisles are advisory (the room placement review).
+    Slots without coordinates, and rooms without a size (for the walls), are not checked. ``others`` are the
+    room's other placed stations, with their slots.
+    """
+    footprint, _ = station_footprint(station, slot)
+    if footprint is None:
+        return
+    if room.width_m is not None and room.length_m is not None:
+        min_x, min_y, max_x, max_y = footprint.bounds()
+        width, length = float(room.width_m) * 1000, float(room.length_m) * 1000
+        if min_x < -TOUCH_MM or min_y < -TOUCH_MM or max_x > width + TOUCH_MM or max_y > length + TOUCH_MM:
+            raise LocationConflict(f"At slot {slot.slot_code} the station would reach past the room's walls.")
+    for other in others:
+        other_footprint, _ = station_footprint(other, other.slot)
+        if other_footprint is not None and overlaps(footprint, other_footprint):
+            raise LocationConflict(f"At slot {slot.slot_code} the station would overlap {other.name}.")
