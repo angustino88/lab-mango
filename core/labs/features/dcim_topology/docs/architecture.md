@@ -53,5 +53,5 @@ Owned models live in `core/labs/models/dcim_topology/models.py`:
 
 ## Rollout & Rollback
 
-Apply `labs/0003_dcim_topology.py` before deploying backend code, then deploy the frontend. The migration is
-strictly additive and reversible (`migrate labs 0002`).
+The tables are created by `labs/0001_initial.py` (folded in under ADR 005; there is no deployed database).
+Deploy backend code first, then the frontend.
