@@ -22,6 +22,7 @@ from core.labs.models.telemetry import (
     TelemetryDeviceState,
 )
 
+from ..queries.gateway_config import gateway_device_uid
 from .policies import ensure_scope_fits_gateway
 from .targets import constraint_name, ensure_target, raise_invalid, require_placement
 
@@ -40,7 +41,7 @@ class BindGatewayScopeInput:
 
 def gateway_uid(equipment_id: int) -> str:
     """Gateways are keyed by their equipment, which agent authentication already resolves."""
-    return f"equipment-{equipment_id}"
+    return gateway_device_uid(equipment_id)
 
 
 @transaction.atomic

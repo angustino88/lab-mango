@@ -7,9 +7,10 @@
 > Implemented: configuration (targets, metrics, devices, profiles, channels, bindings, gateway scope); gateway
 > ingest `POST /agent/telemetry/samples/bulk` into `TelemetryLatest` (§6.8, §7.1 without `Idempotency-Key`
 > replay; a replayed `sample_id` reports `duplicate`); current room and station conditions (mean temperature and
-> humidity, total power of readings fresh within 15 minutes) on the resource-mapping rows the 3D dashboard reads.
-> Pending: raw `TelemetryReading` partitions and retention (§6.6), rollups (§6.7), the config and discovery
-> gateway endpoints, operator history and latest endpoints (§7.2), device health (§6.9) and real-time push (§7.4).
+> humidity, total power of readings fresh within 15 minutes) on the resource-mapping rows the 3D dashboard reads;
+> gateway config `GET /agent/telemetry/config` and discovery `POST /agent/telemetry/discoveries` (§7.1 as built).
+> Pending: raw `TelemetryReading` partitions and retention (§6.6), rollups (§6.7), operator history and latest
+> endpoints (§7.2), device health (§6.9), `request-scan` and real-time push (§7.4).
 
 Field devices (sensors, meters, converters, other network devices) measure power, temperature, humidity
 and, later, other metrics. A **gateway** (collector software with a Lab Mango identity) reads them and pushes
@@ -499,6 +500,18 @@ A channel that didn't answer is sent with `status`, never as `0`. Response `200`
 `accepted` | `duplicate` | `partially_accepted` | `rejected` (+ ERR-1 errors), plus the current
 `config_version`. `Idempotency-Key` replays the batch response.
 
+**As built (slice 3, 2026-12-07).** Config and discovery use the same signed authentication and 256 KiB body
+bound as ingest; an unregistered gateway gets `403 telemetry_gateway_not_registered`.
+- Config: `scope` is a REL-13 relation `{id, name, type}`; `ETag` is a SHA-256 of the whole document (not the
+  bare `config_version`), so changes that do not bump the version (e.g. a target moving between rooms) still
+  reach the gateway; `If-None-Match` → `304`. No scope → `409`. Channels without an open binding inside the scope
+  are omitted. `poll_interval_s` and `push_interval_s` are fixed at 10 s.
+- Discovery: `{"devices": [{kind, device_uid, address?, manufacturer?, model?}]}` (≤ 200, `address` is free text such
+  as `host:port`); response `{"devices": [{device_uid, state, is_new}]}`. `probe` findings are not stored yet (no
+  column; needs a migration). A known UID only gets `reported_by`, `last_seen_address` and `last_seen_at` updated.
+- Ingest: the operation's `config_version` now sets the gateway's `config_version_applied` (never above the
+  issued version, never backwards).
+
 Rejections (per reading unless stated): `observed_at_out_of_range` (> 2 min future or older than raw
 retention); `channel_not_bound` (wrong source, disabled, no binding at `observed_at`); `outside_gateway_scope`;
 `target_not_located`; `value_out_of_range`; `source_not_claimed` (whole operation); no gateway scope → `409`
@@ -776,10 +789,10 @@ Authorization (deny-by-default, object-scoped):
 |---|---|---|
 | 1 | Configuration models + migrations (targets, metrics, profiles, devices, Modbus settings, channels, bindings); placement resolver via locations/benches/equipment public selectors; constraint and placement tests | **Implemented** (branch `claude/eloquent-franklin-6hbxgx`) |
 | 2 | Storage: partitioned `TelemetryReading`, `TelemetryLatest`, `TelemetryRollup`, health; partition/rollup/connectivity tasks; written migration plan | Next |
-| 3 | Gateway API: config, discovery, ingest | |
+| 3 | Gateway API: config, discovery, ingest | **Implemented** (§7.1 as built; probe storage and `request-scan` pending) |
 | 4 | Operator configuration API (devices, channels, bindings, profiles + approval) + OpenAPI | **Implemented** (§7.3 as built) |
 | 5 | Operator read API, scene API, `TelemetryThreshold`, WS routes | |
-| 6 | Gateway collector service (separate repository) | |
+| 6 | Gateway collector service (separate repository) | **In progress** (`angustino88/telemetry-agent`) |
 | 7 | Frontend: sensor configuration screens, then 3D dashboard (`angustino88/beauty`) | Configuration screens in progress |
 
 ---

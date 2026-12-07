@@ -62,6 +62,7 @@ class IngestOperation:
     sample_id: UUID
     observed_at: datetime
     readings: tuple[IngestReading, ...]
+    config_version: int | None = None  # the gateway config the sample was polled with
 
 
 @dataclass(slots=True)
@@ -191,7 +192,19 @@ def ingest_samples(*, gateway_equipment_id: int, operations: list[IngestOperatio
 
     if seen_sources:
         TelemetryDevice.objects.filter(pk__in=seen_sources | {gateway.pk}).update(last_seen_at=now)
+    _record_applied_version(gateway, operations)
     return IngestResult(results=results, config_version=gateway.config_version)
+
+
+def _record_applied_version(gateway: TelemetryDevice, operations: list[IngestOperation]) -> None:
+    """Remember the newest config version the gateway polled with (never above the issued one, never back)."""
+    reported = [op.config_version for op in operations if op.config_version is not None]
+    if not reported:
+        return
+    applied = min(max(reported), gateway.config_version)
+    TelemetryDevice.objects.filter(pk=gateway.pk).filter(
+        Q(config_version_applied__isnull=True) | Q(config_version_applied__lt=applied)
+    ).update(config_version_applied=applied)
 
 
 def _store_latest(*, channel, target_id, gateway, operation, status, value, received_at) -> str:

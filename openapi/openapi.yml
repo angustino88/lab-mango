@@ -30,6 +30,10 @@ paths:
     $ref: ./agents.yml#/paths/~1agent~1monitoring-policy
   /agent/session-logs:
     $ref: ./agents.yml#/paths/~1agent~1session-logs
+  /agent/telemetry/config:
+    $ref: ./agents.yml#/paths/~1agent~1telemetry~1config
+  /agent/telemetry/discoveries:
+    $ref: ./agents.yml#/paths/~1agent~1telemetry~1discoveries
   /agent/telemetry/samples/bulk:
     $ref: ./agents.yml#/paths/~1agent~1telemetry~1samples~1bulk
   /api/agents:
