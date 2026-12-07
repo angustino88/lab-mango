@@ -6,6 +6,10 @@ FROM python:3.14-slim-bookworm AS python-base
 ARG PIP_INDEX_URL=""
 ARG PIP_EXTRA_INDEX_URL=""
 
+# Make uv use the image's Python 3.14 and never download its own interpreter
+ENV UV_PYTHON=/usr/local/bin/python3.14 \
+    UV_PYTHON_DOWNLOADS=never
+
 RUN apt-get update && apt-get install --no-install-recommends -y \
         build-essential \
         curl \
@@ -20,12 +24,8 @@ FROM python-base AS build-stage
 
 WORKDIR /app
 
-ENV UV_LINK_MODE=copy
-
 COPY pyproject.toml uv.lock ./
-# drf-api-contracts is a local editable path dependency (pyproject [tool.uv.sources]);
-# uv needs its sources to resolve the lockfile.
-COPY packages ./packages
+COPY packages/drf-api-contracts ./packages/drf-api-contracts
 # Install only production deps (no dev group)
 RUN uv sync --frozen --no-dev --no-install-project
 
@@ -53,11 +53,14 @@ RUN apt-get update && \
         ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
-# Optional extra CA certificates: every ssl_certifactes/*.crt in the build context is trusted
-# (.dockerignore keeps the nginx server certificate and key out). None present: build still succeeds.
-RUN --mount=type=bind,source=.,target=/ctx \
-    (cp /ctx/ssl_certifactes/*.crt /usr/local/share/ca-certificates/ 2>/dev/null || true) \
-    && update-ca-certificates
+# Bosch CA certificates
+COPY ./ssl_certifactes/RB_IssuingCA_RSA_G21.crt \
+    /usr/local/share/ca-certificates/RB_IssuingCA_RSA_G21.crt
+
+COPY ./ssl_certifactes/RB_RootCA_RSA_G01.crt \
+    /usr/local/share/ca-certificates/RB_RootCA_RSA_G01.crt
+
+RUN update-ca-certificates
 
 # Copy venv from build stage
 COPY --from=build-stage /app/.venv /app/.venv

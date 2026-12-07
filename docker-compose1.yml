@@ -1,0 +1,43 @@
+name: labmango_local_${DEPARTMENT_NAME:?DEPARTMENT_NAME is required}
+
+services:
+  django: &django
+    build:
+      context: .
+      dockerfile: ./compose/local/django/Dockerfile
+    image: ${DEPARTMENT_NAME}_local_django
+    container_name: ${DEPARTMENT_NAME}_local_django
+    depends_on:
+      - redis
+    volumes:
+      - .:/app:z
+      - ./staticfiles:/app/staticfiles
+    env_file:
+      - ./.envs/.local/${DEPARTMENT_NAME}/.env  # temporary, created by scripts/docker_*/run.sh
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${UVICORN_PORT:-8000}:${UVICORN_CONTAINER_PORT:-8000}"
+    command: /start
+
+  redis:
+    image: redis:7-alpine
+    container_name: ${DEPARTMENT_NAME}_local_redis
+
+  celeryworker:
+    <<: *django
+    image: ${DEPARTMENT_NAME}_local_celeryworker
+    container_name: ${DEPARTMENT_NAME}_local_celeryworker
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports: []
+    command: /start-celeryworker
+
+  celerybeat:
+    <<: *django
+    image: ${DEPARTMENT_NAME}_local_celerybeat
+    container_name: ${DEPARTMENT_NAME}_local_celerybeat
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports: []
+    command: /start-celerybeat

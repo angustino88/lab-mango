@@ -1,0 +1,54 @@
+name: labmango_${DEPARTMENT_NAME:?DEPARTMENT_NAME is required}
+
+services:
+  django: &django
+    restart: unless-stopped
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: ./compose/production/django/Dockerfile
+    image: ${DEPARTMENT_NAME:-labmango}_production_django
+    depends_on:
+      redis:
+        condition: service_started
+    volumes:
+      - staticfiles:/app/staticfiles
+      - media:/app/media
+    env_file:
+      - ./.envs/.production/${DEPARTMENT_NAME}/.merged.env  # temporary, created by scripts/docker_*/run.sh
+    expose:
+      - "9001"
+    command: /start
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${TENANT_NGINX_BIND_IP:-0.0.0.0}:${TENANT_NGINX_PORT:-8443}:8443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ${TENANT_SSL_CERT:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.pem}:/etc/nginx/ssl/tenant.pem:ro
+      - ${TENANT_SSL_KEY:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.key}:/etc/nginx/ssl/tenant.key:ro
+      - staticfiles:/static:ro
+      - media:/media:ro
+    depends_on:
+      - django
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+  celeryworker:
+    <<: *django
+    command: /start-celeryworker
+
+  celerybeat:
+    <<: *django
+    command: /start-celerybeat
+
+volumes:
+  staticfiles: {}
+  media: {}
+  redis_data: {}
