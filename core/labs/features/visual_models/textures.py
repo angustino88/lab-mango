@@ -3097,3 +3097,418 @@ def tex_label_printer_screen() -> bytes:
     d.text((24, 182), "300 DPI THERMAL  ·  AUTO CUT  ·  LAN", fill=(116, 224, 248), font=_font(15, bold=True))
     d.text((24, 208), "STATUS: READY  ·  RIBBON 86%", fill=(98, 236, 156), font=_font(14, bold=True))
     return _to_png(img)
+
+
+# --- Studio-grade front/rear silkscreen fascias, compliance nameplates & specialty surface decals ----------
+
+
+@functools.lru_cache(maxsize=64)
+def tex_rear_compliance_plate(model_code: str, spec_line: str, rating: str, ports_line: str) -> bytes:
+    """High-DPI rear industrial instrument compliance, calibration seal & port legend plate."""
+    w, h = 640, 220
+    img = Image.new("RGB", (w, h), (26, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=8, fill=(22, 26, 34), outline=(74, 86, 102), width=3)
+    d.rectangle([10, 10, w - 10, 48], fill=(32, 42, 56))
+    d.text((22, 17), f"{model_code}  ·  {spec_line}", fill=(228, 238, 248), font=_font(17, bold=True))
+    # Holographic-style green ISO/IEC 17025 calibration sticker badge.
+    d.rounded_rectangle([488, 14, 622, 44], radius=4, fill=(22, 134, 78), outline=(112, 234, 168), width=2)
+    _draw_centered_text(d, 555, 20, "CAL OK · 2026", fill=(246, 254, 248), font=_font(14, bold=True))
+    # Electrical rating & safety notices.
+    d.text((22, 62), f"LINE RATING: {rating}", fill=(238, 206, 86), font=_font(15, bold=True, mono=True))
+    d.text((22, 88), f"REAR I/O: {ports_line}", fill=(142, 204, 238), font=_font(14, bold=True))
+    d.text(
+        (22, 114),
+        "CAUTION: NO USER SERVICEABLE PARTS INSIDE  ·  CLASS I EARTH",
+        fill=(182, 194, 208),
+        font=_font(13, bold=True),
+    )
+    # Compliance marks + crisp deterministic serial barcode.
+    d.text((22, 152), "CE   UKCA   UL   FCC   RoHS", fill=(214, 224, 236), font=_font(18, bold=True))
+    d.text(
+        (22, 182),
+        "S/N: LM-2026-048291   ·   ISO/IEC 17025 TRACEABLE",
+        fill=(144, 164, 184),
+        font=_font(12, bold=True, mono=True),
+    )
+    # Deterministic barcode block on lower right.
+    d.rectangle([430, 144, 618, 198], fill=(240, 244, 248))
+    bars = (3, 1, 2, 1, 4, 2, 1, 3, 1, 2, 3, 1, 1, 4, 2, 1, 3, 2, 1, 2, 4, 1, 2, 1, 3, 2, 2, 1, 3)
+    bx = 440
+    for idx, bw in enumerate(bars):
+        if idx % 2 == 0:
+            d.rectangle([bx, 150, bx + bw * 2, 190], fill=(16, 18, 24))
+        bx += bw * 2 + 2
+        if bx > 606:
+            break
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_lcr_front_fascia() -> bytes:
+    """Full front bezel silkscreen framing the Keysight E4980A-style LCR meter operator deck."""
+    w, h = 920, 350
+    img = Image.new("RGB", (w, h), (22, 26, 33))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=12, fill=(24, 28, 36), outline=(62, 72, 86), width=3)
+    d.rectangle([16, 12, w - 16, 40], fill=(18, 22, 28))
+    d.rectangle([16, 40, w - 16, 44], fill=(42, 144, 214))
+    d.text(
+        (26, 16),
+        "LAB-LCR 4980A   ·   PRECISION LCR METER   20 Hz – 2 MHz",
+        fill=(224, 234, 246),
+        font=_font(16, bold=True),
+    )
+    # Right keypad / encoder framed section borders.
+    d.rounded_rectangle([624, 54, 900, 248], radius=8, outline=(66, 78, 94), width=2)
+    d.text((640, 62), "ENTRY / FREQUENCY", fill=(168, 192, 218), font=_font(13, bold=True))
+    d.text((806, 62), "ROTARY", fill=(168, 192, 218), font=_font(13, bold=True))
+    d.rounded_rectangle([624, 258, 900, 334], radius=8, outline=(66, 78, 94), width=2)
+    d.text((640, 266), "LOCAL / TRIGGER / USB HOST", fill=(154, 178, 202), font=_font(12, bold=True))
+    d.text((28, 316), "POWER", fill=(166, 184, 204), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_power_analyzer_front_fascia() -> bytes:
+    """Full Yokogawa WT1800E-style front bezel silkscreen framing TFT, Element 1..4 & analysis keys."""
+    w, h = 960, 380
+    img = Image.new("RGB", (w, h), (22, 26, 34))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=12, fill=(24, 28, 36), outline=(64, 76, 92), width=3)
+    d.rectangle([16, 12, w - 16, 42], fill=(18, 24, 34))
+    d.rectangle([16, 42, w - 16, 46], fill=(38, 162, 218))
+    d.text(
+        (26, 17),
+        "WT-4000   ·   PRECISION POWER ANALYZER   ·   4-ELEMENT  5 MS/s",
+        fill=(226, 236, 248),
+        font=_font(16, bold=True),
+    )
+    # Element 1..4 button legends along lower-left strip.
+    for i in range(4):
+        ex = 112 + i * 126
+        _draw_centered_text(
+            d, ex, 316, f"EL {i + 1}", fill=(166, 214, 244) if i < 3 else (246, 194, 72), font=_font(14, bold=True)
+        )
+    # Right analysis control bay frames.
+    d.rounded_rectangle([656, 56, 942, 348], radius=8, outline=(68, 80, 96), width=2)
+    d.text((670, 64), "CURSOR / RANGE", fill=(168, 192, 218), font=_font(13, bold=True))
+    d.text((838, 64), "INTEG / HOLD", fill=(142, 224, 172), font=_font(12, bold=True))
+    d.text((670, 214), "NUMERIC  ·  WAVE  ·  HARM  ·  STORE", fill=(156, 182, 208), font=_font(12, bold=True))
+    d.text((776, 326), "USB LOG", fill=(162, 188, 212), font=_font(13, bold=True))
+    d.text((24, 336), "PWR", fill=(162, 184, 206), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_power_analyzer_rear_plate() -> bytes:
+    """Rear 4-element high-current input bulkhead silkscreen for precision power analyzer."""
+    w, h = 920, 320
+    img = Image.new("RGB", (w, h), (26, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(76, 86, 100), width=3)
+    d.rectangle([4, 4, w - 5, 38], fill=(18, 24, 34))
+    d.text(
+        (18, 11),
+        "4-ELEMENT PRECISION INPUT BAYS   ·   1000 Vrms CAT III   ·   30 A MAX",
+        fill=(236, 208, 92),
+        font=_font(16, bold=True),
+    )
+    for i in range(4):
+        cx = 114 + i * 150
+        d.rounded_rectangle([cx - 66, 46, cx + 66, 304], radius=6, outline=(88, 100, 116), width=2)
+        _draw_centered_text(d, cx, 54, f"ELEMENT {i + 1}", fill=(224, 236, 248), font=_font(15, bold=True))
+        _draw_centered_text(d, cx, 136, "U+        U-", fill=(242, 174, 162), font=_font(14, bold=True))
+        _draw_centered_text(d, cx, 266, "I+   30A   I-", fill=(142, 214, 246), font=_font(14, bold=True))
+    d.text((714, 54), "FAN / LAN / AC", fill=(182, 202, 222), font=_font(14, bold=True))
+    d.text((714, 276), "100-240V~ 50/60Hz", fill=(228, 198, 86), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_daq_front_fascia() -> bytes:
+    """Half-rack 2U Keysight DAQ970A-style front bezel silkscreen."""
+    w, h = 760, 290
+    img = Image.new("RGB", (w, h), (22, 26, 34))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
+    d.rectangle([14, 10, w - 14, 38], fill=(18, 24, 34))
+    d.rectangle([14, 38, w - 14, 42], fill=(42, 178, 224))
+    d.text((24, 14), "DAQ-970A   ·   DATA ACQUISITION / SWITCH UNIT", fill=(224, 236, 248), font=_font(16, bold=True))
+    d.rounded_rectangle([556, 52, 742, 272], radius=8, outline=(66, 78, 94), width=2)
+    _draw_centered_text(d, 649, 60, "CHANNEL / NAV", fill=(166, 194, 220), font=_font(13, bold=True))
+    _draw_centered_text(d, 604, 192, "SCAN", fill=(94, 234, 152), font=_font(13, bold=True))
+    _draw_centered_text(d, 694, 192, "MON", fill=(74, 224, 255), font=_font(13, bold=True))
+    _draw_centered_text(d, 649, 252, "USB LOG", fill=(176, 198, 218), font=_font(12, bold=True))
+    d.text((22, 256), "PWR", fill=(164, 184, 206), font=_font(12, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_daq_rear_slots() -> bytes:
+    """Rear 3-slot multiplexer / matrix bulkhead silkscreen for DAQ mainframe."""
+    w, h = 720, 280
+    img = Image.new("RGB", (w, h), (26, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(76, 86, 100), width=3)
+    d.text(
+        (20, 12), "DAQ970A MODULAR SWITCH BAYS  ·  CAT II 300V MAX", fill=(224, 236, 248), font=_font(15, bold=True)
+    )
+    for idx, lbl in enumerate(("SLOT 300 · 4×8 MATRIX (DB37)", "SLOT 200 · 20-CH MUX", "SLOT 100 · 20-CH MUX")):
+        ry = 44 + idx * 74
+        d.text((22, ry), lbl, fill=(144, 210, 242), font=_font(13, bold=True))
+    d.text((544, 14), "LAN / AC", fill=(238, 206, 86), font=_font(14, bold=True))
+    d.text((544, 246), "100-240V~", fill=(186, 204, 222), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_rf_siggen_front_fascia() -> bytes:
+    """Full Rohde & Schwarz SMBV100B-style front bezel silkscreen framing touchscreen & RF ports."""
+    w, h = 920, 380
+    img = Image.new("RGB", (w, h), (22, 26, 34))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=12, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
+    d.rectangle([16, 12, w - 16, 42], fill=(18, 24, 34))
+    d.rectangle([16, 42, w - 16, 46], fill=(38, 178, 232))
+    d.text(
+        (26, 17),
+        "SMBV-6G   ·   RF VECTOR SIGNAL GENERATOR   8 kHz – 6 GHz",
+        fill=(224, 236, 248),
+        font=_font(16, bold=True),
+    )
+    # Lower-left I/Q baseband silkscreen legends.
+    d.text((88, 348), "I OUT          Q OUT       USB", fill=(164, 210, 238), font=_font(14, bold=True))
+    # Right precision RF control deck frame.
+    d.rounded_rectangle([618, 56, 902, 362], radius=8, outline=(66, 78, 94), width=2)
+    d.text((634, 64), "FREQ / LEVEL", fill=(166, 196, 224), font=_font(13, bold=True))
+    d.text((772, 64), "KEYPAD", fill=(166, 196, 224), font=_font(13, bold=True))
+    d.text((634, 272), "RF ON   MOD ON", fill=(116, 234, 174), font=_font(13, bold=True))
+    d.text((786, 262), "RF OUT 50Ω", fill=(246, 206, 72), font=_font(13, bold=True))
+    d.text((786, 342), "+25 dBm MAX", fill=(238, 134, 118), font=_font(11, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_rf_amp_front_fascia() -> bytes:
+    """Full 3U broadband RF power amplifier front bezel silkscreen."""
+    w, h = 960, 290
+    img = Image.new("RGB", (w, h), (22, 26, 34))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
+    d.rectangle([12, 10, w - 12, 38], fill=(18, 22, 30))
+    d.rectangle([12, 38, w - 12, 42], fill=(214, 52, 46))
+    d.text(
+        (22, 14),
+        "AR-250W1000   ·   BROADBAND RF POWER AMPLIFIER   ·   CLASS A",
+        fill=(232, 238, 246),
+        font=_font(16, bold=True),
+    )
+    # Right RF stage bulkhead markings.
+    d.rounded_rectangle([684, 48, 946, 276], radius=8, outline=(72, 84, 100), width=2)
+    _draw_centered_text(d, 748, 56, "RF IN (0dBm)", fill=(154, 212, 244), font=_font(13, bold=True))
+    _draw_centered_text(d, 876, 56, "RF OUT 250W", fill=(248, 168, 72), font=_font(13, bold=True))
+    _draw_centered_text(d, 748, 248, "GAIN", fill=(182, 202, 222), font=_font(13, bold=True))
+    _draw_centered_text(d, 864, 248, "RF ON / STBY", fill=(246, 124, 114), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_gnss_front_fascia() -> bytes:
+    """Full 3U Spirent GSS7000-style GNSS RF simulator front bezel silkscreen."""
+    w, h = 960, 290
+    img = Image.new("RGB", (w, h), (22, 26, 34))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
+    d.rectangle([12, 10, w - 12, 38], fill=(18, 24, 34))
+    d.rectangle([12, 38, w - 12, 42], fill=(42, 194, 152))
+    d.text(
+        (22, 14),
+        "GSS-7000   ·   MULTI-CONSTELLATION GNSS RF SIMULATOR",
+        fill=(226, 238, 248),
+        font=_font(16, bold=True),
+    )
+    d.rounded_rectangle([656, 48, 944, 276], radius=8, outline=(68, 82, 98), width=2)
+    _draw_centered_text(d, 738, 56, "RF OUT L1/L2/L5", fill=(246, 206, 72), font=_font(13, bold=True))
+    _draw_centered_text(d, 874, 56, "1 PPS / 10MHz", fill=(104, 220, 248), font=_font(13, bold=True))
+    _draw_centered_text(d, 738, 248, "ATTEN / NAV", fill=(176, 198, 220), font=_font(13, bold=True))
+    _draw_centered_text(d, 870, 248, "SCENARIO RUN", fill=(94, 236, 154), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_hv_dc_front_fascia() -> bytes:
+    """Full 3U EA-PSB 10000 style EV bidirectional HV DC supply front bezel silkscreen."""
+    w, h = 960, 290
+    img = Image.new("RGB", (w, h), (22, 26, 34))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
+    d.rectangle([12, 10, w - 12, 38], fill=(18, 22, 30))
+    d.text(
+        (22, 14),
+        "PSB-1000/30   ·   BIDIRECTIONAL EV HV DC POWER SYSTEM",
+        fill=(238, 242, 248),
+        font=_font(16, bold=True),
+    )
+    d.rounded_rectangle([684, 48, 944, 276], radius=8, outline=(218, 122, 34), width=2)
+    _draw_centered_text(d, 752, 56, "VOLTAGE", fill=(252, 212, 74), font=_font(13, bold=True))
+    _draw_centered_text(d, 872, 56, "CURRENT", fill=(74, 226, 255), font=_font(13, bold=True))
+    _draw_centered_text(d, 752, 218, "HV OUT ON", fill=(248, 156, 56), font=_font(13, bold=True))
+    _draw_centered_text(d, 872, 218, "INTERLOCK", fill=(224, 232, 242), font=_font(13, bold=True))
+    _draw_centered_text(d, 752, 254, "USB", fill=(166, 188, 210), font=_font(12, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_hv_dc_rear_warning() -> bytes:
+    """High-contrast rear EV 1000V DC busbar safety & pinout warning plate."""
+    w, h = 420, 240
+    img = Image.new("RGB", (w, h), (24, 28, 36))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(232, 124, 24), width=4)
+    d.rectangle([8, 8, w - 9, 54], fill=(232, 124, 24))
+    _draw_centered_text(d, w // 2, 18, "DANGER · 1000 V DC BUSBAR", fill=(18, 18, 22), font=_font(20, bold=True))
+    d.text((22, 68), "+DC (RED)    /    -DC (BLK)", fill=(246, 212, 82), font=_font(18, bold=True))
+    d.text((22, 102), "MAX 30 kW BIDIRECTIONAL REGEN", fill=(224, 234, 246), font=_font(15, bold=True))
+    d.text((22, 134), "TORQUE M8 BUS BOLTS: 12 Nm", fill=(154, 206, 238), font=_font(14, bold=True))
+    d.text((22, 166), "CLOSE POLYCARBONATE GUARD", fill=(246, 124, 102), font=_font(14, bold=True))
+    d.text((22, 198), "3P 400V AC  ·  CAN  ·  HVIL", fill=(166, 188, 210), font=_font(14, bold=True, mono=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_pxie_blades_fascia() -> bytes:
+    """Composite 8-blade vertical silkscreen fascia for the 4U PXIe-1085 modular HIL chassis."""
+    w, h = 1024, 340
+    img = Image.new("RGB", (w, h), (186, 192, 200))
+    d = ImageDraw.Draw(img)
+    blades = (
+        ("PXIe-8881", "XEON CTRL", (56, 86, 128), ("LAN1", "LAN2", "USB", "DP")),
+        ("PXIe-5172", "8-CH DIG", (36, 98, 132), ("CH0", "CH1", "CH2", "CH3")),
+        ("PXIe-5162", "5 GS/s", (36, 98, 132), ("CH0", "CH1", "CH2", "CH3")),
+        ("PXIe-5646", "RF VST", (142, 48, 56), ("RF IN", "RF OUT", "LO IN", "LO OUT")),
+        ("PXIe-8510", "CAN FD", (166, 92, 22), ("PORT 1", "", "PORT 2", "")),
+        ("PXIe-6570", "DIG I/O", (42, 114, 78), ("BANK A", "32-CH", "PPMU", "CLK")),
+        ("PXIe-2532", "FIU RELAY", (66, 78, 96), ("FAULT", "BUS", "ECU", "LOAD")),
+        ("PXIe-2567", "64-CH MUX", (66, 78, 96), ("BANK 1", "MUX", "BANK 2", "TRIG")),
+    )
+    bw = w // 8
+    for i, (code, sub, accent, labels) in enumerate(blades):
+        x0 = i * bw
+        bg = (158, 166, 178) if i == 0 else (194, 200, 208)
+        d.rectangle([x0 + 2, 2, x0 + bw - 3, h - 3], fill=bg, outline=(96, 104, 116), width=2)
+        d.rectangle([x0 + 4, 4, x0 + bw - 5, 48], fill=accent)
+        _draw_centered_text(d, x0 + bw // 2, 10, code, fill=(246, 250, 254), font=_font(15, bold=True))
+        _draw_centered_text(d, x0 + bw // 2, 28, sub, fill=(214, 232, 246), font=_font(12, bold=True))
+        for k, plbl in enumerate(labels):
+            if plbl:
+                _draw_centered_text(d, x0 + bw // 2, 68 + k * 56, plbl, fill=(32, 38, 46), font=_font(12, bold=True))
+        d.rectangle([x0 + 6, h - 34, x0 + bw - 7, h - 6], fill=(34, 40, 50))
+        _draw_centered_text(d, x0 + bw // 2, h - 27, f"SLOT {i + 1}", fill=(214, 224, 236), font=_font(12, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_decade_digits_strip() -> bytes:
+    """Crisp 7-window recessed numeric thumbwheel digit readout (`0 0 1 0 0 0 0` = 10.0000 kOhm)."""
+    w, h = 560, 76
+    img = Image.new("RGB", (w, h), (18, 22, 28))
+    d = ImageDraw.Draw(img)
+    digits = ("0", "0", "1", "0", "0", "0", "0")
+    step = w // 7
+    for i, dig in enumerate(digits):
+        cx = i * step + step // 2
+        d.rounded_rectangle(
+            [cx - 24, 8, cx + 24, h - 8], radius=6, fill=(244, 246, 248), outline=(92, 102, 116), width=3
+        )
+        col = (196, 28, 34) if i == 2 else (18, 22, 28)
+        _draw_centered_text(d, cx, 14, dig, fill=col, font=_font(44, bold=True, mono=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_pei_buildplate() -> bytes:
+    """Textured golden PEI engineering build plate with 20 mm calibration grid & orientation arrows."""
+    w, h = 512, 512
+    img = Image.new("RGB", (w, h), (192, 146, 52))
+    d = ImageDraw.Draw(img)
+    d.rectangle([6, 6, w - 7, h - 7], outline=(112, 82, 24), width=4)
+    # 10x10 precision calibration grid.
+    for i in range(1, 10):
+        pos = 26 + i * 46
+        col = (152, 114, 38) if i % 2 else (126, 92, 28)
+        d.line([(pos, 26), (pos, h - 48)], fill=col, width=2 if i == 5 else 1)
+        d.line([(26, pos), (w - 26, pos)], fill=col, width=2 if i == 5 else 1)
+    d.rectangle([26, 26, w - 26, h - 48], outline=(98, 70, 20), width=3)
+    d.text(
+        (34, h - 38),
+        "CORE-XY PRO   ·   TEXTURED PEI 256×256 mm   ·   MAX 120°C",
+        fill=(54, 38, 12),
+        font=_font(13, bold=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_cable_label_tag() -> bytes:
+    """Freshly printed yellow heat-shrink automotive wire tag with text and crisp miniature QR matrix."""
+    w, h = 320, 130
+    img = Image.new("RGB", (w, h), (238, 196, 24))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(176, 138, 12), width=3)
+    d.text((18, 18), "ECU-CAN1-HI", fill=(18, 20, 24), font=_font(28, bold=True, mono=True))
+    d.text((18, 56), "J104 · PIN 06 · 500k", fill=(32, 34, 40), font=_font(17, bold=True, mono=True))
+    d.text((18, 88), "LAB-MANGO · ASSET #402", fill=(48, 50, 56), font=_font(13, bold=True))
+    # Crisp deterministic 9x9 QR code matrix on right edge.
+    qx0, qy0, cell = 228, 22, 8
+    d.rectangle([qx0 - 4, qy0 - 4, qx0 + 9 * cell + 4, qy0 + 9 * cell + 4], fill=(248, 248, 246))
+    pattern = (
+        "111010111",
+        "101101101",
+        "111011111",
+        "010100010",
+        "101110101",
+        "010011010",
+        "111010101",
+        "101101010",
+        "111011101",
+    )
+    for r, row in enumerate(pattern):
+        for c, ch in enumerate(row):
+            if ch == "1":
+                d.rectangle(
+                    [qx0 + c * cell, qy0 + r * cell, qx0 + (c + 1) * cell - 1, qy0 + (r + 1) * cell - 1],
+                    fill=(16, 18, 22),
+                )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_can_logger_front() -> bytes:
+    """Brushed-aluminum front port silkscreen strip for automotive multi-bus data logger."""
+    w, h = 640, 140
+    img = Image.new("RGB", (w, h), (186, 192, 200))
+    d = ImageDraw.Draw(img)
+    d.rectangle([3, 3, w - 4, h - 4], outline=(112, 120, 130), width=3)
+    f = _font(18, bold=True)
+    _draw_centered_text(d, 108, 12, "CAN 1/2", fill=(24, 28, 34), font=f)
+    _draw_centered_text(d, 266, 12, "CAN 3/4", fill=(24, 28, 34), font=f)
+    _draw_centered_text(d, 404, 12, "ETH T1", fill=(18, 86, 146), font=f)
+    _draw_centered_text(d, 512, 12, "GNSS", fill=(146, 86, 12), font=f)
+    _draw_centered_text(d, 580, 12, "4G LTE", fill=(146, 86, 12), font=f)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_usb_pd_front() -> bytes:
+    """Charcoal front silkscreen strip for USB-C PD 3.1 & USB4 protocol analyzer."""
+    w, h = 640, 130
+    img = Image.new("RGB", (w, h), (22, 26, 34))
+    d = ImageDraw.Draw(img)
+    d.rectangle([3, 3, w - 4, h - 4], outline=(62, 78, 96), width=3)
+    f = _font(17, bold=True)
+    _draw_centered_text(d, 132, 10, "USB-C HOST", fill=(94, 232, 154), font=f)
+    _draw_centered_text(d, 286, 10, "USB-C DEV", fill=(74, 224, 255), font=f)
+    _draw_centered_text(d, 434, 10, "TRIG IN", fill=(246, 204, 72), font=f)
+    _draw_centered_text(d, 536, 10, "TRIG OUT", fill=(246, 204, 72), font=f)
+    return _to_png(img)

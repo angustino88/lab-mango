@@ -85,10 +85,12 @@ def test_dry_cabinet_glazing_preserves_visibility_of_shelves():
 @pytest.mark.parametrize(
     "key",
     [
+        "power-quality-analyzer",
         "benchtop-ultrasonic-cleaner",
         "pcb-reflow-oven",
         "engineering-3d-printer",
         "precision-analytical-balance",
+        "high-voltage-dc-supply",
         "pcb-milling-router",
         "lab-label-printer",
     ],
@@ -99,6 +101,21 @@ def test_smoked_glass_models_preserve_interior_visibility(key):
     glazing = next(material for material in data["materials"] if material["name"] == "smoked_glass")
     assert glazing["alphaMode"] == "BLEND"
     assert 0 < glazing["pbrMetallicRoughness"]["baseColorFactor"][3] < 0.5
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "benchtop-ultrasonic-cleaner",
+        "precision-analytical-balance",
+    ],
+)
+def test_water_bath_models_preserve_liquid_translucency(key):
+    model = next(item for item in REFERENCE_MODELS if item.key == key)
+    data, _low, _high = _bounds(build_glb(model))
+    liquid = next(material for material in data["materials"] if material["name"] == "water_bath")
+    assert liquid["alphaMode"] == "BLEND"
+    assert 0 < liquid["pbrMetallicRoughness"]["baseColorFactor"][3] < 0.5
 
 
 @pytest.mark.parametrize(
