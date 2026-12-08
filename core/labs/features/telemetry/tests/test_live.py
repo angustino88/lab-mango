@@ -132,3 +132,76 @@ def test_dashboard_readers_read_the_scene_without_device_configuration(setup):
     operator = setup["coord"].get(path).body
     assert operator["devices"] and operator["gateway"] is not None
     assert _client("scene-member-2", "member").get("/api/labs/telemetry/sources").status_code == 403
+
+
+class _RefusingConnection:
+    """A broker connection whose single attempt is refused, as when Redis is down."""
+
+    def __init__(self):
+        self.attempts = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def ensure_connection(self, **options):
+        from kombu.exceptions import OperationalError
+
+        self.attempts.append(options)
+        raise OperationalError("Error 111 connecting to redis:6379. Connection refused.")
+
+
+@pytest.fixture
+def broker_down(monkeypatch):
+    """Tasks go to a broker (as in production, not run inline) and the broker refuses connections."""
+    from types import SimpleNamespace
+
+    from django.core.cache import cache
+
+    from core.labs.features.telemetry.tasks import evaluate_levels_task
+
+    cache.delete(live._LEVEL_NUDGE_KEY)
+    connection = _RefusingConnection()
+    queued = []
+    app = SimpleNamespace(conf=SimpleNamespace(task_always_eager=False), connection_for_write=lambda: connection)
+    monkeypatch.setattr(evaluate_levels_task, "_get_app", lambda: app)
+    monkeypatch.setattr(evaluate_levels_task, "apply_async", lambda *a, **k: queued.append(k))
+    return SimpleNamespace(connection=connection, queued=queued)
+
+
+def test_ingest_succeeds_while_the_task_broker_is_down(
+    setup, published, broker_down, django_capture_on_commit_callbacks
+):
+    """The level nudge only speeds up what the per-minute sweep does. A broker outage must not turn an upload
+    whose readings are already committed into an error, nor hold it up with connection retries."""
+    with django_capture_on_commit_callbacks(execute=True):
+        result = ingest_samples(
+            gateway_equipment_id=setup["gateway_equipment_id"],
+            operations=[_op(setup["meter_uid"], [IngestReading(setup["power"], Decimal("42"))])],
+        )
+    assert result.results[0].status == "accepted"
+    assert TelemetryLatest.objects.get(channel_id=setup["power"]).value == Decimal("42")
+    assert broker_down.connection.attempts == [{"max_retries": 0}]  # one attempt, no kombu retries
+    assert broker_down.queued == []  # not queued; the sweep catches up
+
+
+def test_level_nudge_is_queued_once_without_retries_or_result(monkeypatch):
+    """With a reachable broker the task is sent on the checked connection, without publish retries and
+    without a result-backend subscription (which would retry Redis for about 20 s during an outage)."""
+    from types import SimpleNamespace
+
+    from core.labs.features.telemetry.tasks import evaluate_levels_task
+
+    class Connection(_RefusingConnection):
+        def ensure_connection(self, **options):
+            self.attempts.append(options)
+
+    connection = Connection()
+    queued = []
+    app = SimpleNamespace(conf=SimpleNamespace(task_always_eager=False), connection_for_write=lambda: connection)
+    monkeypatch.setattr(evaluate_levels_task, "_get_app", lambda: app)
+    monkeypatch.setattr(evaluate_levels_task, "apply_async", lambda *a, **k: queued.append(k))
+    live._queue_level_evaluation()
+    assert queued == [{"retry": False, "ignore_result": True, "connection": connection}]

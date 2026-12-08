@@ -7,6 +7,7 @@ Each message is sent to its own target and to the station and room it is placed 
 everything inside the room.
 """
 
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -18,6 +19,8 @@ from django.db import transaction
 
 from core.labs.features.telemetry.contracts import Placement
 from core.websocket.publish_service import publish_telemetry
+
+logger = logging.getLogger(__name__)
 
 LATEST = "telemetry.latest"
 STATUS_CHANGED = "telemetry.status_changed"
@@ -92,9 +95,29 @@ def publish_connectivity(*, room_id: int | None, device_id: int, device_uid: str
 def nudge_level_evaluation() -> None:
     """Ask for a level evaluation soon after new readings, at most once per few seconds (cache-deduplicated)."""
     if cache.add(_LEVEL_NUDGE_KEY, 1, timeout=_LEVEL_NUDGE_SECONDS):
-        from core.labs.features.telemetry.tasks import evaluate_levels_task
+        transaction.on_commit(_queue_level_evaluation)
 
-        transaction.on_commit(evaluate_levels_task.delay)
+
+def _queue_level_evaluation() -> None:
+    """Best effort, like the pushes above: the per-minute sweep (`labs.telemetry.sweep`) evaluates levels anyway.
+
+    Runs after the readings are committed, so a broker outage must neither fail the request (the gateway would
+    resend committed data) nor hold it up. Left to its defaults, queueing retries three times over: the broker
+    connection (kombu), the publish (`retry`), and the result-backend subscription (about 20 s). Here the
+    connection gets one attempt, the publish none, and the result is ignored (nothing reads it).
+    """
+    from core.labs.features.telemetry.tasks import evaluate_levels_task
+
+    try:
+        app = evaluate_levels_task._get_app()
+        if app.conf.task_always_eager:  # tests and local runs: executed inline, no broker involved
+            evaluate_levels_task.apply_async(ignore_result=True)
+            return
+        with app.connection_for_write() as connection:
+            connection.ensure_connection(max_retries=0)
+            evaluate_levels_task.apply_async(retry=False, ignore_result=True, connection=connection)
+    except Exception:
+        logger.warning("Level evaluation not queued; the telemetry sweep will catch up.", exc_info=True)
 
 
 __all__ = [
