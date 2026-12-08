@@ -65,8 +65,8 @@ are rejected. CAD conversion happens before upload. No third-party assets are bu
 
 ## Reference models
 
-`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 74 original GLB models
-in code (no third-party content, no binary files in the repository):
+`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 94 original GLB models
+in code (no third-party content, no binary GLB files in the repository):
 - **Core lab & IT**: server rack 42U, lab workbench, storage cabinet, storage shelving, 6.5-digit benchtop
   multimeter (`benchtop-instrument`), desktop computer, monitor, 1U rackmount KVM console, fanless
   industrial edge PC & DIN gateway.
@@ -85,6 +85,15 @@ in code (no third-party content, no binary files in the repository):
   multi-channel BMS battery simulator 2U, ESPEC/Weiss environmental test chamber, APC Smart-UPS 3U,
   R&S/Keysight RF spectrum & signal analyzer, vector network analyzer (VNA), benchtop source-measure unit,
   RF shielded test box, handheld thermal camera.
+- **Precision test, EMC compliance, thermal & prototyping**: precision LCR & impedance analyzer,
+  multi-channel precision power analyzer, 3-slot modular data acquisition (DAQ) unit, IEC 61000-4-2 ESD
+  immunity simulator & gun, AC/DC Hipot & insulation safety analyzer, RF & microwave vector signal generator,
+  digital ultrasonic PCB cleaner, benchtop SMD reflow oven, precision resistance decade box, enclosed
+  CoreXY engineering 3D printer.
+- **Analytical, RF/GNSS, EV HV, vibration, PXIe HIL & prototyping**: precision analytical lab balance,
+  3U broadband RF power amplifier, multi-constellation GNSS RF simulator, automotive multi-bus data logger,
+  3U bidirectional HV DC power supply, electrodynamic vibration shaker, 4U 8-slot PXIe modular HIL chassis,
+  benchtop CNC PCB prototyping mill, USB-C PD & USB4 protocol analyzer, industrial cable & lab label printer.
 - **Embedded bench accessories**: USB CAN FD interface, BLE development kit, current profiler,
   industrial seven-port USB hub, PCB assembly holder, active differential probe.
 - **Lab furniture**: ESD L-shaped workstation, mobile instrument cart, lab fume hood, flammable safety
@@ -155,6 +164,26 @@ configuration. The thermal image illustrates the display using synthetic data.
 | `rack-kvm-console` | 1U rackmount sliding drawer with open 17-inch terminal LCD, compact keyboard and trackpad | Original 1U rack KVM reference |
 | `industrial-edge-gateway` | Finned fanless anodized chassis, 4× PoE LAN, CAN/COM DB9, DC terminal block & dual 5G whips | Original industrial edge PC reference |
 | `automotive-radar-lidar-sensor` | Boresight bench mount carrying a 128-ch cylindrical LiDAR dome & 77 GHz mmWave radar DUT | Original ADAS sensor DUT reference |
+| `lcr-impedance-meter` | 4-terminal Kelvin color-coded BNC bulkhead, Cp/D/\|Z\| TFT display, rotary encoder & rear GPIB/LAN | [Keysight E4980A](https://www.keysight.com/us/en/product/E4980A/precision-lcr-meter-20-hz-2-mhz.html) / [Hioki IM3536](https://www.hioki.com/global/products/lcr-meters/1mhz-10mhz/id_6561) |
+| `power-quality-analyzer` | 4U chassis, 3-phase waveforms & harmonics TFT, Element 1–4 keys & 4 rear power input elements | [Yokogawa WT1800E](https://tmi.yokogawa.com/solutions/products/power-analyzers/wt1800e-precision-power-analyzer/) / [WT5000](https://tmi.yokogawa.com/solutions/products/power-analyzers/wt5000/) |
+| `data-acquisition-mainframe` | Half-rack 2U chassis, live thermocouple/voltage scan TFT & 3 rear plug-in Phoenix/DB37 mux bays | [Keysight DAQ970A](https://www.keysight.com/us/en/product/DAQ970A/data-acquisition-system.html) |
+| `esd-simulator-gun` | Yellow/charcoal HV base station, ergonomic ESD discharge pistol, conical contact tip & docked 8 mm ball tip | [Teseq NSG 438](https://www.teseq.com/products/NSG-438.php) / [EM TEST dito](https://www.ametek-cts.com/products/esd-simulators/dito) |
+| `hipot-safety-tester` | 3U compliance chassis, red HV warning bar, shrouded 5 kV output bay, green TEST & red mushroom STOP buttons | [Chroma 19032](https://www.chromaate.com/en/product/electrical_safety_analyzer_19032) / [Hioki ST5520](https://www.hioki.com/global/products/safety/insulation-testers/id_5945) |
+| `rf-signal-generator` | RF frequency & QAM constellation touchscreen, 50 Ω N-type RF out, I/Q BNC ports & machined rotary dial | [Rohde & Schwarz SMBV100B](https://www.rohde-schwarz.com/product/smbv100b) / [Keysight MXG N5182B](https://www.keysight.com/us/en/product/N5182B/mxg-x-series-rf-vector-signal-generator-9-khz-to-6-ghz.html) |
+| `benchtop-ultrasonic-cleaner` | Brushed 304 stainless bath, inner wire PCB basket, smoked polycarbonate lid, angled dual-freq fascia & rear drain valve | [Elma Elmasonic P](https://www.elma-ultrasonic.com/en/products/ultrasonic-cleaning-devices/elmasonic-p) / [Branson CPX](https://www.emerson.com/en-us/automation/branson) |
+| `pcb-reflow-oven` | Slide-out stainless drawer with smoked quartz window, glowing IR heater tubes over PCB, live SAC305 curve TFT & exhaust collar | [LPKF ProtoFlow S](https://www.lpkf.com/en/industries-technologies/research-in-house-pcb-prototyping/products/lpkf-protoflow-s) / [Essemtec RO300FC](https://www.essemtec.com/) |
+| `precision-decade-box` | 7-decade fluted thumbwheel selector bank, live R/PT100 OLED readout & 4-wire Kelvin gold binding posts | [Time Electronics 1040](https://www.timeelectronics.com/products/resistance-decade-box-1040) / [IET PRS-200](https://www.ietlabs.com/prs-200.html) |
+| `engineering-3d-printer` | Anodized CoreXY enclosure, smoked-glass door & top lid, PEI bed with ECU part, direct-drive toolhead, touchscreen & rear spool | [Bambu Lab X1E](https://bambulab.com/en/x1e) / [Prusa CORE One](https://www.prusa3d.com/product/prusa-core-one/) |
+| `precision-analytical-balance` | Transparent 3-sided glass draft shield with sliding door handles, circular stainless pan, OIML weight & slanted touchscreen | [Mettler Toledo XPR](https://www.mt.com/us/en/home/products/Laboratory_Weighing_Solutions/analytical-balances.html) / [Sartorius Cubis II](https://www.sartorius.com/en/products/weighing/laboratory-balances/cubis-ii) |
+| `rf-power-amplifier` | 3U rack/bench chassis, FWD/REV/VSWR power meter TFT, N-type RF IN/OUT ports, gain encoder & twin rear cooling fans | [Amplifier Research 250W1000C](https://www.arworld.us/) / [Rohde & Schwarz BBA150](https://www.rohde-schwarz.com/product/bba150) |
+| `gnss-rf-simulator` | 3U chassis with live azimuth-elevation polar skyplot TFT, N-type RF out, 1 PPS / 10 MHz BNCs & 4 rear SMA antenna ports | [Spirent GSS7000](https://www.spirent.com/products/gnss-simulator-gss7000) |
+| `protocol-can-logger` | Finned rugged anodized enclosure, top 7-LED faceplate, dual DB9 CAN FD, 100BASE-T1 RJ45, dual GNSS/LTE SMAs & rear CFast bay | [Vector GL2400](https://www.vector.com/en/product/gl2000/) / [Intrepid neoVI ION](https://www.intrepidcs.com/products/data-loggers/neovi-ion/) |
+| `high-voltage-dc-supply` | 3U EV traction-bus supply with orange HV accent, 800V/30kW regen TFT, interlock key & rear orange-shrouded copper busbar block | [EA-PSB 10000](https://elektroautomatik.com/) / [Keysight RP7900](https://www.keysight.com/us/en/products/dc-power-supplies/regenerative-power-systems.html) |
+| `benchtop-vibrating-shaker` | Cast trunnion cradle base with locking handwheels, finned cylindrical shaker drum, tapped armature table & gold accelerometer DUT | [TIRA TV 51110](https://www.tira-gmbh.de/) / [Labworks ET-139](https://www.labworks-inc.com/) |
+| `pxie-modular-chassis` | 4U 8-slot hybrid PXIe chassis with Slot 1 embedded controller, BNC digitizers, RF SMA, DB9 CAN, DIO & Phoenix relay cards | [NI PXIe-1085](https://www.ni.com/en/shop/model/pxie-1085.html) / [Pickering 40-923](https://www.pickeringtest.com/) |
+| `pcb-milling-router` | Enclosed CNC PCB mill with smoked-glass safety hood, X/Y gantry, 60k RPM spindle over copper PCB, touchscreen & E-stop mushroom | [LPKF ProtoMat S104](https://www.lpkf.com/en/industries-technologies/research-in-house-pcb-prototyping/products/lpkf-protomat-s104) |
+| `usb-pd-protocol-analyzer` | Teal-bumpered capture analyzer with live 240W EPR OLED faceplate, dual pass-through USB-C ports, trigger SMAs & rear host uplink | [Teledyne LeCroy Voyager M310e](https://www.teledynelecroy.com/) / [Total Phase Beagle USB 5000](https://www.totalphase.com/) |
+| `lab-label-printer` | Two-tone industrial benchtop printer with smoked-glass media window, yellow heat-shrink roll, emerging cable tag & angled LCD | [Brady BBP37](https://www.bradyid.com/) / [Brother PT-P950NW](https://www.brother-usa.com/) |
 | `perforated-cleanroom-table` | Perforated stainless deck, open front and levelling feet | [Metro cleanroom work tables](https://metro.com/shop/work-tables/) |
 | `mobile-tool-drawer-cabinet` | Six drawers, casters, push handle and recessed utility top | [LISTA mobile drawer cabinets](https://www.lista.com/en/products/drawer-cabinets/stationary-and-mobile/) |
 | `electronics-dry-cabinet` | See-through doors, interior shelves, desiccant unit and glowing digital RH% controller | [Totech electronics dry cabinet](https://www.totechglobal.com/products/Stainless-steel-dry-cabinet-SUS-702-02_163692.html) |

@@ -2211,3 +2211,889 @@ def tex_lidar_radar_label() -> bytes:
     d.text((18, 142), "1000BASE-T1  ·  FAKRA  ·  PTP SYNC", fill=(192, 204, 218), font=_font(15, bold=True))
     d.text((18, 176), "BORESIGHT CALIBRATED  ±0.05°", fill=(118, 232, 152), font=_font(14, bold=True))
     return _to_png(img)
+
+
+# --- Precision test, EMC compliance, thermal & prototyping lab equipment -----------------------------------
+
+
+@functools.lru_cache(maxsize=32)
+def tex_lcr_meter_screen() -> bytes:
+    """High-DPI Keysight E4980A / Hioki IM3536 style LCR & impedance analyzer TFT display."""
+    w, h = 760, 400
+    img = Image.new("RGB", (w, h), (10, 14, 22))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 38], fill=(20, 32, 50))
+    d.text((16, 9), "PRECISION LCR METER  ·  20 Hz – 2 MHz", fill=(218, 234, 248), font=_font(16, bold=True))
+    d.rounded_rectangle([590, 6, 744, 32], radius=4, fill=(24, 134, 78))
+    d.text((602, 10), "4-TERM KELVIN", fill=(244, 252, 246), font=_font(13, bold=True))
+    # Primary Cp / D measurement readouts.
+    d.rounded_rectangle([14, 48, 598, 252], radius=8, fill=(12, 18, 28), outline=(54, 72, 94), width=2)
+    d.text((28, 58), "Cp", fill=(252, 212, 72), font=_font(26, bold=True))
+    d.text((98, 56), "47.024", fill=(255, 222, 82), font=_font(64, bold=True, mono=True))
+    d.text((382, 86), "nF", fill=(252, 212, 72), font=_font(32, bold=True))
+    d.line([(26, 144), (584, 144)], fill=(38, 52, 70), width=2)
+    d.text((28, 160), "D", fill=(74, 226, 255), font=_font(26, bold=True))
+    d.text((98, 156), "0.00142", fill=(84, 232, 255), font=_font(54, bold=True, mono=True))
+    d.text((404, 164), "|Z| 33.845 Ω", fill=(182, 236, 198), font=_font(20, bold=True, mono=True))
+    d.text((404, 196), "θ  -89.92°", fill=(182, 236, 198), font=_font(20, bold=True, mono=True))
+    # Test signal parameter tiles.
+    params = (
+        ("FREQ", "100.0 kHz", (84, 224, 255)),
+        ("LEVEL", "1.00 Vrms", (252, 206, 68)),
+        ("DC BIAS", "0.00 V OFF", (176, 194, 212)),
+        ("SPEED", "MED · AVG 4", (98, 234, 154)),
+    )
+    for i, (lbl, val, col) in enumerate(params):
+        px = 14 + i * 148
+        d.rounded_rectangle([px, 266, px + 140, 344], radius=6, fill=(16, 24, 36), outline=(52, 68, 88), width=2)
+        d.text((px + 10, 274), lbl, fill=(142, 164, 188), font=_font(13, bold=True))
+        d.text((px + 10, 302), val, fill=col, font=_font(17, bold=True, mono=True))
+    # Right softkey menu bar.
+    softkeys = ("FUNC\nCp-D", "FREQ\n100k", "LEVEL\n1.0V", "CORR\nOPEN", "TRIG\nINT")
+    for i, sk in enumerate(softkeys):
+        sy = 48 + i * 60
+        d.rounded_rectangle([612, sy, 746, sy + 52], radius=5, fill=(28, 42, 62), outline=(74, 102, 134), width=2)
+        lines = sk.split("\n")
+        _draw_centered_text(d, 679, sy + 7, lines[0], fill=(154, 188, 222), font=_font(12, bold=True))
+        _draw_centered_text(d, 679, sy + 26, lines[1], fill=(238, 246, 254), font=_font(15, bold=True))
+    d.rectangle([0, 360, w - 1, h - 1], fill=(18, 28, 44))
+    d.text(
+        (16, 370),
+        "ESR 48.1 mΩ   ·   OPEN/SHORT CAL ON   ·   AUTO RANGE   ·   LAN/GPIB",
+        fill=(184, 204, 224),
+        font=_font(13, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_lcr_meter_panel() -> bytes:
+    """Silkscreened 4-terminal Kelvin BNC bulkhead label strip for LCR meter."""
+    w, h = 640, 120
+    img = Image.new("RGB", (w, h), (26, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rectangle([3, 3, w - 4, h - 4], outline=(76, 86, 100), width=2)
+    labels = (("Hcur", (236, 94, 94)), ("Hpot", (246, 198, 68)), ("Lpot", (86, 212, 248)), ("Lcur", (92, 224, 148)))
+    for i, (lbl, col) in enumerate(labels):
+        cx = 76 + i * 124
+        _draw_centered_text(d, cx, 14, lbl, fill=col, font=_font(24, bold=True))
+    _draw_centered_text(d, 566, 14, "GUARD", fill=(208, 216, 226), font=_font(20, bold=True))
+    d.line([(20, 82), (w - 20, 82)], fill=(64, 74, 88), width=2)
+    _draw_centered_text(
+        d,
+        w // 2,
+        90,
+        "UNKNOWN  ·  ±42V PEAK MAX  ·  DISCHARGE CAPACITOR",
+        fill=(224, 186, 78),
+        font=_font(14, bold=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_power_analyzer_screen() -> bytes:
+    """High-DPI Yokogawa WT1800E / WT5000 style multi-channel precision power analyzer TFT."""
+    w, h = 860, 440
+    img = Image.new("RGB", (w, h), (10, 14, 22))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 36], fill=(18, 30, 48))
+    d.text((16, 8), "PRECISION POWER ANALYZER  ·  4-ELEMENT  ·  3P4W", fill=(218, 232, 248), font=_font(16, bold=True))
+    d.rounded_rectangle([684, 6, 844, 30], radius=4, fill=(22, 128, 76))
+    d.text((698, 9), "SYNC 50.00 Hz", fill=(244, 252, 246), font=_font(13, bold=True))
+    # Left numeric measurement tiles.
+    rows = (
+        ("Urms1", "230.42", "V", (252, 214, 68)),
+        ("Irms1", "14.852", "A", (74, 226, 255)),
+        ("P Σ", "10.214", "kW", (92, 238, 150)),
+        ("PF λ", "0.9942", "", (232, 240, 250)),
+        ("η EFF", "96.42", "%", (255, 168, 72)),
+    )
+    for i, (lbl, val, unit, col) in enumerate(rows):
+        ry = 48 + i * 70
+        d.rounded_rectangle([14, ry, 396, ry + 62], radius=6, fill=(14, 22, 34), outline=(48, 66, 88), width=2)
+        d.text((26, ry + 18), lbl, fill=(146, 174, 202), font=_font(18, bold=True))
+        d.text((134, ry + 10), val, fill=col, font=_font(36, bold=True, mono=True))
+        if unit:
+            d.text((336, ry + 20), unit, fill=col, font=_font(20, bold=True))
+    # Top-right: 3-phase voltage/current waveform scope pane.
+    wx0, wy0, wx1, wy1 = 412, 48, 846, 222
+    d.rounded_rectangle([wx0, wy0, wx1, wy1], radius=6, fill=(12, 18, 28), outline=(48, 66, 88), width=2)
+    d.text((wx0 + 12, wy0 + 8), "3-PHASE WAVEFORMS (U1/U2/U3 · I1)", fill=(182, 206, 228), font=_font(13, bold=True))
+    mid_y = (wy0 + wy1) // 2 + 10
+    d.line([(wx0 + 10, mid_y), (wx1 - 10, mid_y)], fill=(36, 52, 70), width=1)
+    for phase, col, amp in ((0.0, (252, 214, 68), 54), (2.094, (74, 226, 255), 54), (4.189, (242, 108, 128), 54)):
+        pts = []
+        for k in range(72):
+            t = k / 71.0
+            px = wx0 + 14 + int(t * (wx1 - wx0 - 28))
+            py = mid_y - int(amp * math.sin(t * 4 * math.pi + phase))
+            pts.append((px, py))
+        d.line(pts, fill=col, width=2)
+    # Bottom-right: Harmonic order spectrum H1..H19 bargraph.
+    hx0, hy0, hx1, hy1 = 412, 234, 846, 392
+    d.rounded_rectangle([hx0, hy0, hx1, hy1], radius=6, fill=(12, 18, 28), outline=(48, 66, 88), width=2)
+    d.text(
+        (hx0 + 12, hy0 + 8),
+        "HARMONICS (IEC 61000-3-2)   THD-I: 1.24%",
+        fill=(182, 206, 228),
+        font=_font(13, bold=True),
+    )
+    heights = (104, 10, 44, 8, 62, 6, 36, 5, 24, 4, 18, 4, 14, 3, 10)
+    for i, bh in enumerate(heights):
+        bx = hx0 + 18 + i * 27
+        col = (74, 226, 255) if i == 0 else ((252, 186, 62) if i in (2, 4, 6) else (62, 134, 186))
+        d.rectangle([bx, hy1 - 24 - bh, bx + 17, hy1 - 24], fill=col)
+        if i % 2 == 0:
+            d.text((bx + 2, hy1 - 19), f"{i + 1}", fill=(142, 166, 188), font=_font(11, bold=True, mono=True))
+    d.rectangle([0, 404, w - 1, h - 1], fill=(18, 30, 48))
+    d.text(
+        (16, 414),
+        "EL1-3: 300V/30A   ·   EL4 DC BUS: 400.2 V / 26.4 A   ·   INTEG ON   ·   USB LOG",
+        fill=(186, 208, 228),
+        font=_font(13, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_daq_mainframe_screen() -> bytes:
+    """Keysight DAQ970A-style multi-channel data acquisition & switch unit scan display."""
+    w, h = 760, 320
+    img = Image.new("RGB", (w, h), (10, 15, 24))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 36], fill=(18, 34, 54))
+    d.text((16, 8), "DAQ SWITCH SYSTEM  ·  3-SLOT MAINFRAME", fill=(220, 236, 250), font=_font(16, bold=True))
+    d.rounded_rectangle([586, 6, 746, 30], radius=4, fill=(26, 144, 84))
+    d.text((600, 9), "SCANNING 250/s", fill=(244, 252, 246), font=_font(13, bold=True))
+    # Left channel scan table.
+    channels = (
+        ("CH101", "TC-K", "24.62 °C", (74, 226, 255), "OK"),
+        ("CH102", "TC-K", "68.45 °C", (252, 186, 58), "HI"),
+        ("CH103", "DCV", "12.041 V", (92, 238, 150), "OK"),
+        ("CH201", "DCV", "3.3125 V", (92, 238, 150), "OK"),
+        ("CH202", "4W-Ω", "99.842 Ω", (218, 232, 248), "OK"),
+    )
+    for i, (ch, kind, val, col, st) in enumerate(channels):
+        ry = 46 + i * 44
+        bg = (16, 24, 36) if i % 2 == 0 else (12, 19, 30)
+        d.rounded_rectangle([14, ry, 472, ry + 38], radius=4, fill=bg, outline=(42, 58, 78), width=1)
+        d.text((24, ry + 9), ch, fill=(144, 188, 224), font=_font(17, bold=True, mono=True))
+        d.text((110, ry + 10), kind, fill=(142, 160, 178), font=_font(15, bold=True))
+        d.text((196, ry + 8), val, fill=col, font=_font(20, bold=True, mono=True))
+        pill_col = (24, 128, 74) if st == "OK" else (196, 114, 18)
+        d.rounded_rectangle([414, ry + 7, 462, ry + 31], radius=4, fill=pill_col)
+        _draw_centered_text(d, 438, ry + 11, st, fill=(248, 252, 250), font=_font(13, bold=True))
+    # Right live trend sparkline panel.
+    tx0, ty0, tx1, ty1 = 486, 46, 746, 260
+    d.rounded_rectangle([tx0, ty0, tx1, ty1], radius=6, fill=(12, 18, 28), outline=(52, 70, 92), width=2)
+    d.text((tx0 + 12, ty0 + 8), "TREND: CH102 TEMP", fill=(252, 194, 72), font=_font(14, bold=True))
+    for g in range(1, 4):
+        gy = ty0 + 36 + g * 40
+        d.line([(tx0 + 8, gy), (tx1 - 8, gy)], fill=(30, 44, 62), width=1)
+    pts = []
+    for k in range(44):
+        t = k / 43.0
+        px = tx0 + 14 + int(t * (tx1 - tx0 - 28))
+        py = ty1 - 30 - int((0.28 + 0.56 * (1 - math.exp(-3.0 * t)) + 0.05 * math.sin(t * 14)) * 136)
+        pts.append((px, py))
+    d.line(pts, fill=(252, 188, 62), width=3)
+    d.text((tx0 + 12, ty1 - 24), "SLOT1: 20CH MUX  SLOT2: MATRIX", fill=(148, 176, 202), font=_font(11, bold=True))
+    d.rectangle([0, 278, w - 1, h - 1], fill=(18, 34, 54))
+    d.text(
+        (16, 289),
+        "MEM: 48,210 RDGS   ·   USB STICK READY   ·   LAN 10.24.0.44   ·   6.5 DIGIT DMM",
+        fill=(186, 208, 228),
+        font=_font(13, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_esd_simulator_front() -> bytes:
+    """IEC 61000-4-2 ESD immunity simulator base station front display & hazard panel."""
+    w, h = 620, 260
+    img = Image.new("RGB", (w, h), (24, 28, 36))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, fill=(26, 30, 38), outline=(74, 82, 94), width=3)
+    # Yellow/black ESD compliance header stripe.
+    d.rectangle([12, 12, w - 12, 46], fill=(228, 182, 18))
+    d.text((24, 18), "IEC 61000-4-2  ·  ESD SIMULATOR  30 kV", fill=(18, 20, 24), font=_font(18, bold=True))
+    d.rounded_rectangle([490, 16, 600, 42], radius=4, fill=(198, 26, 34))
+    _draw_centered_text(d, 545, 21, "HV ARMED", fill=(252, 248, 248), font=_font(14, bold=True))
+    # Main glowing HV discharge screen.
+    d.rounded_rectangle([20, 58, 412, 198], radius=8, fill=(10, 14, 22), outline=(72, 86, 104), width=2)
+    d.text((34, 68), "DISCHARGE VOLTAGE", fill=(148, 174, 198), font=_font(14, bold=True))
+    d.text((34, 88), "+8.0 kV", fill=(255, 186, 48), font=_font(58, bold=True, mono=True))
+    d.text((284, 72), "CONTACT", fill=(74, 226, 255), font=_font(18, bold=True))
+    d.text((284, 98), "150 pF", fill=(194, 212, 228), font=_font(17, bold=True, mono=True))
+    d.text((284, 122), "330 Ω", fill=(194, 212, 228), font=_font(17, bold=True, mono=True))
+    d.line([(32, 158), (398, 158)], fill=(40, 52, 68), width=2)
+    d.text(
+        (34, 166), "PULSES: 010/010   1.0 Hz   POL: +/-", fill=(106, 236, 158), font=_font(15, bold=True, mono=True)
+    )
+    # Right status & network legend.
+    d.rounded_rectangle([428, 58, 600, 198], radius=8, fill=(20, 24, 32), outline=(66, 76, 90), width=2)
+    d.text((442, 70), "RC NETWORK", fill=(238, 192, 62), font=_font(14, bold=True))
+    d.text((442, 94), "ISO 10605 OK", fill=(198, 214, 228), font=_font(15, bold=True))
+    d.text((442, 120), "GND RETURN", fill=(102, 230, 152), font=_font(14, bold=True))
+    d.text((442, 144), "INTERLOCK OK", fill=(102, 230, 152), font=_font(14, bold=True))
+    d.text((442, 170), "TIP: CONICAL", fill=(74, 220, 252), font=_font(14, bold=True))
+    d.text(
+        (22, 216),
+        "CAUTION: HIGH VOLTAGE ELECTROSTATIC DISCHARGE  ·  USE ESD GROUND STRAP",
+        fill=(232, 192, 68),
+        font=_font(13, bold=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_esd_gun_rear() -> bytes:
+    """Compact rear trigger-counter LCD on the back of the ESD discharge pistol."""
+    w, h = 280, 160
+    img = Image.new("RGB", (w, h), (12, 18, 26))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=8, fill=(14, 20, 30), outline=(72, 92, 114), width=3)
+    d.text((18, 14), "CONTACT  ·  150pF/330Ω", fill=(142, 186, 218), font=_font(15, bold=True))
+    d.text((18, 44), "+8.0 kV", fill=(255, 194, 52), font=_font(48, bold=True, mono=True))
+    d.rounded_rectangle([18, 112, 112, 142], radius=4, fill=(24, 142, 82))
+    _draw_centered_text(d, 65, 118, "READY", fill=(246, 252, 248), font=_font(15, bold=True))
+    d.text((132, 116), "CNT: 010", fill=(94, 232, 255), font=_font(20, bold=True, mono=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_hipot_front() -> bytes:
+    """Chroma 19032 / Hioki ST5520 style AC/DC Hipot & insulation safety analyzer front panel."""
+    w, h = 900, 280
+    img = Image.new("RGB", (w, h), (26, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(70, 78, 92), width=3)
+    d.rectangle([4, 4, w - 5, 40], fill=(18, 22, 30))
+    d.text(
+        (18, 11),
+        "ELECTRICAL SAFETY ANALYZER  ·  AC/DC HIPOT & IR  ·  5 kV / 6 kV",
+        fill=(224, 234, 244),
+        font=_font(16, bold=True),
+    )
+    # Left live compliance LCD.
+    d.rounded_rectangle([18, 52, 412, 260], radius=8, fill=(10, 16, 26), outline=(66, 86, 108), width=2)
+    d.text((32, 62), "STEP 01 · AC WITHSTAND (ACW)", fill=(134, 184, 222), font=_font(15, bold=True))
+    d.text((32, 88), "1.500 kV", fill=(252, 212, 68), font=_font(44, bold=True, mono=True))
+    d.text((32, 146), "LEAK: 0.24 mA", fill=(84, 226, 255), font=_font(24, bold=True, mono=True))
+    d.text((32, 182), "IR 500V: >9.99 GΩ", fill=(176, 212, 232), font=_font(18, bold=True, mono=True))
+    d.text(
+        (32, 216), "RAMP 2.0s  ·  DWELL 60.0s  ·  ARC OFF", fill=(144, 168, 190), font=_font(14, bold=True, mono=True)
+    )
+    d.rounded_rectangle([290, 96, 396, 166], radius=6, fill=(24, 152, 84))
+    _draw_centered_text(d, 343, 116, "PASS", fill=(246, 254, 248), font=_font(30, bold=True))
+    # Center HV caution banner above shrouded terminals.
+    d.rounded_rectangle([430, 52, 698, 98], radius=4, fill=(230, 180, 18))
+    _draw_centered_text(d, 564, 60, "DANGER · HIGH VOLTAGE", fill=(20, 20, 24), font=_font(17, bold=True))
+    _draw_centered_text(d, 564, 80, "5 kV AC / 6 kV DC OUTPUT", fill=(168, 18, 22), font=_font(13, bold=True))
+    d.text((456, 232), "HV OUT        RETURN        GUARD", fill=(224, 210, 186), font=_font(14, bold=True))
+    # Right safety button legends.
+    _draw_centered_text(d, 796, 60, "SAFETY CONTROL", fill=(198, 210, 224), font=_font(15, bold=True))
+    _draw_centered_text(d, 756, 232, "TEST", fill=(102, 236, 154), font=_font(15, bold=True))
+    _draw_centered_text(d, 838, 232, "STOP", fill=(248, 108, 108), font=_font(15, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_rf_siggen_screen() -> bytes:
+    """Rohde & Schwarz SMBV100B / Keysight MXG style RF Vector Signal Generator touchscreen."""
+    w, h = 800, 420
+    img = Image.new("RGB", (w, h), (10, 14, 22))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 38], fill=(18, 30, 48))
+    d.text((16, 9), "RF VECTOR SIGNAL GENERATOR  ·  8 kHz – 6.0 GHz", fill=(218, 234, 250), font=_font(16, bold=True))
+    d.rounded_rectangle([588, 6, 682, 32], radius=4, fill=(24, 152, 84))
+    _draw_centered_text(d, 635, 11, "RF ON", fill=(246, 254, 248), font=_font(14, bold=True))
+    d.rounded_rectangle([692, 6, 786, 32], radius=4, fill=(24, 114, 186))
+    _draw_centered_text(d, 739, 11, "MOD ON", fill=(246, 252, 255), font=_font(14, bold=True))
+    # Main frequency & power level banner.
+    d.rounded_rectangle([14, 48, 786, 186], radius=8, fill=(13, 20, 32), outline=(56, 76, 98), width=2)
+    d.text((28, 56), "FREQUENCY", fill=(136, 178, 214), font=_font(14, bold=True))
+    d.text((28, 78), "2.450 000 000", fill=(74, 226, 255), font=_font(54, bold=True, mono=True))
+    d.text((494, 102), "GHz", fill=(136, 212, 238), font=_font(28, bold=True))
+    d.line([(574, 60), (574, 174)], fill=(42, 58, 78), width=2)
+    d.text((590, 56), "RF LEVEL", fill=(218, 190, 118), font=_font(14, bold=True))
+    d.text((588, 86), "-10.00", fill=(252, 212, 68), font=_font(44, bold=True, mono=True))
+    d.text((692, 144), "dBm", fill=(238, 202, 88), font=_font(22, bold=True))
+    # Bottom-left: baseband modulation block & specs.
+    d.rounded_rectangle([14, 198, 488, 376], radius=8, fill=(13, 20, 32), outline=(52, 70, 92), width=2)
+    d.text((28, 210), "BASEBAND: 5G NR FR1  ·  DL-TM3.1a", fill=(218, 232, 248), font=_font(17, bold=True))
+    d.text(
+        (28, 246), "MODULATION: 256-QAM   ·   BW: 100 MHz", fill=(94, 234, 156), font=_font(16, bold=True, mono=True)
+    )
+    d.text(
+        (28, 278),
+        "SAMPLE RATE: 122.88 MHz   ·   EVM: 0.42%",
+        fill=(182, 206, 228),
+        font=_font(15, bold=True, mono=True),
+    )
+    d.text(
+        (28, 310),
+        "AWGN: OFF   ·   ALC: AUTO   ·   REF: 10 MHz INT",
+        fill=(154, 178, 202),
+        font=_font(14, bold=True, mono=True),
+    )
+    d.text(
+        (28, 342),
+        "CREST FACTOR: 10.4 dB   ·   IQ SRC: ARB",
+        fill=(154, 178, 202),
+        font=_font(14, bold=True, mono=True),
+    )
+    # Bottom-right: crisp QAM constellation plot.
+    cx0, cy0, cx1, cy1 = 502, 198, 786, 376
+    d.rounded_rectangle([cx0, cy0, cx1, cy1], radius=8, fill=(10, 16, 26), outline=(52, 70, 92), width=2)
+    d.text((cx0 + 12, cy0 + 8), "I/Q CONSTELLATION", fill=(144, 186, 218), font=_font(13, bold=True))
+    mx, my = (cx0 + cx1) // 2, (cy0 + cy1) // 2 + 10
+    d.line([(cx0 + 28, my), (cx1 - 28, my)], fill=(38, 56, 76), width=1)
+    d.line([(mx, cy0 + 30), (mx, cy1 - 14)], fill=(38, 56, 76), width=1)
+    for row in range(-3, 4, 2):
+        for col in range(-3, 4, 2):
+            px = mx + col * 24
+            py = my + row * 17
+            d.ellipse([px - 4, py - 4, px + 4, py + 4], fill=(74, 228, 255))
+    d.rectangle([0, 388, w - 1, h - 1], fill=(18, 30, 48))
+    d.text(
+        (16, 396),
+        "PHASE NOISE -146 dBc/Hz   ·   50 Ω N-TYPE   ·   LAN / USB / GPIB",
+        fill=(182, 204, 226),
+        font=_font(13, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_ultrasonic_panel() -> bytes:
+    """Digital dual-frequency benchtop ultrasonic PCB cleaner front fascia."""
+    w, h = 640, 180
+    img = Image.new("RGB", (w, h), (22, 28, 36))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, fill=(24, 30, 38), outline=(72, 86, 102), width=3)
+    d.text(
+        (22, 16), "ULTRASONIC PCB CLEANER  ·  37 / 80 kHz DUAL FREQ", fill=(214, 228, 240), font=_font(17, bold=True)
+    )
+    # Dual digital temperature & timer windows.
+    d.rounded_rectangle([22, 50, 218, 134], radius=6, fill=(10, 14, 20), outline=(64, 82, 98), width=2)
+    d.text((34, 56), "BATH TEMP", fill=(238, 142, 118), font=_font(12, bold=True))
+    d.text((34, 76), "55.0 °C", fill=(255, 112, 74), font=_font(38, bold=True, mono=True))
+    d.rounded_rectangle([234, 50, 434, 134], radius=6, fill=(10, 14, 20), outline=(64, 82, 98), width=2)
+    d.text((246, 56), "TIMER · 37 kHz", fill=(124, 202, 232), font=_font(12, bold=True))
+    d.text((246, 76), "08:30", fill=(74, 226, 255), font=_font(40, bold=True, mono=True))
+    # Illuminated mode pills.
+    modes = (("SWEEP", (26, 142, 84)), ("DEGAS", (28, 112, 178)), ("PULSE", (52, 64, 80)), ("HEAT", (196, 92, 26)))
+    for i, (lbl, fill) in enumerate(modes):
+        bx = 450 + (i % 2) * 86
+        by = 52 + (i // 2) * 44
+        d.rounded_rectangle([bx, by, bx + 78, by + 34], radius=5, fill=fill, outline=(120, 142, 162), width=1)
+        _draw_centered_text(d, bx + 39, by + 9, lbl, fill=(246, 250, 254), font=_font(14, bold=True))
+    d.text(
+        (24, 148),
+        "STAINLESS 304 CAVITATION TANK   ·   ESD SAFE   ·   AUTO DEGAS",
+        fill=(146, 172, 194),
+        font=_font(13, bold=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_reflow_oven_screen() -> bytes:
+    """Benchtop SMD reflow oven live SAC305 lead-free thermal profile touchscreen."""
+    w, h = 440, 360
+    img = Image.new("RGB", (w, h), (12, 16, 24))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 36], fill=(22, 32, 48))
+    d.text((14, 8), "SMD REFLOW  ·  SAC305 LEAD-FREE", fill=(220, 232, 246), font=_font(16, bold=True))
+    # Live chamber temperature readout + phase pill.
+    d.text((18, 48), "244.8 °C", fill=(255, 118, 62), font=_font(46, bold=True, mono=True))
+    d.rounded_rectangle([282, 54, 422, 92], radius=5, fill=(196, 62, 24))
+    _draw_centered_text(d, 352, 63, "REFLOW", fill=(254, 248, 244), font=_font(18, bold=True))
+    d.text(
+        (18, 108),
+        "SET: 245°C   ·   ELAPSED: 03:42   ·   FAN 80%",
+        fill=(172, 198, 222),
+        font=_font(14, bold=True, mono=True),
+    )
+    # Plotted SAC305 reflow temperature curve.
+    gx0, gy0, gx1, gy1 = 16, 138, 424, 314
+    d.rounded_rectangle([gx0, gy0, gx1, gy1], radius=6, fill=(14, 20, 30), outline=(56, 74, 96), width=2)
+    for i in range(1, 5):
+        gy = gy0 + i * (gy1 - gy0) // 5
+        d.line([(gx0 + 6, gy), (gx1 - 6, gy)], fill=(32, 46, 64), width=1)
+    # Profile curve coordinates: Preheat -> Soak -> Reflow Peak -> Cool.
+    curve = (
+        (gx0 + 14, gy1 - 18),
+        (gx0 + 96, gy1 - 84),
+        (gx0 + 206, gy1 - 100),
+        (gx0 + 278, gy0 + 26),
+        (gx0 + 314, gy0 + 32),
+        (gx1 - 18, gy1 - 36),
+    )
+    d.line(curve, fill=(255, 134, 58), width=4)
+    # Glowing live progress marker near peak.
+    px, py = gx0 + 276, gy0 + 27
+    d.ellipse([px - 8, py - 8, px + 8, py + 8], fill=(255, 224, 88), outline=(255, 96, 48), width=2)
+    d.text((gx0 + 22, gy1 - 24), "PREHEAT", fill=(138, 168, 196), font=_font(11, bold=True))
+    d.text((gx0 + 132, gy1 - 24), "SOAK", fill=(138, 168, 196), font=_font(11, bold=True))
+    d.text((gx0 + 252, gy1 - 24), "PEAK 245°C", fill=(252, 194, 72), font=_font(11, bold=True))
+    d.rectangle([0, 326, w - 1, h - 1], fill=(22, 32, 48))
+    d.text((14, 335), "QUARTZ IR + CONVECTION   ·   N2 READY", fill=(176, 202, 226), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_decade_box_front() -> bytes:
+    """Precision programmable resistance decade & RTD sensor simulator front panel."""
+    w, h = 780, 220
+    img = Image.new("RGB", (w, h), (28, 32, 40))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(76, 86, 100), width=3)
+    d.rectangle([4, 4, w - 5, 38], fill=(18, 24, 34))
+    d.text(
+        (18, 10),
+        "PRECISION RESISTANCE DECADE  ·  ±0.01%  ·  0.1 Ω – 11.1111 MΩ",
+        fill=(222, 234, 246),
+        font=_font(16, bold=True),
+    )
+    # Left OLED verification screen.
+    d.rounded_rectangle([18, 48, 336, 152], radius=6, fill=(10, 16, 26), outline=(66, 86, 108), width=2)
+    d.text((30, 56), "R SET (4-WIRE KELVIN)", fill=(136, 184, 218), font=_font(13, bold=True))
+    d.text((30, 76), "10.0000 kΩ", fill=(86, 234, 158), font=_font(36, bold=True, mono=True))
+    d.text(
+        (30, 122), "PT100 SIM: +25.00 °C   ·   0.5 W MAX", fill=(246, 204, 72), font=_font(14, bold=True, mono=True)
+    )
+    # Right decade multiplier headers above the 7 thumbwheel drums.
+    decades = ("×1M", "×100k", "×10k", "×1k", "×100", "×10", "×1 Ω")
+    for i, lbl in enumerate(decades):
+        dx = 374 + i * 58
+        _draw_centered_text(d, dx, 54, lbl, fill=(212, 224, 238), font=_font(14, bold=True))
+    # Bottom terminal legends.
+    d.text((48, 178), "HI        LO       SENSE     GUARD", fill=(224, 214, 198), font=_font(15, bold=True))
+    d.text((456, 178), "CALIBRATED ISO/IEC 17025  ·  ZERO 12 mΩ", fill=(148, 186, 210), font=_font(13, bold=True))
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_3d_printer_screen() -> bytes:
+    """Enclosed engineering CoreXY 3D printer top color touchscreen UI."""
+    w, h = 540, 300
+    img = Image.new("RGB", (w, h), (14, 18, 26))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 38], fill=(22, 32, 48))
+    d.text((16, 9), "CORE-XY PRO LAB PRINTER  ·  PA12-CF", fill=(224, 236, 248), font=_font(16, bold=True))
+    d.rounded_rectangle([430, 7, 526, 31], radius=4, fill=(24, 148, 84))
+    _draw_centered_text(d, 478, 11, "PRINTING", fill=(246, 254, 248), font=_font(13, bold=True))
+    # Left circular progress ring.
+    cx, cy, r = 112, 166, 72
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(40, 56, 76), width=12)
+    d.arc([cx - r, cy - r, cx + r, cy + r], -90, 155, fill=(46, 224, 156), width=12)
+    _draw_centered_text(d, cx, cy - 22, "68%", fill=(242, 248, 254), font=_font(34, bold=True, mono=True))
+    _draw_centered_text(d, cx, cy + 20, "01h 42m", fill=(144, 186, 216), font=_font(15, bold=True, mono=True))
+    # Right live thermal & job telemetry tiles.
+    tiles = (
+        ("NOZZLE", "260 / 260 °C", (255, 128, 68)),
+        ("HEATBED", "100 / 100 °C", (252, 206, 68)),
+        ("CHAMBER", "52 °C · HEPA ON", (74, 226, 255)),
+        ("JOB FILE", "ecu_bracket_v4.3mf", (174, 236, 194)),
+    )
+    for i, (lbl, val, col) in enumerate(tiles):
+        ty = 52 + i * 56
+        d.rounded_rectangle([216, ty, 524, ty + 48], radius=6, fill=(18, 26, 38), outline=(52, 68, 88), width=2)
+        d.text((228, ty + 6), lbl, fill=(142, 168, 194), font=_font(12, bold=True))
+        d.text((228, ty + 23), val, fill=col, font=_font(17, bold=True, mono=True))
+    d.rectangle([0, 276, w - 1, h - 1], fill=(22, 32, 48))
+    d.text(
+        (16, 281),
+        "LAYER 142 / 210   ·   AUTO BED LEVEL OK   ·   LAN",
+        fill=(168, 196, 220),
+        font=_font(12, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+# --- Batch 2: Analytical, RF/GNSS, EV HV, vibration, PXIe HIL & prototyping lab equipment ------------------
+
+
+@functools.lru_cache(maxsize=32)
+def tex_analytical_balance_screen() -> bytes:
+    """Mettler Toledo XPR / Sartorius Cubis II style analytical lab balance touchscreen."""
+    w, h = 540, 300
+    img = Image.new("RGB", (w, h), (14, 20, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 38], fill=(22, 36, 56))
+    d.text((16, 9), "ANALYTICAL BALANCE  ·  0.1 mg · 220 g", fill=(220, 236, 250), font=_font(16, bold=True))
+    d.rounded_rectangle([420, 7, 526, 31], radius=4, fill=(24, 146, 84))
+    _draw_centered_text(d, 473, 11, "LEVEL OK", fill=(246, 254, 248), font=_font(13, bold=True))
+    # Main high-precision gravimetric readout.
+    d.rounded_rectangle([16, 50, 524, 196], radius=8, fill=(10, 15, 24), outline=(56, 78, 102), width=2)
+    d.text((30, 60), "NET WEIGHT   ·   STABLE", fill=(102, 232, 158), font=_font(15, bold=True))
+    d.text((30, 92), "12.4825", fill=(244, 250, 255), font=_font(68, bold=True, mono=True))
+    d.text((442, 124), "g", fill=(74, 226, 255), font=_font(38, bold=True))
+    # Action bar buttons.
+    btns = (("ZERO", (34, 52, 74)), ("TARE", (26, 116, 184)), ("CAL INT", (34, 52, 74)), ("PRINT", (26, 134, 80)))
+    for i, (lbl, fill) in enumerate(btns):
+        bx = 16 + i * 129
+        d.rounded_rectangle([bx, 210, bx + 118, 256], radius=6, fill=fill, outline=(88, 114, 142), width=2)
+        _draw_centered_text(d, bx + 59, 224, lbl, fill=(244, 250, 254), font=_font(16, bold=True))
+    d.rectangle([0, 270, w - 1, h - 1], fill=(22, 36, 56))
+    d.text(
+        (16, 277),
+        "PROFACT INTERNAL CAL OK   ·   22.4 °C   ·   RS232/USB",
+        fill=(172, 200, 226),
+        font=_font(12, bold=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_rf_amp_screen() -> bytes:
+    """Broadband 3U RF power amplifier TFT displaying FWD/REV power, VSWR and gain telemetry."""
+    w, h = 760, 320
+    img = Image.new("RGB", (w, h), (12, 16, 24))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 38], fill=(22, 32, 48))
+    d.text(
+        (16, 9),
+        "BROADBAND RF POWER AMPLIFIER  ·  10 kHz – 1 GHz · 250 W",
+        fill=(220, 234, 248),
+        font=_font(15, bold=True),
+    )
+    d.rounded_rectangle([640, 6, 746, 32], radius=4, fill=(198, 42, 38))
+    _draw_centered_text(d, 693, 11, "RF ON", fill=(254, 248, 248), font=_font(15, bold=True))
+    # Forward / Reflected power tiles.
+    d.rounded_rectangle([16, 50, 372, 178], radius=8, fill=(14, 22, 34), outline=(56, 76, 98), width=2)
+    d.text((30, 58), "FORWARD POWER", fill=(138, 184, 220), font=_font(14, bold=True))
+    d.text((30, 82), "185.4 W", fill=(252, 212, 68), font=_font(48, bold=True, mono=True))
+    d.text((30, 146), "+52.68 dBm   ·   CLASS A LINEAR", fill=(166, 206, 232), font=_font(14, bold=True, mono=True))
+    d.rounded_rectangle([388, 50, 744, 178], radius=8, fill=(14, 22, 34), outline=(56, 76, 98), width=2)
+    d.text((402, 58), "REFLECTED / VSWR", fill=(138, 184, 220), font=_font(14, bold=True))
+    d.text((402, 82), "2.1 W", fill=(74, 226, 255), font=_font(44, bold=True, mono=True))
+    d.text((572, 92), "1.24:1", fill=(96, 238, 154), font=_font(36, bold=True, mono=True))
+    d.text((402, 146), "GAIN: 53.0 dB   ·   TEMP: 42.6 °C", fill=(166, 206, 232), font=_font(14, bold=True, mono=True))
+    # Horizontal forward power bargraph.
+    d.rounded_rectangle([16, 192, 744, 266], radius=6, fill=(14, 20, 30), outline=(52, 68, 88), width=2)
+    d.text((28, 200), "OUTPUT POWER METER (0 – 250 W)", fill=(166, 192, 216), font=_font(13, bold=True))
+    for i in range(28):
+        bx = 28 + i * 25
+        col = (46, 218, 138) if i < 16 else ((252, 192, 56) if i < 21 else (42, 54, 68))
+        d.rectangle([bx, 224, bx + 18, 252], fill=col)
+    d.rectangle([0, 280, w - 1, h - 1], fill=(22, 32, 48))
+    d.text(
+        (16, 290),
+        "INTERLOCK CLOSED   ·   ALC OFF   ·   N-TYPE 50 Ω   ·   GPIB / LAN",
+        fill=(182, 206, 228),
+        font=_font(13, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_gnss_simulator_screen() -> bytes:
+    """Spirent GSS7000 style Multi-Constellation GNSS RF simulator TFT with live polar skyplot."""
+    w, h = 800, 380
+    img = Image.new("RGB", (w, h), (10, 15, 24))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 36], fill=(18, 32, 50))
+    d.text(
+        (16, 8),
+        "MULTI-CONSTELLATION GNSS RF SIMULATOR  ·  L1 / L2 / L5",
+        fill=(220, 236, 250),
+        font=_font(15, bold=True),
+    )
+    d.rounded_rectangle([656, 6, 786, 30], radius=4, fill=(24, 146, 84))
+    _draw_centered_text(d, 721, 9, "SIM RUNNING", fill=(246, 254, 248), font=_font(13, bold=True))
+    # Left pane: polar azimuth-elevation satellite skyplot.
+    cx, cy, r = 178, 196, 132
+    d.rounded_rectangle([14, 46, 344, 340], radius=8, fill=(12, 18, 28), outline=(52, 70, 92), width=2)
+    for frac in (0.33, 0.66, 1.0):
+        rr = int(r * frac)
+        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=(42, 62, 84), width=1)
+    d.line([(cx - r, cy), (cx + r, cy)], fill=(38, 56, 76), width=1)
+    d.line([(cx, cy - r), (cx, cy + r)], fill=(38, 56, 76), width=1)
+    d.text((cx - 5, cy - r - 16), "N", fill=(168, 198, 224), font=_font(13, bold=True))
+    sats = (
+        (-0.55, -0.42, "G07", (74, 226, 255)),
+        (0.32, -0.68, "G14", (74, 226, 255)),
+        (-0.18, 0.25, "G21", (74, 226, 255)),
+        (0.64, 0.18, "E04", (252, 206, 62)),
+        (-0.68, 0.34, "E19", (252, 206, 62)),
+        (0.14, -0.22, "E27", (252, 206, 62)),
+        (0.45, 0.56, "R08", (92, 236, 150)),
+        (-0.32, -0.74, "R15", (92, 236, 150)),
+        (-0.24, 0.66, "C12", (248, 120, 108)),
+    )
+    for sx, sy, tag, col in sats:
+        px, py = cx + int(sx * r), cy + int(sy * r)
+        d.ellipse([px - 10, py - 10, px + 10, py + 10], fill=col)
+        _draw_centered_text(d, px, py - 6, tag[0], fill=(12, 16, 24), font=_font(11, bold=True))
+    # Right pane: trajectory, constellation & signal power readout.
+    d.rounded_rectangle([358, 46, 786, 340], radius=8, fill=(12, 18, 28), outline=(52, 70, 92), width=2)
+    d.text((374, 58), "SCENARIO: ADAS HIGHWAY URBAN CANYON", fill=(218, 234, 248), font=_font(16, bold=True))
+    d.text((374, 92), "LAT:  37.386142° N", fill=(74, 226, 255), font=_font(22, bold=True, mono=True))
+    d.text((374, 122), "LON: 122.083851° W", fill=(74, 226, 255), font=_font(22, bold=True, mono=True))
+    d.text((374, 152), "ALT: 48.2 m   ·   VEL: 27.8 m/s", fill=(252, 212, 68), font=_font(18, bold=True, mono=True))
+    d.line([(372, 186), (772, 186)], fill=(40, 56, 76), width=2)
+    d.text(
+        (374, 198), "GPS 6  ·  GAL 5  ·  GLO 4  ·  BDS 3", fill=(104, 238, 160), font=_font(17, bold=True, mono=True)
+    )
+    d.text(
+        (374, 232), "RF LEVEL: -130.0 dBm  ·  HDOP: 0.72", fill=(184, 208, 228), font=_font(16, bold=True, mono=True)
+    )
+    d.text((374, 264), "1 PPS SYNC LOCKED  ·  10 MHz OCXO", fill=(184, 208, 228), font=_font(15, bold=True, mono=True))
+    d.text(
+        (374, 298), "SPOOFING / MULTIPATH: OFF  ·  RTK ON", fill=(154, 184, 210), font=_font(14, bold=True, mono=True)
+    )
+    d.rectangle([0, 350, w - 1, h - 1], fill=(18, 32, 50))
+    d.text(
+        (16, 358),
+        "UTC 2026-12-08 18:24:10.00   ·   GPS WEEK 2448   ·   PTP/LAN",
+        fill=(182, 206, 228),
+        font=_font(13, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_can_logger_top() -> bytes:
+    """Rugged automotive multi-bus data logger (Vector GL / Intrepid neoVI ION style) top faceplate."""
+    w, h = 680, 440
+    img = Image.new("RGB", (w, h), (26, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(76, 88, 104), width=3)
+    d.rectangle([4, 4, w - 5, 62], fill=(18, 24, 34))
+    d.rectangle([4, 62, w - 5, 70], fill=(26, 134, 204))
+    d.text((24, 16), "MULTI-BUS AUTOMOTIVE DATA LOGGER", fill=(238, 244, 250), font=_font(24, bold=True))
+    d.text(
+        (24, 92),
+        "4× CAN FD  ·  2× LIN  ·  100BASE-T1  ·  GNSS / 4G LTE",
+        fill=(146, 198, 234),
+        font=_font(19, bold=True),
+    )
+    d.text(
+        (24, 128),
+        "NVMe / CFast 256 GB  ·  9–36 V ISO 7637  ·  WAKE-ON-CAN",
+        fill=(182, 196, 212),
+        font=_font(16, bold=True),
+    )
+    # Status LED ring strip across middle.
+    leds = (
+        ("PWR", (46, 222, 128)),
+        ("REC", (246, 68, 68)),
+        ("CAN1", (46, 222, 128)),
+        ("CAN2", (46, 222, 128)),
+        ("ETH", (64, 214, 252)),
+        ("GNSS", (246, 192, 46)),
+        ("LTE", (64, 214, 252)),
+    )
+    for i, (lbl, col) in enumerate(leds):
+        _draw_led_ring(d, 74 + i * 88, 224, col, lbl, radius=11, label_y_offset=18, font_size=15)
+    d.line([(24, 294), (w - 24, 294)], fill=(58, 70, 86), width=2)
+    # Port legend strip aligned with front connectors.
+    d.text((48, 322), "CAN 1/2", fill=(224, 232, 242), font=_font(18, bold=True))
+    d.text((196, 322), "CAN 3/4", fill=(224, 232, 242), font=_font(18, bold=True))
+    d.text((346, 322), "ETH T1", fill=(116, 216, 248), font=_font(18, bold=True))
+    d.text((476, 322), "GNSS / LTE", fill=(246, 206, 82), font=_font(18, bold=True))
+    d.text(
+        (24, 386),
+        "IP65 ANODIZED CHASSIS   ·   PTP v2 HARDWARE TIMESTAMP   ·   -40..+85 °C",
+        fill=(142, 162, 184),
+        font=_font(14, bold=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_hv_dc_supply_screen() -> bytes:
+    """EA-PSB 10000 / Keysight RP7900 style 3U bidirectional 800V/30kW EV HV DC power supply TFT."""
+    w, h = 800, 340
+    img = Image.new("RGB", (w, h), (10, 14, 22))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 38], fill=(24, 30, 42))
+    d.rectangle([0, 38, w - 1, 44], fill=(238, 128, 24))
+    d.text(
+        (16, 9), "BIDIRECTIONAL HV DC SUPPLY  ·  1000 V / 30 kW REGEN", fill=(234, 240, 248), font=_font(16, bold=True)
+    )
+    d.rounded_rectangle([650, 6, 786, 32], radius=4, fill=(214, 86, 18))
+    _draw_centered_text(d, 718, 11, "HV OUT ON", fill=(254, 250, 246), font=_font(14, bold=True))
+    # Big 3-parameter EV traction bus readout.
+    d.rounded_rectangle([16, 56, 494, 286], radius=8, fill=(12, 18, 28), outline=(56, 74, 96), width=2)
+    d.text((30, 66), "CV  ·  DC BUS VOLTAGE", fill=(252, 208, 72), font=_font(15, bold=True))
+    d.text((30, 88), "800.00 V", fill=(255, 220, 74), font=_font(56, bold=True, mono=True))
+    d.line([(28, 162), (480, 162)], fill=(38, 52, 70), width=2)
+    d.text((30, 174), "+18.45 A", fill=(74, 228, 255), font=_font(44, bold=True, mono=True))
+    d.text((274, 182), "14.76 kW", fill=(94, 238, 152), font=_font(36, bold=True, mono=True))
+    d.text(
+        (30, 244),
+        "SET: 800.0 V  /  ±40.0 A  /  30.0 kW   ·   SOURCE MODE",
+        fill=(168, 198, 224),
+        font=_font(14, bold=True, mono=True),
+    )
+    # Right status panel.
+    d.rounded_rectangle([510, 56, 784, 286], radius=8, fill=(16, 24, 36), outline=(56, 74, 96), width=2)
+    d.text((526, 68), "PROTECTION & REGEN", fill=(238, 152, 54), font=_font(15, bold=True))
+    info = (
+        ("OVP LIMIT", "850.0 V", (246, 206, 74)),
+        ("GRID REGEN", "96.2% EFF", (94, 238, 152)),
+        ("HV INTERLOCK", "CLOSED OK", (94, 238, 152)),
+        ("CAN / SCPI", "ACTIVE", (74, 226, 255)),
+    )
+    for i, (lbl, val, col) in enumerate(info):
+        iy = 102 + i * 44
+        d.text((526, iy), lbl, fill=(144, 168, 192), font=_font(13, bold=True))
+        d.text((646, iy - 2), val, fill=col, font=_font(16, bold=True, mono=True))
+    d.rectangle([0, 300, w - 1, h - 1], fill=(24, 30, 42))
+    d.text(
+        (16, 310),
+        "DANGER 1000V DC REAR BUSBAR   ·   REMOTE SENSE   ·   3P 400V AC",
+        fill=(238, 186, 84),
+        font=_font(13, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_vibration_shaker_panel() -> bytes:
+    """Electrodynamic vibration shaker drive telemetry readout on trunnion base."""
+    w, h = 480, 200
+    img = Image.new("RGB", (w, h), (20, 26, 36))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([5, 5, w - 6, h - 6], radius=8, fill=(22, 28, 38), outline=(72, 88, 108), width=3)
+    d.text((18, 14), "ELECTRODYNAMIC SHAKER  ·  200 N", fill=(218, 232, 246), font=_font(18, bold=True))
+    d.rounded_rectangle([18, 46, 462, 146], radius=6, fill=(10, 16, 24), outline=(58, 78, 100), width=2)
+    d.text((30, 54), "SINE SWEEP   120.0 Hz", fill=(74, 226, 255), font=_font(24, bold=True, mono=True))
+    d.text((30, 92), "10.0 g pk   ·   0.34 mm", fill=(252, 208, 68), font=_font(26, bold=True, mono=True))
+    d.text(
+        (22, 162),
+        "ARMATURE TEMP 41 °C   ·   OVER-TRAVEL OK   ·   AIR COOLED",
+        fill=(142, 186, 212),
+        font=_font(13, bold=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_pxie_chassis_header() -> bytes:
+    """4U 8-slot PXIe modular HIL test chassis top silkscreen & slot numbering banner."""
+    w, h = 960, 100
+    img = Image.new("RGB", (w, h), (24, 30, 38))
+    d = ImageDraw.Draw(img)
+    d.rectangle([2, 2, w - 3, h - 3], outline=(74, 86, 102), width=2)
+    d.rectangle([2, 2, w - 3, 44], fill=(18, 24, 34))
+    d.text(
+        (18, 12),
+        "PXIe-1085  ·  8-SLOT HYBRID HIL CHASSIS  ·  24 GB/s  ·  100 MHz OCXO",
+        fill=(224, 236, 248),
+        font=_font(17, bold=True),
+    )
+    d.rounded_rectangle([832, 8, 944, 36], radius=4, fill=(24, 142, 82))
+    _draw_centered_text(d, 888, 13, "PSU / FAN OK", fill=(246, 254, 248), font=_font(13, bold=True))
+    slots = ("1: CTRL", "2: DIG", "3: SCOPE", "4: RF", "5: CAN", "6: DIO", "7: RELAY", "8: MUX")
+    for i, lbl in enumerate(slots):
+        sx = 62 + i * 118
+        _draw_centered_text(
+            d, sx, 58, lbl, fill=(142, 206, 242) if i == 0 else (206, 218, 232), font=_font(16, bold=True)
+        )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_pcb_mill_screen() -> bytes:
+    """LPKF ProtoMat S104 style benchtop CNC PCB prototyping mill status touchscreen."""
+    w, h = 540, 280
+    img = Image.new("RGB", (w, h), (12, 16, 24))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, 38], fill=(22, 34, 52))
+    d.text((16, 9), "CNC PCB PROTOTYPING MILL  ·  60,000 RPM", fill=(222, 236, 250), font=_font(15, bold=True))
+    d.rounded_rectangle([424, 7, 526, 31], radius=4, fill=(24, 146, 84))
+    _draw_centered_text(d, 475, 11, "MILLING", fill=(246, 254, 248), font=_font(13, bold=True))
+    # Axis coordinate telemetry.
+    axes = (
+        ("X", "042.150 mm", (74, 226, 255)),
+        ("Y", "028.400 mm", (94, 238, 154)),
+        ("Z", "-0.045 mm", (252, 208, 68)),
+    )
+    for i, (ax, val, col) in enumerate(axes):
+        ay = 52 + i * 48
+        d.rounded_rectangle([16, ay, 294, ay + 40], radius=5, fill=(16, 24, 36), outline=(52, 70, 92), width=2)
+        d.text((28, ay + 8), ax, fill=(154, 184, 212), font=_font(22, bold=True))
+        d.text((70, ay + 8), val, fill=col, font=_font(24, bold=True, mono=True))
+    # Right job & spindle tile.
+    d.rounded_rectangle([310, 52, 524, 188], radius=6, fill=(16, 24, 36), outline=(52, 70, 92), width=2)
+    d.text((324, 62), "TOOL #03 · 0.2mm", fill=(252, 198, 68), font=_font(15, bold=True))
+    d.text((324, 92), "60,000 RPM", fill=(74, 226, 255), font=_font(24, bold=True, mono=True))
+    d.text((324, 128), "PROGRESS: 74%", fill=(94, 238, 154), font=_font(18, bold=True, mono=True))
+    d.text((324, 158), "VACUUM TABLE ON", fill=(182, 208, 228), font=_font(13, bold=True))
+    # Progress bar.
+    d.rounded_rectangle([16, 204, 524, 234], radius=5, fill=(22, 32, 46), outline=(58, 76, 98), width=2)
+    d.rounded_rectangle([20, 208, 396, 230], radius=4, fill=(38, 198, 134))
+    d.rectangle([0, 248, w - 1, h - 1], fill=(22, 34, 52))
+    d.text(
+        (16, 256),
+        "JOB: sensor_v3_top.gbr   ·   INTERLOCK CLOSED   ·   AUTO TOOL",
+        fill=(176, 204, 228),
+        font=_font(12, bold=True, mono=True),
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_usb_pd_analyzer_top() -> bytes:
+    """Teledyne LeCroy Voyager / Total Phase Beagle style USB-C PD 3.1 & USB4 protocol analyzer top faceplate."""
+    w, h = 640, 420
+    img = Image.new("RGB", (w, h), (22, 28, 36))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(68, 92, 114), width=3)
+    d.rectangle([4, 4, w - 5, 58], fill=(16, 44, 66))
+    d.rectangle([4, 58, w - 5, 65], fill=(42, 186, 224))
+    d.text((22, 15), "USB4 / USB-C PD 3.1 PROTOCOL ANALYZER", fill=(238, 246, 254), font=_font(22, bold=True))
+    # Embedded live VBUS / IBUS / Power OLED capture readout.
+    d.rounded_rectangle([28, 84, w - 28, 234], radius=8, fill=(8, 14, 22), outline=(66, 96, 122), width=2)
+    d.text(
+        (44, 94),
+        "VBUS / IBUS LIVE CAPTURE   ·   EPR 240W   ·   40 Gbps",
+        fill=(124, 196, 232),
+        font=_font(15, bold=True),
+    )
+    d.text((44, 124), "20.00 V   4.85 A   97.0 W", fill=(74, 232, 255), font=_font(34, bold=True, mono=True))
+    d.text(
+        (44, 182),
+        "PDO #4 FIXED  ·  CC1 ACTIVE  ·  CRC OK  ·  TRIG ARMED",
+        fill=(96, 236, 154),
+        font=_font(16, bold=True, mono=True),
+    )
+    # Status LEDs & port direction graphic.
+    leds = (
+        ("HOST", (46, 222, 128)),
+        ("DEV", (46, 222, 128)),
+        ("PD", (252, 198, 54)),
+        ("USB4", (64, 218, 252)),
+        ("TRIG", (246, 76, 76)),
+    )
+    for i, (lbl, col) in enumerate(leds):
+        _draw_led_ring(d, 84 + i * 116, 294, col, lbl, radius=10, label_y_offset=16, font_size=15)
+    d.line([(28, 352), (w - 28, 352)], fill=(54, 72, 92), width=2)
+    d.text(
+        (44, 368), "USB-C HOST      USB-C DEVICE      TRIG IN / OUT", fill=(214, 228, 240), font=_font(18, bold=True)
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def tex_label_printer_screen() -> bytes:
+    """Brady BBP37 / Brother PT-P950NW style industrial lab cable & asset QR label printer LCD."""
+    w, h = 460, 240
+    img = Image.new("RGB", (w, h), (16, 24, 36))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, w - 5, h - 5], radius=8, fill=(14, 20, 30), outline=(68, 90, 114), width=3)
+    d.rectangle([8, 8, w - 9, 44], fill=(24, 62, 112))
+    d.text((20, 14), "LAB CABLE & QR LABEL PRINTER", fill=(238, 246, 254), font=_font(18, bold=True))
+    # Simulated yellow heat-shrink wire marker preview.
+    d.rounded_rectangle([24, 62, w - 24, 134], radius=6, fill=(236, 194, 24), outline=(188, 148, 12), width=2)
+    _draw_centered_text(d, w // 2, 82, "ECU-CAN1-HI  ·  J104", fill=(18, 20, 24), font=_font(28, bold=True, mono=True))
+    d.text((24, 152), "MEDIA: 12mm HEAT-SHRINK YELLOW", fill=(246, 212, 82), font=_font(16, bold=True))
+    d.text((24, 182), "300 DPI THERMAL  ·  AUTO CUT  ·  LAN", fill=(116, 224, 248), font=_font(15, bold=True))
+    d.text((24, 208), "STATUS: READY  ·  RIBBON 86%", fill=(98, 236, 156), font=_font(14, bold=True))
+    return _to_png(img)

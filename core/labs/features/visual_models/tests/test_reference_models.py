@@ -83,6 +83,25 @@ def test_dry_cabinet_glazing_preserves_visibility_of_shelves():
 
 
 @pytest.mark.parametrize(
+    "key",
+    [
+        "benchtop-ultrasonic-cleaner",
+        "pcb-reflow-oven",
+        "engineering-3d-printer",
+        "precision-analytical-balance",
+        "pcb-milling-router",
+        "lab-label-printer",
+    ],
+)
+def test_smoked_glass_models_preserve_interior_visibility(key):
+    model = next(item for item in REFERENCE_MODELS if item.key == key)
+    data, _low, _high = _bounds(build_glb(model))
+    glazing = next(material for material in data["materials"] if material["name"] == "smoked_glass")
+    assert glazing["alphaMode"] == "BLEND"
+    assert 0 < glazing["pbrMetallicRoughness"]["baseColorFactor"][3] < 0.5
+
+
+@pytest.mark.parametrize(
     ("name", "expected"),
     [
         ("Server rack", "server-rack"),
@@ -150,6 +169,26 @@ def test_station_type_names_match_reference_models(name, expected):
         ("ATEN CL1000 LCD KVM", "rack-kvm-console"),
         ("Neousys Nuvo-9000 Edge Gateway", "industrial-edge-gateway"),
         ("Ouster OS1-128 LiDAR", "automotive-radar-lidar-sensor"),
+        ("Keysight E4980A Precision LCR Meter", "lcr-impedance-meter"),
+        ("Yokogawa WT1800E Power Analyzer", "power-quality-analyzer"),
+        ("Keysight DAQ970A Data Acquisition", "data-acquisition-mainframe"),
+        ("Teseq NSG 438 ESD Simulator", "esd-simulator-gun"),
+        ("Chroma 19032 Electrical Safety Analyzer", "hipot-safety-tester"),
+        ("Rohde & Schwarz SMBV100B Vector Signal Generator", "rf-signal-generator"),
+        ("Elma Elmasonic P 60 H Ultrasonic Cleaner", "benchtop-ultrasonic-cleaner"),
+        ("LPKF ProtoFlow S Reflow Oven", "pcb-reflow-oven"),
+        ("Time Electronics 1040 Resistance Decade Box", "precision-decade-box"),
+        ("Bambu Lab X1E 3D Printer", "engineering-3d-printer"),
+        ("Mettler Toledo XPR205 Analytical Balance", "precision-analytical-balance"),
+        ("Rohde & Schwarz BBA150 RF Power Amplifier", "rf-power-amplifier"),
+        ("Spirent GSS7000 GNSS Simulator", "gnss-rf-simulator"),
+        ("Vector GL2400 CAN Data Logger", "protocol-can-logger"),
+        ("EA-PSB 10000 Bidirectional HV DC Supply", "high-voltage-dc-supply"),
+        ("TIRA TV 51110 Vibration Shaker", "benchtop-vibrating-shaker"),
+        ("NI PXIe-1085 Modular HIL Chassis", "pxie-modular-chassis"),
+        ("LPKF ProtoMat S104 PCB Mill", "pcb-milling-router"),
+        ("Teledyne LeCroy Voyager M310e USB PD Analyzer", "usb-pd-protocol-analyzer"),
+        ("Brady BBP37 Industrial Label Printer", "lab-label-printer"),
         ("Lauterbach TRACE32 PowerDebug", "lauterbach-powerdebug"),
         ("SEGGER J-Link PRO", "segger-jlink"),
         ("Saleae Logic Pro 16", "logic-analyzer-debugger"),
@@ -211,6 +250,26 @@ def test_product_model_names_match_reference_models(name, expected):
         ("Rack KVM console", "rack-kvm-console"),
         ("Industrial edge gateway", "industrial-edge-gateway"),
         ("ADAS LiDAR sensor", "automotive-radar-lidar-sensor"),
+        ("LCR impedance analyzer", "lcr-impedance-meter"),
+        ("Power quality analyzer", "power-quality-analyzer"),
+        ("Data acquisition unit", "data-acquisition-mainframe"),
+        ("ESD simulator gun", "esd-simulator-gun"),
+        ("Hipot safety analyzer", "hipot-safety-tester"),
+        ("RF signal generator", "rf-signal-generator"),
+        ("Ultrasonic PCB cleaner", "benchtop-ultrasonic-cleaner"),
+        ("SMD reflow oven", "pcb-reflow-oven"),
+        ("Precision decade box", "precision-decade-box"),
+        ("Engineering 3D printer", "engineering-3d-printer"),
+        ("Analytical balance", "precision-analytical-balance"),
+        ("RF power amplifier", "rf-power-amplifier"),
+        ("GNSS RF simulator", "gnss-rf-simulator"),
+        ("CAN data logger", "protocol-can-logger"),
+        ("High voltage DC supply", "high-voltage-dc-supply"),
+        ("Electrodynamic vibration shaker", "benchtop-vibrating-shaker"),
+        ("PXIe modular chassis", "pxie-modular-chassis"),
+        ("CNC PCB mill", "pcb-milling-router"),
+        ("USB PD protocol analyzer", "usb-pd-protocol-analyzer"),
+        ("Industrial label printer", "lab-label-printer"),
         ("Soldering rework", "soldering-rework-station"),
         ("Rack UPS", "rack-ups-pdu"),
         ("ECU dev board", "embedded-dev-kit"),
