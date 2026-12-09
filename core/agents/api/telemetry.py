@@ -1,17 +1,28 @@
-"""Signed gateway intake of telemetry readings (docs/proposals/environment-telemetry.md §7.1)."""
+"""Signed gateway endpoints for telemetry: config, discovery and readings (environment-telemetry.md §7.1)."""
 
+import hashlib
+import json
 from typing import Any
 
 from django.utils.cache import patch_vary_headers
 from drf_api_contracts import OperationContract, ResponseContract
+from drf_spectacular.utils import OpenApiResponse
 from rest_framework import serializers
+from rest_framework.response import Response
 
 from core.agents.api.authentication import IsAuthenticatedAgent
 from core.agents.api.observation_authentication import ObservationSignatureAuthentication
 from core.common.api.command_views import CommandAPIView
 from core.common.api.strict_json import StrictObjectJSONParser
 from core.common.domain.errors import BadRequest
-from core.labs.features.telemetry.public import IngestOperation, IngestReading, ingest_samples
+from core.labs.features.telemetry.public import (
+    DiscoveredDevice,
+    IngestOperation,
+    IngestReading,
+    gateway_config,
+    ingest_samples,
+    record_discoveries,
+)
 
 
 class TelemetryReadingSerializer(serializers.Serializer):
@@ -119,6 +130,7 @@ class AgentTelemetrySamplesAPIView(CommandAPIView):
                 device_uid=item["data"]["device_uid"],
                 sample_id=item["data"]["sample_id"],
                 observed_at=item["data"]["observed_at"],
+                config_version=item["data"].get("config_version"),
                 readings=tuple(
                     IngestReading(channel_id=reading["channel_id"], value=reading["value"], status=reading["status"])
                     for reading in item["data"]["readings"]
@@ -128,3 +140,157 @@ class AgentTelemetrySamplesAPIView(CommandAPIView):
         ]
         equipment_id = request.user.identity.equipment_id
         return self._execute(lambda: ingest_samples(gateway_equipment_id=equipment_id, operations=operations))
+
+
+# Gateway config ---------------------------------------------------------------------------------------------
+
+
+class TelemetryConfigChannelSerializer(serializers.Serializer):
+    channel_id = serializers.IntegerField()
+    metric = serializers.CharField(help_text="Metric key, e.g. power_w.")
+    address = serializers.DictField(help_text="Protocol-specific address; Modbus: {unit_id}.")
+    profile = serializers.CharField(help_text="Device profile as '<key>@<version>'; a key of `profiles`.")
+
+
+class TelemetryConfigSourceSerializer(serializers.Serializer):
+    device_uid = serializers.CharField()
+    kind = serializers.CharField(help_text="Source kind, e.g. modbus_tcp.")
+    settings = serializers.DictField(help_text="Kind-specific connection settings.")
+    channels = TelemetryConfigChannelSerializer(many=True)
+
+
+class TelemetryConfigProfileSerializer(serializers.Serializer):
+    protocol = serializers.CharField()
+    read_map = serializers.DictField(help_text="Per metric: how to read and decode it.")
+
+
+class TelemetryConfigScopeSerializer(serializers.Serializer):
+    """REL-13 relation to the room, station or equipment item the gateway covers."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    type = serializers.ChoiceField(choices=(("room", "Room"), ("station", "Station"), ("equipment", "Equipment")))
+
+
+class TelemetryGatewayConfigSerializer(serializers.Serializer):
+    config_version = serializers.IntegerField()
+    scope = TelemetryConfigScopeSerializer()
+    poll_interval_s = serializers.IntegerField()
+    push_interval_s = serializers.IntegerField()
+    sources = TelemetryConfigSourceSerializer(many=True)
+    profiles = serializers.DictField(child=TelemetryConfigProfileSerializer())
+
+
+class AgentTelemetryConfigAPIView(CommandAPIView):
+    """What this gateway polls: sources installed inside its scope, the channels it may report (bound to
+    targets inside the scope) and the device profiles they use. Targets are never included. `ETag` covers the
+    whole document; send it back in `If-None-Match` to get `304` while nothing changed."""
+
+    authentication_classes = [ObservationSignatureAuthentication]
+    permission_classes: Any = [IsAuthenticatedAgent]
+    parser_classes = [StrictObjectJSONParser]
+    schema_tags = ("Agents",)
+    get_contract = OperationContract(
+        success=ResponseContract.success("AgentTelemetryConfig", TelemetryGatewayConfigSerializer),
+        not_modified=ResponseContract.documented(304, OpenApiResponse(response=None, description="Config unchanged")),
+        bad_request=ResponseContract.problem(400),
+        unauthorized=ResponseContract.problem(401),
+        forbidden=ResponseContract.problem(403),
+        conflict=ResponseContract.problem(409),
+        rate_limited=ResponseContract.problem(429),
+    )
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        response["Cache-Control"] = "no-store" if response.status_code >= 400 else "private, no-cache"
+        patch_vary_headers(response, ("Accept", "Accept-Language"))
+        return response
+
+    def handle_get(self, request):
+        if request.body:
+            raise BadRequest("GET does not accept a body.", code="unexpected_body")
+        if request.query_params:
+            raise BadRequest("This endpoint accepts no query parameters.", code="invalid_query")
+        equipment_id = request.user.identity.equipment_id
+        response = self._execute(lambda: gateway_config(gateway_equipment_id=equipment_id))
+        if response.status_code != 200:
+            return response
+        digest = hashlib.sha256(json.dumps(response.data, sort_keys=True, default=str).encode()).hexdigest()
+        etag = f'"{digest}"'
+        supplied = request.headers.get("If-None-Match", "")
+        if any(candidate.strip().removeprefix("W/") in {etag, "*"} for candidate in supplied.split(",")):
+            response = Response(status=304)
+        response["ETag"] = etag
+        return response
+
+
+# Discovery ----------------------------------------------------------------------------------------------------
+
+
+class TelemetryDiscoveredDeviceSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=("modbus_tcp",), help_text="Source kind the gateway found.")
+    device_uid = serializers.CharField(max_length=64, help_text="MAC address or serial number.")
+    address = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, default="", help_text="Where it answered, e.g. host:port."
+    )
+    manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    model = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+
+
+class TelemetryDiscoveryReportSerializer(serializers.Serializer):
+    devices = TelemetryDiscoveredDeviceSerializer(many=True, allow_empty=False)
+
+    def validate_devices(self, value):
+        if len(value) > 200:
+            raise serializers.ValidationError("Report at most 200 devices at once.")
+        return value
+
+
+class TelemetryDiscoveryOutcomeSerializer(serializers.Serializer):
+    device_uid = serializers.CharField(help_text="Normalized UID.")
+    # Plain registration state for gateway software, not an operator-facing {value, label} choice.
+    state = serializers.CharField(help_text="discovered, claimed or retired.")
+    is_new = serializers.BooleanField(help_text="True when this report created the device.")
+
+
+class TelemetryDiscoveryResultSerializer(serializers.Serializer):
+    devices = TelemetryDiscoveryOutcomeSerializer(many=True)
+
+
+class AgentTelemetryDiscoveriesAPIView(CommandAPIView):
+    """Devices this gateway found on its network. Unknown UIDs become discovered sources for staff to claim;
+    known UIDs only get their last-seen facts refreshed, never reassigned. Safe to repeat."""
+
+    authentication_classes = [ObservationSignatureAuthentication]
+    permission_classes: Any = [IsAuthenticatedAgent]
+    parser_classes = [StrictObjectJSONParser]
+    schema_tags = ("Agents",)
+    post_contract = OperationContract(
+        request=TelemetryDiscoveryReportSerializer,
+        success=ResponseContract.success("AgentTelemetryDiscoveries", TelemetryDiscoveryResultSerializer),
+        bad_request=ResponseContract.problem(400),
+        unauthorized=ResponseContract.problem(401),
+        forbidden=ResponseContract.problem(403),
+        payload_too_large=ResponseContract.problem(413),
+        validation_failed=ResponseContract.problem(422),
+        rate_limited=ResponseContract.problem(429),
+    )
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        response["Cache-Control"] = "no-store"
+        patch_vary_headers(response, ("Accept", "Accept-Language"))
+        return response
+
+    def handle_post(self, request):
+        if request.query_params:
+            raise BadRequest("This endpoint accepts no query parameters.", code="invalid_query")
+        serializer, error = self.validate_request()
+        if error is not None:
+            return error
+        assert serializer is not None
+        devices = [DiscoveredDevice(**item) for item in serializer.validated_data["devices"]]
+        equipment_id = request.user.identity.equipment_id
+        return self._execute(
+            lambda: {"devices": record_discoveries(gateway_equipment_id=equipment_id, devices=devices)}
+        )

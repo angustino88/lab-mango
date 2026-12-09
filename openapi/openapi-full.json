@@ -1119,6 +1119,183 @@
         }
       }
     },
+    "/agent/telemetry/config": {
+      "get": {
+        "operationId": "agent_telemetry_config_retrieve",
+        "description": "What this gateway polls: sources installed inside its scope, the channels it may report (bound to\ntargets inside the scope) and the device profiles they use. Targets are never included. `ETag` covers the\nwhole document; send it back in `If-None-Match` to get `304` while nothing changed.",
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "observationSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTelemetryConfigTelemetryTelemetryGatewayConfigDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "304": {
+            "description": "Config unchanged"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Agent Telemetry Config"
+      }
+    },
+    "/agent/telemetry/discoveries": {
+      "post": {
+        "operationId": "agent_telemetry_discoveries_create",
+        "description": "Devices this gateway found on its network. Unknown UIDs become discovered sources for staff to claim;\nknown UIDs only get their last-seen facts refreshed, never reassigned. Safe to repeat.",
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelemetryDiscoveryReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "observationSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTelemetryDiscoveriesTelemetryTelemetryDiscoveryResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Agent Telemetry Discoveries"
+      }
+    },
     "/agent/telemetry/samples/bulk": {
       "post": {
         "operationId": "agent_telemetry_samples_bulk_create",
@@ -47413,6 +47590,30 @@
           "data"
         ]
       },
+      "AgentTelemetryConfigTelemetryTelemetryGatewayConfigDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TelemetryGatewayConfig"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentTelemetryDiscoveriesTelemetryTelemetryDiscoveryResultDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TelemetryDiscoveryResult"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "AgentTelemetryIngestTelemetryTelemetryIngestResultDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -77076,6 +77277,108 @@
           "data"
         ]
       },
+      "TelemetryConfigChannel": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "integer"
+          },
+          "metric": {
+            "type": "string",
+            "description": "Metric key, e.g. power_w."
+          },
+          "address": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Protocol-specific address; Modbus: {unit_id}."
+          },
+          "profile": {
+            "type": "string",
+            "description": "Device profile as '<key>@<version>'; a key of `profiles`."
+          }
+        },
+        "required": [
+          "address",
+          "channel_id",
+          "metric",
+          "profile"
+        ]
+      },
+      "TelemetryConfigProfile": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "type": "string"
+          },
+          "read_map": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Per metric: how to read and decode it."
+          }
+        },
+        "required": [
+          "protocol",
+          "read_map"
+        ]
+      },
+      "TelemetryConfigScope": {
+        "type": "object",
+        "description": "REL-13 relation to the room, station or equipment item the gateway covers.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TelemetryConfigScopeTypeEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
+      "TelemetryConfigScopeTypeEnum": {
+        "enum": [
+          "room",
+          "station",
+          "equipment"
+        ],
+        "type": "string",
+        "description": "* `room` - Room\n* `station` - Station\n* `equipment` - Equipment"
+      },
+      "TelemetryConfigSource": {
+        "type": "object",
+        "properties": {
+          "device_uid": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Source kind, e.g. modbus_tcp."
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Kind-specific connection settings."
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelemetryConfigChannel"
+            }
+          }
+        },
+        "required": [
+          "channels",
+          "device_uid",
+          "kind",
+          "settings"
+        ]
+      },
       "TelemetryDeviceClaimSerializersDeviceDetailDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -77270,6 +77573,101 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "TelemetryDiscoveredDevice": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryDiscoveredDeviceKindEnum"
+              }
+            ],
+            "description": "Source kind the gateway found.\n\n* `modbus_tcp` - modbus_tcp"
+          },
+          "device_uid": {
+            "type": "string",
+            "description": "MAC address or serial number.",
+            "maxLength": 64
+          },
+          "address": {
+            "type": "string",
+            "default": "",
+            "description": "Where it answered, e.g. host:port.",
+            "maxLength": 255
+          },
+          "manufacturer": {
+            "type": "string",
+            "default": "",
+            "maxLength": 120
+          },
+          "model": {
+            "type": "string",
+            "default": "",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "device_uid",
+          "kind"
+        ]
+      },
+      "TelemetryDiscoveredDeviceKindEnum": {
+        "enum": [
+          "modbus_tcp"
+        ],
+        "type": "string",
+        "description": "* `modbus_tcp` - modbus_tcp"
+      },
+      "TelemetryDiscoveryOutcome": {
+        "type": "object",
+        "properties": {
+          "device_uid": {
+            "type": "string",
+            "description": "Normalized UID."
+          },
+          "state": {
+            "type": "string",
+            "description": "discovered, claimed or retired."
+          },
+          "is_new": {
+            "type": "boolean",
+            "description": "True when this report created the device."
+          }
+        },
+        "required": [
+          "device_uid",
+          "is_new",
+          "state"
+        ]
+      },
+      "TelemetryDiscoveryReport": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelemetryDiscoveredDevice"
+            }
+          }
+        },
+        "required": [
+          "devices"
+        ]
+      },
+      "TelemetryDiscoveryResult": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelemetryDiscoveryOutcome"
+            }
+          }
+        },
+        "required": [
+          "devices"
         ]
       },
       "TelemetryEmbeddedChannel": {
@@ -77543,6 +77941,43 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "TelemetryGatewayConfig": {
+        "type": "object",
+        "properties": {
+          "config_version": {
+            "type": "integer"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/TelemetryConfigScope"
+          },
+          "poll_interval_s": {
+            "type": "integer"
+          },
+          "push_interval_s": {
+            "type": "integer"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelemetryConfigSource"
+            }
+          },
+          "profiles": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TelemetryConfigProfile"
+            }
+          }
+        },
+        "required": [
+          "config_version",
+          "poll_interval_s",
+          "profiles",
+          "push_interval_s",
+          "scope",
+          "sources"
         ]
       },
       "TelemetryGatewayCreateSerializersDeviceDetailDetailResponse": {

@@ -8,13 +8,17 @@ from core.labs.features.telemetry import public
 def test_public_exports_are_explicit():
     assert set(public.__all__) == {
         "CurrentConditions",
+        "DiscoveredDevice",
+        "DiscoveryOutcome",
         "IngestOperation",
         "IngestReading",
         "IngestResult",
         "Placement",
         "TargetRef",
         "current_conditions",
+        "gateway_config",
         "ingest_samples",
+        "record_discoveries",
         "resolve_placement",
     }
     for name in public.__all__:
