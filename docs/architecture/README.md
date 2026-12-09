@@ -30,6 +30,7 @@ The backend is a Django and Django REST Framework application with PostgreSQL. T
 | Catalog and selector API standard (all domains) | [ADR 002](decisions/002-catalog-and-selector-api.md) | Accepted and implemented |
 | Reading .xlsx uploads with python-calamine | [ADR 008](decisions/008-xlsx-reader-python-calamine.md) | Accepted and implemented |
 | Model validation without redundant queries (`validate_for_write`) | [ADR 009](decisions/009-validate-for-write.md) | Accepted and implemented |
+| Distributing the OpenAPI contract to the frontend and other consumers | [ADR 010](decisions/010-api-contract-distribution.md) | Proposed |
 
 ## 4. Cross-domain rules
 
