@@ -80,6 +80,11 @@ RUN sed -i 's/\r$//g' /start-celerybeat && chmod +x /start-celerybeat
 
 COPY --chown=django:django . ${APP_HOME}
 
+# Mount points for the staticfiles/media volumes: a new named volume takes this ownership, so
+# collectstatic and uploads can write as the django user.
+RUN mkdir -p ${APP_HOME}/staticfiles ${APP_HOME}/media \
+    && chown django:django ${APP_HOME}/staticfiles ${APP_HOME}/media
+
 USER django
 
 ENTRYPOINT ["/entrypoint"]

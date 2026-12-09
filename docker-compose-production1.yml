@@ -15,20 +15,27 @@ services:
       - staticfiles:/app/staticfiles
       - media:/app/media
     env_file:
-      - ./.envs/.production/${DEPARTMENT_NAME}/.merged.env  # temporary, created by scripts/docker_*/run.sh
+      - ./.envs/.production/${DEPARTMENT_NAME}/.env  # temporary, created by scripts/docker_*/run.sh
     expose:
-      - "9001"
+      - "${UVICORN_PORT:-9001}"
     command: /start
 
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
+    # nginx listens on the published port itself so its HTTPS redirect and X-Forwarded-Port are right.
     ports:
-      - "${TENANT_NGINX_BIND_IP:-0.0.0.0}:${TENANT_NGINX_PORT:-8443}:8443"
+      - "${TENANT_NGINX_BIND_IP:-0.0.0.0}:${TENANT_NGINX_PORT:-8443}:${TENANT_NGINX_PORT:-8443}"
+    environment:
+      UPSTREAM_HOST: django
+      UVICORN_PORT: ${UVICORN_PORT:-9001}
+      NGINX_HTTP_PORT: "8080"
+      NGINX_HTTPS_PORT: ${TENANT_NGINX_PORT:-8443}
     volumes:
-      - ./nginx/conf.d:/etc/nginx/conf.d:ro
-      - ${TENANT_SSL_CERT:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.pem}:/etc/nginx/ssl/tenant.pem:ro
-      - ${TENANT_SSL_KEY:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.key}:/etc/nginx/ssl/tenant.key:ro
+      # The nginx image renders templates/*.template into conf.d with the variables above.
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ${TENANT_SSL_CERT:?TENANT_SSL_CERT (path of the server certificate) is required}:/etc/nginx/ssl/server.crt:ro
+      - ${TENANT_SSL_KEY:?TENANT_SSL_KEY (path of the server private key) is required}:/etc/nginx/ssl/server.key:ro
       - staticfiles:/static:ro
       - media:/media:ro
     depends_on:

@@ -3,8 +3,9 @@
 #
 # Layout of one backend folder:
 #   <ENV_ROOT>/<backend>/.sub/.env.*     SINGLE SOURCE OF TRUTH: just drop a new .env.xxx here
-#   <ENV_ROOT>/<backend>/.env            TEMPORARY file read by docker compose, removed when run.sh exits
-#   <ENV_ROOT>/<backend>/.env            hand-written env file, only used (copied to .env) when .sub has no .env.* files
+#   <ENV_ROOT>/<backend>/.env            file read by docker compose (docker-compose1.yml, docker-compose-production1.yml):
+#                                          - generated from .sub/ and removed when run.sh exits, or
+#                                          - hand-written and kept, used as is only when .sub/ has no .env.* files
 #
 # .sub/.env.* are merged in alphabetical order; when a key is repeated the later file wins.
 # Files ending in .example / .enc / .bak / .tmp / ~ are ignored.
@@ -37,9 +38,9 @@ has_env_sources() {
   [ -n "$(sub_env_files "$1")" ] || [ -f "$1/.env" ]
 }
 
-# Create the temporary <dir>/.merged.env (deleted on exit) that compose reads; path -> ENV_FILE_RESULT.
-#   .sub/.env.* present -> merge them
-#   otherwise           -> copy the hand-written <dir>/.env (the original is never modified or deleted)
+# Set ENV_FILE_RESULT to the <dir>/.env that compose reads.
+#   .sub/.env.* present -> merge them into a temporary <dir>/.env (deleted on exit)
+#   otherwise           -> use the hand-written <dir>/.env as is (never modified or deleted)
 # Returns 1 when the folder has neither.
 prepare_env() {
   local dir="$1" out="$1/$MERGED_ENV_NAME" tmp f

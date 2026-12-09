@@ -1,11 +1,13 @@
 # Used when the backend runs without the router in front (profile "nginx"): nginx terminates TLS
 # and proxies to Uvicorn on this host (host networking, see docker-compose.prod.yml).
-# Rendered by the nginx image at start-up: ${UVICORN_PORT}, ${NGINX_HTTP_PORT} and ${NGINX_HTTPS_PORT}
-# come from the backend's backend.env; nginx's own $variables are left untouched.
+# Rendered by the nginx image at start-up: ${UPSTREAM_HOST}, ${UVICORN_PORT}, ${NGINX_HTTP_PORT} and
+# ${NGINX_HTTPS_PORT} come from the compose file (UPSTREAM_HOST: 127.0.0.1 with host networking in
+# docker-compose.prod.yml, the django service name in docker-compose-production1.yml); nginx's own
+# $variables are left untouched.
 # Certificates: server.crt and server.key in SSL_DIR (default ssl_certifactes/), mounted at /etc/nginx/ssl.
 
 upstream web_app {
-    server 127.0.0.1:${UVICORN_PORT};
+    server ${UPSTREAM_HOST}:${UVICORN_PORT};
 }
 
 server {
