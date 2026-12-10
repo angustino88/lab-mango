@@ -80,6 +80,11 @@ RUN sed -i 's/\r$//g' /start-celerybeat && chmod +x /start-celerybeat
 
 COPY --chown=django:django . ${APP_HOME}
 
+# staticfiles/ and media/ are excluded by .dockerignore but mounted as named volumes: create them owned by
+# django so new volumes inherit that owner (otherwise Docker creates them root-owned and collectstatic fails).
+RUN mkdir -p ${APP_HOME}/staticfiles ${APP_HOME}/media \
+    && chown django:django ${APP_HOME}/staticfiles ${APP_HOME}/media
+
 USER django
 
 ENTRYPOINT ["/entrypoint"]

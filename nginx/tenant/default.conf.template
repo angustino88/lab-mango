@@ -1,0 +1,63 @@
+# Tenant nginx for docker-compose-production1.yml (bridge network, one stack per backend).
+# Rendered by the nginx image at start-up into /etc/nginx/conf.d/: only ${UVICORN_PORT} and
+# ${TENANT_NGINX_PORT} (set in the compose file) are substituted; nginx's own $variables are kept.
+# TLS terminates here; the server certificate and key are mounted at /etc/nginx/ssl/tenant.{pem,key}.
+
+server {
+    listen 8443 ssl;
+    server_name _;
+
+    ssl_certificate /etc/nginx/ssl/tenant.pem;
+    ssl_certificate_key /etc/nginx/ssl/tenant.key;
+
+    access_log /var/log/nginx/access.log;
+    error_log /var/log/nginx/error.log;
+
+    client_max_body_size 20M;
+
+    # Resolve the django service through Docker's DNS at request time, so a recreated django
+    # container (new IP) does not leave nginx proxying to a stale address.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $django_upstream http://django:${UVICORN_PORT};
+
+    # Used only when USE_MINIO=False (with MinIO, STATIC_URL/MEDIA_URL point to the bucket).
+    location /static/ {
+        alias /static/;
+    }
+
+    location /media/ {
+        alias /media/;
+    }
+
+    # Block internal routing sync API from public listener (AUTH-6)
+    location /internal/ {
+        return 404;
+    }
+
+    location /ws/ {
+        proxy_pass $django_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Port ${TENANT_NGINX_PORT};
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 86400;
+        proxy_send_timeout 86400;
+        proxy_redirect off;
+    }
+
+    location / {
+        proxy_pass $django_upstream;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Port ${TENANT_NGINX_PORT};
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_redirect off;
+    }
+}

@@ -15,9 +15,12 @@ services:
       - staticfiles:/app/staticfiles
       - media:/app/media
     env_file:
-      - ./.envs/.production/${DEPARTMENT_NAME}/.merged.env  # temporary, created by scripts/docker_*/run.sh
+      - ./.envs/.production/${DEPARTMENT_NAME}/.env  # temporary, merged from .sub/ by scripts/docker_production/run.sh
+    # The Bosch proxy runs on the docker host (HTTP_PROXY=http://host.docker.internal:3128 in .sub/.env.proxy).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     expose:
-      - "9001"
+      - "${UVICORN_PORT:-9001}"
     command: /start
 
   nginx:
@@ -25,8 +28,12 @@ services:
     restart: unless-stopped
     ports:
       - "${TENANT_NGINX_BIND_IP:-0.0.0.0}:${TENANT_NGINX_PORT:-8443}:8443"
+    environment:
+      # Substituted into nginx/tenant/*.template by the nginx image at start-up.
+      UVICORN_PORT: ${UVICORN_PORT:-9001}
+      TENANT_NGINX_PORT: ${TENANT_NGINX_PORT:-8443}
     volumes:
-      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/tenant:/etc/nginx/templates:ro
       - ${TENANT_SSL_CERT:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.pem}:/etc/nginx/ssl/tenant.pem:ro
       - ${TENANT_SSL_KEY:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.key}:/etc/nginx/ssl/tenant.key:ro
       - staticfiles:/static:ro

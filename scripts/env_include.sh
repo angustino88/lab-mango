@@ -37,7 +37,7 @@ has_env_sources() {
   [ -n "$(sub_env_files "$1")" ] || [ -f "$1/.env" ]
 }
 
-# Create the temporary <dir>/.merged.env (deleted on exit) that compose reads; path -> ENV_FILE_RESULT.
+# Create the temporary <dir>/.env (deleted on exit) that compose reads; path -> ENV_FILE_RESULT.
 #   .sub/.env.* present -> merge them
 #   otherwise           -> copy the hand-written <dir>/.env (the original is never modified or deleted)
 # Returns 1 when the folder has neither.
@@ -91,5 +91,5 @@ prepare_env() {
 # Print the effective variables of a backend (secrets masked) without leaving a file behind.
 show_env() {
   prepare_env "$1" || return 1
-  sed -E 's/^([[:space:]]*(export[[:space:]]+)?[A-Za-z_0-9]*(SECRET|PASSWORD|TOKEN|KEY|DATABASE_URL)[A-Za-z_0-9]*[[:space:]]*=).*/\1****/' "$ENV_FILE_RESULT"
+  sed -E 's/^([[:space:]]*(export[[:space:]]+)?[A-Za-z_0-9]*(SECRET|PASSWORD|TOKEN|KEY|HASHES|_API|DATABASE_URL)[A-Za-z_0-9]*[[:space:]]*=).*/\1****/' "$ENV_FILE_RESULT"
 }

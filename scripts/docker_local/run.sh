@@ -5,7 +5,7 @@
 #   scripts/docker_local/run.sh acme,beta up -d       -> run command for multiple backends (comma-separated)
 #   scripts/docker_local/run.sh acme logs -f django   -> run command for a single backend
 #   scripts/docker_local/run.sh acme show-env         -> print merged variables of .sub/ (secrets masked)
-# Variables live ONLY in <backend>/.sub/.env.*; they are merged into a temporary .merged.env
+# Variables live ONLY in <backend>/.sub/.env.*; they are merged into a temporary <backend>/.env
 # that is deleted when this script exits. Backends without .sub/ keep using their own .env (copied temporarily).
 set -uo pipefail
 
