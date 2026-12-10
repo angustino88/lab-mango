@@ -1,0 +1,61 @@
+name: labmango_${DEPARTMENT_NAME:?DEPARTMENT_NAME is required}
+
+services:
+  django: &django
+    restart: unless-stopped
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: ./compose/production/django/Dockerfile
+    image: ${DEPARTMENT_NAME:-labmango}_production_django
+    depends_on:
+      redis:
+        condition: service_started
+    volumes:
+      - staticfiles:/app/staticfiles
+      - media:/app/media
+    env_file:
+      - ./.envs/.production/${DEPARTMENT_NAME}/.env  # temporary, merged from .sub/ by scripts/docker_production/run.sh
+    # The Bosch proxy runs on the docker host (HTTP_PROXY=http://host.docker.internal:3128 in .sub/.env.proxy).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    expose:
+      - "${UVICORN_PORT:-9001}"
+    command: /start
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${TENANT_NGINX_BIND_IP:-0.0.0.0}:${TENANT_NGINX_PORT:-8443}:8443"
+    environment:
+      # Substituted into nginx/tenant/*.template by the nginx image at start-up.
+      UVICORN_PORT: ${UVICORN_PORT:-9001}
+      TENANT_NGINX_PORT: ${TENANT_NGINX_PORT:-8443}
+    volumes:
+      - ./nginx/tenant:/etc/nginx/templates:ro
+      - ${TENANT_SSL_CERT:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.pem}:/etc/nginx/ssl/tenant.pem:ro
+      - ${TENANT_SSL_KEY:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.key}:/etc/nginx/ssl/tenant.key:ro
+      - staticfiles:/static:ro
+      - media:/media:ro
+    depends_on:
+      - django
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+  celeryworker:
+    <<: *django
+    command: /start-celeryworker
+
+  celerybeat:
+    <<: *django
+    command: /start-celerybeat
+
+volumes:
+  staticfiles: {}
+  media: {}
+  redis_data: {}

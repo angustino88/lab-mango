@@ -1,0 +1,37 @@
+#!/bin/bash
+
+set -o errexit
+set -o pipefail
+set -o nounset
+
+postgres_ready() {
+/opt/venv/bin/python3 << END
+import sys
+import os
+
+try:
+    import psycopg
+
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        import environ
+        env = environ.Env()
+        env.read_env("/app/.env")
+        database_url = env("DATABASE_URL")
+    conn = psycopg.connect(conninfo=database_url)
+    print("successfully connected to PostgreSQL")
+    conn.close()
+except Exception as e:
+    print(f"failed to connect to PostgreSQL: {e}")
+    sys.exit(-1)
+sys.exit(0)
+END
+}
+
+until postgres_ready; do
+  >&2 echo "Waiting for PostgreSQL to become available..."
+  sleep 1
+done
+>&2 echo "PostgreSQL is available"
+
+exec "$@"

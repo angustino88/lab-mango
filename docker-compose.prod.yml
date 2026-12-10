@@ -51,6 +51,7 @@ services:
     restart: unless-stopped
     network_mode: host
     environment:
+      UPSTREAM_HOST: 127.0.0.1
       UVICORN_PORT: ${UVICORN_PORT}
       NGINX_HTTP_PORT: ${NGINX_HTTP_PORT:-8081}
       NGINX_HTTPS_PORT: ${NGINX_HTTPS_PORT:-8443}
