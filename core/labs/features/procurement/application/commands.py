@@ -283,7 +283,7 @@ def _record_audit(
     )
 
 
-def _locked_draft(purchase_id: int) -> Purchase:
+def _locked_purchase(purchase_id: int) -> Purchase:
     _set_lock_timeout()
     try:
         purchase = Purchase.objects.select_for_update().filter(pk=purchase_id).first()
@@ -293,6 +293,11 @@ def _locked_draft(purchase_id: int) -> Purchase:
         raise
     if purchase is None:
         raise PurchaseNotFound("Purchase not found.")
+    return purchase
+
+
+def _locked_draft(purchase_id: int) -> Purchase:
+    purchase = _locked_purchase(purchase_id)
     if purchase.status != PurchaseStatus.DRAFT:
         raise PurchaseDraftConflict("Only draft purchases can be edited.")
     return purchase
@@ -533,9 +538,8 @@ def create_purchase_item(command: CreatePurchaseItemInput, *, actor) -> Purchase
     )
     item.full_clean()
     _save_actor_stamped(item, actor)
-    if purchase.status == PurchaseStatus.DRAFT:
-        purchase.version += 1
-        purchase.save(actor=actor, update_fields={"version", "modified"})
+    purchase.version += 1
+    purchase.save(actor=actor, update_fields={"version", "modified"})
     return item
 
 

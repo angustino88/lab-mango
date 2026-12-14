@@ -8,10 +8,13 @@ from .purchase import (
     PurchaseStatus,
     PurchaseTransaction,
 )
+from .workspace import PurchaseGrant, PurchasePresence
 
 __all__ = [
     "Purchase",
     "PurchaseAuditEvent",
+    "PurchaseGrant",
+    "PurchasePresence",
     "PurchaseIdempotencyRecord",
     "PurchaseItem",
     "PurchaseItemResource",

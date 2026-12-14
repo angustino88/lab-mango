@@ -30,7 +30,7 @@ def _imports(path: Path) -> set[str]:
 def test_public_surface_exports_application_queries_and_exception():
     # Surface approved by the owner, including the purchase-draft workflow.
     assert _exports(FEATURE_ROOT / "public.py") == {
-        "ProcurementCashFlowAggregate", "aggregate_procurement_cash_flow",
+        "shared_orders", "workspace", "ProcurementCashFlowAggregate", "aggregate_procurement_cash_flow",
         "CreateDraftLineInput", "CreatePurchaseInput", "CreatePurchaseItemInput", "CreatePurchaseItemResourceInput",
         "CreatePurchaseTransactionInput", "DeleteDraftLineInput", "DraftLineInput", "PurchaseLineInput",
         "UpdateDraftLineInput", "UpdatePurchaseDraftInput",

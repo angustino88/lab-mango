@@ -38,3 +38,19 @@ The Procurement feature tracks commercial purchasing workflows, supplier relatio
 | `PATCH /api/labs/procurement/purchases/{id}` | `PurchaseDetailAPIView` | Update purchase order. |
 | `POST /api/labs/procurement/purchases/{id}/items` | `PurchaseItemListCreateAPIView` | Add line items and resource allocations. |
 | `POST /api/labs/procurement/purchases/{id}/transactions` | `PurchaseTransactionListCreateAPIView` | Record payment/refund. |
+
+## Shared purchase orders
+
+Finance managers open **Share & collaborate** from an order and enter an active Labs username. The recipient finds the order under **Shared with me**. Copying a link requires the recipient to have a grant or independent finance access. Managers can change or revoke grants from the sharing dialog.
+
+| Role | Workspace access |
+|---|---|
+| Viewer | Read the order, line prices, notes, presence and recent activity |
+| Editor | Viewer access plus draft line changes and Excel export |
+| Finance manager | Editor access plus grant management and a link to finance details |
+
+The workspace uses `GET /api/labs/shared-purchases` for discovery and `POST /api/labs/purchases/{purchase_id}/actions/workspace` for synchronization and actions. These routes require an active authenticated Labs user. The workspace does not expose transactions or resource allocations, and a grant provides no access to the finance endpoints.
+
+The open page synchronizes every three seconds and reports active users seen in the last 30 seconds. Line edits and deletes compare the version from the editor's starting snapshot. A conflicting save lets the editor compare current and unsaved values before retrying. Adding a line compares the order version and advances it, which prevents a retry with the original version from inserting a second copy. The purchase row lock serializes changes, export snapshots and grant revocation.
+
+Excel export returns the matching saved snapshot to the client for workbook generation. It includes an Order sheet and up to 500 lines on a Lines sheet. The UI disables export when the loaded lines are incomplete. The activity list includes the latest 25 recorded changes and export requests.

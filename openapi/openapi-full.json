@@ -27149,6 +27149,116 @@
         "summary": "Get Purchases by Purchase ID"
       }
     },
+    "/api/labs/purchases/{purchase_id}/actions/workspace": {
+      "post": {
+        "operationId": "labs_purchases_actions_workspace_create_by_purchase_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseWorkspaceInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseWorkspaceInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseWorkspaceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseWorkspaceWorkspacePurchaseWorkspaceDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Workspace Purchases by Purchase ID"
+      }
+    },
     "/api/labs/purchases/{purchase_id}/draft": {
       "patch": {
         "operationId": "labs_purchases_draft_partial_update_by_purchase_id",
@@ -30857,6 +30967,58 @@
           }
         },
         "summary": "Get Rooms Status Summary"
+      }
+    },
+    "/api/labs/shared-purchases": {
+      "get": {
+        "operationId": "labs_shared_purchases_retrieve",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedOrdersWorkspaceSharedOrdersDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Shared Purchases"
       }
     },
     "/api/labs/station-types": {
@@ -65172,6 +65334,31 @@
           "updated_at"
         ]
       },
+      "PurchaseActivity": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "item_id": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "item_id",
+          "occurred_at"
+        ]
+      },
       "PurchaseDetail": {
         "type": "object",
         "properties": {
@@ -65980,6 +66167,21 @@
           "pagination"
         ]
       },
+      "PurchaseMember": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "username"
+        ]
+      },
       "PurchasePriorityOption": {
         "type": "object",
         "properties": {
@@ -66204,6 +66406,102 @@
           "settled_at",
           "total",
           "transaction_type"
+        ]
+      },
+      "PurchaseWorkspace": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/WorkspaceOrder"
+          },
+          "role": {
+            "type": "string"
+          },
+          "item_count": {
+            "type": "integer"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceLine"
+            },
+            "nullable": true
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseMember"
+            }
+          },
+          "online": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseActivity"
+            }
+          },
+          "priorities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspacePriority"
+            }
+          }
+        },
+        "required": [
+          "activity",
+          "item_count",
+          "lines",
+          "members",
+          "online",
+          "order",
+          "priorities",
+          "role"
+        ]
+      },
+      "PurchaseWorkspaceInput": {
+        "type": "object",
+        "properties": {
+          "workspace_action": {
+            "$ref": "#/components/schemas/WorkspaceActionEnum"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleEnum"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "item_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "line": {
+            "$ref": "#/components/schemas/WorkspaceLineInput"
+          }
+        },
+        "required": [
+          "workspace_action"
+        ]
+      },
+      "PurchaseWorkspaceWorkspacePurchaseWorkspaceDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PurchaseWorkspace"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "QueueStats": {
@@ -67215,6 +67513,15 @@
         ],
         "type": "string",
         "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+      },
+      "RoleEnum": {
+        "enum": [
+          "editor",
+          "viewer",
+          "remove"
+        ],
+        "type": "string",
+        "description": "* `editor` - editor\n* `viewer` - viewer\n* `remove` - remove"
       },
       "Room": {
         "type": "object",
@@ -69248,6 +69555,51 @@
         },
         "required": [
           "pagination"
+        ]
+      },
+      "SharedOrder": {
+        "type": "object",
+        "properties": {
+          "purchase": {
+            "$ref": "#/components/schemas/WorkspaceOrder"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "purchase",
+          "role"
+        ]
+      },
+      "SharedOrders": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedOrder"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "orders"
+        ]
+      },
+      "SharedOrdersWorkspaceSharedOrdersDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SharedOrders"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "SheetOutcome": {
@@ -75028,6 +75380,242 @@
         "required": [
           "file"
         ]
+      },
+      "WorkspaceActionEnum": {
+        "enum": [
+          "sync",
+          "share",
+          "add",
+          "edit",
+          "delete",
+          "export"
+        ],
+        "type": "string",
+        "description": "* `sync` - sync\n* `share` - share\n* `add` - add\n* `edit` - edit\n* `delete` - delete\n* `export` - export"
+      },
+      "WorkspaceLine": {
+        "type": "object",
+        "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "purchase": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "description": {
+            "type": "string",
+            "readOnly": true
+          },
+          "quantity": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "unit": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "unit_price": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "readOnly": true
+          },
+          "line_value": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "description": "Purchase currency code."
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "readOnly": true
+          },
+          "priority": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "nullable": true,
+            "readOnly": true
+          },
+          "purpose": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "version": {
+            "type": "integer",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created_at",
+          "description",
+          "id",
+          "line_value",
+          "notes",
+          "priority",
+          "purchase",
+          "purpose",
+          "quantity",
+          "unit",
+          "unit_price",
+          "version"
+        ],
+        "x-embedded-resource": true
+      },
+      "WorkspaceLineInput": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000000,
+            "minimum": 1
+          },
+          "unit_price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "purpose": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "priority_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit_price"
+        ]
+      },
+      "WorkspaceOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "supplier": {
+            "type": "string",
+            "readOnly": true
+          },
+          "purchase_order_number": {
+            "type": "string",
+            "readOnly": true
+          },
+          "purchase_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "total": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "notes": {
+            "type": "string",
+            "readOnly": true
+          },
+          "version": {
+            "type": "integer",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "notes",
+          "purchase_date",
+          "purchase_order_number",
+          "status",
+          "supplier",
+          "total",
+          "version"
+        ],
+        "x-embedded-resource": true
+      },
+      "WorkspacePriority": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "code": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "code",
+          "id",
+          "name"
+        ],
+        "x-embedded-resource": true
       }
     },
     "securitySchemes": {

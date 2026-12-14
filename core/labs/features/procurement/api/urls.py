@@ -13,8 +13,13 @@ from .views import (
     PurchasePriorityOptionsAPIView,
     PurchaseTransactionListCreateAPIView,
 )
+from .workspace import PurchaseWorkspaceAPIView, SharedOrdersAPIView
 
 urlpatterns = [
+    path("shared-purchases", SharedOrdersAPIView.as_view(), name="shared-purchases"),
+    path(
+        "purchases/<int:purchase_id>/actions/workspace", PurchaseWorkspaceAPIView.as_view(), name="purchase-workspace"
+    ),
     path("purchase-priorities", PurchasePriorityOptionsAPIView.as_view(), name="purchase-priority-options"),
     path("purchases", PurchaseListCreateAPIView.as_view(), name="purchase-list"),
     path("purchases/<int:purchase_id>", PurchaseDetailAPIView.as_view(), name="purchase-detail"),

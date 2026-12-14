@@ -30,7 +30,10 @@ pytestmark = pytest.mark.django_db
 MEMBER_READ_FEATURES = ("dashboard", "leaderboard", "bench_bookings")
 MEMBER_WRITE_FEATURES = ("bench_bookings",)
 ADMIN_ONLY_FEATURES = ("workbook_import",)
-MEMBER_READ_ROUTES = ("api/labs/benches/booking-choices",)
+MEMBER_READ_ROUTES = (
+    "api/labs/shared-purchases",
+    "api/labs/benches/booking-choices",
+)
 _factory = APIRequestFactory()
 _URS_IDS = itertools.count(880000)
 
@@ -108,7 +111,10 @@ def test_every_labs_route_follows_the_policy():
         for method in writes:
             if _permits(view_class, no_role, method):
                 problems.append(f"{route}: no-role user can {method}")
-            if feature not in MEMBER_WRITE_FEATURES and _permits(view_class, plain, method):
+            if route == "api/labs/purchases/<int:purchase_id>/actions/workspace":
+                if not _permits(view_class, plain, method):
+                    problems.append(f"{route}: member needs object-scoped access")
+            elif feature not in MEMBER_WRITE_FEATURES and _permits(view_class, plain, method):
                 problems.append(f"{route}: plain user can {method}")
             if feature in ADMIN_ONLY_FEATURES and _permits(view_class, coordinator, method):
                 problems.append(f"{route}: coordinator can {method} in an admin-only area")

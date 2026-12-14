@@ -598,6 +598,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases
   /api/labs/purchases/{purchase_id}:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}
+  /api/labs/purchases/{purchase_id}/actions/workspace:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1actions~1workspace
   /api/labs/purchases/{purchase_id}/draft:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1draft
   /api/labs/purchases/{purchase_id}/items:
@@ -608,6 +610,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1items~1draft
   /api/labs/purchases/{purchase_id}/transactions:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1purchases~1{purchase_id}~1transactions
+  /api/labs/shared-purchases:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1shared-purchases
   /api/labs/telemetry/channels/{channel_id}:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1channels~1{channel_id}
   /api/labs/telemetry/channels/{channel_id}/actions/bind-target:

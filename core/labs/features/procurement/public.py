@@ -22,6 +22,7 @@ from .application import (
     update_draft_line,
     update_purchase_draft,
 )
+from .application.workspace import shared_orders, workspace
 from .queries import (
     ProcurementCashFlowAggregate,
     aggregate_procurement_cash_flow,
@@ -35,6 +36,8 @@ from .queries import (
 )
 
 __all__ = [
+    "shared_orders",
+    "workspace",
     "ProcurementCashFlowAggregate",
     "aggregate_procurement_cash_flow",
     "CreateDraftLineInput",
