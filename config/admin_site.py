@@ -35,7 +35,6 @@ ADMIN_SECTIONS: tuple[AdminSection, ...] = (
         (
             "users.User",
             "users.URSGroup",
-            "users.DepartmentAssignment",
             "users.PrivilegedUser",
             "users.RoleAuditEvent",
             "users.EntraIdentity",

@@ -1,7 +1,5 @@
 """Explicit bench booking transport fields; all writes go through commands."""
 
-from typing import Any
-
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -73,12 +71,6 @@ class BenchBookingSerializer(AppModelSerializer):
     creator = UserReferenceSerializer(read_only=True, allow_null=True)
     bench = UIDNamedReferenceSerializer(read_only=True)
     project = NamedReferenceSerializer(read_only=True, allow_null=True)
-    department = serializers.SerializerMethodField(
-        help_text=(
-            "Department of the booked bench (its own, else its group's); approval and changes by coordinators "
-            "follow it. Null when the bench has no department."
-        ),
-    )
     status = serializers.SerializerMethodField(read_only=True)
     approval_status = serializers.SerializerMethodField(read_only=True)
 
@@ -89,7 +81,6 @@ class BenchBookingSerializer(AppModelSerializer):
             "booking_code",
             "creator",
             "bench",
-            "department",
             "starts_at",
             "ends_at",
             "completed_at",
@@ -116,14 +107,6 @@ class BenchBookingSerializer(AppModelSerializer):
         ):
             data["booking_code"] = ""
         return data
-
-    @extend_schema_field(NamedReferenceSerializer(allow_null=True))
-    def get_department(self, obj) -> dict[str, Any] | None:
-        bench = getattr(obj, "bench", None)
-        department = getattr(bench, "department", None)
-        if department is None and getattr(bench, "group", None) is not None:
-            department = bench.group.department
-        return {"id": department.pk, "name": department.name} if department is not None else None
 
     @extend_schema_field(ChoiceReferenceSerializer)
     def get_status(self, obj) -> dict[str, str] | None:

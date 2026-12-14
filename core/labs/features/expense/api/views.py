@@ -58,7 +58,6 @@ class ExpenseListCreateAPIView(ExpenseAPIView):
                 resource_id=params.get("resource_id"),
                 expense_type=params.get("expense_type"),
                 billing_period=params.get("billing_period"),
-                actor=self.acting_user,
             )
         )
 
@@ -98,7 +97,6 @@ class RoomExpenseListCreateAPIView(ExpenseAPIView):
                 room_id=room_id,
                 expense_type=params.get("expense_type"),
                 billing_period=params.get("billing_period"),
-                actor=self.acting_user,
             )
         )
 
@@ -131,7 +129,7 @@ class ExpensePaymentListCreateAPIView(ExpenseAPIView):
         _, error = self.validate_query()
         if error is not None:
             return error
-        return self._execute(lambda: public.list_expense_payments(expense_id=expense_id, actor=self.acting_user))
+        return self._execute(lambda: public.list_expense_payments(expense_id=expense_id))
 
     def handle_post(self, request: Request, expense_id: int, *args, **kwargs) -> Response:
         serializer, error = self.validate_request(serializer_class=ExpensePaymentWriteSerializer)

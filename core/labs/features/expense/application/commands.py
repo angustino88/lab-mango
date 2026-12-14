@@ -9,10 +9,8 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from core.common.domain.money import check_currency
-from core.labs.features.base.department_scope import require_resource_write
 from core.labs.models import Bench, Equipment, Expense, ExpensePayment, License, Room, Station
 from core.labs.models.finance.expense import EXPENSE_RESOURCE_MODELS
-from core.users.public import LabsPermission
 
 EXPENSE_RESOURCE_KIND_MODELS = {
     "room": Room,
@@ -78,7 +76,6 @@ def _resolve_target_resource(command: CreateExpenseInput):
 @transaction.atomic
 def create_expense(command: CreateExpenseInput, *, actor) -> Expense:
     resource_type, resource = _resolve_target_resource(command)
-    require_resource_write(actor, resource, permission=LabsPermission.FINANCE_MANAGE)
     expense = Expense(
         resource_type=resource_type,
         resource_id=resource.pk,
@@ -103,7 +100,6 @@ def create_expense(command: CreateExpenseInput, *, actor) -> Expense:
 @transaction.atomic
 def create_expense_payment(command: CreateExpensePaymentInput, *, actor) -> ExpensePayment:
     expense = Expense.objects.select_for_update().get(pk=command.expense_id)
-    require_resource_write(actor, expense.resource, permission=LabsPermission.FINANCE_MANAGE)
     check_currency(command.currency, expense.currency, field="total")
     payment = ExpensePayment(
         expense=expense,

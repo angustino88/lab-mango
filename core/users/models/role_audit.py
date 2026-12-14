@@ -21,8 +21,6 @@ class RoleAuditEvent(models.Model):
         USER_ACTIVITY_CHANGED = "user_activity_changed", "User activated or deactivated"
         ENTRA_IDENTITY_BOUND = "entra_identity_bound", "Entra identity linked"
         ENTRA_IDENTITY_UNLINKED = "entra_identity_unlinked", "Entra identity unlinked"
-        DEPARTMENT_ASSIGNED = "department_assigned", "Department assigned"
-        DEPARTMENT_UNASSIGNED = "department_unassigned", "Department unassigned"
 
     occurred_at = models.DateTimeField(default=timezone.now, db_index=True, editable=False)
     event_type = models.CharField(max_length=40, choices=EventType.choices, editable=False)
@@ -51,8 +49,6 @@ class RoleAuditEvent(models.Model):
                         "user_activity_changed",
                         "entra_identity_bound",
                         "entra_identity_unlinked",
-                        "department_assigned",
-                        "department_unassigned",
                     ]
                 ),
                 name="users_roleaudit_valid_event_type",

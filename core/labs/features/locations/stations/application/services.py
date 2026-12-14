@@ -11,11 +11,6 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 
 from core.common.db.transactions import apply_fields, atomic_command
-from core.labs.features.base.department_scope import (
-    department_of,
-    require_department_write,
-    require_resource_write,
-)
 from core.labs.features.base.immutable import drop_unchanged_immutable_fields
 from core.labs.features.equipment.public import (
     close_placements_for_location,
@@ -128,7 +123,6 @@ def create_station(*, actor, **data):
     """
     station = Station()
     _apply(station, data, STATION_WRITE_FIELDS)
-    require_resource_write(actor, station)
     rooms = _lock_rooms((station.room_id,))
     station = _placement(station, rooms, old_slot_id=None, actor=actor)
     record_initial(station, record_model=StationStatusRecord, record_field="station", actor=actor)
@@ -140,10 +134,8 @@ def update_station(*, station_id, actor, **data):
     station, rooms = _lock_station_with_rooms(station_id, data)
     old_slot_id = station.slot_id
     old_room_id = station.room_id
-    old_department_id = department_of(station)
     data = drop_unchanged_immutable_fields(station, data)
     _apply(station, data, STATION_WRITE_FIELDS)
-    require_department_write(actor, old_department_id, department_of(station))
     if "rack_units" in data:
         # The station row lock (above) is the one place_equipment takes before mounting a unit.
         top = highest_rack_unit(station_id=station.pk)
@@ -194,7 +186,6 @@ def _resource_label(sku: str | None, name: str | None, pk: int) -> str:
 @_atomic_command
 def delete_station(*, station_id, actor):
     station, _ = _lock_station_with_rooms(station_id, {})
-    require_resource_write(actor, station)
     benches_qs = Bench.objects.filter(setup_location_id=station.pk)
     benches_total = benches_qs.count()
     bench_labels = (
@@ -251,7 +242,6 @@ def force_delete_station(*, station_id, reason, confirm=True, actor):
 @_atomic_command
 def _force_delete_station_tx(*, station_id, reason: str, actor):
     station, _ = _lock_station_with_rooms(station_id, {})
-    require_resource_write(actor, station)
     if station.slot_id is not None:
         RoomSlot.objects.select_for_update().get(pk=station.slot_id)
     benches = list(Bench.objects.select_for_update().filter(setup_location_id=station.pk).order_by("pk"))
@@ -300,7 +290,6 @@ def _bench_types(ids):
 @_atomic_command
 def create_station_slot(*, station_id, actor, compatible_bench_types=(), **data):
     station = Station.objects.select_for_update().get(pk=station_id)
-    require_resource_write(actor, station)
     slot = StationSlot(station=station)
     _apply(slot, data, SLOT_WRITE_FIELDS)
     types = _bench_types(compatible_bench_types)
@@ -313,7 +302,6 @@ def create_station_slot(*, station_id, actor, compatible_bench_types=(), **data)
 @_atomic_command
 def update_station_slot(*, station_id, slot_id, actor, **data):
     station = Station.objects.select_for_update().get(pk=station_id)
-    require_resource_write(actor, station)
     slot = StationSlot.objects.select_for_update().get(pk=slot_id, station_id=station_id)
     slot.station = station
     type_ids = data.pop("compatible_bench_types", None)
@@ -332,7 +320,7 @@ def update_station_slot(*, station_id, slot_id, actor, **data):
 
 @_atomic_command
 def delete_station_slot(*, station_id, slot_id, actor):
-    require_resource_write(actor, Station.objects.select_for_update().get(pk=station_id))
+    Station.objects.select_for_update().get(pk=station_id)
     slot = StationSlot.objects.select_for_update().get(pk=slot_id, station_id=station_id)
     if Bench.all_objects.filter(station_slot_id=slot.pk).exists():
         raise LocationConflict("The slot is referenced by a current or historical bench.")
@@ -350,7 +338,6 @@ def _has_active_benches(station) -> bool:
 def change_station_lifecycle(*, station_id, actor, lifecycle_status=None, access_policy=None, metadata=None):
     """Set ``lifecycle_status`` and/or ``access_policy``; returns the station. Race guard: the station row lock."""
     station = Station.objects.select_for_update().get(pk=station_id)
-    require_resource_write(actor, station)
     apply_lifecycle(
         station, record_model=StationStatusRecord, record_field="station", actor=actor,
         lifecycle_status=lifecycle_status, access_policy=access_policy, metadata=metadata,

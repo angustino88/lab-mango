@@ -45,7 +45,6 @@ from core.labs.features.monitoring.public import (
 )
 from core.labs.models import Equipment
 from core.routing.public import publish_agent_identity
-from core.users.public import LabsPermission, require_department_access
 
 GRANT_PREFIX = "eg_"
 ENROLLMENT_CONTEXT = b"labmango-enroll-v1"
@@ -196,15 +195,6 @@ class EnrollAgentInput:
     proof: str
 
 
-def _equipment_department_id(equipment_id: int) -> int | None:
-    return Equipment.all_objects.filter(pk=equipment_id).values_list("department_id", flat=True).first()
-
-
-def _require_agent_department(actor: Any, department_id: int | None) -> None:
-    """An agent belongs to the department of its computer (Q4); lab operators manage their departments' agents."""
-    require_department_access(actor, LabsPermission.AGENT_MANAGE, department_id)
-
-
 @transaction.atomic
 def create_enrollment_grant(
     command: CreateEnrollmentGrantInput,
@@ -221,7 +211,6 @@ def create_enrollment_grant(
         )
     except Equipment.DoesNotExist as error:
         raise AgentEquipmentNotFound("Computing equipment was not found.") from error
-    _require_agent_department(actor, equipment.department_id)
     # Expired bootstrap identities are never valid credentials and should not strand re-enrollment.
     now = timezone.now()
     # A pending identity is stranded only when it has no usable grant left. A join on "some grant
@@ -267,7 +256,6 @@ def issue_grant_for_agent(agent_id: int, ttl_minutes: int, *, actor: Any) -> Enr
         raise ValueError("Enrollment grant TTL must be between 1 and 60 minutes.")
 
     agent = AgentIdentity.objects.select_for_update().get(pk=agent_id)
-    _require_agent_department(actor, _equipment_department_id(agent.equipment_id))
     if agent.state in (AgentIdentity.State.REVOKED, AgentIdentity.State.DECOMMISSIONED):
         raise AgentEnrollmentConflict("Cannot issue enrollment grant for revoked or decommissioned agent.")
 
@@ -312,7 +300,6 @@ def revoke_enrollment_grant(grant_id: int, *, actor: Any) -> None:
         raise EnrollmentGrantInvalid("Enrollment grant is invalid.")
     if grant.used_at is not None:
         raise EnrollmentGrantInvalid("A redeemed enrollment grant cannot be revoked.")
-    _require_agent_department(actor, _equipment_department_id(grant.agent.equipment_id))
     if grant.revoked_at is None:
         grant.revoked_at = timezone.now()
         grant.save(actor=actor, update_fields=("revoked_at", "modified"))
@@ -338,7 +325,6 @@ def transition_agent_state(agent_uid: UUID, state: str, *, actor: Any) -> AgentI
         identity = AgentIdentity.objects.select_for_update().get(agent_uid=agent_uid)
     except AgentIdentity.DoesNotExist as error:
         raise AgentEnrollmentConflict("Agent identity was not found.") from error
-    _require_agent_department(actor, _equipment_department_id(identity.equipment_id))
     if identity.state in {AgentIdentity.State.REVOKED, AgentIdentity.State.DECOMMISSIONED}:
         return identity
     if identity.state != AgentIdentity.State.ACTIVE:

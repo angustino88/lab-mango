@@ -9,7 +9,6 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.common.api.permissions import is_owner
-from core.labs.features.base.department_scope import department_of, require_department_write
 from core.labs.features.bench_bookings.exceptions import BenchBookingConflict, BenchBookingPermissionDenied
 from core.labs.features.bench_bookings.queries import (
     bench_downtime_blocker,
@@ -40,16 +39,8 @@ class UpdateBenchBookingInput:
 
 
 def ensure_can_modify(actor, booking: BenchBooking) -> None:
-    """Edits, cancels and completions are allowed for the owner and for lab coordinators and admins.
-
-    A coordinator changes another person's booking only on a bench of their departments (DS9).
-    """
-    if is_owner(actor, booking):
-        return
-    if has_permission(actor, LabsPermission.BENCH_BOOKING_MANAGE_ANY):
-        require_department_write(
-            actor, department_of(booking.bench), permission=LabsPermission.BENCH_BOOKING_MANAGE_ANY
-        )
+    """Edits, cancels and completions are allowed for the owner and for lab coordinators and admins."""
+    if is_owner(actor, booking) or has_permission(actor, LabsPermission.BENCH_BOOKING_MANAGE_ANY):
         return
     raise BenchBookingPermissionDenied(
         "Only the booking owner, a lab coordinator, or a lab administrator can change this booking."
@@ -93,13 +84,6 @@ def update_bench_booking(*, actor, data: UpdateBenchBookingInput) -> BenchBookin
         before = material_values(booking)
 
         bench_changed = target_bench_id != current_bench_id
-        if bench_changed and not is_owner(actor, booking):
-            # Moving someone else's booking also needs rights on the target bench's department.
-            require_department_write(
-                actor,
-                department_of(benches[target_bench_id]),
-                permission=LabsPermission.BENCH_BOOKING_MANAGE_ANY,
-            )
         starts_changed = "starts_at" in data.fields and data.fields["starts_at"] != booking.starts_at
         ends_changed = "ends_at" in data.fields and data.fields["ends_at"] != booking.ends_at
         status_changed = "status" in data.fields and data.fields["status"] != booking.status

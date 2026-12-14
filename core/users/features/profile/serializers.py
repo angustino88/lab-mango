@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from core.common.api.summary_serializers import ChoiceSerializer
 from core.infrastructure.storage.urls import get_media_url
-from core.users.access import effective_departments, effective_labs_roles, effective_permissions
+from core.users.access import effective_labs_roles, effective_permissions
 from core.users.permissions import LabsPermission
 from core.users.roles import LabsRole
 
@@ -64,42 +64,13 @@ class EffectivePermissionsSerializer(serializers.Serializer):
     )
 
 
-class DepartmentRefSerializer(serializers.Serializer):
-    id = serializers.IntegerField(read_only=True)
-    name = serializers.CharField(read_only=True)
-
-
-class EffectiveDepartmentsSerializer(serializers.Serializer):
-    has_all_departments = serializers.BooleanField(
-        read_only=True, help_text="Acts for every department (Lab Administrators, superusers)."
-    )
-    is_enforced = serializers.BooleanField(
-        read_only=True,
-        help_text="Whether the server refuses changes outside `departments`; while false it only logs them.",
-    )
-    departments = DepartmentRefSerializer(
-        many=True,
-        read_only=True,
-        help_text=(
-            "Departments whose resources and records the user may change with department-scoped permissions "
-            "(docs/architecture/access-matrix.md). Empty when `has_all_departments` is true. Reads are not limited."
-        ),
-    )
-
-
 class UserWithPermissionSerializer(UserSerializer):
     groups = GroupPermissionSerializer(many=True, read_only=True)
     effective_roles = serializers.SerializerMethodField()
     effective_permissions = serializers.SerializerMethodField()
-    effective_departments = serializers.SerializerMethodField()
 
     class Meta(UserSerializer.Meta):
-        fields = UserSerializer.Meta.fields + [
-            "groups",
-            "effective_roles",
-            "effective_permissions",
-            "effective_departments",
-        ]
+        fields = UserSerializer.Meta.fields + ["groups", "effective_roles", "effective_permissions"]
 
     @extend_schema_field(EffectiveRolesSerializer)
     def get_effective_roles(self, obj) -> dict[str, list[str]]:
@@ -110,10 +81,6 @@ class UserWithPermissionSerializer(UserSerializer):
     def get_effective_permissions(self, obj) -> dict[str, list[dict[str, str]]]:
         held = sorted(effective_permissions(obj))
         return {"labs": [{"value": code, "label": str(LabsPermission(code).label)} for code in held]}
-
-    @extend_schema_field(EffectiveDepartmentsSerializer)
-    def get_effective_departments(self, obj) -> dict:
-        return effective_departments(obj)
 
 
 class UserAvatarReadSerializer(serializers.ModelSerializer):

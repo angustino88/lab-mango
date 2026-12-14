@@ -22,8 +22,6 @@ from django.db import models, transaction
 from core.labs.models import ResourceChangeLog
 from core.labs.models.resource.base.resource import ResourceModel
 
-from .department_scope import require_resource_write
-
 IMAGE_FIELD = "image"
 
 logger = logging.getLogger(__name__)
@@ -67,7 +65,6 @@ def replace_resource_image(
     try:
         with transaction.atomic():
             locked = _lock(model, data.resource_id)
-            require_resource_write(actor, locked)
             old_name = locked.image.name or ""
             locked.image.name = stored_name
             locked.save(actor=actor, update_fields=[IMAGE_FIELD])
@@ -87,7 +84,6 @@ def remove_resource_image(
     storage = _image_field(model).storage
     with transaction.atomic():
         locked = _lock(model, data.resource_id)
-        require_resource_write(actor, locked)
         old_name = locked.image.name or ""
         if not old_name:
             return locked

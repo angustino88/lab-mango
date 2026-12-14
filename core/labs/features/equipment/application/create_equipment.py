@@ -8,7 +8,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from core.common.models import validate_for_write
-from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.equipment.exceptions import InvalidEquipmentStatus
 from core.labs.models import Equipment, EquipmentCondition, EquipmentKind, EquipmentLifecycleState
 from core.labs.models.resource.base.resource import Department, Group
@@ -135,7 +134,6 @@ def create_equipment(command: CreateEquipmentInput, *, actor):
     many_to_many = {name: values.pop(name) for name in list(values) if Equipment._meta.get_field(name).many_to_many}
     equipment = Equipment(**values, creator=actor, last_modified_by=actor)
     equipment.kind = kind
-    require_resource_write(actor, equipment)
     validate_category_fields(equipment, category, {**values, **many_to_many})
     # ``uid`` is generated here (never accepted from input); its unique index guards it.
     validate_for_write(equipment, skip_unique=("uid",))

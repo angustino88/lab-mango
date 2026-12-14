@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from core.labs.features.base.department_scope import require_resource_write
 from core.labs.models import Bench, Equipment
 
 from ._placement import (
@@ -62,7 +61,6 @@ def place_equipment(command: PlaceEquipmentInput, *, actor):
         )
     if command.bench_id is not None:
         equipment = Equipment.objects.select_for_update().get(pk=command.equipment_id, deleted_at__isnull=True)
-        require_resource_write(actor, equipment)
         Bench.objects.select_for_update().get(pk=command.bench_id, deleted_at__isnull=True)
         current = lock_active_placement(equipment)
         if current is not None and current.bench_id is not None and current.bench_id != command.bench_id:
@@ -82,7 +80,6 @@ def place_equipment(command: PlaceEquipmentInput, *, actor):
             placement.save(update_fields=("location_note", "last_modified_by", "modified"))
         return placement
     equipment = Equipment.objects.select_for_update().get(pk=command.equipment_id, deleted_at__isnull=True)
-    require_resource_write(actor, equipment)
     station = lock_station(command.station_id) if command.station_id is not None else None
     room = lock_room(command.room_id) if command.room_id is not None else None
     rack_position = None
@@ -106,7 +103,6 @@ def remove_placement(command: RemovePlacementInput, *, actor):
     Idempotent: no active placement returns ``None``.
     """
     equipment = Equipment.objects.select_for_update().get(pk=command.equipment_id, deleted_at__isnull=True)
-    require_resource_write(actor, equipment)
     current = lock_active_placement(equipment)
     if current is None:
         return None

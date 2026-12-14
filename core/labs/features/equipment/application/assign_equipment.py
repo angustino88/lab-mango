@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.equipment.application._placement import close_resting_placement, ensure_not_on_loan
 from core.labs.features.equipment.exceptions import EquipmentAlreadyAssigned, InvalidEquipmentStatus
 from core.labs.models import Bench, Equipment, EquipmentLifecycleState
@@ -23,7 +22,6 @@ class AssignEquipmentInput:
 @transaction.atomic
 def assign_equipment(command: AssignEquipmentInput, *, actor):
     equipment = Equipment.objects.select_for_update().get(id=command.equipment_id, deleted_at__isnull=True)
-    require_resource_write(actor, equipment)
     bench = Bench.objects.select_for_update().get(id=command.bench_id, deleted_at__isnull=True)
     current = EquipmentAssignment.objects.select_for_update().filter(
         equipment=equipment, unassigned_at__isnull=True

@@ -21,9 +21,6 @@ from core.labs.models import (
 )
 from core.users.public import LabsPermission, has_permission
 
-# The booked bench's department (own, else its group's), shown on every booking row.
-_BENCH_DEPARTMENT = ("bench__department", "bench__group__department")
-
 
 def list_bench_bookings(
     *,
@@ -50,7 +47,7 @@ def list_bench_bookings(
     The explicit my_booking filter narrows elevated users to their own records.
     API keys and actors without a real authenticated user have no personal scope.
     """
-    bookings = BenchBooking.objects.select_related("bench", "project", "creator", *_BENCH_DEPARTMENT)
+    bookings = BenchBooking.objects.select_related("bench", "project", "creator")
     if ordering is None:
         bookings = bookings.order_by("-starts_at", "-pk")
     else:
@@ -146,15 +143,15 @@ def get_visible_bench_booking_by_code(*, actor: Any, booking_code: str) -> Bench
 
 
 def _booking_detail_queryset() -> QuerySet[BenchBooking]:
-    return BenchBooking.objects.select_related("bench", "project", "creator", "approved_by", *_BENCH_DEPARTMENT)
+    return BenchBooking.objects.select_related("bench", "project", "creator", "approved_by")
 
 
 def get_bench_booking(*, booking_id):
-    return BenchBooking.objects.select_related("bench", "project", "creator", "approved_by", *_BENCH_DEPARTMENT).get(pk=booking_id)
+    return BenchBooking.objects.select_related("bench", "project", "creator", "approved_by").get(pk=booking_id)
 
 
 def get_bench_booking_by_code(*, booking_code: str):
-    return BenchBooking.objects.select_related("bench", "project", "creator", "approved_by", *_BENCH_DEPARTMENT).get(
+    return BenchBooking.objects.select_related("bench", "project", "creator", "approved_by").get(
         booking_code=booking_code
     )
 

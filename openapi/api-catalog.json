@@ -13696,17 +13696,6 @@
                       ],
                       "readOnly": true
                     },
-                    "department": {
-                      "allOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ],
-                      "nullable": true,
-                      "readOnly": true,
-                      "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                    },
                     "starts_at": {
                       "type": "string",
                       "format": "date-time",
@@ -13774,7 +13763,6 @@
                     "completed_at",
                     "created_at",
                     "creator",
-                    "department",
                     "ends_at",
                     "id",
                     "project",
@@ -13804,7 +13792,6 @@
                 "booking_code": "string",
                 "creator": {},
                 "bench": {},
-                "department": {},
                 "starts_at": "2026-10-20T12:00:00Z",
                 "ends_at": "2026-10-20T12:00:00Z",
                 "completed_at": "2026-10-20T12:00:00Z",
@@ -14034,17 +14021,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -14112,7 +14088,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -14133,7 +14108,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -14824,17 +14798,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -14902,7 +14865,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -14923,7 +14885,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -15161,17 +15122,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -15239,7 +15189,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -15260,7 +15209,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -15578,17 +15526,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -15656,7 +15593,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -15677,7 +15613,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -16880,17 +16815,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -16958,7 +16882,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -16979,7 +16902,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -17217,17 +17139,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -17295,7 +17206,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -17316,7 +17226,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -17613,17 +17522,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -17691,7 +17589,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -17712,7 +17609,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -17924,17 +17820,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -18002,7 +17887,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -18023,7 +17907,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -18310,17 +18193,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -18388,7 +18260,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -18409,7 +18280,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -18909,17 +18779,6 @@
                     ],
                     "readOnly": true
                   },
-                  "department": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "nullable": true,
-                    "readOnly": true,
-                    "description": "Department of the booked bench (its own, else its group's); approval and changes by coordinators follow it. Null when the bench has no department."
-                  },
                   "starts_at": {
                     "type": "string",
                     "format": "date-time",
@@ -18987,7 +18846,6 @@
                   "completed_at",
                   "created_at",
                   "creator",
-                  "department",
                   "ends_at",
                   "id",
                   "project",
@@ -19008,7 +18866,6 @@
               "booking_code": "string",
               "creator": {},
               "bench": {},
-              "department": {},
               "starts_at": "2026-10-20T12:00:00Z",
               "ends_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
@@ -166854,20 +166711,10 @@
                       }
                     ],
                     "readOnly": true
-                  },
-                  "effective_departments": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "readOnly": true
                   }
                 },
                 "required": [
                   "avatar_url",
-                  "effective_departments",
                   "effective_permissions",
                   "effective_roles",
                   "groups",
@@ -166890,8 +166737,7 @@
                 {}
               ],
               "effective_roles": {},
-              "effective_permissions": {},
-              "effective_departments": {}
+              "effective_permissions": {}
             }
           }
         },

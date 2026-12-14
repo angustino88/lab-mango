@@ -4,11 +4,6 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 
 from core.common.db.transactions import apply_fields, atomic_command
-from core.labs.features.base.department_scope import (
-    department_of,
-    require_department_write,
-    require_resource_write,
-)
 from core.labs.features.base.immutable import drop_unchanged_immutable_fields
 from core.labs.features.equipment.public import close_placements_for_location, summarize_active_placements
 from core.labs.features.locations.application.lifecycle import apply_lifecycle, record_initial
@@ -93,7 +88,6 @@ def create_room(*, actor, **data):
     """
     room = Room()
     _apply(room, data, ROOM_WRITE_FIELDS)
-    require_resource_write(actor, room)
     room.save(actor=actor)
     record_initial(room, record_model=RoomStatusRecord, record_field="room", actor=actor)
     return room
@@ -102,10 +96,8 @@ def create_room(*, actor, **data):
 @_room_atomic_command
 def update_room(*, room_id, actor, **data):
     room = _lock_room(room_id)
-    old_department_id = department_of(room)
     data = drop_unchanged_immutable_fields(room, data)
     _apply(room, data, ROOM_WRITE_FIELDS)
-    require_department_write(actor, old_department_id, department_of(room))
     _check_layout_fits(room)
     room.save(actor=actor)
     return room
@@ -122,7 +114,6 @@ def _resource_label(sku: str | None, name: str | None, pk: int) -> str:
 @_room_atomic_command
 def delete_room(*, room_id, actor):
     room = _lock_room(room_id)
-    require_resource_write(actor, room)
     stations_qs = Station.objects.filter(room=room)
     stations_total = stations_qs.count()
     station_labels = (
@@ -173,7 +164,6 @@ def force_delete_room(*, room_id, reason, confirm=True, actor):
 @_room_atomic_command
 def _force_delete_room_tx(*, room_id, reason: str, actor):
     room = _lock_room(room_id)
-    require_resource_write(actor, room)
     stations = list(Station.objects.select_for_update().filter(room_id=room.pk).order_by("pk"))
     slot_ids = sorted({station.slot_id for station in stations if station.slot_id is not None})
     if slot_ids:
@@ -203,7 +193,6 @@ def _force_delete_room_tx(*, room_id, reason: str, actor):
 @_room_atomic_command
 def generate_room_slots(*, room_id, actor):
     room = _lock_room(room_id)
-    require_resource_write(actor, room)
     _sync_grid(room, actor)
     return room
 
@@ -217,7 +206,6 @@ def _has_active_stations(room) -> bool:
 def change_room_lifecycle(*, room_id, actor, lifecycle_status=None, access_policy=None, metadata=None):
     """Set ``lifecycle_status`` and/or ``access_policy``; returns the room. Race guard: the room row lock."""
     room = _lock_room(room_id)
-    require_resource_write(actor, room)
     apply_lifecycle(
         room, record_model=RoomStatusRecord, record_field="room", actor=actor,
         lifecycle_status=lifecycle_status, access_policy=access_policy, metadata=metadata,

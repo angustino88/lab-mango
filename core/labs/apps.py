@@ -14,5 +14,3 @@ class LabsConfig(AppConfig):
         register_reference_lists(REFERENCE_LISTS)
         register_cache_invalidation()
 
-        from core.labs import checks  # noqa: F401  (registers the database checks)
-

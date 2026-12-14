@@ -17,7 +17,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.equipment.exceptions import EquipmentAlreadyPlaced, EquipmentOnLoan, InvalidEquipmentStatus
 from core.labs.models import (
     BookingStatus,
@@ -62,7 +61,6 @@ def change_condition(command: ChangeConditionInput, *, actor) -> Equipment:
         raise ValidationError({"condition": "Select a valid condition."})
     reason = _clean(command.reason, field="reason", limit=REASON_MAX_LENGTH)
     equipment = _lock(command.equipment_id)
-    require_resource_write(actor, equipment)
     if ResourceDowntime.objects.condition_of(equipment) == command.condition:
         return equipment
     if equipment.lifecycle_state != EquipmentLifecycleState.IN_SERVICE:
@@ -98,7 +96,6 @@ def change_lifecycle(command: ChangeLifecycleInput, *, actor) -> Equipment:
         raise ValidationError({"lifecycle_state": "Select a valid lifecycle state."})
     reason = _clean(command.reason, field="reason", limit=REASON_MAX_LENGTH)
     equipment = _lock(command.equipment_id)
-    require_resource_write(actor, equipment)
     current = equipment.lifecycle_state
     if current == target:
         return equipment
@@ -204,8 +201,8 @@ def cancel_equipment_bookings_for_downtime(command: CancelEquipmentBookingsForDo
     equipment_ids = sorted(
         set(EquipmentBooking.objects.filter(pk__in=command.booking_ids).values_list("equipment_id", flat=True))
     )
-    require_resource_write(
-        actor, *Equipment.objects.select_for_update().filter(pk__in=equipment_ids).order_by("pk")
+    list(
+        Equipment.objects.select_for_update().filter(pk__in=equipment_ids).order_by("pk").values_list("pk", flat=True)
     )
     return _cancel_bookings(
         EquipmentBooking.objects.filter(pk__in=command.booking_ids), reason=command.reason, actor=actor

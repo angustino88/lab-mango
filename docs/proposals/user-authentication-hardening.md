@@ -4,8 +4,8 @@
 > means a **workspace** backend: one backend serves a workspace, and a workspace can hold several departments
 > ([routing sync](../agent-platform/routing-sync.md) C1). H6, H7 and M12 apply per workspace unchanged. M14 is
 > about users in several **workspaces**; the Router's choice endpoint covers it (`ROUTING_USER_BACKEND_CHOICE`).
-> Departments inside one workspace need no choice at sign-in; their access scope is proposed in
-> [department scope within a workspace](department-scope-within-a-workspace.md). Owner statements below keep
+> Departments inside one workspace need no choice at sign-in and do not limit access: permissions follow the role
+> across the workspace ([department scope within a workspace](department-scope-within-a-workspace.md), rejected). Owner statements below keep
 > their original wording.
 
 **Status:** Proposed — not approved, nothing implemented

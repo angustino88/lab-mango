@@ -11,7 +11,6 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import connection, transaction
 from django.utils import timezone
 
-from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.resource_audit.exceptions import (
     AuditPermissionDeniedError,
     IdempotencyKeyReuseError,
@@ -151,7 +150,6 @@ def _create_audit(
         identifier_type=command.identifier_type,
         resource_type=command.resource_type,
     )
-    require_resource_write(actor, resource)
     norm_result = _normalize_result(command.result)
     audited_at = command.audited_at or timezone.now()
 

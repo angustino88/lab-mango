@@ -7,7 +7,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.licenses.public import UnassignLicenseInput, unassign_license
 from core.labs.models import (
     Booking,
@@ -69,7 +68,6 @@ def delete_equipment(command: DeleteEquipmentInput, *, actor):
         pk=command.equipment_id,
         deleted_at__isnull=True,
     )
-    require_resource_write(actor, instance)
     _ensure_no_live_dependents(instance.pk)
     # A unit resting at a station, in a room, or at an untracked place leaves it when deleted.
     resting = lock_active_placement(instance)
@@ -104,7 +102,6 @@ def _force_delete_equipment_tx(equipment_id: int, *, reason: str, actor) -> Forc
         pk=equipment_id,
         deleted_at__isnull=True,
     )
-    require_resource_write(actor, instance)
     now = timezone.now()
     acting_user = actor if getattr(actor, "is_authenticated", False) else None
 

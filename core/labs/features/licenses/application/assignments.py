@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.licenses.exceptions import LicenseAlreadyAssigned, LicenseConflict
 from core.labs.models import Equipment, License, LicenseAssignment
 
@@ -28,8 +27,6 @@ class UnassignLicenseInput:
 def assign_license(command: AssignLicenseInput, *, actor):
     equipment = Equipment.objects.select_for_update().get(id=command.equipment_id, deleted_at__isnull=True)
     license_record = License.objects.select_for_update().get(id=command.license_id, deleted_at__isnull=True)
-    # A seat of one department's license goes to another department's unit only with rights on both.
-    require_resource_write(actor, equipment, license_record)
     assignment = LicenseAssignment.objects.select_for_update().filter(
         equipment=equipment,
         license=license_record,
@@ -69,10 +66,6 @@ def unassign_license(command: UnassignLicenseInput, *, actor):
     # Same lock order as assign (equipment, then license) so the seat count read below is stable.
     equipment = Equipment.objects.select_for_update().filter(id=command.equipment_id).first()
     license_record = License.objects.select_for_update().filter(id=command.license_id).first()
-    # Releasing a seat needs rights on the unit only, so deleting one's own unit is never blocked by the
-    # department of a license it used.
-    if equipment is not None:
-        require_resource_write(actor, equipment)
     assignment = LicenseAssignment.objects.select_for_update().filter(
         equipment_id=command.equipment_id,
         license_id=command.license_id,

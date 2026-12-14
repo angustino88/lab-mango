@@ -4,12 +4,10 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date as Date
 from decimal import Decimal
-from typing import Any
 
 from django.db.models import QuerySet
 from django.utils import timezone
 
-from core.labs.features.base.department_scope import limit_to_departments_of_resources
 from core.labs.models import (
     Bench,
     Equipment,
@@ -20,7 +18,6 @@ from core.labs.models import (
     Room,
     Station,
 )
-from core.users.public import LabsPermission
 
 _RESOURCE_MODELS = {
     "room": Room,
@@ -47,20 +44,14 @@ def _resolve_resource_names(expenses: list[Expense]) -> dict[tuple[str, int], st
     return names
 
 
-def _scoped(queryset: QuerySet[Expense], actor: Any) -> QuerySet[Expense]:
-    return limit_to_departments_of_resources(queryset, actor, permission=LabsPermission.FINANCE_MANAGE)
-
-
 def list_expenses(
     *,
     resource_kind: str | None = None,
     resource_id: int | None = None,
     expense_type: str | None = None,
     billing_period: str | None = None,
-    actor: Any = None,
 ) -> QuerySet[Expense]:
-    """Expenses, limited to the actor's departments for a department-scoped coordinator (Q2)."""
-    qs = _scoped(Expense.objects.select_related("resource_type").prefetch_related("resource"), actor)
+    qs = Expense.objects.select_related("resource_type").prefetch_related("resource")
 
     if resource_kind is not None:
         model = _RESOURCE_MODELS.get(resource_kind)
@@ -85,20 +76,17 @@ def list_room_expenses(
     room_id: int,
     expense_type: str | None = None,
     billing_period: str | None = None,
-    actor: Any = None,
 ) -> QuerySet[Expense]:
     return list_expenses(
         resource_kind="room",
         resource_id=room_id,
         expense_type=expense_type,
         billing_period=billing_period,
-        actor=actor,
     )
 
 
-def list_expense_payments(*, expense_id: int, actor: Any = None) -> QuerySet[ExpensePayment]:
-    # An expense outside a scoped coordinator's departments reads as missing (404).
-    _scoped(Expense.objects.all(), actor).get(pk=expense_id)
+def list_expense_payments(*, expense_id: int) -> QuerySet[ExpensePayment]:
+    Expense.objects.get(pk=expense_id)
     # `total.currency` is the expense's: join it once, not once per payment (PRF-1).
     return ExpensePayment.objects.filter(expense_id=expense_id).select_related("expense").order_by("-paid_at", "pk")
 
@@ -114,7 +102,6 @@ def get_financial_report(
     from_date: Date | str | None = None,
     to_date: Date | str | None = None,
     currency: str = "EUR",
-    actor: Any = None,
 ) -> dict:
     """Generate a comprehensive financial report with derived payment statuses and metrics."""
     effective_kind = resource_kind
@@ -123,7 +110,7 @@ def get_financial_report(
         effective_kind = "room"
         effective_resource_id = room_id
 
-    expenses_qs = _scoped(Expense.objects.select_related("resource_type").prefetch_related("payments"), actor)
+    expenses_qs = Expense.objects.select_related("resource_type").prefetch_related("payments")
 
     if effective_kind is not None:
         model = _RESOURCE_MODELS.get(effective_kind)

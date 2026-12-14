@@ -27,18 +27,9 @@ from django.utils.html import format_html, format_html_join
 from django.utils.timesince import timesince
 from django.utils.translation import gettext_lazy as _
 
-from core.users.access import has_permission, users_with_permission
 from core.users.audit import diff, record_role_event
 from core.users.forms import UserAdminChangeForm, UserAdminCreationForm
-from core.users.models import (
-    DepartmentAssignment,
-    EntraIdentity,
-    LabManagementEmail,
-    PrivilegedUser,
-    RoleAuditEvent,
-    URSGroup,
-)
-from core.users.permissions import LabsPermission
+from core.users.models import EntraIdentity, LabManagementEmail, PrivilegedUser, RoleAuditEvent, URSGroup
 from core.users.public import ensure_urs_group_linked
 from core.users.roles import LabsRole
 from core.users.tasks import sync_selected_urs_groups
@@ -599,80 +590,6 @@ class URSGroupAdmin(admin.ModelAdmin):
 
 
 admin.site.register(LabManagementEmail, admin.ModelAdmin)
-
-
-def _may_assign_departments(request) -> bool:
-    return request.user.is_active and request.user.is_staff and has_permission(
-        request.user, LabsPermission.DEPARTMENT_ASSIGN
-    )
-
-
-@admin.register(DepartmentAssignment)
-class DepartmentAssignmentAdmin(admin.ModelAdmin):
-    """Which departments a Lab Coordinator may change (department scope, DS5). Every change is audited.
-
-    Lab Administrators (``department.assign``) with admin-site access and superusers edit; nobody edits a row
-    in place: remove it and add another, so the audit log shows each grant and removal.
-    """
-
-    list_display = ("user", "department", "assigned_at")
-    list_filter = ("department",)
-    search_fields = ("user__username", "user__display_name", "department__name")
-    ordering = ("user__username", "department__name")
-
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related("user", "department")
-
-    def formfield_for_foreignkey(self, db_field, request, **kwargs):
-        if db_field.name == "user":
-            # Only lab operators can use an assignment; administrators already act for every department.
-            kwargs["queryset"] = users_with_permission(LabsPermission.LAB_OPERATIONS_MANAGE).order_by("username")
-        return super().formfield_for_foreignkey(db_field, request, **kwargs)
-
-    def has_module_permission(self, request):
-        return _may_assign_departments(request)
-
-    def has_view_permission(self, request, obj=None):
-        return _may_assign_departments(request)
-
-    def has_add_permission(self, request):
-        return _may_assign_departments(request)
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return _may_assign_departments(request)
-
-    def save_model(self, request, obj, form, change):
-        obj.assigned_by_id = request.user.pk
-        super().save_model(request, obj, form, change)
-        record_role_event(
-            RoleAuditEvent.EventType.DEPARTMENT_ASSIGNED,
-            actor=request.user,
-            target=obj.user,
-            subject=str(obj.department),
-            changes={"department": {"before": None, "after": obj.department.name}},
-        )
-
-    def delete_model(self, request, obj):
-        self._audit_removed(request, [obj])
-        super().delete_model(request, obj)
-
-    def delete_queryset(self, request, queryset):
-        self._audit_removed(request, list(queryset.select_related("user", "department")))
-        super().delete_queryset(request, queryset)
-
-    @staticmethod
-    def _audit_removed(request, assignments) -> None:
-        for assignment in assignments:
-            record_role_event(
-                RoleAuditEvent.EventType.DEPARTMENT_UNASSIGNED,
-                actor=request.user,
-                target=assignment.user,
-                subject=str(assignment.department),
-                changes={"department": {"before": assignment.department.name, "after": None}},
-            )
 
 
 @admin.register(EntraIdentity)
