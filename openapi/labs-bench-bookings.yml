@@ -1517,6 +1517,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/LabsUIDNamedReference'
           readOnly: true
+        department:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          nullable: true
+          readOnly: true
+          description: Department of the booked bench (its own, else its group's);
+            approval and changes by coordinators follow it. Null when the bench has
+            no department.
         starts_at:
           type: string
           format: date-time
@@ -1564,6 +1572,7 @@ components:
       - completed_at
       - created_at
       - creator
+      - department
       - ends_at
       - id
       - project

@@ -160,6 +160,9 @@ resource images, downtime windows, resource audits, bench booking changes by oth
 expense records and payments, purchase-to-resource links, and agent enrollment grants and state changes
 (through the computer's equipment department, Q4).
 
+Bookings carry `department` (the booked bench's, its own else its group's) so the frontend can hide approval
+and edit actions that the server would refuse.
+
 Who is scoped: only signed-in users who hold the permission. API keys and system actors keep their
 endpoint-level check. Refusal is `403` code `department_scope`.
 

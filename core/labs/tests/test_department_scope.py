@@ -116,6 +116,23 @@ def test_booking_decisions_follow_the_bench_department(world):
     assert approved.status_code == 200, approved.content
 
 
+def test_bookings_name_the_bench_department(world):
+    """The frontend hides approval and edit actions with it."""
+    requester = grant_labs_role(UserFactory(), "member")
+    booking = BenchBookingFactory(bench=world["alpha_bench"], requester=requester, creator=requester)
+    no_department = BenchBookingFactory(bench=BenchFactory(department=None), requester=requester, creator=requester)
+    client = _client(world["coordinator"])
+
+    detail = client.get(f"/api/labs/bench-bookings/{booking.pk}")
+    listed = client.get("/api/labs/bench-bookings", {"page_size": 50})
+
+    assert detail.status_code == 200, detail.content
+    assert detail.json()["data"]["department"] == {"id": world["alpha"].pk, "name": "Alpha"}
+    rows = {row["id"]: row for row in listed.json()["data"]}
+    assert rows[booking.pk]["department"] == {"id": world["alpha"].pk, "name": "Alpha"}
+    assert rows[no_department.pk]["department"] is None
+
+
 def _expense(bench, name):
     return Expense.objects.create(
         resource_type=resource_content_type(bench),
