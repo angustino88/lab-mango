@@ -405,7 +405,7 @@ Appendix E holds test vectors that both sides MUST pass.
 | 404 | `entity_not_supported` | Entity not enabled or not ready |
 | 404 | `not_found` | Unknown path, or optional digest not implemented |
 | 405 | `method_not_allowed` | Any method other than GET. `Allow: GET` |
-| 429 | `rate_limited` | Per-credential rate or concurrency limit. `Retry-After` |
+| 429 | `rate_limited` | Per-credential rate or concurrency limit, or the per-address failed-authentication budget (AUTH-9) is used up. `Retry-After` |
 | 500 | `internal_error` | Unexpected failure |
 | 503 | `unavailable` | Temporarily unavailable or draining. `Retry-After` when known |
 
@@ -513,12 +513,12 @@ The Router is specified in its own repository. The backend relies on these behav
 | AUTH-6 | `/internal/*` is served only on a dedicated private listener or vhost, blocked at the public Nginx, and reachable only from the platform's internal network segment through platform network policy. Segmentation is defense in depth and does not replace AUTH-1 |
 | AUTH-7 | Secrets are files, Docker secrets or systemd secrets (mode 0400), never in the URL, image, repository or process arguments |
 | AUTH-8 | Rotation: Method B tokens at least every 90 days and on any suspicion, with overlap and no downtime (section 11); Method A client secret or certificate per the platform's credential policy. Rotations and failures are audited |
-| AUTH-9 | Failed authentication is rate-limited per source address. Logs record `request_id`, source and outcome, never the credential |
+| AUTH-9 | Failed authentication is rate-limited per source address. Logs record `request_id`, source and outcome, never the credential. **Implemented:** `core/routing/api/auth_failures.py` counts `401`/`403` per address (`THROTTLE_ROUTING_SYNC_AUTH_FAILURE`, default `20/min`); past it a failing request answers `429` and cannot trigger a signing-key fetch. A valid credential is never refused, because the source address can be forwarded (see [private listener proposal](../proposals/routing-sync-private-listener.md)) |
 | AUTH-10 | Credential separation of C10 holds: provisioning needs no `AgentIdentity` or Lab Mango entity |
 | AUTH-11 | The backend does not know the Router (section 10.2) |
 | AUTH-12 | **Method A validation.** Verify the RS256 signature against the tenant's signing keys; `iss` equals `https://login.microsoftonline.com/<tenant>/v2.0` for a configured tenant; `aud` equals this backend's own audience; `exp` and `nbf` with at most 60 s skew; `roles` contains the required role; the token is **application-only** (`idtyp` is `app` where the claim is emitted, and no `scp` claim is present). Do **not** compare `azp`, `appid` or `oid` against a configured Router value (AUTH-11) |
 | AUTH-13 | **Per-backend audience.** Each backend accepts only tokens whose `aud` is its own, so a token received by one backend is useless at another |
-| AUTH-14 | **Key caching.** Cache the tenant's signing keys and refresh them on an unknown `kid` at most once per minute. If Entra is unreachable keep validating with cached keys. A cold backend with no keys and no Entra access returns `503 unavailable`, not `401` |
+| AUTH-14 | **Key caching.** Cache the tenant's signing keys and refresh them on an unknown `kid` at most once per minute. If Entra is unreachable keep validating with cached keys. A cold backend with no keys and no Entra access returns `503 unavailable`, not `401`. **Implemented:** `SigningKeyStore` in `core/routing/api/authentication.py` (5 s fetch timeout, hourly re-read that drops withdrawn keys, cold retry every 10 s) |
 | AUTH-15 | **Role isolation.** The sync role is used for nothing else. A user token, an agent credential or a token with another role never satisfies it |
 | AUTH-16 | **Revocation.** Removing the role assignment or disabling the app stops new tokens immediately; issued tokens expire within one hour. The data is read-only and minimal, so this window is accepted. Method B revocation is immediate (remove the digest) |
 

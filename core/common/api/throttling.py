@@ -87,6 +87,12 @@ class LocalWindowCounter:
                 self._prune(window)
             return count
 
+    def peek(self, key: str, window: int) -> int:
+        """Current count of ``key`` in ``window`` without incrementing it."""
+        with self._lock:
+            stored_window, count = self._counts.get(key, (window, 0))
+            return count if stored_window == window else 0
+
     def _prune(self, window: int) -> None:
         self._counts = {key: value for key, value in self._counts.items() if value[0] >= window}
         overflow = len(self._counts) - self._max_keys

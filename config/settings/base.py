@@ -504,6 +504,8 @@ REST_FRAMEWORK = {
         "auth_otp": env("THROTTLE_AUTH_OTP", default="5/min"),  # per caller
         "auth_refresh": env("THROTTLE_AUTH_REFRESH", default="30/min"),  # per user
         "auth_ip": env("THROTTLE_AUTH_IP", default="300/min"),  # per client IP, login + refresh backstop
+        # failed authentications on /internal/* per client IP; past it they answer 429 (core.routing.api.auth_failures)
+        "routing_sync_auth_failure": env("THROTTLE_ROUTING_SYNC_AUTH_FAILURE", default="20/min"),
     },
     # Reverse-proxy hops whose X-Forwarded-For entry is trusted for client-IP throttles (0 = use REMOTE_ADDR
     # only). Unset keeps DRF's default, which keys on the whole X-Forwarded-For value and can be spoofed.
