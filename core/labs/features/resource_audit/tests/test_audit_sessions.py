@@ -498,3 +498,52 @@ class TestAuditSessionScanCompleteCancelAndIdempotency:
 
         with django_assert_max_num_queries(8):
             assert client.get(f"{SESSIONS_URL}/{s1}/items").status_code == 200
+
+
+@pytest.mark.django_db
+class TestAuditSessionCompletionHistory:
+    def test_complete_writes_change_log_and_touches_missing_items(self, lab_world):
+        from core.labs.models import ResourceChangeLog
+
+        client = lab_world["client"]
+        created = client.post(
+            SESSIONS_URL,
+            {"scope_kind": "container", "root_bench_id": lab_world["bench_a1"].id},
+            format="json",
+        ).json()["data"]
+        sid = created["id"]
+        session = AuditSession.objects.get(pk=sid)
+        before_modified = {item.pk: item.modified for item in session.items.all()}
+
+        done = client.post(f"{SESSIONS_URL}/{sid}/actions/complete", {}, format="json")
+        assert done.status_code == 200, done.content
+        assert done.json()["data"]["missing_count"] == 3
+
+        missing_audits = list(ResourceAudit.objects.filter(session_id=sid, result="MISSING"))
+        assert len(missing_audits) == 3
+        for audit in missing_audits:
+            log = ResourceChangeLog.objects.filter(
+                resource_content_type_id=audit.resource_content_type_id,
+                resource_object_id=str(audit.resource_object_id),
+                field_name="audit",
+                action=ResourceChangeLog.Action.CREATE,
+            ).get()
+            assert log.new_value["audit_id"] == audit.id
+            assert log.new_value["session_id"] == sid
+            assert log.new_value["result"] == "MISSING"
+            assert log.creator_id == lab_world["coord"].id
+
+        for item in session.items.all():
+            assert item.status == "missing"
+            assert item.modified > before_modified[item.pk]
+
+    def test_summary_by_type_follows_hierarchy_order(self, lab_world):
+        client = lab_world["client"]
+        created = client.post(
+            SESSIONS_URL,
+            {"scope_kind": "container", "root_room_id": lab_world["room_a"].id},
+            format="json",
+        ).json()["data"]
+        summary = client.get(f"{SESSIONS_URL}/{created['id']}/summary").json()["data"]
+        types = [row["resource_type"]["value"] for row in summary["by_type"]]
+        assert types == ["room", "station", "bench", "equipment", "license"]

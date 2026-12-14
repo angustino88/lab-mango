@@ -16,6 +16,14 @@ from core.labs.models.auditing.audit_session import (
     AuditSessionItemStatus,
 )
 
+_HIERARCHY_TYPE_ORDER: tuple[str, ...] = (
+    AuditResourceType.ROOM.value,
+    AuditResourceType.STATION.value,
+    AuditResourceType.BENCH.value,
+    AuditResourceType.EQUIPMENT.value,
+    AuditResourceType.LICENSE.value,
+)
+
 _TYPE_SORT_ORDER = Case(
     When(resource_type=AuditResourceType.ROOM.value, then=Value(0)),
     When(resource_type=AuditResourceType.STATION.value, then=Value(1)),
@@ -120,7 +128,8 @@ def get_session_summary(session_id: int) -> dict[str, Any]:
             unexpected_count=Count("id", filter=Q(membership=AuditSessionItemMembership.UNEXPECTED)),
         )
     )
-    order_index = {rt.value: idx for idx, rt in enumerate(AuditResourceType)}
+    # Hierarchy order (room → station → bench → equipment → license), matching the item list ordering.
+    order_index = {rt: idx for idx, rt in enumerate(_HIERARCHY_TYPE_ORDER)}
     rows.sort(key=lambda r: order_index.get(r["resource_type"], 99))
 
     expected = sum(r["expected_count"] for r in rows)

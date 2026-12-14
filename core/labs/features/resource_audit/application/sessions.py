@@ -46,6 +46,7 @@ from core.labs.models.auditing.audit_session import (
     ensure_audit_session_transition,
 )
 from core.labs.models.auditing.resource_audit import ResourceAudit
+from core.labs.models.auditing.resource_change_log import ResourceChangeLog
 
 
 @dataclass(frozen=True, slots=True)
@@ -453,6 +454,32 @@ def complete_audit_session(command: CompleteAuditSessionInput, *, actor: Any) ->
             item.scanned_at = now
             item.scanned_by = actor
             item.remarks = missing_remark
+            # bulk_update() skips pre_save(), so auto_now ``modified`` must be set explicitly.
+            item.modified = now
+        # Every other audit write path appends a ResourceChangeLog row (create_audit_for_resource);
+        # keep the per-resource history complete for MISSING audits written at completion too.
+        ResourceChangeLog.objects.bulk_create(
+            [
+                ResourceChangeLog(
+                    resource_content_type_id=audit.resource_content_type_id,
+                    resource_object_id=str(audit.resource_object_id),
+                    action=ResourceChangeLog.Action.CREATE,
+                    field_name="audit",
+                    new_value={
+                        "audit_id": audit.id,
+                        "session_id": session.id,
+                        "result": audit.result,
+                        "remarks": audit.remarks,
+                        "audited_at": now.isoformat(),
+                        "resource_uid": str(audit.resource_uid),
+                    },
+                    creator=actor,
+                    last_modified_by=actor,
+                )
+                for audit in created_audits
+            ],
+            batch_size=500,
+        )
         AuditSessionItem.objects.bulk_update(
             pending_items,
             ["status", "latest_audit", "scanned_at", "scanned_by", "remarks", "modified"],
