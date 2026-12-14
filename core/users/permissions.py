@@ -67,6 +67,10 @@ class LabsPermission(models.TextChoices):
     TELEMETRY_PROFILE_APPROVE = "telemetry_profile.approve", "Approve telemetry device profiles after their bench test"
     SUPPORT_ADMINISTER = "support.administer", "Administer the support desk"
     DIRECTORY_READ = "directory.read", "Read user groups and their members"
+    DEPARTMENT_ASSIGN = (
+        "department.assign",
+        "Assign lab operators to the departments whose resources and records they may change",
+    )
 
 
 _P = LabsPermission
@@ -101,9 +105,24 @@ ROLE_PERMISSIONS: dict[str, frozenset[LabsPermission]] = {
             _P.TELEMETRY_PROFILE_APPROVE,
             _P.SUPPORT_ADMINISTER,
             _P.DIRECTORY_READ,
+            _P.DEPARTMENT_ASSIGN,
         }
     ),
 }
+
+# Permissions whose writes are limited to the departments a lab operator is assigned to
+# (``docs/proposals/department-scope-within-a-workspace.md``, DS2). Reads are never limited, except finance
+# (Q2). Lab Administrators and superusers act for every department. A feature applies the scope by passing
+# the record's department to ``require_permission``/``has_permission``; a permission outside this set ignores it.
+DEPARTMENT_SCOPED: frozenset[LabsPermission] = frozenset(
+    {
+        _P.LAB_OPERATIONS_MANAGE,
+        _P.FINANCE_MANAGE,
+        _P.BENCH_BOOKING_MANAGE_ANY,
+        _P.BENCH_BOOKING_APPROVE,
+        _P.AGENT_MANAGE,
+    }
+)
 
 ALL_PERMISSIONS: frozenset[str] = frozenset(LabsPermission.values)
 
@@ -137,12 +156,19 @@ def render_access_matrix() -> str:
         "*Lab operators* are the roles holding `lab_operations.manage`. Design:",
         "[role-based access redesign](../proposals/role-based-access-redesign.md).",
         "",
-        "| Permission | Allows | " + " | ".join(f"{role.label} (`{role.value}`)" for role in roles) + " |",
-        "|---|---|" + "---|" * len(roles),
+        "*Department scoped*: a Lab Coordinator may use the permission to change only records of the departments",
+        "they are assigned to; Lab Administrators act for every department. Design:",
+        "[department scope within a workspace](../proposals/department-scope-within-a-workspace.md).",
+        "",
+        "| Permission | Allows | "
+        + " | ".join(f"{role.label} (`{role.value}`)" for role in roles)
+        + " | Department scoped |",
+        "|---|---|" + "---|" * (len(roles) + 1),
     ]
     for permission in LabsPermission:
         marks = " | ".join("yes" if permission in permissions_for_roles([role]) else "" for role in roles)
-        lines.append(f"| `{permission.value}` | {permission.label} | {marks} |")
+        scoped = "yes" if permission in DEPARTMENT_SCOPED else ""
+        lines.append(f"| `{permission.value}` | {permission.label} | {marks} | {scoped} |")
     lines.append("")
     return "\n".join(lines)
 
@@ -150,6 +176,7 @@ def render_access_matrix() -> str:
 __all__ = [
     "ACCESS_MATRIX_PATH",
     "ALL_PERMISSIONS",
+    "DEPARTMENT_SCOPED",
     "ROLE_PERMISSIONS",
     "LabsPermission",
     "permissions_for_roles",

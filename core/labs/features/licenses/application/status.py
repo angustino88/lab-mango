@@ -5,6 +5,7 @@ from typing import Any
 
 from django.db import transaction
 
+from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.licenses.exceptions import InvalidLicenseStatus
 from core.labs.models import License, LicenseStatus, LicenseStatusRecord
 
@@ -22,6 +23,7 @@ def change_license_status(command: ChangeLicenseStatusInput, *, actor):
         id=command.license_id,
         deleted_at__isnull=True,
     )
+    require_resource_write(actor, license_record)
     if command.status not in LicenseStatus.values:
         raise InvalidLicenseStatus(f"Unsupported license status: {command.status}.")
     metadata = command.details

@@ -475,6 +475,13 @@ SOCIALACCOUNT_ADAPTER = "core.users.adapters.SocialAccountAdapter"
 API_KEY_ACCESS_ENABLED = env.bool("API_KEY_ACCESS_ENABLED", default=True)
 API_KEY_WRITE_ACCESS_ENABLED = env.bool("API_KEY_WRITE_ACCESS_ENABLED", default=False)
 
+# Department scope (docs/proposals/department-scope-within-a-workspace.md): a Lab Coordinator changes only
+# records of the departments they are assigned to. Off: refusals are logged as department_scope_would_deny and
+# nothing is refused (rollout step 1). SINGLE_DEPARTMENT: in a workspace with exactly one active department, a
+# coordinator without assignments acts for it (DS10).
+LABS_DEPARTMENT_SCOPE_ENFORCED = env.bool("LABS_DEPARTMENT_SCOPE_ENFORCED", default=False)
+LABS_DEPARTMENT_SCOPE_SINGLE_DEPARTMENT = env.bool("LABS_DEPARTMENT_SCOPE_SINGLE_DEPARTMENT", default=True)
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",

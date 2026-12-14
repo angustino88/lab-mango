@@ -11,13 +11,18 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from core.users.access import (
+    DepartmentScopeDenied,
     LabsAccessPolicy,
     LabsPermission,
     clear_labs_roles_cache,
     effective_permissions,
     has_permission,
     is_lab_operator,
+    lab_operators_without_departments,
+    require_department_access,
     require_permission,
+    scope_queryset,
+    scoped_department_ids,
     users_with_permission,
 )
 from core.users.features.auth.access_token import diagnose_access_token, with_entra_access_token
@@ -168,6 +173,7 @@ __all__ = [
     "ReplaceEntraIdentityInput",
     "SetUserActiveInput",
     "UnlinkEntraIdentityInput",
+    "DepartmentScopeDenied",
     "LabsAccessPolicy",
     "LabsPermission",
     "NotificationRecipientProfile",
@@ -186,7 +192,11 @@ __all__ = [
     "effective_permissions",
     "has_permission",
     "is_lab_operator",
+    "lab_operators_without_departments",
+    "require_department_access",
     "require_permission",
+    "scope_queryset",
+    "scoped_department_ids",
     "resolve_notification_recipient",
     "resolve_user_id_for_login_name",
     "resolve_teams_recipient",

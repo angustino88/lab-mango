@@ -16,6 +16,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.bench_bookings.public import (
     CancelBookingsForDowntimeInput,
     cancel_bench_bookings_for_downtime,
@@ -165,6 +166,7 @@ def schedule_downtime(command: ScheduleDowntimeInput, *, actor) -> ResourceDownt
     kind = command.kind or (DowntimeKind.PLANNED if starts_at > now else DowntimeKind.UNPLANNED)
     with transaction.atomic():
         target = lock_target(command.resource_type, command.resource_id)
+        require_resource_write(actor, target.resource)
         if not target.in_service:
             raise DowntimeNotAllowed("Downtime can be recorded only for a resource that is in service.")
         _resolve_booking_conflicts(
@@ -211,6 +213,7 @@ def _lock_window(downtime_id: int) -> ResourceDowntime:
 def end_downtime(command: DowntimeActionInput, *, actor) -> ResourceDowntime:
     """End a window that has started, now. An already ended window is returned unchanged."""
     window = _lock_window(command.downtime_id)
+    require_resource_write(actor, window.resource)
     now = timezone.now()
     if window.is_cancelled:
         raise DowntimeNotAllowed("A cancelled window cannot be ended.")
@@ -226,6 +229,7 @@ def end_downtime(command: DowntimeActionInput, *, actor) -> ResourceDowntime:
 def cancel_downtime(command: DowntimeActionInput, *, actor) -> ResourceDowntime:
     """Cancel a window that has not started. An already cancelled window is returned unchanged."""
     window = _lock_window(command.downtime_id)
+    require_resource_write(actor, window.resource)
     if window.is_cancelled:
         return window
     if window.starts_at <= timezone.now():
@@ -256,6 +260,7 @@ def change_downtime_booking_access(command: ChangeDowntimeBookingAccessInput, *,
     with transaction.atomic():
         target = lock_target(resource_type, int(window.resource_object_id))
         window = _lock_window(command.downtime_id)
+        require_resource_write(actor, window.resource)
         if window.booking_access == command.booking_access:
             return window
         now = timezone.now()

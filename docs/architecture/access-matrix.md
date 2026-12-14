@@ -7,24 +7,29 @@ marked below (higher roles hold everything lower roles hold). Superusers hold ev
 *Lab operators* are the roles holding `lab_operations.manage`. Design:
 [role-based access redesign](../proposals/role-based-access-redesign.md).
 
-| Permission | Allows | Lab Member (`member`) | Lab Coordinator (`coord`) | Lab Administrator (`admin`) |
-|---|---|---|---|---|
-| `dashboard.read` | Read the dashboard: overview, summary and bench detail with equipment mapping | yes | yes | yes |
-| `leaderboard.read` | Read the leaderboard, bench and user profiles and usage, and one's own assessment | yes | yes | yes |
-| `bench_booking.manage_own` | Create, change and cancel one's own bench bookings; read the bench picker and lab projects for booking | yes | yes | yes |
-| `organization.read` | Read the organization lookups (departments, groups) other screens use | yes | yes | yes |
-| `lab_operations.manage` | Read and manage lab resources and operations: rooms, stations, benches, equipment, licenses, downtime, monitoring, telemetry, resource mappings, resource audit, lab sessions and analytics |  | yes | yes |
-| `finance.manage` | Read and manage procurement, expenses and finance reports |  | yes | yes |
-| `bench_booking.manage_any` | Read and change everyone's bench bookings |  | yes | yes |
-| `bench_booking.approve` | Approve or reject bench bookings that need approval |  | yes | yes |
-| `bench_booking.book_during_downtime` | Book benches during downtime windows that stay open to lab operators |  | yes | yes |
-| `assessment.read_any` | Read the KPI assessment of any user or bench |  | yes | yes |
-| `reference_data.import` | Add lab reference data: lab projects and bench, location and license catalogs |  | yes | yes |
-| `agent.manage` | Read, register, grant, revoke and decommission agents |  | yes | yes |
-| `support.handle` | Handle support tickets as an agent |  | yes | yes |
-| `equipment_reference.manage` | Add equipment reference data: catalogs and the lookups equipment points at (OD12) |  |  | yes |
-| `license_check.manage` | Change which license checks agents run |  |  | yes |
-| `workbook.import` | Import the lab data workbook |  |  | yes |
-| `telemetry_profile.approve` | Approve telemetry device profiles after their bench test |  |  | yes |
-| `support.administer` | Administer the support desk |  |  | yes |
-| `directory.read` | Read user groups and their members |  |  | yes |
+*Department scoped*: a Lab Coordinator may use the permission to change only records of the departments
+they are assigned to; Lab Administrators act for every department. Design:
+[department scope within a workspace](../proposals/department-scope-within-a-workspace.md).
+
+| Permission | Allows | Lab Member (`member`) | Lab Coordinator (`coord`) | Lab Administrator (`admin`) | Department scoped |
+|---|---|---|---|---|---|
+| `dashboard.read` | Read the dashboard: overview, summary and bench detail with equipment mapping | yes | yes | yes |  |
+| `leaderboard.read` | Read the leaderboard, bench and user profiles and usage, and one's own assessment | yes | yes | yes |  |
+| `bench_booking.manage_own` | Create, change and cancel one's own bench bookings; read the bench picker and lab projects for booking | yes | yes | yes |  |
+| `organization.read` | Read the organization lookups (departments, groups) other screens use | yes | yes | yes |  |
+| `lab_operations.manage` | Read and manage lab resources and operations: rooms, stations, benches, equipment, licenses, downtime, monitoring, telemetry, resource mappings, resource audit, lab sessions and analytics |  | yes | yes | yes |
+| `finance.manage` | Read and manage procurement, expenses and finance reports |  | yes | yes | yes |
+| `bench_booking.manage_any` | Read and change everyone's bench bookings |  | yes | yes | yes |
+| `bench_booking.approve` | Approve or reject bench bookings that need approval |  | yes | yes | yes |
+| `bench_booking.book_during_downtime` | Book benches during downtime windows that stay open to lab operators |  | yes | yes |  |
+| `assessment.read_any` | Read the KPI assessment of any user or bench |  | yes | yes |  |
+| `reference_data.import` | Add lab reference data: lab projects and bench, location and license catalogs |  | yes | yes |  |
+| `agent.manage` | Read, register, grant, revoke and decommission agents |  | yes | yes | yes |
+| `support.handle` | Handle support tickets as an agent |  | yes | yes |  |
+| `equipment_reference.manage` | Add equipment reference data: catalogs and the lookups equipment points at (OD12) |  |  | yes |  |
+| `license_check.manage` | Change which license checks agents run |  |  | yes |  |
+| `workbook.import` | Import the lab data workbook |  |  | yes |  |
+| `telemetry_profile.approve` | Approve telemetry device profiles after their bench test |  |  | yes |  |
+| `support.administer` | Administer the support desk |  |  | yes |  |
+| `directory.read` | Read user groups and their members |  |  | yes |  |
+| `department.assign` | Assign lab operators to the departments whose resources and records they may change |  |  | yes |  |

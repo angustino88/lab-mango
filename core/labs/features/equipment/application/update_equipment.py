@@ -6,6 +6,7 @@ from typing import Any
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.db import transaction
 
+from core.labs.features.base.department_scope import department_of, require_department_write
 from core.labs.models import ComputingProfile, Equipment
 
 from ._category import validate_category_fields
@@ -37,8 +38,10 @@ def update_equipment(command: UpdateEquipmentInput, *, actor):
     previous_kind_id = instance.kind_id
     had_profile = ComputingProfile.objects.filter(equipment=instance).exists()
     many_to_many = _pop_many_to_many(values)
+    old_department_id = department_of(instance)
     for name, value in values.items():
         setattr(instance, name, value)
+    require_department_write(actor, old_department_id, department_of(instance))
     kind = instance.kind
     category = kind.category
     if not kind.active or not category.active:

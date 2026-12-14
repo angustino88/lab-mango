@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from django.db import IntegrityError, transaction
 
 from core.common.domain.errors import Conflict, NotFound, ValidationFailed
+from core.labs.features.base.department_scope import require_resource_write
 from core.labs.models import ComputingProfile, Equipment
 from core.labs.models.resource.equipment.hardware_id import (
     PORT_BOUND_PNP_ID_REGEX,
@@ -72,6 +73,7 @@ def register_hardware_id(command: RegisterHardwareIdInput, *, actor) -> Equipmen
     equipment = Equipment.objects.select_for_update(of=("self",)).filter(pk=command.equipment_id).first()
     if equipment is None or equipment.deleted_at is not None:
         raise NotFound("The equipment does not exist.")
+    require_resource_write(actor, equipment)
     if computing_id is not None:
         if computing_id == equipment.pk:
             raise ValidationFailed(
@@ -96,6 +98,9 @@ def register_hardware_id(command: RegisterHardwareIdInput, *, actor) -> Equipmen
 @transaction.atomic
 def delete_hardware_id(*, equipment_id: int, hardware_id_id: int, actor) -> None:
     """Idempotent at the database: a missing row reports 404 and changes nothing."""
+    equipment = Equipment.objects.select_for_update(of=("self",)).filter(pk=equipment_id).first()
+    if equipment is not None:
+        require_resource_write(actor, equipment)
     deleted, _ = EquipmentHardwareId.objects.filter(pk=hardware_id_id, equipment_id=equipment_id).delete()
     if not deleted:
         raise NotFound("The hardware ID does not exist.")

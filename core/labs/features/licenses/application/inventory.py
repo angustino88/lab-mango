@@ -18,6 +18,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 
+from core.labs.features.base.department_scope import department_of, require_department_write, require_resource_write
 from core.labs.features.licenses.application.status import record_initial_status
 from core.labs.features.licenses.exceptions import LicenseConflict
 from core.labs.models import Department, Group, License
@@ -130,6 +131,7 @@ def create_license(command: CreateLicenseInput, *, actor) -> License:
     values = {name: getattr(command, name) for name in command.__dataclass_fields__}
     _check_references(values)
     license_record = License(**values)
+    require_resource_write(actor, license_record)
     license_record.save(actor=actor)
     record_initial_status(license_record, actor=actor)
     return license_record
@@ -147,8 +149,10 @@ def update_license(command: UpdateLicenseInput, *, actor) -> License:
         in_use = license_record.equipment_assignments.filter(unassigned_at__isnull=True).count()
         if seats < in_use:
             raise LicenseConflict(f"{in_use} seats are in use; the license cannot have fewer seats.")
+    old_department_id = department_of(license_record)
     for name, value in command.changes.items():
         setattr(license_record, name, value)
+    require_department_write(actor, old_department_id, department_of(license_record))
     license_record.save(actor=actor)
     return license_record
 
@@ -164,6 +168,7 @@ def _equipment_label(sku: str | None, name: str | None, pk: int) -> str:
 @_command
 def delete_license(command: DeleteLicenseInput, *, actor) -> None:
     license_record = License.objects.select_for_update().get(pk=command.license_id, deleted_at__isnull=True)
+    require_resource_write(actor, license_record)
     active_qs = license_record.equipment_assignments.filter(unassigned_at__isnull=True)
     equipment_total = active_qs.count()
     if equipment_total:

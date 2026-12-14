@@ -14,6 +14,11 @@ from django.db.models.deletion import ProtectedError
 from rest_framework.exceptions import ErrorDetail
 from rest_framework.exceptions import ValidationError as DRFValidationError
 
+from core.labs.features.base.department_scope import (
+    department_of,
+    require_department_write,
+    require_resource_write,
+)
 from core.labs.features.base.immutable import drop_unchanged_immutable_fields
 from core.labs.features.benches.exceptions import BenchConflict
 from core.labs.features.equipment.public import close_placements_for_location
@@ -207,6 +212,7 @@ def create_bench(*, actor, **data):
     data = dict(data)
     _take_lifecycle(bench, data)
     _apply(bench, data, WRITE_FIELDS)
+    require_resource_write(actor, bench)
     stations = _lock_stations((bench.setup_location_id,))
     return _save(bench, stations, old_slot_id=None, data=data, actor=actor)
 
@@ -217,9 +223,11 @@ def update_bench(*, bench_id, actor, **data):
     old_slot_id = bench.station_slot_id
     previous = bench.lifecycle_status
     old_station_id = bench.setup_location_id
+    old_department_id = department_of(bench)
     data = drop_unchanged_immutable_fields(bench, data)
     _take_lifecycle(bench, data)
     _apply(bench, data, WRITE_FIELDS)
+    require_department_write(actor, old_department_id, department_of(bench))
     if bench.setup_location_id is not None and bench.setup_location_id != old_station_id:
         _ensure_bookings_fit_new_station(bench, stations[bench.setup_location_id])
     bench = _save(bench, stations, old_slot_id=old_slot_id, data=data, actor=actor)
@@ -234,6 +242,7 @@ def change_bench_lifecycle(*, bench_id, actor, lifecycle_status):
     Idempotent: the current value returns the bench unchanged. Out of service is a downtime window.
     """
     bench, _ = _lock_bench(bench_id, {})
+    require_resource_write(actor, bench)
     previous = bench.lifecycle_status
     ensure_lifecycle_transition(current=previous, target=lifecycle_status)
     if lifecycle_status == previous:
@@ -261,6 +270,7 @@ def _resource_label(sku: str | None, name: str | None, pk: int) -> str:
 @_command
 def delete_bench(*, bench_id, actor):
     bench, _ = _lock_bench(bench_id, {})
+    require_resource_write(actor, bench)
     # Assign commands lock the bench before creating a live assignment.
     equipment_qs = EquipmentAssignment.objects.filter(
         bench_id=bench.pk,
@@ -335,6 +345,7 @@ def force_delete_bench(*, bench_id, reason, confirm=True, actor):
 @_command
 def _force_delete_bench_tx(*, bench_id, reason: str, actor):
     bench, _ = _lock_bench(bench_id, {})
+    require_resource_write(actor, bench)
     released_equipment = close_placements_for_location(bench_id=bench.pk, actor=actor)
     active_bookings = list(
         BenchBooking.objects.select_for_update()

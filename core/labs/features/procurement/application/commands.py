@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 
 from core.common.domain.money import check_currency
+from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.procurement.exceptions import (
     PurchaseAllocationConflict,
     PurchaseDraftConflict,
@@ -26,6 +27,7 @@ from core.labs.models import (
     PurchaseTransaction,
 )
 from core.labs.models.procurement.purchase import PURCHASE_RESOURCE_MODELS, PurchaseStatus
+from core.users.public import LabsPermission
 
 
 def _save_actor_stamped(instance, actor):
@@ -563,6 +565,8 @@ def create_purchase_item_resource(
         last_modified_by=actor,
     )
     allocation.full_clean()
+    # A purchase has no department; linking it to a resource is a write on that resource's department.
+    require_resource_write(actor, allocation.resource, permission=LabsPermission.FINANCE_MANAGE)
     try:
         with transaction.atomic():
             _save_actor_stamped(allocation, actor)

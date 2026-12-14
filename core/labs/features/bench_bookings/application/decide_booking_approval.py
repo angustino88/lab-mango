@@ -12,6 +12,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from core.common.api.permissions import is_authenticated
+from core.labs.features.base.department_scope import department_of, require_department_write
 from core.labs.features.bench_bookings.exceptions import (
     BenchBookingConflict,
     BenchBookingIdempotencyKeyReuse,
@@ -117,6 +118,10 @@ def decide_bench_booking_approval(
             raise BenchBookingConflict("The booking moved concurrently; reload it and retry.")
         if actor.pk in {booking.creator_id, booking.requester_id}:
             raise BenchBookingSelfApprovalForbidden()
+        # A coordinator decides bookings of their departments' benches only (DS9).
+        require_department_write(
+            actor, department_of(booking.bench), permission=LabsPermission.BENCH_BOOKING_APPROVE
+        )
         if booking.status != BookingStatus.RESERVED or booking.approval_status != BookingApprovalStatus.PENDING:
             raise BenchBookingConflict("Only pending reserved bookings can be approved or rejected.")
 

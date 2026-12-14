@@ -5360,6 +5360,18 @@ components:
       - id
       - is_active
       - name
+    DepartmentRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     DepartmentReferenceCreateSerializersDepartmentCatalogRecordDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6658,6 +6670,30 @@ components:
       - description
       - quantity
       - unit_price
+    EffectiveDepartments:
+      type: object
+      properties:
+        has_all_departments:
+          type: boolean
+          readOnly: true
+          description: Acts for every department (Lab Administrators, superusers).
+        is_enforced:
+          type: boolean
+          readOnly: true
+          description: Whether the server refuses changes outside `departments`; while
+            false it only logs them.
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepartmentRef'
+          readOnly: true
+          description: Departments whose resources and records the user may change
+            with department-scoped permissions (docs/architecture/access-matrix.md).
+            Empty when `has_all_departments` is true. Reads are not limited.
+      required:
+      - departments
+      - has_all_departments
+      - is_enforced
     EffectivePermissions:
       type: object
       properties:
@@ -25011,8 +25047,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/EffectivePermissions'
           readOnly: true
+        effective_departments:
+          allOf:
+          - $ref: '#/components/schemas/EffectiveDepartments'
+          readOnly: true
       required:
       - avatar_url
+      - effective_departments
       - effective_permissions
       - effective_roles
       - groups

@@ -21,6 +21,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.equipment.exceptions import (
     EquipmentNotAvailable,
     LoanIdempotencyKeyReuse,
@@ -106,6 +107,7 @@ def reserve_equipment_batch(command: ReserveEquipmentBatchInput, *, actor) -> Eq
         if replay is not None:
             return replay
     equipment = _lock_equipment(ids, field="equipment_ids")
+    require_resource_write(actor, *equipment.values())
     _raise_if_problems(ids, equipment, command.starts_at, command.ends_at, field="equipment_ids")
     try:
         with transaction.atomic():
@@ -138,6 +140,7 @@ def update_reservation(command: UpdateReservationInput, *, actor) -> EquipmentLo
     if len(set(add)) != len(add) or len(set(remove)) != len(remove):
         raise ValidationError({"non_field_errors": "An equipment item is listed twice."})
     equipment = _lock_equipment(tuple(open_ids) + add, field="add_equipment_ids")
+    require_resource_write(actor, *equipment.values())
     batch = EquipmentLoanBatch.objects.select_for_update().get(pk=command.batch_id)
     lines = list(
         EquipmentBooking.objects.select_for_update().filter(batch=batch, status=BookingStatus.RESERVED).order_by("pk")
@@ -192,7 +195,7 @@ def cancel_reservation(command: CancelReservationInput, *, actor) -> EquipmentLo
     unknown = sorted(set(selected) - set(lines_by_item))
     if unknown:
         raise ValidationError({"equipment_ids": f"Not reserved on this slip: {unknown}."})
-    _lock_equipment(selected, field="equipment_ids")
+    require_resource_write(actor, *_lock_equipment(selected, field="equipment_ids").values())
     batch = EquipmentLoanBatch.objects.select_for_update().get(pk=command.batch_id)
     lines = EquipmentBooking.objects.select_for_update().filter(batch=batch, equipment_id__in=selected).order_by("pk")
     for line in lines:
@@ -227,6 +230,7 @@ def hand_over_reservation(command: HandOverReservationInput, *, actor) -> Equipm
     if set(conditions) - set(selected):
         raise ValidationError({"items": "Condition notes given for items that are not handed over."})
     equipment = _lock_equipment(selected, field="equipment_ids")
+    require_resource_write(actor, *equipment.values())
     batch = EquipmentLoanBatch.objects.select_for_update().get(pk=command.batch_id)
     lines = {
         line.equipment_id: line

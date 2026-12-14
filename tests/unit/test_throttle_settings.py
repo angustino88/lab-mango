@@ -45,6 +45,7 @@ def test_global_rates_have_defaults_and_environment_overrides(overrides, expecte
         "auth_otp": "5/min",
         "auth_refresh": "30/min",
         "auth_ip": "300/min",
+        "routing_sync_auth_failure": "20/min",
     }
 
 

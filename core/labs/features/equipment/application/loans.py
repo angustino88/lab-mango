@@ -21,6 +21,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from core.labs.features.base.department_scope import require_resource_write
 from core.labs.features.equipment.exceptions import (
     EquipmentNotAvailable,
     EquipmentNotOnLoan,
@@ -114,6 +115,7 @@ def hand_over_equipment(command: HandOverEquipmentInput, *, actor) -> EquipmentL
     now = timezone.now()
     _ensure_future(command.due_at, now)
     equipment = _lock_equipment((command.equipment_id,))[command.equipment_id]
+    require_resource_write(actor, equipment)
     booking = None
     if command.booking_id is not None:
         booking = EquipmentBooking.objects.select_for_update().filter(pk=command.booking_id).first()
@@ -150,6 +152,7 @@ def lend_equipment_batch(command: LendEquipmentBatchInput, *, actor) -> Equipmen
     if unknown:
         raise ValidationError({"items": f"Not in equipment_ids: {unknown}."})
     equipment = _lock_equipment(ids, field="equipment_ids")
+    require_resource_write(actor, *equipment.values())
     problems = {}
     for index, equipment_id in enumerate(ids):
         item = equipment[equipment_id]
@@ -180,6 +183,7 @@ def lend_equipment_batch(command: LendEquipmentBatchInput, *, actor) -> Equipmen
 def return_equipment(command: ReturnEquipmentInput, *, actor) -> EquipmentLoan:
     """Close the active loan, then optionally record the item's condition and where it now is."""
     equipment = _lock_equipment((command.equipment_id,))[command.equipment_id]
+    require_resource_write(actor, equipment)
     return _return_one(equipment, command, actor=actor)
 
 
@@ -188,6 +192,7 @@ def return_equipment_batch(command: ReturnEquipmentBatchInput, *, actor) -> list
     """Take several items back (any subset of what is out). All or nothing."""
     ids = _distinct_ids(tuple(item.equipment_id for item in command.items), field="items")
     equipment = _lock_equipment(ids, field="items")
+    require_resource_write(actor, *equipment.values())
     problems = {}
     for index, item in enumerate(command.items):
         unit = equipment[item.equipment_id]
@@ -202,6 +207,7 @@ def return_equipment_batch(command: ReturnEquipmentBatchInput, *, actor) -> list
 def extend_loan(command: ExtendLoanInput, *, actor) -> EquipmentLoan:
     """Move the due time of a loan that is not tied to a booking."""
     equipment = _lock_equipment((command.equipment_id,))[command.equipment_id]
+    require_resource_write(actor, equipment)
     return _extend_one(equipment, command.due_at)
 
 
@@ -221,6 +227,7 @@ def extend_loans(command: ExtendLoansInput, *, actor) -> list[EquipmentLoan]:
     else:
         ids = _distinct_ids(command.equipment_ids)
     equipment = _lock_equipment(ids, field="equipment_ids")
+    require_resource_write(actor, *equipment.values())
     return [_extend_one(equipment[equipment_id], command.due_at) for equipment_id in ids]
 
 

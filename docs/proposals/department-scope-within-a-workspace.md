@@ -1,7 +1,8 @@
 # Design: Department scope within a workspace
 
-- Tier: T2 (authorization, cross-feature). Status: **Draft for owner decision**; nothing implemented.
-  Date: 2026-12-14.
+- Tier: T2 (authorization, cross-feature). Status: **Implemented, enforcement off by default** (`LABS_DEPARTMENT_SCOPE_ENFORCED = False`);
+  owner took the proposed defaults for Q1 to Q6. Rollout steps 3 to 5 remain. See section 8 for what was built
+  and where it differs from section 4. Date: 2026-12-14.
 - Revises: [role-based access redesign](role-based-access-redesign.md) §8, [user roles and URS
   sync](user-roles-and-urs-sync.md) "Alternative role models" (model D), [user authentication
   hardening](user-authentication-hardening.md) H6, M12 and M14 (wording), [routing sync](../agent-platform/routing-sync.md)
@@ -85,7 +86,8 @@ role or permission:
   in `core/users/permissions.py`, shown as a column in the generated access matrix).
 - **Lists for writing:** `scope_queryset(qs, user)` for pickers and bulk actions, so a coordinator is
   never offered something they cannot change.
-- **API:** `GET /api/users/me` adds `effective_departments: "all" | [{id, name}]`, so the frontend hides
+- **API:** `GET /api/users/me` adds `effective_departments: {has_all_departments, is_enforced, departments: [{id, name}]}`
+  (an object, not `"all" | [...]`, to keep one type and the NAM-2 boolean prefixes), so the frontend hides
   actions it would refuse. The server still decides.
 - **Refusal:** `403` with a `details` item `{"code": "department_scope", "message": ...}` in the standard
   error envelope ([API contracts](../api/contracts.md)); the message names no other department.
@@ -136,3 +138,40 @@ agents (an agent is not owned by a department today: Q4).
 | Q4 | Do agents and telemetry belong to a department (through their bench or station)? | Yes, through the bench's or station's department; decide before telemetry approval is scoped |
 | Q5 | Should URS groups carry the department (one URS group per department and role) instead of an admin-edited assignment? | No: URS has no department data today; keep DS5, revisit if URS adds it |
 | Q6 | Replace free-text `User.department` with a reference, or drop it? | Keep as display text from the directory; never used for access |
+
+## 8. Implementation (2026-12-14)
+
+Owner decision: the proposed defaults for Q1 to Q6. **Evidence** below was read from the change and its tests.
+
+| Piece | Where |
+|---|---|
+| Assignment model, audit events `department_assigned` / `department_unassigned` | `core/users/models/department_assignment.py`, `core/users/models/role_audit.py`, migration `users/0002` |
+| Admin screen (Lab Administrators, `department.assign`; add and remove, no edit) | `core/users/admin.py` `DepartmentAssignmentAdmin`, "People and access" section |
+| Scope query and checks | `core/users/access.py`: `department_scope`, `has_permission(..., department=)`, `require_permission(..., department=)`, `require_department_access`, `scope_queryset`, `scoped_department_ids`, `effective_departments` |
+| Scoped permissions | `DEPARTMENT_SCOPED` in `core/users/permissions.py`: `lab_operations.manage`, `bench_booking.manage_any`, `bench_booking.approve`, `finance.manage`, `agent.manage`; "Department scoped" column in the [access matrix](../architecture/access-matrix.md) |
+| Labs helpers | `core/labs/features/base/department_scope.py` (`require_resource_write`, `require_department_write`, `limit_to_departments_of_resources`) |
+| Settings | `LABS_DEPARTMENT_SCOPE_ENFORCED` (default off: only logs `department_scope_would_deny`), `LABS_DEPARTMENT_SCOPE_SINGLE_DEPARTMENT` (default on, Q3) |
+| Readiness | `manage.py department_scope_report [--check]`; system checks `labs.W101` (resources with no department) and `labs.W102` (coordinators with no assignment) while enforcement is on |
+| Tests | `core/users/tests/test_department_scope.py`, `core/labs/tests/test_department_scope.py` |
+
+Enforced writes: benches, rooms, stations and their slots, equipment (create, update, state, loans,
+reservations, assign, place, hardware ids, delete), licenses (inventory, status, assignment to equipment),
+resource images, downtime windows, resource audits, bench booking changes by others and approval decisions,
+expense records and payments, purchase-to-resource links, and agent enrollment grants and state changes
+(through the computer's equipment department, Q4).
+
+Who is scoped: only signed-in users who hold the permission. API keys and system actors keep their
+endpoint-level check. Refusal is `403` code `department_scope`.
+
+### Differences from section 4, and what is left
+
+- **`book_during_downtime` is not scoped.** It is checked once for a set of resources, not per department.
+- **Finance (Q2), partly.** Expense lists, room expenses, payments and the financial report are limited to the
+  coordinator's departments. Purchases and the combined finance analytics stay workspace-wide, because a
+  purchase has no department; only its link to a resource is checked.
+- **Stock items** are not scoped: they carry no department yet ([stock items](stock-items.md) Q4).
+- **Equipment on another department's bench:** only the equipment's own department is checked.
+- **Write pickers** do not use `scope_queryset` yet; a coordinator can still be offered a resource they then
+  cannot change (the server refuses).
+- **Not built:** the architecture test that only `core.users.access` reads `DepartmentAssignment` (true today
+  outside admin and tests), the admin API for assignments, and rollout steps 3 (frontend) to 5 (other docs).

@@ -166711,10 +166711,20 @@
                       }
                     ],
                     "readOnly": true
+                  },
+                  "effective_departments": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
                   }
                 },
                 "required": [
                   "avatar_url",
+                  "effective_departments",
                   "effective_permissions",
                   "effective_roles",
                   "groups",
@@ -166737,7 +166747,8 @@
                 {}
               ],
               "effective_roles": {},
-              "effective_permissions": {}
+              "effective_permissions": {},
+              "effective_departments": {}
             }
           }
         },
