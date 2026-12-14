@@ -16,7 +16,7 @@ services:
       - media:/app/media
     env_file:
       - ./.envs/.production/${DEPARTMENT_NAME}/.env  # temporary, merged from .sub/ by scripts/docker_production/run.sh
-    # The Bosch proxy runs on the docker host (HTTP_PROXY=http://host.docker.internal:3128 in .sub/.env.proxy).
+    # The corporate proxy runs on the docker host (HTTP_PROXY=http://host.docker.internal:3128 in .sub/.env.proxy).
     extra_hosts:
       - "host.docker.internal:host-gateway"
     expose:
@@ -34,8 +34,8 @@ services:
       TENANT_NGINX_PORT: ${TENANT_NGINX_PORT:-8443}
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
-      - ${TENANT_SSL_CERT:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.pem}:/etc/nginx/ssl/tenant.pem:ro
-      - ${TENANT_SSL_KEY:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.key}:/etc/nginx/ssl/tenant.key:ro
+      - ${TENANT_SSL_CERT:?set TENANT_SSL_CERT to the nginx certificate path}:/etc/nginx/ssl/tenant.pem:ro
+      - ${TENANT_SSL_KEY:?set TENANT_SSL_KEY to the nginx key path}:/etc/nginx/ssl/tenant.key:ro
       - staticfiles:/static:ro
       - media:/media:ro
     depends_on:

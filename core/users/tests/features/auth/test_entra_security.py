@@ -127,7 +127,7 @@ def test_no_implicit_linking_or_invalid_nonce(signing_key, settings, failure):
         signing_key,
         settings,
         "wrong" if failure == "wrong_nonce" else nonce,
-        preferred_username="synthetic@bosch.com",
+        preferred_username="synthetic@example.com",
         **stale,
     )
     if failure != "unmapped":
@@ -140,12 +140,12 @@ def test_no_implicit_linking_or_invalid_nonce(signing_key, settings, failure):
 @pytest.mark.parametrize("case", ["bound", "disabled", "staff", "other_user", "already_bound"])
 def test_bind_by_preferred_username(signing_key, settings, case):
     settings.ENTRA_BIND_BY_USERNAME = case != "disabled"
-    user = User.objects.create_user(username="uah2hc", password=None, is_staff=case == "staff")
+    user = User.objects.create_user(username="tst2ab", password=None, is_staff=case == "staff")
     if case == "already_bound":
         EntraIdentity.objects.create(user=user, tenant_id=settings.AAD_TENANT_ID, object_id=uuid4())
     secret, nonce = login_nonce()
-    username = "other" if case == "other_user" else "uah2hc"
-    token, payload = signed_token(signing_key, settings, nonce, preferred_username=f"{username}@bosch.com")
+    username = "other" if case == "other_user" else "tst2ab"
+    token, payload = signed_token(signing_key, settings, nonce, preferred_username=f"{username}@example.com")
     with mock_jwks(signing_key):
         if case == "bound":
             data, authenticated = aad_login(id_token=token, nonce_secret=secret)
@@ -404,16 +404,16 @@ def test_concurrent_refresh_has_only_one_winner():
 @pytest.mark.parametrize(
     "case, preferred, extra",
     [
-        ("foreign_domain", "uah3hc@partner.example", {}),
-        ("guest_upn", "uah3hc_partner.example#EXT#@bosch.com", {}),
-        ("guest_claim", "uah3hc@bosch.com", {"acct": 1}),
-        ("no_domain", "uah3hc", {}),
+        ("foreign_domain", "tst3ab@partner.example", {}),
+        ("guest_upn", "tst3ab_partner.example#EXT#@example.com", {}),
+        ("guest_claim", "tst3ab@example.com", {"acct": 1}),
+        ("no_domain", "tst3ab", {}),
     ],
 )
 def test_first_login_binding_refuses_guests_and_foreign_domains(signing_key, settings, case, preferred, extra):
     settings.ENTRA_BIND_BY_USERNAME = True
-    settings.ENTRA_BIND_ALLOWED_DOMAINS = ["bosch.com"]
-    user = User.objects.create_user(username="uah3hc", password=None)
+    settings.ENTRA_BIND_ALLOWED_DOMAINS = ["example.com"]
+    user = User.objects.create_user(username="tst3ab", password=None)
     secret, nonce = login_nonce()
     token, _ = signed_token(signing_key, settings, nonce, preferred_username=preferred, **extra)
 
@@ -428,11 +428,11 @@ def test_first_login_binding_is_audited_and_never_repeated_after_unlink(signing_
     from core.users.public import UnlinkEntraIdentityInput, unlink_entra_identity
 
     settings.ENTRA_BIND_BY_USERNAME = True
-    settings.ENTRA_BIND_ALLOWED_DOMAINS = ["bosch.com"]
-    user = User.objects.create_user(username="uah4hc", password=None)
+    settings.ENTRA_BIND_ALLOWED_DOMAINS = ["example.com"]
+    user = User.objects.create_user(username="tst4ab", password=None)
 
     secret, nonce = login_nonce()
-    token, payload = signed_token(signing_key, settings, nonce, preferred_username="uah4hc@bosch.com")
+    token, payload = signed_token(signing_key, settings, nonce, preferred_username="tst4ab@example.com")
     with mock_jwks(signing_key):
         aad_login(id_token=token, nonce_secret=secret)
     bound = RoleAuditEvent.objects.get(event_type="entra_identity_bound", target_user_id=user.pk)
@@ -444,7 +444,7 @@ def test_first_login_binding_is_audited_and_never_repeated_after_unlink(signing_
 
     # A different Microsoft account with the same username must not take over the unlinked account.
     secret, nonce = login_nonce()
-    token, _ = signed_token(signing_key, settings, nonce, preferred_username="uah4hc@bosch.com")
+    token, _ = signed_token(signing_key, settings, nonce, preferred_username="tst4ab@example.com")
     with mock_jwks(signing_key), pytest.raises(AADAuthError):
         aad_login(id_token=token, nonce_secret=secret)
     assert not EntraIdentity.objects.filter(user=user).exists()

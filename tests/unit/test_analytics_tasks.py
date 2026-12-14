@@ -83,7 +83,7 @@ class TestGenerateIcal:
         # test checks only that no domain is hard-coded in the generator itself.
         with override_settings(DEFAULT_FROM_EMAIL="noreply@example.org"):
             content = generate_ical("testuser", "example.com").decode("utf-8")
-        assert "@bosch.com" not in content
+        assert "@labmango.local" not in content
         assert "ATTENDEE:mailto:testuser@example.com" in content
 
 

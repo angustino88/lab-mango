@@ -147,7 +147,7 @@ The ledger accounts for all 17 equipment, five license, four location, two bench
   "data": [
     {
       "id": 41,
-      "name": "Bosch",
+      "name": "Acme",
       "categories": [{"id": 3, "name": "Computing"}, {"id": 7, "name": "Measurement"}],
       "is_active": true,
       "created_at": "2026-03-02T09:14:00Z",
@@ -163,7 +163,7 @@ Envelope per ENV-2 and COL-2. Relations read as `{id, name}` (REL-3, REL-9), wri
 ### 7.2 Selector
 
 ```json
-{"data": [{"id": 41, "sku": null, "name": "Bosch"}]}
+{"data": [{"id": 41, "sku": null, "name": "Acme"}]}
 ```
 
 - Always the `data` envelope; empty match is `{"data": []}` (ENV-1, ENV-4, OPT-2).
@@ -321,7 +321,7 @@ GET /api/labs/equipment-manufacturers/options?category_id=3&q=bos&include_ids=58
 
 ```json
 {"data": [
-  {"id": 41, "sku": null, "name": "Bosch"},
+  {"id": 41, "sku": null, "name": "Acme"},
   {"id": 58, "sku": null, "name": "Boston Dynamics"}
 ]}
 ```

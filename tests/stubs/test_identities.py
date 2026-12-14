@@ -95,7 +95,7 @@ def test_stub_groups_are_invisible_to_the_scheduled_urs_sync(stub_env):
         {"ENTRA_STUB_ISSUER_ENABLED": False},
         {"DEBUG": False},
         {"ENTRA_SSO_ONLY": True},
-        {"AAD_TENANT_ID": "0ae51e19-07c8-4e4b-bb6d-648ee58410f4"},
+        {"AAD_TENANT_ID": "11111111-2222-4333-8444-555555555555"},
     ],
     ids=["flag-off", "not-debug", "sso-only", "real-tenant"],
 )

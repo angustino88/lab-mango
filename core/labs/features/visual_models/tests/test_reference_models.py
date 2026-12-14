@@ -164,7 +164,7 @@ def test_station_type_names_match_reference_models(name, expected):
         ("Tektronix TDP0500", "differential-probe"),
         ("Raspberry Pi 5", "raspberry-pi"),
         ("STMicroelectronics NUCLEO-H743ZI2", "stm32-nucleo-board"),
-        ("Bosch ADAS ECU Gen4", "automotive-ecu-dut"),
+        ("Acme ADAS ECU Gen4", "automotive-ecu-dut"),
         ("Rigol DP831", "rigol-dp831"),
         ("Toellner TOE 8952", "toellner-toe8952"),
         ("ITECH IT8512A+ Electronic Load", "electronic-dc-load"),

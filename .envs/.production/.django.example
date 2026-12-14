@@ -68,6 +68,8 @@ BOOKING_SLOT_WATCH_APP_URL=
 AAD_AUDIENCE=replace-with-entra-app-client-id
 AAD_TENANT_ID=replace-with-entra-tenant-id
 AAD_JWKS_URL=replace-with-entra-jwks-url
+# Mail domain of user accounts; also the default allowed domain for first-login binding.
+EMAIL_USER_DOMAIN=replace-with-user-mail-domain
 ENTRA_FRONTEND_LOGIN_URL=/
 
 # Routing (BACKEND_ID is set from .backend)
@@ -82,8 +84,8 @@ NO_PROXY=localhost,127.0.0.1
 
 # Integrations (OTP_PA_API is not needed: production is Entra SSO only, OTP login is off)
 # ------------------------------------------------------------------------------
-# Leave URS_API_URL commented out to use the default endpoint; an empty value disables the sync.
-# URS_API_URL=
+# URS endpoint (no default in the code); an empty value disables the sync.
+URS_API_URL=replace-with-urs-endpoint
 URS_ACCESS_TOKEN=
 URS_API_VERIFY_SSL=True
 

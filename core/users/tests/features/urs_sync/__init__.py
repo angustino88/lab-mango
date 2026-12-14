@@ -13,11 +13,11 @@ def test_sync_urs_group_adds_new_user_to_group(db):
 
     grp = GroupFactory(name="lab-coord")
     urs_group = URSGroupFactory(group=grp)
-    user = UserFactory(username="nbo0hc", is_urs_managed=True)
+    user = UserFactory(username="tst0ab", is_urs_managed=True)
 
     mock_response = MagicMock()
     mock_response.status_code = 200
-    mock_response.text = '{"Info": {"UserMembers": ["apac\\\\nbo0hc"]}}'
+    mock_response.text = '{"Info": {"UserMembers": ["corp\\\\tst0ab"]}}'
 
     with patch("core.users.features.urs_sync.sync_group.service.requests.post", return_value=mock_response):
         sync_urs_group(URSGroup.objects.filter(pk=urs_group.pk))

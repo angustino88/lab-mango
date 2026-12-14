@@ -20,8 +20,8 @@ def make_test_id_token(
     payload = {
         "samaccountname": username,
         "name": name,
-        "preferred_username": f"{username}@bosch.com",
-        "aud": "eb57f92a-fe50-46b7-b0d8-775cb6b9bdc6",
+        "preferred_username": f"{username}@example.com",
+        "aud": "66666666-7777-4888-9999-aaaaaaaaaaaa",
         "iss": settings.AAD_ISSUER,
         "tid": settings.AAD_TENANT_ID,
         "oid": str(object_id or uuid4()),
@@ -170,7 +170,7 @@ async def test_aad_login_missing_id_token_returns_422(api_client):
 @pytest.mark.asyncio
 @pytest.mark.django_db(transaction=True)
 async def test_aad_login_populates_blank_display_name_from_token_claim(api_client, user, rsa_key_pair):
-    user.username = "uah2hc"
+    user.username = "tst2ab"
     user.display_name = ""
     await user.asave()
 
@@ -179,7 +179,7 @@ async def test_aad_login_populates_blank_display_name_from_token_claim(api_clien
     await EntraIdentity.objects.acreate(user=user, tenant_id=settings.AAD_TENANT_ID, object_id=object_id)
     id_token = make_test_id_token(
         rsa_key_pair,
-        username="uah2hc",
+        username="tst2ab",
         name="Nguyen Van A",
         nonce=nonce_for_secret(secret),
         object_id=object_id,
@@ -207,7 +207,7 @@ async def test_aad_login_populates_blank_display_name_from_token_claim(api_clien
 @pytest.mark.asyncio
 @pytest.mark.django_db(transaction=True)
 async def test_aad_login_updates_display_name_when_microsoft_name_changes(api_client, user, rsa_key_pair):
-    user.username = "uah2hc"
+    user.username = "tst2ab"
     user.display_name = "Old Name"
     await user.asave()
 
@@ -216,7 +216,7 @@ async def test_aad_login_updates_display_name_when_microsoft_name_changes(api_cl
     await EntraIdentity.objects.acreate(user=user, tenant_id=settings.AAD_TENANT_ID, object_id=object_id)
     id_token = make_test_id_token(
         rsa_key_pair,
-        username="uah2hc",
+        username="tst2ab",
         name="Updated Microsoft Name",
         nonce=nonce_for_secret(secret),
         object_id=object_id,

@@ -172,7 +172,7 @@ def test_authentication_method_b_and_failures(api_client):
 @pytest.mark.django_db
 def test_authentication_method_a_entra(api_client, rsa_keypair):
     private_key, public_key = rsa_keypair
-    tenant_id = "0ae51e19-07c8-4e4b-bb6d-648ee58410f4"
+    tenant_id = "11111111-2222-4333-8444-555555555555"
     audience = "api://labmango-dept_a"
     issuer = f"https://login.microsoftonline.com/{tenant_id}/v2.0"
 

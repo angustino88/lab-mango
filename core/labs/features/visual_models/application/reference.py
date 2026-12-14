@@ -132,7 +132,7 @@ PRODUCT_MODEL_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"saleae", "logic16", "logicpro"}), "logic-analyzer-debugger"),
     (frozenset({"raspberry", "rpi", "rpi4", "rpi5", "raspi"}), "raspberry-pi"),
     (frozenset({"nucleo", "stm32", "stm32h7", "stm32f4", "stmicroelectronics"}), "stm32-nucleo-board"),
-    (frozenset({"adas", "ecu", "domain", "powertrain", "bosch"}), "automotive-ecu-dut"),
+    (frozenset({"adas", "ecu", "domain", "powertrain"}), "automotive-ecu-dut"),
     (frozenset({"dp831", "dp831a", "dp832", "dp832a", "dp821", "dp811", "rigol"}), "rigol-dp831"),
     (frozenset({"toellner", "toe8952", "toe8951", "8952", "8951", "8950"}), "toellner-toe8952"),
     (frozenset({"itech", "it8512", "it8512a", "it8511", "dl3021", "dl3031", "eload"}), "electronic-dc-load"),

@@ -43,7 +43,7 @@ class TestLdapAuthLDAPPath:
         entry.entry_attributes_as_dict = {
             "givenName": ["Test"],
             "sn": ["User"],
-            "mail": [f"{username}@bosch.com"],
+            "mail": [f"{username}@example.com"],
             "name": [username],
             "displayName": [f"Test User ({username})"],
             "department": ["EDA-XC"],
@@ -51,7 +51,7 @@ class TestLdapAuthLDAPPath:
         return entry
 
     def test_successful_ldap_auth_updates_provisioned_user(self):
-        username = "bge2hc"
+        username = "tst5ab"
         UserFactory(username=username)
         entry = self._make_ldap_entry(username)
 
@@ -64,13 +64,13 @@ class TestLdapAuthLDAPPath:
 
         assert user is not None
         assert user.username == username
-        assert user.email == f"{username}@bosch.com"
+        assert user.email == f"{username}@example.com"
         assert user.first_name == "Test"
         assert user.display_name == f"Test User ({username})"
         assert user.department == "EDA-XC"
 
     def test_successful_ldap_auth_updates_existing_user(self):
-        username = "bge2hc"
+        username = "tst5ab"
         existing = UserFactory(username=username, first_name="Old", department="OLD")
         entry = self._make_ldap_entry(username)
 
@@ -95,7 +95,7 @@ class TestLdapAuthLDAPPath:
     def test_ldap_connection_error_returns_none(self):
         with patch("core.users.features.auth.login.ldap_service.Connection", side_effect=OSError("LDAP down")), \
              patch("core.users.features.auth.login.ldap_service.Server"):
-            result = ldap_auth("bge2hc", "secret")
+            result = ldap_auth("tst5ab", "secret")
 
         assert result is None
 
@@ -104,4 +104,4 @@ class TestLdapAuthLDAPPath:
         with patch("core.users.features.auth.login.ldap_service.Connection", side_effect=RuntimeError("boom")), \
              patch("core.users.features.auth.login.ldap_service.Server"):
             with pytest.raises(RuntimeError):
-                ldap_auth("bge2hc", "x")
+                ldap_auth("tst5ab", "x")

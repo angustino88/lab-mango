@@ -176,7 +176,7 @@ def _fetch_members(urs_group: URSGroup, *, url: str, access_token: str) -> tuple
 
 
 def _parse_member(member: object) -> str | None:
-    r"""``"apac\nbo0hc"`` -> ``"nbo0hc"``; ``None`` when the value cannot be a username."""
+    r"""``"corp\abc1xy"`` -> ``"abc1xy"``; ``None`` when the value cannot be a username."""
     if not isinstance(member, str):
         return None
     _domain, separator, account = member.rpartition("\\")

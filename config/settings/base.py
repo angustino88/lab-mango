@@ -101,10 +101,10 @@ AUTHENTICATION_BACKENDS = [
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
 
-# LDAP (Bosch corporate directory)
+# LDAP (corporate directory; local and non-production login only)
 # ------------------------------------------------------------------------------
-LDAP_AUTH_URL = env("LDAP_AUTH_URL", default="ldaps://de.bosch.com:3269")
-LDAP_AUTH_SEARCH_BASE = env("LDAP_AUTH_SEARCH_BASE", default="dc=bosch,dc=com")
+LDAP_AUTH_URL = env("LDAP_AUTH_URL", default="")
+LDAP_AUTH_SEARCH_BASE = env("LDAP_AUTH_SEARCH_BASE", default="")
 LDAP_AUTH_WHITELIST = env.list("LDAP_AUTH_WHITELIST", default=["admin", "adminlab"])
 ENTRA_SSO_ONLY = False  # Production overrides this unconditionally.
 LDAP_AUTH_CONNECT_TIMEOUT = 5
@@ -113,16 +113,18 @@ LDAP_AUTH_CA_CERT_FILE = env("LDAP_AUTH_CA_CERT_FILE", default=None)
 
 # AZURE AD / SSO
 # ------------------------------------------------------------------------------
-AAD_AUDIENCE = env("AAD_AUDIENCE", default="eb57f92a-fe50-46b7-b0d8-775cb6b9bdc6")
+# Tenant and app registration come only from the environment (no organization values in the code).
+AAD_AUDIENCE = env("AAD_AUDIENCE", default="")
+AAD_TENANT_ID = env("AAD_TENANT_ID", default="")
 AAD_JWKS_URL = env(
     "AAD_JWKS_URL",
-    default="https://login.microsoftonline.com/0ae51e19-07c8-4e4b-bb6d-648ee58410f4/discovery/v2.0/keys",
+    default=f"https://login.microsoftonline.com/{AAD_TENANT_ID}/discovery/v2.0/keys",
 )
-AAD_TENANT_ID = env("AAD_TENANT_ID", default="0ae51e19-07c8-4e4b-bb6d-648ee58410f4")
 AAD_ISSUER = f"https://login.microsoftonline.com/{AAD_TENANT_ID}/v2.0"
 # Desktop clients (audit tool): Entra delegated access tokens for the scope exposed on the same app
 # registration. Accepted only on views that list EntraAccessTokenAuthentication; set False to turn off.
-ENTRA_API_ACCESS_TOKENS_ENABLED = env.bool("ENTRA_API_ACCESS_TOKENS_ENABLED", default=True)
+# Default: on when a tenant is configured (always the case in production); off for a bare local setup.
+ENTRA_API_ACCESS_TOKENS_ENABLED = env.bool("ENTRA_API_ACCESS_TOKENS_ENABLED", default=bool(AAD_TENANT_ID))
 ENTRA_API_AUDIENCES = env.list("ENTRA_API_AUDIENCES", default=[f"api://{AAD_AUDIENCE}", AAD_AUDIENCE])
 ENTRA_API_AUDIT_SCOPE = env("ENTRA_API_AUDIT_SCOPE", default="LabMango.Audit")
 # Entra login replay protection: the browser sends SHA-256(secret) as the nonce to Microsoft and the
@@ -135,9 +137,10 @@ ENTRA_BIND_BY_USERNAME = env.bool("ENTRA_BIND_BY_USERNAME", default=True)
 # only these UPN domains are accepted; guests (#EXT# UPNs, acct=1) never are; an account that was ever
 # bound before is never re-bound automatically. Binding an account older than the warning age is logged
 # as a warning for review.
+EMAIL_USER_DOMAIN_DEFAULT = env("EMAIL_USER_DOMAIN", default="")
 ENTRA_BIND_ALLOWED_DOMAINS = [
     domain.strip().lower()
-    for domain in env.list("ENTRA_BIND_ALLOWED_DOMAINS", default=[env("EMAIL_USER_DOMAIN", default="bosch.com")])
+    for domain in env.list("ENTRA_BIND_ALLOWED_DOMAINS", default=[EMAIL_USER_DOMAIN_DEFAULT])
     if domain.strip()
 ]
 ENTRA_BIND_DORMANT_WARNING_DAYS = env.int("ENTRA_BIND_DORMANT_WARNING_DAYS", default=180)
@@ -159,7 +162,9 @@ AGENT_HEALTH_ONLINE_S = env.int("AGENT_HEALTH_ONLINE_S", default=180)
 AGENT_HEALTH_OFFLINE_S = env.int("AGENT_HEALTH_OFFLINE_S", default=900)
 ROUTING_SYNC_AUDIENCE = env("ROUTING_SYNC_AUDIENCE", default=f"api://labmango-{BACKEND_ID}")
 ROUTING_SYNC_REQUIRED_ROLE = env("ROUTING_SYNC_REQUIRED_ROLE", default="Routing.Sync.Read")
-ROUTING_SYNC_ENTRA_TENANT_IDS = env.list("ROUTING_SYNC_ENTRA_TENANT_IDS", default=[AAD_TENANT_ID])
+ROUTING_SYNC_ENTRA_TENANT_IDS = env.list(
+    "ROUTING_SYNC_ENTRA_TENANT_IDS", default=[AAD_TENANT_ID] if AAD_TENANT_ID else []
+)
 ROUTING_SYNC_JWKS_URL = env("ROUTING_SYNC_JWKS_URL", default=AAD_JWKS_URL)
 ROUTING_SYNC_STATIC_TOKEN_HASHES = env.list("ROUTING_SYNC_STATIC_TOKEN_HASHES", default=[])
 ROUTING_SYNC_ENABLED_ENTITIES = ("users", "agents")
@@ -279,8 +284,9 @@ EMAIL_PORT = env.int("EMAIL_PORT", default=25)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@bosch.com")
-EMAIL_USER_DOMAIN = env("EMAIL_USER_DOMAIN", default="bosch.com")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@labmango.local")
+# Mail domain of user accounts ("<username>@<domain>"); set per deployment.
+EMAIL_USER_DOMAIN = EMAIL_USER_DOMAIN_DEFAULT
 
 # PROXY (used for MS Teams Power Automate webhooks)
 # ------------------------------------------------------------------------------
@@ -300,7 +306,7 @@ BOOKING_APPROVAL_PA_API = env("BOOKING_APPROVAL_PA_API", default="")
 # core/users/access.py. Superusers are always treated as admin.
 # ------------------------------------------------------------------------------
 # Endpoint the sync POSTs to. Empty: the sync logs an error and changes nothing.
-URS_API_URL = env("URS_API_URL", default="https://rb-pandora-n1.bosch.com:15000/service/info")
+URS_API_URL = env("URS_API_URL", default="")
 # Passed as ``verify=`` to requests. Off by default (insecure); turn on wherever the certificate is valid.
 URS_API_VERIFY_SSL = env.bool("URS_API_VERIFY_SSL", default=False)
 # Service token sent to the URS API. Empty by default: sync fails closed when unset.

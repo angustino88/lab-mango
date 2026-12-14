@@ -60,8 +60,11 @@ BOOKING_SLOT_WATCH_APP_URL=
 LDAP_AUTH_URL=
 LDAP_AUTH_SEARCH_BASE=
 LDAP_AUTH_WHITELIST=admin,adminlab
-# Empty values override the defaults and fail system check users.E013; set them only to test
-# against another Entra app.
+# Mail domain of user accounts (<username>@<domain>): LDAP bind, OTP email, Entra first-login binding.
+EMAIL_USER_DOMAIN=
+# No Entra app is configured by default. Set these only to test against a real Entra app;
+# AAD_JWKS_URL defaults to the tenant's Microsoft key URL.
+# AAD_TENANT_ID=
 # AAD_AUDIENCE=
 # AAD_JWKS_URL=
 

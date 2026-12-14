@@ -53,14 +53,11 @@ RUN apt-get update && \
         ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
-# Bosch CA certificates
-COPY ./ssl_certifactes/RB_IssuingCA_RSA_G21.crt \
-    /usr/local/share/ca-certificates/RB_IssuingCA_RSA_G21.crt
-
-COPY ./ssl_certifactes/RB_RootCA_RSA_G01.crt \
-    /usr/local/share/ca-certificates/RB_RootCA_RSA_G01.crt
-
-RUN update-ca-certificates
+# Extra CA certificates (company proxy / internal APIs): every *.crt in ssl_certifactes/ (see its README)
+COPY ./ssl_certifactes/ /tmp/extra-ca/
+RUN find /tmp/extra-ca -maxdepth 1 -name '*.crt' -exec cp {} /usr/local/share/ca-certificates/ \; \
+    && rm -rf /tmp/extra-ca \
+    && update-ca-certificates
 
 # Copy venv from build stage
 COPY --from=build-stage /app/.venv /app/.venv

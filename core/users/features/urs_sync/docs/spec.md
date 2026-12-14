@@ -1,14 +1,14 @@
 # Feature Specification: URS Group Synchronization (`core/users/features/urs_sync`)
 
 ## 1. Purpose
-Synchronizes membership of Bosch URS (User Rights Service) groups into the linked Django groups, creates
+Synchronizes membership of the company URS (User Rights Service) groups into the linked Django groups, creates
 stub accounts for new members, and activates or deactivates URS-managed users. Labs roles follow from the
 `URSGroup.labs_role` of each group (`core/users/access.py`); this feature never changes a role mapping.
 
 ## 2. Configuration
 | Setting | Default | Meaning |
 |---|---|---|
-| `URS_API_URL` | Bosch URS endpoint | Sync is skipped when blank. |
+| `URS_API_URL` | URS endpoint | Sync is skipped when blank. |
 | `URS_ACCESS_TOKEN` | empty | Sync is skipped when empty (fails closed). |
 | `URS_API_VERIFY_SSL` | `False` (see authentication proposal H5) | TLS certificate verification. |
 | `URS_API_TIMEOUT_S` | `15` | Timeout per URS call. |

@@ -116,7 +116,7 @@ Severity: **High** = fix before production; **Medium** = fix before or shortly a
 
 #### R7. The domain part of the URS name is discarded
 
-- **Evidence:** `apac\abc1hc` becomes `abc1hc` (`service.py:62`). The same account name in two domains
+- **Evidence:** `corp\abc1hc` becomes `abc1hc` (`service.py:62`). The same account name in two domains
   collapses into one local user. This also feeds first-login binding by username (authentication H1).
 - **Proposal:**
   - [ ] Keep only an allow-list of domains (setting) and reject others; or store the domain with the user.

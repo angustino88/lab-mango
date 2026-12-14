@@ -138,7 +138,7 @@ def test_admin_sync_action_queues_and_records_outcome(settings):
     urs_group = URSGroupFactory(group=GroupFactory(name="admin-sync"))
     client = Client()
     client.force_login(superuser)
-    answer = MagicMock(status_code=200, text=json.dumps({"Info": {"UserMembers": ["apac\\queued_member"]}}))
+    answer = MagicMock(status_code=200, text=json.dumps({"Info": {"UserMembers": ["corp\\queued_member"]}}))
 
     with patch("core.users.features.urs_sync.sync_group.service.requests.post", return_value=answer):
         response = client.post(

@@ -9,8 +9,9 @@ Flow:
 - Expected LDAP failures return None; unexpected programming/database errors surface.
 
 Config is read from django.conf.settings:
-    LDAP_AUTH_URL          (default: ldaps://de.bosch.com:3269)
-  LDAP_AUTH_SEARCH_BASE  (default: dc=bosch,dc=com)
+  LDAP_AUTH_URL          (no default; LDAPS endpoint)
+  LDAP_AUTH_SEARCH_BASE  (no default)
+  EMAIL_USER_DOMAIN      (bind as <username>@<domain>)
   LDAP_AUTH_WHITELIST    (default: ["admin", "adminlab"])
 """
 
@@ -56,14 +57,15 @@ def ldap_auth(username: str, password: str):
         if auth_user is not None:
             return auth_user
 
-    ldap_url: str = getattr(settings, "LDAP_AUTH_URL", "ldaps://de.bosch.com:3269")
-    search_base: str = getattr(settings, "LDAP_AUTH_SEARCH_BASE", "dc=bosch,dc=com")
+    ldap_url: str = getattr(settings, "LDAP_AUTH_URL", "")
+    search_base: str = getattr(settings, "LDAP_AUTH_SEARCH_BASE", "")
+    user_domain: str = getattr(settings, "EMAIL_USER_DOMAIN", "")
 
     conn = None
     try:
         parsed = urlsplit(ldap_url)
-        if parsed.scheme != "ldaps" or not parsed.hostname:
-            logger.error("LDAP requires an explicitly configured LDAPS endpoint")
+        if parsed.scheme != "ldaps" or not parsed.hostname or not search_base or not user_domain:
+            logger.error("LDAP requires LDAP_AUTH_URL (LDAPS), LDAP_AUTH_SEARCH_BASE and EMAIL_USER_DOMAIN")
             return None
         server = Server(
             parsed.hostname,
@@ -74,7 +76,7 @@ def ldap_auth(username: str, password: str):
         )
         conn = Connection(
             server=server,
-            user=f"{username}@bosch.com",
+            user=f"{username}@{user_domain}",
             password=password,
             auto_bind=True,
             receive_timeout=settings.LDAP_AUTH_RECEIVE_TIMEOUT,

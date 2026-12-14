@@ -62,5 +62,19 @@ CELERY_TASK_EAGER_PROPAGATES = True
 
 # LDAP
 # ------------------------------------------------------------------------------
-LDAP_AUTH_URL = "ldaps://de.bosch.com:3269"
+LDAP_AUTH_URL = "ldaps://ldap.example.com:3269"
+LDAP_AUTH_SEARCH_BASE = "dc=example,dc=com"
 LDAP_AUTH_CA_CERT_FILE = None
+
+# Fake organization values (base.py has none: they come from the environment)
+# ------------------------------------------------------------------------------
+EMAIL_USER_DOMAIN = "example.com"
+ENTRA_BIND_ALLOWED_DOMAINS = ["example.com"]
+AAD_TENANT_ID = "11111111-2222-4333-8444-555555555555"
+AAD_AUDIENCE = "66666666-7777-4888-9999-aaaaaaaaaaaa"
+AAD_ISSUER = f"https://login.microsoftonline.com/{AAD_TENANT_ID}/v2.0"
+AAD_JWKS_URL = f"https://login.microsoftonline.com/{AAD_TENANT_ID}/discovery/v2.0/keys"
+ENTRA_API_AUDIENCES = [f"api://{AAD_AUDIENCE}", AAD_AUDIENCE]
+ENTRA_API_ACCESS_TOKENS_ENABLED = True
+ROUTING_SYNC_ENTRA_TENANT_IDS = [AAD_TENANT_ID]
+URS_API_URL = "https://urs.example.com/service/info"

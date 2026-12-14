@@ -2540,7 +2540,7 @@ def automotive_ecu_dut() -> Builder:
         metallic=0.12,
         roughness=0.40,
     )
-    # Front (+Z): Heavy multi-pin black TE Automotive / Bosch bulkhead harness connector with gold pin arrays.
+    # Front (+Z): Heavy multi-pin black automotive bulkhead harness connector with gold pin arrays.
     fz = d / 2
     b.beveled_box("bezel_dark", (-0.018, h / 2 - 0.001, fz + 0.011), (0.094, 0.027, 0.022), bevel=0.002)
     b.box("cavity", (-0.018, h / 2 - 0.001, fz + 0.021), (0.084, 0.019, 0.003))

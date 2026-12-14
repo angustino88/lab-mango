@@ -15,11 +15,11 @@ def test_sync_urs_group_adds_new_user_to_group(db):
 
     grp = GroupFactory(name="lab-coord")
     urs_group = URSGroupFactory(group=grp)
-    user = UserFactory(username="nbo0hc", is_urs_managed=True)
+    user = UserFactory(username="tst0ab", is_urs_managed=True)
 
     mock_response = MagicMock()
     mock_response.status_code = 200
-    mock_response.text = '{"Info": {"UserMembers": ["apac\\\\nbo0hc"]}}'
+    mock_response.text = '{"Info": {"UserMembers": ["corp\\\\tst0ab"]}}'
 
     with (
         patch("core.users.features.urs_sync.sync_group.service.requests.post", return_value=mock_response),
@@ -49,7 +49,7 @@ def test_sync_urs_group_removes_user_no_longer_in_urs(db):
 
     mock_response = MagicMock()
     mock_response.status_code = 200
-    mock_response.text = '{"Info": {"UserMembers": ["apac\\\\staying_user"]}}'
+    mock_response.text = '{"Info": {"UserMembers": ["corp\\\\staying_user"]}}'
 
     with (
         patch("core.users.features.urs_sync.sync_group.service.requests.post", return_value=mock_response),
@@ -79,7 +79,7 @@ def test_sync_urs_group_deactivates_users_with_no_groups(db):
     mock_response = MagicMock()
     mock_response.status_code = 200
     # URS no longer lists the user → removed from group → no groups → deactivated
-    mock_response.text = '{"Info": {"UserMembers": ["apac\\\\other_member"]}}'
+    mock_response.text = '{"Info": {"UserMembers": ["corp\\\\other_member"]}}'
 
     with (
         patch("core.users.features.urs_sync.sync_group.service.requests.post", return_value=mock_response),
@@ -136,7 +136,7 @@ def test_urs_activation_publishes_user_routing_upsert(db, settings):
     tenant_id, object_id = uuid4(), uuid4()
     EntraIdentity.objects.create(user=user, tenant_id=tenant_id, object_id=object_id)
     settings.URS_API_URL = "https://urs.example.test/service/info"
-    response = MagicMock(status_code=200, text='{"Info": {"UserMembers": ["apac\\\\routing_activate"]}}')
+    response = MagicMock(status_code=200, text='{"Info": {"UserMembers": ["corp\\\\routing_activate"]}}')
 
     with patch("core.users.features.urs_sync.sync_group.service.requests.post", return_value=response):
         sync_urs_group(URSGroup.objects.filter(pk=urs_group.pk))

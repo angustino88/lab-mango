@@ -82,7 +82,7 @@ MQTT_PUBLISH = env.bool("MQTT_PUBLISH", default=False)
 MQTT_PUB_TOPIC_PREFIX = env.str("MQTT_PUB_TOPIC", default="equipment")
 MQTT_SUB_TOPIC = env.str("MQTT_SUB_TOPIC", default="broker/message")
 
-# PROXIES (Bosch network)
+# PROXIES (corporate network)
 # ------------------------------------------------------------------------------
 HTTP_PROXY = env.str("HTTP_PROXY", default="")
 HTTPS_PROXY = env.str("HTTPS_PROXY", default="")

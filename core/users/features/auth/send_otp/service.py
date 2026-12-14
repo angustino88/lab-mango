@@ -23,7 +23,7 @@ def send_otp(*, username: str, otp: str) -> None:
         subject="[Lab Mango] One-Time Login Code",
         context={"username": username, "otp": otp},
         template="emails/send_otp.html",
-        receivers=[f"{username}@bosch.com"],
+        receivers=[f"{username}@{settings.EMAIL_USER_DOMAIN}"],
     )
 
     ms_teams_sent = post_teams_json(

@@ -3,7 +3,7 @@
 # ============================================================
 FROM python:3.14-slim-bookworm AS python-base
 
-# Configure Bosch PyPI mirror (credentials should be passed as build args in CI)
+# Configure a private PyPI mirror (credentials should be passed as build args in CI)
 ARG PIP_INDEX_URL=""
 ARG PIP_EXTRA_INDEX_URL=""
 
@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
         curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv via pip (respects Bosch PyPI mirror if PIP_INDEX_URL is set)
+# Install uv via pip (respects the PyPI mirror if PIP_INDEX_URL is set)
 RUN python -m pip install --upgrade pip uv
 
 # ============================================================
@@ -60,14 +60,11 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
     ssh \
     && rm -rf /var/lib/apt/lists/*
 
-# Bosch CA certificates for corporate TLS inspection / Microsoft AAD JWKS access
-COPY ./ssl_certifactes/RB_IssuingCA_RSA_G21.crt \
-    /usr/local/share/ca-certificates/RB_IssuingCA_RSA_G21.crt
-
-COPY ./ssl_certifactes/RB_RootCA_RSA_G01.crt \
-    /usr/local/share/ca-certificates/RB_RootCA_RSA_G01.crt
-
-RUN update-ca-certificates
+# Extra CA certificates (company proxy / internal APIs): every *.crt in ssl_certifactes/ (see its README)
+COPY ./ssl_certifactes/ /tmp/extra-ca/
+RUN find /tmp/extra-ca -maxdepth 1 -name '*.crt' -exec cp {} /usr/local/share/ca-certificates/ \; \
+    && rm -rf /tmp/extra-ca \
+    && update-ca-certificates
 
 # Devcontainer: create a non-root user
 RUN groupadd --gid 1000 dev-user \

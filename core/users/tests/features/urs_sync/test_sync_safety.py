@@ -58,10 +58,10 @@ def test_empty_answer_is_blocked_and_keeps_members():
 def test_large_removal_is_blocked_until_forced():
     urs_group, group, _ = _group_with_members("brake-ratio", "m_a", "m_b", "m_c", "m_d")
 
-    blocked = _sync(urs_group, _answer("apac\\m_a"))
+    blocked = _sync(urs_group, _answer("corp\\m_a"))
     assert blocked.blocked and group.user_set.count() == 4
 
-    forced = _sync(urs_group, _answer("apac\\m_a"), force=True)
+    forced = _sync(urs_group, _answer("corp\\m_a"), force=True)
     urs_group.refresh_from_db()
     assert forced.applied and group.user_set.count() == 1
     assert urs_group.last_sync_status == URSGroup.SyncStatus.APPLIED
@@ -71,7 +71,7 @@ def test_large_removal_is_blocked_until_forced():
 def test_removal_within_limit_applies():
     urs_group, group, _ = _group_with_members("brake-ok", "w_a", "w_b", "w_c", "w_d")
 
-    report = _sync(urs_group, _answer("apac\\w_a", "apac\\w_b", "apac\\w_c"))
+    report = _sync(urs_group, _answer("corp\\w_a", "corp\\w_b", "corp\\w_c"))
 
     assert report.applied and report.memberships_removed == 1
     assert group.user_set.count() == 3
@@ -83,7 +83,7 @@ def test_removal_within_limit_applies():
         _answer(status=500),
         _answer(text="not json"),
         _answer(text=json.dumps({"Info": {}})),
-        _answer(text=json.dumps({"Info": {"UserMembers": "apac\\x"}})),
+        _answer(text=json.dumps({"Info": {"UserMembers": "corp\\x"}})),
         _answer(text=json.dumps([])),
     ],
 )
@@ -113,7 +113,7 @@ def test_request_error_fails_the_group_only():
 def test_group_without_django_group_gets_one_and_syncs():
     urs_group = URSGroupFactory(group=None, urs_group_name="Unlinked team")
 
-    report = _sync(urs_group, _answer("apac\\linked_member"))
+    report = _sync(urs_group, _answer("corp\\linked_member"))
 
     urs_group.refresh_from_db()
     assert report.applied == [str(urs_group)]
@@ -125,7 +125,7 @@ def test_existing_account_is_matched_case_insensitively_without_duplicates():
     urs_group = URSGroupFactory(group=GroupFactory(name="case-match"))
     existing = UserFactory(username="ABC1HC", is_urs_managed=True)
 
-    _sync(urs_group, _answer("APAC\\abc1hc"))
+    _sync(urs_group, _answer("CORP\\abc1hc"))
 
     assert User.objects.filter(username__iexact="abc1hc").count() == 1
     assert urs_group.group.user_set.filter(pk=existing.pk).exists()
@@ -135,7 +135,7 @@ def test_locally_managed_account_is_never_added():
     urs_group = URSGroupFactory(group=GroupFactory(name="unmanaged"))
     local = UserFactory(username="local_admin", is_urs_managed=False)
 
-    report = _sync(urs_group, _answer("apac\\local_admin", "apac\\new_member"))
+    report = _sync(urs_group, _answer("corp\\local_admin", "corp\\new_member"))
 
     assert report.skipped_unmanaged == 1
     assert not urs_group.group.user_set.filter(pk=local.pk).exists()
@@ -144,9 +144,9 @@ def test_locally_managed_account_is_never_added():
 
 def test_unusable_member_names_are_skipped_and_reported():
     urs_group = URSGroupFactory(group=GroupFactory(name="bad-names"))
-    too_long = "apac\\" + "x" * 151
+    too_long = "corp\\" + "x" * 151
 
-    report = _sync(urs_group, _answer("no-domain", "apac\\", too_long, "apac\\bad name", 7, "apac\\good_one"))
+    report = _sync(urs_group, _answer("no-domain", "corp\\", too_long, "corp\\bad name", 7, "corp\\good_one"))
 
     urs_group.refresh_from_db()
     assert report.applied and report.invalid_members == 5
@@ -157,7 +157,7 @@ def test_unusable_member_names_are_skipped_and_reported():
 def test_new_member_becomes_inactive_free_stub():
     urs_group = URSGroupFactory(group=GroupFactory(name="stub"))
 
-    report = _sync(urs_group, _answer("apac\\brand_new"))
+    report = _sync(urs_group, _answer("corp\\brand_new"))
 
     stub = User.objects.get(username="brand_new")
     assert report.users_created == 1
@@ -167,7 +167,7 @@ def test_new_member_becomes_inactive_free_stub():
 
 def test_running_twice_converges():
     urs_group, group, _ = _group_with_members("twice", "t_a", "t_b")
-    answer = _answer("apac\\t_a", "apac\\t_c")
+    answer = _answer("corp\\t_a", "corp\\t_c")
 
     _sync(urs_group, answer)
     second = _sync(urs_group, answer)
@@ -179,7 +179,7 @@ def test_running_twice_converges():
 def test_blocked_group_does_not_stop_other_groups():
     blocked_group, blocked_django_group, _ = _group_with_members("multi-blocked", "b_a")
     ok_group = URSGroupFactory(group=GroupFactory(name="multi-ok"))
-    answers = {blocked_group.urs_group_id: _answer(), ok_group.urs_group_id: _answer("apac\\ok_member")}
+    answers = {blocked_group.urs_group_id: _answer(), ok_group.urs_group_id: _answer("corp\\ok_member")}
 
     def fake_post(*, url, data, **kwargs):
         return answers[json.loads(data)["serviceId"]]

@@ -5,7 +5,7 @@ from django.test import override_settings
 from core.users.checks import check_entra_access_token_configuration, check_entra_stub_issuer
 
 STUB = "00000000-0000-0000-0000-0000000057ab"
-REAL = "0ae51e19-07c8-4e4b-bb6d-648ee58410f4"
+REAL = "11111111-2222-4333-8444-555555555555"
 LOOPBACK_JWKS = f"http://127.0.0.1:8765/{STUB}/discovery/v2.0/keys"
 
 

@@ -108,7 +108,7 @@ def test_urs_sync_records_membership_and_deactivation(settings):
     urs_group = URSGroupFactory(group=group, labs_role="coord", urs_group_name="Audit sync")
     leaving = UserFactory(username="leaving_member", is_urs_managed=True)
     group.user_set.add(leaving)
-    answer = MagicMock(status_code=200, text=json.dumps({"Info": {"UserMembers": ["apac\\\\joining_member"]}}))
+    answer = MagicMock(status_code=200, text=json.dumps({"Info": {"UserMembers": ["corp\\\\joining_member"]}}))
 
     with patch("core.users.features.urs_sync.sync_group.service.requests.post", return_value=answer):
         sync_urs_group(URSGroup.objects.filter(pk=urs_group.pk))
