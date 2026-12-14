@@ -27,6 +27,11 @@ from core.labs.features.procurement.api.serializers import (
     GoodsReceiptSerializer,
     RequisitionAuditEventSerializer,
     RequisitionAuditIntegritySerializer,
+    RequisitionCollaboratorCandidateQuerySerializer,
+    RequisitionCollaboratorCandidateSerializer,
+    RequisitionCollaboratorInputSerializer,
+    RequisitionCollaboratorListSerializer,
+    RequisitionCollaboratorSerializer,
     RequisitionDetailSerializer,
     RequisitionDocumentSerializer,
     RequisitionDocumentUploadSerializer,
@@ -37,6 +42,8 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionItemResourceCreateSerializer,
     RequisitionItemResourceSerializer,
     RequisitionItemSerializer,
+    RequisitionListQuerySerializer,
+    RequisitionPresenceSerializer,
     RequisitionPriceRevisionInputSerializer,
     RequisitionPriorityOptionSerializer,
     RequisitionPriorityQuerySerializer,
@@ -46,6 +53,7 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionTransactionSerializer,
     RequisitionTransactionWriteSerializer,
     RequisitionVoidInputSerializer,
+    person_payload,
 )
 from core.labs.features.procurement.exceptions import RequisitionETagRequired, RequisitionMachineWriteForbidden
 from core.labs.features.procurement.public import (
@@ -59,8 +67,10 @@ from core.labs.features.procurement.public import (
     LinePriceInput,
     ReceiptLineInput,
     RecordGoodsReceiptInput,
+    RemoveCollaboratorInput,
     RequisitionLineInput,
     ReviseRequisitionPricingInput,
+    SetCollaboratorInput,
     TransitionRequisitionStatusInput,
     UpdateDraftLineInput,
     UpdateRequisitionDraftInput,
@@ -175,10 +185,7 @@ class RequisitionDraftLineListCreateAPIView(ProcurementAPIView):
     )
 
     def handle_get(self, request, requisition_id: int, *args, **kwargs):
-        return self._execute(
-            lambda: list(public.list_requisition_items(requisition_id=requisition_id)[:500]),
-            project=lambda rows: RequisitionItemDetailSerializer(rows, many=True).data,
-        )
+        return self._execute(lambda: list(public.list_requisition_items(requisition_id=requisition_id)[:500]))
 
     def handle_post(self, request, requisition_id: int, *args, **kwargs):
         self._require_user_write()
@@ -201,11 +208,10 @@ class RequisitionDraftLineListCreateAPIView(ProcurementAPIView):
             raise RequisitionMachineWriteForbidden("API-key writes are not enabled for requisition drafts.")
 
     def _item_response(self, item):
-        from rest_framework.response import Response
-
-        response = Response(RequisitionItemDetailSerializer(item).data, status=status.HTTP_201_CREATED)
+        response = self.respond(item)
+        response.status_code = status.HTTP_201_CREATED
         response["ETag"] = public.item_etag(item)
-        response["Location"] = f"/api/requisition-items/{item.pk}"
+        response["Location"] = f"/api/labs/requisitions/{item.requisition_id}/items/{item.pk}"
         return response
 
 
@@ -280,9 +286,7 @@ class RequisitionDraftLineDetailAPIView(ProcurementAPIView):
             raise RequisitionMachineWriteForbidden("API-key writes are not enabled for requisition drafts.")
 
     def _detail_response(self, item):
-        from rest_framework.response import Response
-
-        response = Response(RequisitionItemDetailSerializer(item).data)
+        response = self.respond(item)
         response["ETag"] = public.item_etag(item)
         return response
 
@@ -292,8 +296,9 @@ class RequisitionListCreateAPIView(ProcurementAPIView):
 
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
-        query=PageNumberQuerySerializer,
+        query=RequisitionListQuerySerializer,
         success=ResponseContract.paginated("RequisitionList", RequisitionSerializer),
+        bad_request=ResponseContract.bad_request(),
     )
     post_contract = OperationContract(
         request=RequisitionSerializer,
@@ -303,10 +308,14 @@ class RequisitionListCreateAPIView(ProcurementAPIView):
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
-        _, error = self.validate_query()
+        query, error = self.validate_query()
         if error is not None:
             return error
-        return self._execute(public.list_requisitions)
+        shared_with = self.acting_user if (query or {}).get("shared_with_me") == "true" else None
+        if shared_with is None and (query or {}).get("shared_with_me") == "true":
+            # API keys have no identity to share with.
+            return self._execute(lambda: public.list_requisitions().none())
+        return self._execute(lambda: public.list_requisitions(shared_with=shared_with))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
         serializer, error = self.validate_request(serializer_class=RequisitionSerializer)
@@ -900,3 +909,134 @@ class RequisitionAuditIntegrityAPIView(ProcurementAPIView):
         return self._execute(
             lambda: public.verify_requisition_audit_chain(requisition_id=requisition_id),
         )
+
+
+# --- Collaboration -------------------------------------------------------------------------------------------
+
+
+class _RequisitionCollaborationAPIView(ProcurementAPIView):
+    """Invitations and presence belong to a person; machine credentials are rejected."""
+
+    def _require_user(self):
+        if self.acting_user is None:
+            raise RequisitionMachineWriteForbidden("API keys cannot collaborate on requisitions.")
+
+
+class RequisitionCollaboratorListAPIView(_RequisitionCollaborationAPIView):
+    """The draft's owner, the caller's access and the invited collaborators."""
+
+    pagination_class = None
+    schema_tags = ("Procurement",)
+    get_contract = OperationContract(
+        success=ResponseContract.success("RequisitionCollaboratorList", RequisitionCollaboratorListSerializer),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_get(self, request, requisition_id: int, *args, **kwargs):
+        def load():
+            requisition = public.get_requisition(requisition_id=requisition_id)
+            collaborators = list(public.list_requisition_collaborators(requisition_id=requisition_id)[:100])
+            access = public.requisition_access(requisition, self.acting_user)
+            return {
+                "owner": public.draft_owner(requisition),
+                "access": access,
+                "collaborators": collaborators,
+            }
+
+        response = self._execute(load, project=self._project)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def _project(self, result):
+        return {**result, "owner": person_payload(result["owner"])}
+
+
+class RequisitionCollaboratorDetailAPIView(_RequisitionCollaborationAPIView):
+    """Invite a coordinator or administrator, change their role, or revoke the invitation."""
+
+    schema_tags = ("Procurement",)
+    put_contract = OperationContract(
+        request=RequisitionCollaboratorInputSerializer,
+        success=ResponseContract.success("RequisitionCollaborator", RequisitionCollaboratorSerializer),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+    )
+    delete_contract = OperationContract(
+        success=ResponseContract.empty("RequisitionCollaboratorRemoved", status_code=204),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+    )
+
+    def handle_put(self, request, requisition_id: int, user_id: int, *args, **kwargs):
+        self._require_user()
+        serializer, error = self.validate_request(serializer_class=RequisitionCollaboratorInputSerializer)
+        if error is not None:
+            return error
+        command = SetCollaboratorInput(
+            requisition_id=requisition_id,
+            user_id=user_id,
+            role=serializer.validated_data["role"],
+            request_id=get_request_id(request),
+        )
+        return self._execute(lambda: public.set_requisition_collaborator(command, actor=self.acting_user))
+
+    def handle_delete(self, request, requisition_id: int, user_id: int, *args, **kwargs):
+        self._require_user()
+        command = RemoveCollaboratorInput(
+            requisition_id=requisition_id, user_id=user_id, request_id=get_request_id(request)
+        )
+        return self._execute(
+            lambda: public.remove_requisition_collaborator(command, actor=self.acting_user), delete=True
+        )
+
+
+class RequisitionCollaboratorCandidateListAPIView(_RequisitionCollaborationAPIView):
+    """Coordinators and administrators who can be invited (at most 20 matches)."""
+
+    pagination_class = None
+    schema_tags = ("Procurement",)
+    get_contract = OperationContract(
+        query=RequisitionCollaboratorCandidateQuerySerializer,
+        success=ResponseContract.success(
+            "RequisitionCollaboratorCandidates", RequisitionCollaboratorCandidateSerializer, many=True
+        ),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_get(self, request, requisition_id: int, *args, **kwargs):
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        search = (query or {}).get("q", "")
+        return self._execute(
+            lambda: public.list_collaborator_candidates(requisition_id=requisition_id, search=search),
+            project=self._project,
+        )
+
+    def _project(self, users):
+        return [{**person_payload(user), "username": user.get_username(), "email": user.email} for user in users]
+
+
+class RequisitionPresenceAPIView(_RequisitionCollaborationAPIView):
+    """Heartbeat while a requisition is open: who else is looking, and the version to refetch on change."""
+
+    schema_tags = ("Procurement",)
+    post_contract = OperationContract(
+        success=ResponseContract.success("RequisitionPresence", RequisitionPresenceSerializer),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_post(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user()
+        response = self._execute(
+            lambda: public.touch_requisition_presence(requisition_id=requisition_id, actor=self.acting_user),
+            project=self._project,
+        )
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def _project(self, result):
+        return {"version": result["version"], "online": [person_payload(user) for user in result["online"]]}

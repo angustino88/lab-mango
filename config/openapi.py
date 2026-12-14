@@ -16,6 +16,7 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
         "NOK",
     ],
     "BookingStatusEnum": "core.labs.models.BookingStatus",
+    "RequisitionCollaboratorRoleEnum": "core.labs.models.RequisitionCollaboratorRole",
     "ComputingActivityStatusEnum": "core.labs.models.ComputingActivityStatus",
     "DcimLinkTypeEnum": "core.labs.models.DcimLinkType",
     "DcimNodeKindEnum": "core.labs.models.DcimNodeKind",

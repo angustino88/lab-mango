@@ -1,6 +1,17 @@
 """Procurement application command facade."""
 
 from .channels import POLICIES, ChannelPolicy, allowed_transitions, channel_policy
+from .collaboration import (
+    AccessRole,
+    RemoveCollaboratorInput,
+    RequisitionAccess,
+    SetCollaboratorInput,
+    draft_owner,
+    remove_requisition_collaborator,
+    requisition_access,
+    set_requisition_collaborator,
+    touch_requisition_presence,
+)
 from .commands import (
     CreateDraftLineInput,
     CreateRequisitionInput,
@@ -43,6 +54,15 @@ from .receiving import (
 )
 
 __all__ = [
+    "AccessRole",
+    "RemoveCollaboratorInput",
+    "RequisitionAccess",
+    "SetCollaboratorInput",
+    "draft_owner",
+    "remove_requisition_collaborator",
+    "requisition_access",
+    "set_requisition_collaborator",
+    "touch_requisition_presence",
     "POLICIES",
     "ChannelPolicy",
     "allowed_transitions",

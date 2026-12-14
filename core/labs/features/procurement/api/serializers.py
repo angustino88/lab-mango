@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from core.common.api import AppModelSerializer
 from core.common.api.money import MoneyField
+from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
 from core.labs.features.procurement import public
 from core.labs.models import (
@@ -11,6 +12,7 @@ from core.labs.models import (
     GoodsReceiptLine,
     Requisition,
     RequisitionAuditEvent,
+    RequisitionCollaboratorRole,
     RequisitionDocument,
     RequisitionItem,
     RequisitionItemResource,
@@ -101,6 +103,7 @@ class RequisitionItemReadSerializer(AppModelSerializer):
             "quantity_accepted",
             "quantity_rejected",
             "allocated_count",
+            "version",
             "created_at",
         )
         read_only_fields = fields
@@ -231,6 +234,44 @@ def receiving_summary_payload(summary) -> dict[str, int | str]:
     }
 
 
+class RequisitionPersonSerializer(serializers.Serializer):
+    """A lab coordinator or administrator taking part in a requisition (relation, REL-3)."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+
+
+def person_payload(user) -> dict[str, int | str] | None:
+    if user is None:
+        return None
+    return {"id": user.pk, "name": getattr(user, "display_name", "") or user.get_full_name() or user.get_username()}
+
+
+ACCESS_ROLE_CHOICES = (
+    ("owner", "Owner"),
+    ("editor", "Editor"),
+    ("viewer", "Viewer"),
+    ("finance", "Coordinator"),
+    ("none", "No access"),
+)
+
+
+class RequisitionAccessSerializer(serializers.Serializer):
+    """What the caller may do with this requisition's draft and its collaborators."""
+
+    role = serializers.SerializerMethodField(
+        help_text="owner: created it; editor/viewer: invited; finance: another coordinator or administrator."
+    )
+    can_edit_draft = serializers.BooleanField(
+        read_only=True, help_text="May change the header and lines and send or cancel it while it is a draft."
+    )
+    can_manage_collaborators = serializers.BooleanField(read_only=True)
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_role(self, obj) -> dict[str, str] | None:
+        return to_choice(obj.role, ACCESS_ROLE_CHOICES)
+
+
 class RequisitionDetailSerializer(serializers.ModelSerializer):
     requisition_number = serializers.CharField(read_only=True)
     lines_total = serializers.SerializerMethodField()
@@ -246,6 +287,9 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
     lifecycle = serializers.SerializerMethodField()
     counterparty_label = serializers.SerializerMethodField()
     commit_evidence = serializers.SerializerMethodField()
+    owner = serializers.SerializerMethodField()
+    access = serializers.SerializerMethodField()
+    collaborator_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Requisition
@@ -272,10 +316,28 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
             "counterparty_label",
             "commit_evidence",
             "loan_return_date",
+            "owner",
+            "access",
+            "collaborator_count",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+
+    @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
+    def get_owner(self, obj) -> dict[str, int | str] | None:
+        """The creator who owns the draft; null when it has no active owner (any coordinator may edit it)."""
+        return person_payload(public.draft_owner(obj))
+
+    @extend_schema_field(RequisitionAccessSerializer)
+    def get_access(self, obj) -> dict[str, object]:
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        access = public.requisition_access(obj, user if getattr(user, "is_authenticated", False) else None)
+        return RequisitionAccessSerializer(access).data
+
+    def get_collaborator_count(self, obj) -> int:
+        return obj.collaborators.count()
 
     @extend_schema_field(ChoiceSerializer)
     def get_status(self, obj) -> dict[str, str] | None:
@@ -878,3 +940,60 @@ class RequisitionAuditIntegritySerializer(serializers.Serializer):
     event_count = serializers.IntegerField(read_only=True)
     first_broken_event_id = serializers.IntegerField(read_only=True, allow_null=True)
     head_hash = serializers.CharField(read_only=True)
+
+
+# --- Collaboration ---------------------------------------------------------------------------------------------
+
+
+class RequisitionListQuerySerializer(PageNumberQuerySerializer):
+    shared_with_me = serializers.ChoiceField(
+        choices=["true", "false"],
+        required=False,
+        help_text="true: only requisitions the caller was invited to collaborate on.",
+    )
+
+
+class RequisitionCollaboratorSerializer(serializers.Serializer):
+    user = serializers.SerializerMethodField()
+    role = choice_field(RequisitionCollaboratorRole.choices)
+    invited_by = serializers.SerializerMethodField()
+    created_at = serializers.DateTimeField(read_only=True)
+    updated_at = serializers.DateTimeField(read_only=True)
+
+    @extend_schema_field(RequisitionPersonSerializer)
+    def get_user(self, obj) -> dict[str, int | str] | None:
+        return person_payload(obj.user)
+
+    @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
+    def get_invited_by(self, obj) -> dict[str, int | str] | None:
+        return person_payload(obj.invited_by)
+
+
+class RequisitionCollaboratorListSerializer(serializers.Serializer):
+    owner = RequisitionPersonSerializer(allow_null=True, read_only=True)
+    access = RequisitionAccessSerializer(read_only=True)
+    collaborators = RequisitionCollaboratorSerializer(many=True, read_only=True)
+
+
+class RequisitionCollaboratorInputSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=RequisitionCollaboratorRole.choices)
+
+
+class RequisitionCollaboratorCandidateQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, help_text="Matches username, name or email."
+    )
+
+
+class RequisitionCollaboratorCandidateSerializer(serializers.Serializer):
+    """An active coordinator or administrator who can be invited."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    username = serializers.CharField(read_only=True)
+    email = serializers.CharField(read_only=True)
+
+
+class RequisitionPresenceSerializer(serializers.Serializer):
+    version = serializers.IntegerField(read_only=True, help_text="Current requisition version; refetch when it moves.")
+    online = RequisitionPersonSerializer(many=True, read_only=True, help_text="Seen in the last 30 seconds.")

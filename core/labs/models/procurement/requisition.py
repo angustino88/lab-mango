@@ -335,6 +335,7 @@ class RequisitionAuditAction(models.TextChoices):
     REPRICE = "reprice", _("Price revision")
     ALLOCATE = "allocate", _("Resource allocated")
     TRANSACTION = "transaction", _("Payment or refund")
+    ACCESS = "access", _("Collaborator access changed")
 
 
 class RequisitionAuditEvent(models.Model):

@@ -29736,6 +29736,19 @@
               "maximum": 100,
               "minimum": 1
             }
+          },
+          {
+            "in": "query",
+            "name": "shared_with_me",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "true: only requisitions the caller was invited to collaborate on.\n\n* `true` - true\n* `false` - false"
           }
         ],
         "tags": [
@@ -30000,6 +30013,56 @@
           }
         },
         "summary": "Change Status Requisitions by Requisition ID"
+      }
+    },
+    "/api/labs/requisitions/{requisition_id}/actions/report-presence": {
+      "post": {
+        "operationId": "labs_requisitions_actions_report_presence_create_by_requisition_id",
+        "description": "Heartbeat while a requisition is open: who else is looking, and the version to refetch on change.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requisition_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitionPresenceSerializersRequisitionPresenceDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Report Presence Requisitions by Requisition ID"
       }
     },
     "/api/labs/requisitions/{requisition_id}/actions/revise-prices": {
@@ -30299,6 +30362,299 @@
           }
         },
         "summary": "Get Requisitions Audit Integrity by Requisition ID"
+      }
+    },
+    "/api/labs/requisitions/{requisition_id}/collaborator-candidates": {
+      "get": {
+        "operationId": "labs_requisitions_collaborator_candidates_retrieve_by_requisition_id",
+        "description": "Coordinators and administrators who can be invited (at most 20 matches).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Matches username, name or email."
+          },
+          {
+            "in": "path",
+            "name": "requisition_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitionCollaboratorCandidatesSerializersRequisitionCollaboratorCandidateListResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Requisitions Collaborator Candidates by Requisition ID"
+      }
+    },
+    "/api/labs/requisitions/{requisition_id}/collaborators": {
+      "get": {
+        "operationId": "labs_requisitions_collaborators_retrieve_by_requisition_id",
+        "description": "The draft's owner, the caller's access and the invited collaborators.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requisition_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitionCollaboratorListSerializersRequisitionCollaboratorListDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Requisitions Collaborators by Requisition ID"
+      }
+    },
+    "/api/labs/requisitions/{requisition_id}/collaborators/{user_id}": {
+      "put": {
+        "operationId": "labs_requisitions_collaborators_update_by_requisition_id_user_id",
+        "description": "Invite a coordinator or administrator, change their role, or revoke the invitation.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requisition_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequisitionCollaboratorInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RequisitionCollaboratorInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RequisitionCollaboratorInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitionCollaboratorSerializersRequisitionCollaboratorDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Requisitions Collaborators by Requisition ID User ID"
+      },
+      "delete": {
+        "operationId": "labs_requisitions_collaborators_destroy_by_requisition_id_user_id",
+        "description": "Invite a coordinator or administrator, change their role, or revoke the invitation.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requisition_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitionCollaboratorRemovedEmptyResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Requisitions Collaborators by Requisition ID User ID"
       }
     },
     "/api/labs/requisitions/{requisition_id}/documents": {
@@ -78266,6 +78622,35 @@
           "updated_at"
         ]
       },
+      "RequisitionAccess": {
+        "type": "object",
+        "description": "What the caller may do with this requisition's draft and its collaborators.",
+        "properties": {
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true,
+            "description": "owner: created it; editor/viewer: invited; finance: another coordinator or administrator."
+          },
+          "can_edit_draft": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "May change the header and lines and send or cancel it while it is a draft."
+          },
+          "can_manage_collaborators": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "can_edit_draft",
+          "can_manage_collaborators",
+          "role"
+        ]
+      },
       "RequisitionAuditEvent": {
         "type": "object",
         "properties": {
@@ -78419,6 +78804,187 @@
           "data"
         ]
       },
+      "RequisitionCollaborator": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequisitionPerson"
+              }
+            ],
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "invited_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequisitionPerson"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created_at",
+          "invited_by",
+          "role",
+          "updated_at",
+          "user"
+        ]
+      },
+      "RequisitionCollaboratorCandidate": {
+        "type": "object",
+        "description": "An active coordinator or administrator who can be invited.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "username": {
+            "type": "string",
+            "readOnly": true
+          },
+          "email": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "id",
+          "name",
+          "username"
+        ]
+      },
+      "RequisitionCollaboratorCandidatesSerializersRequisitionCollaboratorCandidateListResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequisitionCollaboratorCandidate"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RequisitionCollaboratorInput": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/RequisitionCollaboratorRoleEnum"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "RequisitionCollaboratorList": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequisitionPerson"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "access": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequisitionAccess"
+              }
+            ],
+            "readOnly": true
+          },
+          "collaborators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequisitionCollaborator"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "access",
+          "collaborators",
+          "owner"
+        ]
+      },
+      "RequisitionCollaboratorListSerializersRequisitionCollaboratorListDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RequisitionCollaboratorList"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RequisitionCollaboratorRemovedEmptyResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RequisitionCollaboratorRoleEnum": {
+        "enum": [
+          "editor",
+          "viewer"
+        ],
+        "type": "string",
+        "description": "* `editor` - Editor\n* `viewer` - Viewer"
+      },
+      "RequisitionCollaboratorSerializersRequisitionCollaboratorDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RequisitionCollaborator"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "RequisitionDetail": {
         "type": "object",
         "properties": {
@@ -78564,6 +79130,27 @@
             "nullable": true,
             "description": "Loan channel: date the equipment must be returned to the lender."
           },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequisitionPerson"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "access": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequisitionAccess"
+              }
+            ],
+            "readOnly": true
+          },
+          "collaborator_count": {
+            "type": "integer",
+            "readOnly": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -78576,8 +79163,10 @@
           }
         },
         "required": [
+          "access",
           "allowed_transitions",
           "channel",
+          "collaborator_count",
           "commit_evidence",
           "company_request_number",
           "counterparty_label",
@@ -78589,6 +79178,7 @@
           "loan_return_date",
           "needed_by_date",
           "notes",
+          "owner",
           "purchase_order_number",
           "receiving",
           "request_date",
@@ -79112,13 +79702,13 @@
             "type": "integer",
             "readOnly": true
           },
+          "version": {
+            "type": "integer",
+            "readOnly": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "readOnly": true
-          },
-          "version": {
-            "type": "integer",
             "readOnly": true
           }
         },
@@ -79291,6 +79881,10 @@
             "type": "integer",
             "readOnly": true
           },
+          "version": {
+            "type": "integer",
+            "readOnly": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -79311,7 +79905,8 @@
           "quantity_rejected",
           "requisition",
           "unit",
-          "unit_price"
+          "unit_price",
+          "version"
         ]
       },
       "RequisitionItemResource": {
@@ -79597,6 +80192,58 @@
         },
         "required": [
           "pagination"
+        ]
+      },
+      "RequisitionPerson": {
+        "type": "object",
+        "description": "A lab coordinator or administrator taking part in a requisition (relation, REL-3).",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "RequisitionPresence": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Current requisition version; refetch when it moves."
+          },
+          "online": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequisitionPerson"
+            },
+            "readOnly": true,
+            "description": "Seen in the last 30 seconds."
+          }
+        },
+        "required": [
+          "online",
+          "version"
+        ]
+      },
+      "RequisitionPresenceSerializersRequisitionPresenceDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RequisitionPresence"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "RequisitionPriceRevisionInput": {

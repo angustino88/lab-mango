@@ -594,6 +594,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}
   /api/labs/requisitions/{requisition_id}/actions/change-status:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1change-status
+  /api/labs/requisitions/{requisition_id}/actions/report-presence:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1report-presence
   /api/labs/requisitions/{requisition_id}/actions/revise-prices:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1revise-prices
   /api/labs/requisitions/{requisition_id}/actions/update-references:
@@ -602,6 +604,12 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1audit-events
   /api/labs/requisitions/{requisition_id}/audit-integrity:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1audit-integrity
+  /api/labs/requisitions/{requisition_id}/collaborator-candidates:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1collaborator-candidates
+  /api/labs/requisitions/{requisition_id}/collaborators:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1collaborators
+  /api/labs/requisitions/{requisition_id}/collaborators/{user_id}:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1collaborators~1{user_id}
   /api/labs/requisitions/{requisition_id}/documents:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1documents
   /api/labs/requisitions/{requisition_id}/documents/{document_id}/actions/void:

@@ -70,6 +70,20 @@ RECEIVING_QUERIES = {
 }
 
 
+COLLABORATION = {
+    "AccessRole",
+    "RemoveCollaboratorInput",
+    "RequisitionAccess",
+    "SetCollaboratorInput",
+    "draft_owner",
+    "remove_requisition_collaborator",
+    "requisition_access",
+    "set_requisition_collaborator",
+    "touch_requisition_presence",
+}
+COLLABORATION_QUERIES = {"list_collaborator_candidates", "list_requisition_collaborators"}
+
+
 def test_public_surface_exports_application_queries_and_exception():
     # Surface approved by the owner, including the requisition-draft workflow.
     assert (
@@ -107,6 +121,8 @@ def test_public_surface_exports_application_queries_and_exception():
         }
         | RECEIVING_COMMANDS
         | RECEIVING_QUERIES
+        | COLLABORATION
+        | COLLABORATION_QUERIES
     )
 
 
@@ -150,7 +166,7 @@ def test_layer_packages_have_explicit_exports():
         "update_draft_line",
         "update_requisition_draft",
     }
-    assert _exports(FEATURE_ROOT / "application" / "__init__.py") == application | RECEIVING_COMMANDS
+    assert _exports(FEATURE_ROOT / "application" / "__init__.py") == application | RECEIVING_COMMANDS | COLLABORATION
     # The facade may only re-export what commands.py declares.
     assert set(_exports(FEATURE_ROOT / "application" / "commands.py")) == application
     selectors = {
@@ -161,7 +177,7 @@ def test_layer_packages_have_explicit_exports():
         "list_requisition_priorities",
         "list_requisition_transactions",
         "list_requisitions",
-    }
+    } | COLLABORATION_QUERIES
     assert set(_exports(FEATURE_ROOT / "queries" / "selectors.py")) == selectors
     assert _exports(FEATURE_ROOT / "queries" / "__init__.py") == selectors | RECEIVING_QUERIES | {
         "ProcurementCashFlowAggregate",
@@ -173,6 +189,8 @@ def test_exception_contract_is_stable_and_implementation_free():
     exceptions = FEATURE_ROOT / "exceptions.py"
     assert _exports(exceptions) == {
         "RequisitionAllocationConflict",
+        "RequisitionCollaboratorRejected",
+        "RequisitionDraftAccessDenied",
         "RequisitionDraftConflict",
         "RequisitionDraftValidationFailed",
         "RequisitionETagRequired",

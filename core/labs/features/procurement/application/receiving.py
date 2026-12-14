@@ -33,6 +33,7 @@ from django.utils import timezone
 from core.common.domain.money import check_currency
 from core.labs.features.procurement.application.audit import record_requisition_audit
 from core.labs.features.procurement.application.channels import allowed_transitions, channel_policy
+from core.labs.features.procurement.application.collaboration import require_draft_editor
 from core.labs.features.procurement.application.commands import (
     _require_match,
     _set_lock_timeout,
@@ -308,6 +309,9 @@ def transition_requisition_status(command: TransitionRequisitionStatusInput, *, 
     requisition = _lock_requisition(command.requisition_id)
     _require_match(command.if_match, requisition_etag(requisition))
     current, target = requisition.status, command.to_status
+    if current == RequisitionStatus.DRAFT:
+        # Sending or cancelling a draft is part of editing it: only its creator and invited editors decide.
+        require_draft_editor(requisition, actor)
     if target == RequisitionStatus.RECEIVED:
         raise RequisitionTransitionNotAllowed(
             "A requisition becomes received only by recording goods receipts with evidence."

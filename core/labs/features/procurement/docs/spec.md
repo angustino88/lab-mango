@@ -38,3 +38,41 @@ The Procurement feature tracks commercial purchasing workflows, supplier relatio
 | `PATCH /api/labs/procurement/requisitions/{id}` | `RequisitionDetailAPIView` | Update a requisition. |
 | `POST /api/labs/procurement/requisitions/{id}/items` | `RequisitionItemListCreateAPIView` | Add line items and resource allocations. |
 | `POST /api/labs/procurement/requisitions/{id}/transactions` | `RequisitionTransactionListCreateAPIView` | Record payment/refund. |
+
+---
+
+## 4. Draft ownership and collaborators
+
+A requisition draft belongs to its creator. The creator invites other **lab coordinators or administrators** (people
+who hold `finance.manage`) as collaborators. Members and inactive accounts cannot be invited. An invitation never
+widens access to finance data, because every collaborator can already read every requisition. It decides who may
+change this one draft.
+
+| Who | Read the requisition | Change the draft header and lines, send or cancel the draft | Invite, change or remove collaborators |
+|---|---|---|---|
+| Creator (owner) | Yes | Yes | Yes |
+| Invited editor | Yes | Yes | Leave only |
+| Invited viewer | Yes | No | Leave only |
+| Other coordinators and administrators | Yes | No | No |
+| Superuser | Yes | Yes (break-glass) | Yes |
+
+- A draft whose creator is missing or inactive has no owner. Every coordinator may edit it, as before ownership
+  existed, so it is never stranded.
+- After the draft stage (references, receiving, documents, price revisions, payments, allocations), the
+  `finance.manage` rules apply unchanged.
+- Race guard: every draft writer and every collaborator change locks the requisition row and checks access under
+  that lock. A revocation therefore takes effect before any write that waits behind it.
+- Draft header and line writes require the exact strong ETag (`If-Match: "requisition-{id}-v{n}"` /
+  `"item-{id}-v{n}"`). `If-Match: *` is refused with 428, so a stale save returns 412 instead of overwriting another
+  person's change. List and detail line reads return `version`.
+- Invitations, role changes and removals append an `access` event to the hash-chained audit trail.
+
+| Method & Path | Purpose |
+|---|---|
+| `GET /api/labs/requisitions?shared_with_me=true` | Requisitions the caller was invited to. |
+| `GET /api/labs/requisitions/{id}` | Adds `owner`, `access` (`role`, `can_edit_draft`, `can_manage_collaborators`) and `collaborator_count`. |
+| `GET /api/labs/requisitions/{id}/collaborators` | Owner, the caller's access and the collaborators. |
+| `PUT /api/labs/requisitions/{id}/collaborators/{user_id}` | Invite or change the role (`editor`, `viewer`); idempotent. Creator only. |
+| `DELETE /api/labs/requisitions/{id}/collaborators/{user_id}` | Revoke (creator) or leave (the collaborator); idempotent. |
+| `GET /api/labs/requisitions/{id}/collaborator-candidates?q=` | Up to 20 active coordinators and administrators who can be invited. |
+| `POST /api/labs/requisitions/{id}/actions/report-presence` | Heartbeat while the requisition is open: returns the current `version` and who was seen in the last 30 seconds. Uses a short-lived cache lease and never locks the requisition. |

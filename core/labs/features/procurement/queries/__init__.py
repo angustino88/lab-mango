@@ -20,6 +20,8 @@ from .receiving import (
 from .selectors import (
     get_requisition,
     get_requisition_item,
+    list_collaborator_candidates,
+    list_requisition_collaborators,
     list_requisition_item_resources,
     list_requisition_items,
     list_requisition_priorities,
@@ -28,6 +30,8 @@ from .selectors import (
 )
 
 __all__ = [
+    "list_collaborator_candidates",
+    "list_requisition_collaborators",
     "AuditChainVerification",
     "ReceivingSummary",
     "get_goods_receipt",

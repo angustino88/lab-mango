@@ -31,6 +31,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "a05ce7d616071a8e": "LinkTypeEnum",  # service-desk ticket link: relates_to..caused_by (kept as before)
         "ff5970c909e77bf2": "ModeEnum",  # routing sync: delta, reset
         "3fe8f10cd5e5cd70": "OpEnum",  # routing sync change op: upsert, delete
+        "1c69976e95ab1399": "RequisitionCollaboratorRoleEnum",  # editor, viewer
         "fb89ba41b64cbdd8": "RequisitionStatusEnum",  # draft, submitted (sent to company), ordered, received, cancelled
         "0ca2b20fe2f28609": "ResourceAuditResultEnum",
         "241789807f273812": "ResourceTypeEnum",

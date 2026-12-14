@@ -10,6 +10,7 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 
 from core.common.domain.money import check_currency
 from core.labs.features.procurement.application.audit import record_requisition_audit
+from core.labs.features.procurement.application.collaboration import require_draft_editor
 from core.labs.features.procurement.exceptions import (
     RequisitionAllocationConflict,
     RequisitionDraftConflict,
@@ -152,11 +153,14 @@ def item_etag(item: RequisitionItem) -> str:
     return f'"item-{item.pk}-v{item.version}"'
 
 
-def _require_match(if_match: str | None, current: str) -> None:
+def _require_match(if_match: str | None, current: str, *, allow_wildcard: bool = True) -> None:
     if if_match is None:
         raise RequisitionETagRequired("If-Match is required for this operation.")
     tags = _parse_if_match(if_match)
     if tags == "*":
+        if not allow_wildcard:
+            # Draft edits are collaborative: a wildcard would silently overwrite another person's save.
+            raise RequisitionETagRequired("If-Match must name the version you edited; '*' is not accepted.")
         return
     if current in tags:
         return
@@ -307,7 +311,7 @@ def _record_audit(
     )
 
 
-def _locked_draft(requisition_id: int) -> Requisition:
+def _locked_draft(requisition_id: int, actor) -> Requisition:
     _set_lock_timeout()
     try:
         requisition = Requisition.objects.select_for_update().filter(pk=requisition_id).first()
@@ -319,13 +323,14 @@ def _locked_draft(requisition_id: int) -> Requisition:
         raise RequisitionNotFound("Requisition not found.")
     if requisition.status != RequisitionStatus.DRAFT:
         raise RequisitionDraftConflict("Only draft requisitions can be edited.")
+    require_draft_editor(requisition, actor)
     return requisition
 
 
 @transaction.atomic
 def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> Requisition:
-    requisition = _locked_draft(command.requisition_id)
-    _require_match(command.if_match, requisition_etag(requisition))
+    requisition = _locked_draft(command.requisition_id, actor)
+    _require_match(command.if_match, requisition_etag(requisition), allow_wildcard=False)
     allowed = {
         "supplier",
         "request_date",
@@ -410,7 +415,7 @@ def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> 
 
 @transaction.atomic
 def create_draft_line(command: CreateDraftLineInput, *, actor) -> RequisitionItem:
-    requisition = _locked_draft(command.requisition_id)
+    requisition = _locked_draft(command.requisition_id, actor)
     check_currency(command.line.currency, requisition.currency, field="unit_price")
     if requisition.items.count() >= 500:
         raise RequisitionDraftValidationFailed(
@@ -448,7 +453,7 @@ def create_draft_line(command: CreateDraftLineInput, *, actor) -> RequisitionIte
 
 @transaction.atomic
 def update_draft_line(command: UpdateDraftLineInput, *, actor) -> RequisitionItem:
-    requisition = _locked_draft(command.requisition_id)
+    requisition = _locked_draft(command.requisition_id, actor)
     changes = dict(command.changes)
     check_currency(changes.pop("currency", None), requisition.currency, field="unit_price")
     command = replace(command, changes=changes)
@@ -457,7 +462,7 @@ def update_draft_line(command: UpdateDraftLineInput, *, actor) -> RequisitionIte
     )
     if item is None:
         raise RequisitionNotFound("Requisition line not found.")
-    _require_match(command.if_match, item_etag(item))
+    _require_match(command.if_match, item_etag(item), allow_wildcard=False)
     if item.resource_allocations.exists():
         raise RequisitionDraftConflict("Allocated requisition lines cannot be edited.")
     allowed = {"description", "quantity", "unit_price", "notes", "purpose", "priority_id", "unit"}
@@ -515,13 +520,13 @@ def update_draft_line(command: UpdateDraftLineInput, *, actor) -> RequisitionIte
 
 @transaction.atomic
 def delete_draft_line(command: DeleteDraftLineInput, *, actor) -> None:
-    requisition = _locked_draft(command.requisition_id)
+    requisition = _locked_draft(command.requisition_id, actor)
     item = (
         RequisitionItem.objects.select_for_update().filter(pk=command.item_id, requisition_id=requisition.pk).first()
     )
     if item is None:
         raise RequisitionNotFound("Requisition line not found.")
-    _require_match(command.if_match, item_etag(item))
+    _require_match(command.if_match, item_etag(item), allow_wildcard=False)
     if item.resource_allocations.exists():
         raise RequisitionDraftConflict("Allocated requisition lines cannot be removed.")
     before = _audit_snapshot(requisition, item)
@@ -630,6 +635,7 @@ def create_requisition_item(command: CreateRequisitionItemInput, *, actor) -> Re
         raise RequisitionLocked(
             "Lines can only be added to a draft requisition; an ordered requisition is a commitment."
         )
+    require_draft_editor(requisition, actor)
     if not command.description.strip() or command.quantity < 1 or command.unit_price < 0:
         raise ValidationError({"items": "Requisition item descriptions, quantities, and prices are invalid."})
     # The route's serializer accepts the draft metadata; validate it with the same rules as draft lines.

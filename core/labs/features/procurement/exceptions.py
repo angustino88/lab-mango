@@ -41,6 +41,18 @@ class RequisitionMachineWriteForbidden(Forbidden):
     code = "permission_denied"
 
 
+class RequisitionDraftAccessDenied(Forbidden):
+    """The actor is neither the draft's creator nor an invited editor, or may not manage its collaborators."""
+
+    code = "requisition_draft_access_denied"
+
+
+class RequisitionCollaboratorRejected(ValidationFailed):
+    """The invited person cannot collaborate (not an active coordinator or administrator, the creator, or limit)."""
+
+    code = "requisition_collaborator_rejected"
+
+
 class RequisitionDraftValidationFailed(ValidationFailed):
     """A draft mutation violates requisition-specific validation rules."""
 
@@ -98,6 +110,8 @@ __all__ = [
     "GoodsReceiptConflict",
     "RequisitionTransitionNotAllowed",
     "RequisitionAllocationConflict",
+    "RequisitionCollaboratorRejected",
+    "RequisitionDraftAccessDenied",
     "RequisitionDraftConflict",
     "RequisitionDraftValidationFailed",
     "RequisitionETagRequired",

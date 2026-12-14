@@ -1,3 +1,4 @@
+from .collaboration import RequisitionCollaborator, RequisitionCollaboratorRole
 from .receiving import (
     RECEIPT_EVIDENCE_TYPES,
     REJECT_ONLY_DISCREPANCIES,
@@ -26,6 +27,8 @@ __all__ = [
     "Requisition",
     "RequisitionAuditAction",
     "RequisitionAuditEvent",
+    "RequisitionCollaborator",
+    "RequisitionCollaboratorRole",
     "RequisitionDocument",
     "RequisitionDocumentType",
     "RequisitionIdempotencyRecord",
