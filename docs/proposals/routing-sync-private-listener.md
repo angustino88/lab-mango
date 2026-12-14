@@ -63,7 +63,7 @@ Consequences:
 ## 3. Rollout
 
 1. Backend: add the private server and the `127.0.0.1` binding behind a new compose setting; deploy per
-   department; open the firewall for the sync port to the Router's segment.
+   workspace; open the firewall for the sync port to the Router's segment.
 2. Router: add `sync_url` (nullable column, admin field, map, nginx config); deploy.
 3. Register each backend's `sync_url`; confirm on the admin page that each stream syncs (no `401`/`404`).
 4. Make `sync_url` required; remove the fallback.

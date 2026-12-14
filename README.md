@@ -37,7 +37,7 @@ cp .envs/.local/.postgres.example .envs/.local/.postgres
 docker compose -f docker-compose.dev.yml up --build
 ```
 
-Production runs one backend per department from `docker-compose.prod.yml`. Each department's configuration is committed fully SOPS-encrypted in `.envs/.production/<department>/`, and `.sops.yaml` lets each department server decrypt only its own folder. After CI passes on `main`, `.github/workflows/deploy.yml` redeploys every department through a self-hosted runner on its server; the same step by hand is:
+Production runs one backend per workspace (a workspace can hold several departments) from `docker-compose.prod.yml`. Each workspace's configuration is committed fully SOPS-encrypted in `.envs/.production/<workspace>/`, and `.sops.yaml` lets each workspace server decrypt only its own folder. After CI passes on `main`, `.github/workflows/deploy.yml` redeploys every workspace through a self-hosted runner on its server; the same step by hand is:
 
 ```bash
 scripts/deploy/backend.sh deploy <department>
