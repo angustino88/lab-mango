@@ -75,4 +75,20 @@ change this one draft.
 | `PUT /api/labs/requisitions/{id}/collaborators/{user_id}` | Invite or change the role (`editor`, `viewer`); idempotent. Creator only. |
 | `DELETE /api/labs/requisitions/{id}/collaborators/{user_id}` | Revoke (creator) or leave (the collaborator); idempotent. |
 | `GET /api/labs/requisitions/{id}/collaborator-candidates?q=` | Up to 20 active coordinators and administrators who can be invited. |
-| `POST /api/labs/requisitions/{id}/actions/report-presence` | Heartbeat while the requisition is open: returns the current `version` and who was seen in the last 30 seconds. Uses a short-lived cache lease and never locks the requisition. |
+| `POST /api/labs/requisitions/{id}/actions/report-presence` | Heartbeat while the requisition is open: returns the current `version` and who was seen in the last 30 seconds, and which line cell each of them is editing (`editing_item_id`, `editing_field`; `leaving: true` drops the caller at once). Uses a short-lived cache lease and never locks the requisition. |
+| `WS /ws/requisitions/{id}/?token=` | Live channel (read only). Admits active `finance.manage` users while the requisition exists. |
+
+### Live editing
+
+The draft's lines can be edited as a sheet by several people at once. Every cell is saved as its own `PATCH` that
+carries the line's ETag, so concurrency stays with the row lock and the version check above. The socket only
+announces:
+
+- `requisition.changed` after each audited write commits: `version`, `action`, `item_id` and `actor` `{id, name}`.
+  It never carries field values: clients refetch through the HTTP API. A write that rolls back announces nothing.
+- `requisition.presence` when the set of people online, or the cells they edit, changes.
+
+A client whose cell save gets 412 reloads the line. If nobody changed the fields it wrote, it retries on the new
+version. If someone did, it shows both values and lets the person choose; nothing is overwritten silently.
+Publishing is best effort (Redis pub/sub). A lost message only delays a refresh: clients reload on reconnect, and the
+presence heartbeat returns the version.

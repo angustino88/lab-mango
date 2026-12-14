@@ -18,6 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.labs.features.procurement.application.audit import record_requisition_audit
+from core.labs.features.procurement.application.live import SHEET_FIELDS, announce_requisition_presence
 from core.labs.features.procurement.exceptions import (
     RequisitionCollaboratorRejected,
     RequisitionDraftAccessDenied,
@@ -200,37 +201,93 @@ def _presence_key(requisition_id: int) -> str:
     return f"labs:requisition-presence:{requisition_id}"
 
 
+def _store_presence(requisition_id: int, seen: dict) -> None:
+    cache.set(_presence_key(requisition_id), seen, int(PRESENCE_TTL.total_seconds()) * 2)
+
+
+def _live_entries(requisition_id: int, now) -> dict[int, dict]:
+    """``{user_id: {"at": datetime, "editing": {"item_id", "field"} | None}}`` seen within the lease."""
+    entries = {}
+    for user_id, entry in (cache.get(_presence_key(requisition_id)) or {}).items():
+        if not isinstance(entry, dict):  # an older lease stored only the time
+            entry = {"at": entry, "editing": None}
+        if entry["at"] >= now - PRESENCE_TTL:
+            entries[user_id] = entry
+    return entries
+
+
 def _forget_presence(requisition_id: int, user_id: int) -> None:
     seen = cache.get(_presence_key(requisition_id)) or {}
     if seen.pop(user_id, None) is not None:
-        cache.set(_presence_key(requisition_id), seen, int(PRESENCE_TTL.total_seconds()) * 2)
+        _store_presence(requisition_id, seen)
 
 
-def touch_requisition_presence(*, requisition_id: int, actor) -> dict[str, object]:
-    """Record that ``actor`` has the requisition open; return its version and who else is looking.
+def _presence_view(requisition_id: int, entries: dict[int, dict]) -> dict[str, object]:
+    users = {
+        user.pk: user
+        for user in users_with_permission(LabsPermission.FINANCE_MANAGE)
+        .filter(pk__in=list(entries))
+        .order_by("username")
+    }
+    editing = [
+        {"user": users[user_id], "item_id": entry["editing"]["item_id"], "field": entry["editing"]["field"]}
+        for user_id, entry in sorted(entries.items())
+        if entry["editing"] and user_id in users
+    ]
+    return {"online": list(users.values()), "editing": editing}
 
-    Best effort: a lost update between two concurrent heartbeats only drops someone for one beat.
+
+def _shape(entries: dict[int, dict]) -> dict[int, tuple | None]:
+    return {
+        user_id: (entry["editing"]["item_id"], entry["editing"]["field"]) if entry["editing"] else None
+        for user_id, entry in entries.items()
+    }
+
+
+@dataclass(frozen=True)
+class PresenceInput:
+    requisition_id: int
+    editing_item_id: int | None = None
+    editing_field: str | None = None
+    leaving: bool = False
+
+
+def touch_requisition_presence(command: PresenceInput, *, actor) -> dict[str, object]:
+    """Record that ``actor`` has the requisition open (and which line cell they are editing, if any).
+
+    Returns the version, who is online and who is editing what. When that picture changes, it is also pushed to
+    ``ws:requisitions:{id}``. Best effort: a lost update between two concurrent heartbeats only drops someone for
+    one beat. ``leaving`` removes the actor at once instead of waiting for the lease to expire.
     """
+    requisition_id = command.requisition_id
     requisition = Requisition.objects.filter(pk=requisition_id).values("pk", "version").first()
     if requisition is None:
         raise RequisitionNotFound("Requisition not found.")
     now = timezone.now()
-    key = _presence_key(requisition_id)
-    seen = {
-        user_id: at
-        for user_id, at in (cache.get(key) or {}).items()
-        if at >= now - PRESENCE_TTL and user_id != getattr(actor, "pk", None)
-    }
-    if actor is not None and getattr(actor, "pk", None):
-        seen[actor.pk] = now
-    cache.set(key, seen, int(PRESENCE_TTL.total_seconds()) * 2)
-    viewers = list(users_with_permission(LabsPermission.FINANCE_MANAGE).filter(pk__in=list(seen)).order_by("username"))
-    return {"version": requisition["version"], "online": viewers}
+    before = _live_entries(requisition_id, now)
+    entries = dict(before)
+    actor_id = getattr(actor, "pk", None)
+    if actor_id:
+        entries.pop(actor_id, None)
+        if not command.leaving:
+            editing = (
+                {"item_id": command.editing_item_id, "field": command.editing_field}
+                if command.editing_item_id and command.editing_field
+                else None
+            )
+            entries[actor_id] = {"at": now, "editing": editing}
+    _store_presence(requisition_id, entries)
+    view = _presence_view(requisition_id, entries)
+    if _shape(entries) != _shape(before):
+        announce_requisition_presence(requisition_id, view)
+    return {"version": requisition["version"], **view}
 
 
 __all__ = [
     "MAX_COLLABORATORS",
+    "SHEET_FIELDS",
     "AccessRole",
+    "PresenceInput",
     "RemoveCollaboratorInput",
     "RequisitionAccess",
     "SetCollaboratorInput",

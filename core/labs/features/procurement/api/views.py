@@ -43,6 +43,7 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionItemResourceSerializer,
     RequisitionItemSerializer,
     RequisitionListQuerySerializer,
+    RequisitionPresenceInputSerializer,
     RequisitionPresenceSerializer,
     RequisitionPriceRevisionInputSerializer,
     RequisitionPriorityOptionSerializer,
@@ -1025,18 +1026,41 @@ class RequisitionPresenceAPIView(_RequisitionCollaborationAPIView):
 
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
+        request=RequisitionPresenceInputSerializer,
         success=ResponseContract.success("RequisitionPresence", RequisitionPresenceSerializer),
+        validation_error=ResponseContract.problem(422),
         not_found=ResponseContract.not_found(),
     )
 
     def handle_post(self, request, requisition_id: int, *args, **kwargs):
         self._require_user()
+        serializer, error = self.validate_request(serializer_class=RequisitionPresenceInputSerializer)
+        if error is not None:
+            return error
+        data = serializer.validated_data
+        command = public.PresenceInput(
+            requisition_id=requisition_id,
+            editing_item_id=data.get("editing_item_id"),
+            editing_field=data.get("editing_field"),
+            leaving=data.get("leaving", False),
+        )
         response = self._execute(
-            lambda: public.touch_requisition_presence(requisition_id=requisition_id, actor=self.acting_user),
+            lambda: public.touch_requisition_presence(command, actor=self.acting_user),
             project=self._project,
         )
         response["Cache-Control"] = "private, no-store"
         return response
 
     def _project(self, result):
-        return {"version": result["version"], "online": [person_payload(user) for user in result["online"]]}
+        return {
+            "version": result["version"],
+            "online": [person_payload(user) for user in result["online"]],
+            "editing": [
+                {
+                    "user": person_payload(entry["user"]),
+                    "item_id": entry["item_id"],
+                    "field": entry["field"],
+                }
+                for entry in result["editing"]
+            ],
+        }

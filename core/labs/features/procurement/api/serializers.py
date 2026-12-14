@@ -994,6 +994,30 @@ class RequisitionCollaboratorCandidateSerializer(serializers.Serializer):
     email = serializers.CharField(read_only=True)
 
 
+SHEET_FIELDS = public.SHEET_FIELDS
+
+
+class RequisitionPresenceInputSerializer(serializers.Serializer):
+    editing_item_id = serializers.IntegerField(
+        min_value=1, required=False, allow_null=True, help_text="Line whose cell the caller is editing, if any."
+    )
+    editing_field = serializers.ChoiceField(
+        choices=SHEET_FIELDS, required=False, allow_null=True, help_text="Field of that line being edited."
+    )
+    leaving = serializers.BooleanField(
+        required=False, default=False, help_text="The caller closed the requisition; drop them at once."
+    )
+
+
+class RequisitionEditingSerializer(serializers.Serializer):
+    user = RequisitionPersonSerializer(read_only=True)
+    item_id = serializers.IntegerField(read_only=True)
+    field = choice_field(SHEET_FIELDS)
+
+
 class RequisitionPresenceSerializer(serializers.Serializer):
     version = serializers.IntegerField(read_only=True, help_text="Current requisition version; refetch when it moves.")
     online = RequisitionPersonSerializer(many=True, read_only=True, help_text="Seen in the last 30 seconds.")
+    editing = RequisitionEditingSerializer(
+        many=True, read_only=True, help_text="Line cells that people online are editing right now."
+    )

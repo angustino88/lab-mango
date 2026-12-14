@@ -72,6 +72,8 @@ RECEIVING_QUERIES = {
 
 COLLABORATION = {
     "AccessRole",
+    "PresenceInput",
+    "SHEET_FIELDS",
     "RemoveCollaboratorInput",
     "RequisitionAccess",
     "SetCollaboratorInput",

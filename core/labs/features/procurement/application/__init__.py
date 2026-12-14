@@ -2,7 +2,9 @@
 
 from .channels import POLICIES, ChannelPolicy, allowed_transitions, channel_policy
 from .collaboration import (
+    SHEET_FIELDS,
     AccessRole,
+    PresenceInput,
     RemoveCollaboratorInput,
     RequisitionAccess,
     SetCollaboratorInput,
@@ -55,6 +57,8 @@ from .receiving import (
 
 __all__ = [
     "AccessRole",
+    "SHEET_FIELDS",
+    "PresenceInput",
     "RemoveCollaboratorInput",
     "RequisitionAccess",
     "SetCollaboratorInput",

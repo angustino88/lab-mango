@@ -2,6 +2,7 @@
 
 from .application import (
     POLICIES,
+    SHEET_FIELDS,
     AccessRole,
     ChannelPolicy,
     CreateDraftLineInput,
@@ -12,6 +13,7 @@ from .application import (
     DeleteDraftLineInput,
     DraftLineInput,
     LinePriceInput,
+    PresenceInput,
     ReceiptLineInput,
     RecordGoodsReceiptInput,
     RemoveCollaboratorInput,
@@ -83,6 +85,8 @@ from .queries import (
 
 __all__ = [
     "AccessRole",
+    "SHEET_FIELDS",
+    "PresenceInput",
     "RemoveCollaboratorInput",
     "RequisitionAccess",
     "SetCollaboratorInput",

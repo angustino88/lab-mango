@@ -30032,6 +30032,25 @@
         "tags": [
           "Procurement"
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequisitionPresenceInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RequisitionPresenceInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RequisitionPresenceInput"
+              }
+            }
+          }
+        },
         "security": [
           {
             "jwtAuth": []
@@ -30051,7 +30070,27 @@
             },
             "description": ""
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -61844,6 +61883,19 @@
           "unit_price"
         ]
       },
+      "EditingFieldEnum": {
+        "enum": [
+          "description",
+          "quantity",
+          "unit",
+          "unit_price",
+          "purpose",
+          "priority_id",
+          "notes"
+        ],
+        "type": "string",
+        "description": "* `description` - Description\n* `quantity` - Quantity\n* `unit` - Unit\n* `unit_price` - Unit price\n* `purpose` - Purpose\n* `priority_id` - Priority\n* `notes` - Notes"
+      },
       "EffectivePermissions": {
         "type": "object",
         "properties": {
@@ -79557,6 +79609,36 @@
           "data"
         ]
       },
+      "RequisitionEditing": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequisitionPerson"
+              }
+            ],
+            "readOnly": true
+          },
+          "item_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "field",
+          "item_id",
+          "user"
+        ]
+      },
       "RequisitionItem": {
         "type": "object",
         "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
@@ -80227,12 +80309,49 @@
             },
             "readOnly": true,
             "description": "Seen in the last 30 seconds."
+          },
+          "editing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequisitionEditing"
+            },
+            "readOnly": true,
+            "description": "Line cells that people online are editing right now."
           }
         },
         "required": [
+          "editing",
           "online",
           "version"
         ]
+      },
+      "RequisitionPresenceInput": {
+        "type": "object",
+        "properties": {
+          "editing_item_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Line whose cell the caller is editing, if any."
+          },
+          "editing_field": {
+            "nullable": true,
+            "description": "Field of that line being edited.\n\n* `description` - Description\n* `quantity` - Quantity\n* `unit` - Unit\n* `unit_price` - Unit price\n* `purpose` - Purpose\n* `priority_id` - Priority\n* `notes` - Notes",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EditingFieldEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "leaving": {
+            "type": "boolean",
+            "default": false,
+            "description": "The caller closed the requisition; drop them at once."
+          }
+        }
       },
       "RequisitionPresenceSerializersRequisitionPresenceDetailResponse": {
         "type": "object",

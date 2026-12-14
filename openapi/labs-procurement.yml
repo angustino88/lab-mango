@@ -397,6 +397,17 @@ paths:
         required: true
       tags:
       - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequisitionPresenceInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RequisitionPresenceInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequisitionPresenceInput'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -407,7 +418,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionPresenceSerializersRequisitionPresenceDetailResponse'
           description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
           content:
             application/json:
               schema:
@@ -1861,6 +1884,29 @@ components:
       - description
       - quantity
       - unit_price
+    EditingFieldEnum:
+      enum:
+      - description
+      - quantity
+      - unit
+      - unit_price
+      - purpose
+      - priority_id
+      - notes
+      type: string
+      description: '* `description` - Description
+
+        * `quantity` - Quantity
+
+        * `unit` - Unit
+
+        * `unit_price` - Unit price
+
+        * `purpose` - Purpose
+
+        * `priority_id` - Priority
+
+        * `notes` - Notes'
     GoodsReceipt:
       type: object
       properties:
@@ -2310,6 +2356,9 @@ components:
       required:
       - amount
       - currency
+    NullEnum:
+      enum:
+      - null
     PatchedDraftLinePatchInput:
       type: object
       properties:
@@ -3228,6 +3277,24 @@ components:
           $ref: '#/components/schemas/RequisitionItemDetail'
       required:
       - data
+    RequisitionEditing:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionPerson'
+          readOnly: true
+        item_id:
+          type: integer
+          readOnly: true
+        field:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - field
+      - item_id
+      - user
     RequisitionItem:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -3726,9 +3793,49 @@ components:
             $ref: '#/components/schemas/RequisitionPerson'
           readOnly: true
           description: Seen in the last 30 seconds.
+        editing:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionEditing'
+          readOnly: true
+          description: Line cells that people online are editing right now.
       required:
+      - editing
       - online
       - version
+    RequisitionPresenceInput:
+      type: object
+      properties:
+        editing_item_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Line whose cell the caller is editing, if any.
+        editing_field:
+          nullable: true
+          description: 'Field of that line being edited.
+
+
+            * `description` - Description
+
+            * `quantity` - Quantity
+
+            * `unit` - Unit
+
+            * `unit_price` - Unit price
+
+            * `purpose` - Purpose
+
+            * `priority_id` - Priority
+
+            * `notes` - Notes'
+          oneOf:
+          - $ref: '#/components/schemas/EditingFieldEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        leaving:
+          type: boolean
+          default: false
+          description: The caller closed the requisition; drop them at once.
     RequisitionPresenceSerializersRequisitionPresenceDetailResponse:
       type: object
       description: Base serializer for successful API responses.

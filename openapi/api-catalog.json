@@ -105320,7 +105320,61 @@
           }
         }
       ],
-      "request_body": null,
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": false,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "editing_item_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "Line whose cell the caller is editing, if any."
+            },
+            "editing_field": {
+              "nullable": true,
+              "description": "Field of that line being edited.\n\n* `description` - Description\n* `quantity` - Quantity\n* `unit` - Unit\n* `unit_price` - Unit price\n* `purpose` - Purpose\n* `priority_id` - Priority\n* `notes` - Notes",
+              "oneOf": [
+                {
+                  "enum": [
+                    "description",
+                    "quantity",
+                    "unit",
+                    "unit_price",
+                    "purpose",
+                    "priority_id",
+                    "notes"
+                  ],
+                  "type": "string",
+                  "description": "* `description` - Description\n* `quantity` - Quantity\n* `unit` - Unit\n* `unit_price` - Unit price\n* `purpose` - Purpose\n* `priority_id` - Priority\n* `notes` - Notes"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "leaving": {
+              "type": "boolean",
+              "default": false,
+              "description": "The caller closed the requisition; drop them at once."
+            }
+          }
+        },
+        "example_payload": {
+          "editing_item_id": 1,
+          "editing_field": "description",
+          "leaving": false
+        }
+      },
       "responses": {
         "200": {
           "description": "",
@@ -105345,9 +105399,19 @@
                     },
                     "readOnly": true,
                     "description": "Seen in the last 30 seconds."
+                  },
+                  "editing": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Line cells that people online are editing right now."
                   }
                 },
                 "required": [
+                  "editing",
                   "online",
                   "version"
                 ]
@@ -105362,11 +105426,120 @@
               "version": 1,
               "online": [
                 {}
+              ],
+              "editing": [
+                {}
               ]
             }
           }
         },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
