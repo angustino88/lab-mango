@@ -94,16 +94,26 @@ paths:
     $ref: ./labs-analytics.yml#/paths/~1api~1labs~1analytics~1user-lab-usage
   /api/labs/audit-catalog:
     $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audit-catalog
+  /api/labs/audit-sessions:
+    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audit-sessions
+  /api/labs/audit-sessions/{session_id}:
+    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audit-sessions~1{session_id}
+  /api/labs/audit-sessions/{session_id}/actions/cancel:
+    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audit-sessions~1{session_id}~1actions~1cancel
+  /api/labs/audit-sessions/{session_id}/actions/complete:
+    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audit-sessions~1{session_id}~1actions~1complete
+  /api/labs/audit-sessions/{session_id}/items:
+    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audit-sessions~1{session_id}~1items
+  /api/labs/audit-sessions/{session_id}/scans:
+    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audit-sessions~1{session_id}~1scans
+  /api/labs/audit-sessions/{session_id}/summary:
+    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audit-sessions~1{session_id}~1summary
+  /api/labs/audit-sessions/preview:
+    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audit-sessions~1preview
   /api/labs/audits:
     $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audits
   /api/labs/audits/{audit_id}:
     $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1audits~1{audit_id}
-  /api/labs/resources/{resource_type}/{resource_id}/audits:
-    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1resources~1{resource_type}~1{resource_id}~1audits
-  /api/labs/resources/id/{resource_id}/audits:
-    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1resources~1id~1{resource_id}~1audits
-  /api/labs/resources/sku/{sku}/audits:
-    $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1resources~1sku~1{sku}~1audits
   /api/labs/resources/uid/{uid}/audits:
     $ref: ./labs-resource-audit.yml#/paths/~1api~1labs~1resources~1uid~1{uid}~1audits
   /api/labs/bench-bookings:

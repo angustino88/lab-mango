@@ -1,72 +1,50 @@
-# Feature Specification: Resource Auditing & Change Logs (`core/labs/features/resource_audit`)
+# Feature Specification: Resource Auditing & Scoped Audit Sessions (`core/labs/features/resource_audit`)
 
 ## 1. Domain Overview & Purpose
-The Resource Audit feature manages formal compliance inspections, periodic physical audits, and field-level immutable change logging across all laboratory assets (benches, equipment, licenses, rooms, stations).
 
----
+The Resource Audit feature manages physical and logical inventory inspections across all five lab resource types (`equipment`, `bench`, `station`, `room`, `license`), supporting both:
+- **Scoped & Hierarchical Audit Sessions** (`AuditSession` + point-in-time `AuditSessionItem` snapshots) covering container subtrees (`Building` → `Room` → `Station` → `Bench` → active `Equipment` → active `License`), composable taxonomy/organization filters (`Category`, `Kind`, `BenchGroup`, `LicenseCategory`, `Department`, `Group`, `Owner`), custom selected resource lists (exact or multi-container expanded), and follow-up sessions targeting prior `MISSING` / `FAIL` items.
+- **Ad-hoc Single-Resource Audits** (`ResourceAudit`) by immutable resource `uid`, with `Idempotency-Key` replay safety.
 
 ## 2. Data Models & Database Invariants
 
-### 2.1 `core.labs.models.ResourceAudit`
-- **Fields:**
-  - `resource_content_type` (FK `ContentType`, PROTECT).
-  - `resource_object_id` (CharField(64)).
-  - `resource` (GenericForeignKey).
-  - `audited_at` (DateTimeField).
-  - `auditor` (FK `AUTH_USER_MODEL`, PROTECT).
-  - `overall_result`: Enum (`PASS`, `FAIL`, `NOT_ASSESSED`).
-  - `summary` (CharField), `details` (TextField).
+### 2.1 `core.labs.models.AuditSession`
+- **Status state machine (`AuditSessionStatus`):** `in_progress` → `completed` | `cancelled` (`ensure_audit_session_transition`). Completely separate from resource lifecycle, downtime condition, booking, and placement state machines.
+- **Scope (`AuditScopeKind`):** `container`, `filter`, `custom`, `all`.
+- **Container roots:** at most one of `root_building`, `root_room`, `root_station`, `root_bench` (`audit_session_at_most_one_root`, `audit_session_container_requires_root`), plus `include_descendants` (default `True`) and `include_licenses` (default `True`).
+- **Composable filters:** `resource_types`, `department`, `group`, `owner`, `equipment_category`, `equipment_kind`, `bench_group`, `license_category`, `include_inactive` (default `False`), optional `source_session`.
+- **Idempotency:** `audit_session_idempotency_uniq` on `(started_by, idempotency_key)` where `idempotency_key IS NOT NULL`.
 
-### 2.2 `core.labs.models.ResourceAuditItem`
-- Line-item verification checks against specific audit criteria (`criteria`, `result`, `notes`).
+### 2.2 `core.labs.models.AuditSessionItem`
+- Immutable snapshot of each expected item (`membership = expected`, `status = pending` → `pass` | `fail` | `missing` | `not_assessed`) or out-of-scope misplaced item (`membership = unexpected`, cannot be `pending` or `missing`).
+- Stores `expected_parent_uid` for hierarchy tree rendering, `expected_sku`, `expected_name`, `expected_serial_number`, `expected_location_path`, `expected_category`, `expected_department`, `expected_group`.
+- Constraint `audit_session_item_resource_uniq` enforces one row per `(session, resource_uid)`.
 
-### 2.3 `core.labs.models.ResourceChangeLog`
-- Immutable delta log tracking entity mutations:
-  - `action`: Enum (`create`, `update`, `delete`, `restore`).
-  - `field_name`, `old_value`, `new_value`, `changed_at`, `actor`.
-
----
+### 2.3 `core.labs.models.ResourceAudit`
+- **Result vocabulary (`ResourceAudit.Result`):** `PASS`, `FAIL`, `MISSING`, `NOT_ASSESSED` (`resource_audit_result_valid`).
+- Keyed by `(resource_content_type, resource_object_id)` plus indexed `resource_uid` (`resource_audit_uid_latest_idx`), optional `session` (`SET_NULL`), and per-auditor `Idempotency-Key` uniqueness (`resource_audit_idempotency_uniq`).
+- Recording any audit result (including `MISSING` or `FAIL`) never mutates resource lifecycle state, condition, placement, or bookings.
 
 ## 3. API Endpoints & Transport Contracts
 
-| Method & Path | View Class | Purpose & Contract |
-|---|---|---|
-| `GET /api/labs/resource-audits` | `ResourceAuditListCreateAPIView` | Filtered list of historical audit reports. |
-| `POST /api/labs/resource-audits` | `ResourceAuditListCreateAPIView` | Record a formal compliance audit inspection. |
-| `GET /api/labs/resource-audits/{id}` | `ResourceAuditDetailAPIView` | Audit report detail with checklist criteria. |
-| `GET /api/labs/resource-audits/change-logs` | `ResourceChangeLogListAPIView` | Chronological field-level state change audit logs. |
-
-## 4. Audit tool endpoints (desktop scanner)
-
-Design: `docs/proposals/resource-audit-scanner.md`. Client guide: `docs/proposals/resource-audit-scanner-tool.md`.
-Section 3 above predates the current routes (`api/urls.py`); correcting it is a separate task.
+All endpoints live under `/api/labs/` (slashless), require `LAB_OPERATIONS_ACCESS` (`lab_operations.manage`), and accept Microsoft Entra delegated access tokens (`ENTRA_API_AUDIT_SCOPE`) alongside Lab Mango JWTs on scanner & session routes.
 
 | Method & Path | View Class | Contract |
 |---|---|---|
-| `GET /api/labs/audit-catalog` | `AuditCatalogAPIView` | Cursor-paged list of every auditable resource (equipment, bench, station, room, license). First page: optional `changed_since`, `page_size` (default 500, max 1000). Next pages: `cursor` alone. `meta.server_time` is the next `changed_since`. Never returns `License.identifier`. |
-| `POST /api/labs/resources/uid/{uid}/audits` | `ResourceAuditByUidView` | Records one audit. Optional `Idempotency-Key` (1-128 chars): same key and body replays the stored audit with `Idempotency-Replayed: true`; a different body returns `422 idempotency_key_reuse`. |
-| `GET /api/labs/equipment/uid/{uid}` | `EquipmentByUIDAPIView` (equipment feature) | Equipment detail; accepts the Entra access token for reads only. |
+| `GET /api/labs/audit-catalog` | `AuditCatalogAPIView` | Cursor-paged offline catalog v2 (`changed_since`, `page_size` max 1000, or `cursor` alone). Projects `category`, `kind`, `department`, `group`, `owner`, active placement `hierarchy`, and `last_audit`. Never returns `License.identifier`. |
+| `GET /api/labs/audit-sessions/preview` | `AuditSessionPreviewAPIView` | Dry-run scope count by resource type, sample items, cap flag (max 5,000), and overlapping `in_progress` sessions. |
+| `GET / POST /api/labs/audit-sessions` | `AuditSessionListCreateAPIView` | List sessions with live SQL counts, or create & snapshot a new session (optional `Idempotency-Key`). |
+| `GET / PATCH /api/labs/audit-sessions/{session_id}` | `AuditSessionDetailAPIView` | Retrieve session summary or edit `title` / `notes` while `in_progress`. |
+| `GET /api/labs/audit-sessions/{session_id}/summary` | `AuditSessionSummaryAPIView` | Live counts and per-resource-type breakdown. |
+| `GET /api/labs/audit-sessions/{session_id}/items` | `AuditSessionItemListAPIView` | Paginated items in hierarchy order, filterable by `membership`, `status`, `resource_type`, `parent_uid`, `q`. |
+| `POST /api/labs/audit-sessions/{session_id}/scans` | `AuditSessionScanCreateAPIView` | Idempotent scan write (`Idempotency-Key`). Locks session, writes `ResourceAudit`, updates expected item or records `unexpected` finding, returns `{audit, item, summary}`. Rejects closed sessions with `409 audit_session_closed`. |
+| `POST /api/labs/audit-sessions/{session_id}/actions/complete` | `AuditSessionCompleteActionAPIView` | Locks session, transitions all remaining `pending` expected items to `missing`, writes `ResourceAudit(MISSING)` for each, sets `status = completed`. Idempotent if already completed. |
+| `POST /api/labs/audit-sessions/{session_id}/actions/cancel` | `AuditSessionCancelActionAPIView` | Locks session and sets `status = cancelled`; preserves all recorded `ResourceAudit` rows. |
+| `GET / POST /api/labs/resources/uid/{uid}/audits` | `ResourceAuditByUidView` | Ad-hoc single-resource audit history & idempotent create (`session=None`). |
+| `GET /api/labs/audits` | `AllResourceAuditListAPIView` | Global audit log filterable by `resource_type`, `result`, `auditor_id`, `session_id`, `date_from`, `date_to`, `q`. |
+| `GET / PATCH / DELETE /api/labs/audits/{audit_id}` | `ResourceAuditDetailAPIView` | Retrieve, edit, or delete an audit record (`409` if belonging to a closed session; updates `AuditSessionItem` when `in_progress`). |
 
-Invariants:
-- One audit per `(auditor, idempotency_key)`: constraint `resource_audit_idempotency_uniq`, plus a transaction-scoped
-  advisory lock on the same pair, so concurrent retries wait and replay instead of failing.
-- Audit results never change lifecycle state, condition, booking or assignment status.
+## 4. Concurrency & Query Performance
 
-Catalog fields: `status` is equipment `lifecycle_state`, bench `lifecycle_status`, or the newest status record
-of a station, room or license; `expiry_date` is set for licenses only. A delta (`changed_since`) also returns
-rows whose location parent was renamed (bench ← station, station ← room, room ← building) or that got a new
-status record, so locations and statuses do not go stale.
-
-Query performance: one query per type per page (status via a subquery on `<type>_status_latest_idx`).
-`modified` is not indexed (decision 2026-11-12: measure first). Add an index on `modified` for a model only when
-it passes about 50,000 rows or a delta query on it takes over about 50 ms. Measure with, for example:
-`EXPLAIN (ANALYZE, BUFFERS) SELECT id FROM labs_equipment WHERE modified >= now() - interval '1 day' OR
-deleted_at >= now() - interval '1 day' ORDER BY id LIMIT 501;`
-
-Authentication: these three views accept a Microsoft Entra delegated access token with scope
-`ENTRA_API_AUDIT_SCOPE` (`core.users.features.auth.access_token`) in addition to the Lab Mango JWT. The token's
-`tid`/`oid` must map to an active, already bound `EntraIdentity`; an unlinked subject gets
-`401 entra_identity_not_linked` (sign in to the web frontend once to link it). Authorization is unchanged: lab coordinators
-and admins. Settings: `ENTRA_API_ACCESS_TOKENS_ENABLED`, `ENTRA_API_AUDIENCES`, `ENTRA_API_AUDIT_SCOPE`, checked at startup
-(`users.E010`-`E013`). Verify a real token with `python manage.py check_entra_access_token < token.txt`: it
-prints pass/fail per check and never the token.
+- **Lock ordering:** Always acquire `AuditSession` (`select_for_update()`) before `AuditSessionItem` (ordered by `pk`). Advisory xact locks serialize concurrent `Idempotency-Key` retries.
+- **Query budgets:** Catalog v2 uses 1 query per resource type (`FilteredRelation` on active `EquipmentAssignment`, `Subquery` on `resource_audit_uid_latest_idx`). Session list/detail/items each execute in constant `O(1)` queries regardless of row count.

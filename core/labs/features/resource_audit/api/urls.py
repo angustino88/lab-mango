@@ -1,37 +1,62 @@
-"""URL patterns for resource auditing API endpoints by ID, SKU, and UID."""
+"""URL patterns for resource auditing and scoped audit sessions (clean slate, UID-canonical)."""
 
 from django.urls import path
 
 from . import views
 
 urlpatterns = [
-    # Explicit identifier routes for resource audits
-    path(
-        "resources/id/<int:resource_id>/audits",
-        views.ResourceAuditByIdView.as_view(),
-        name="resource-audit-by-id",
-    ),
-    path(
-        "resources/sku/<str:sku>/audits",
-        views.ResourceAuditBySkuView.as_view(),
-        name="resource-audit-by-sku",
-    ),
-    path(
-        "resources/uid/<uuid:uid>/audits",
-        views.ResourceAuditByUidView.as_view(),
-        name="resource-audit-by-uid",
-    ),
-    # Resource type + identifier collection
-    path(
-        "resources/<str:resource_type>/<str:resource_id>/audits",
-        views.TypedResourceAuditListCreateView.as_view(),
-        name="typed-resource-audit-list-create",
-    ),
-    # Offline catalog for the audit tool
+    # Offline catalog v2 for scanner & scoped audit sessions
     path(
         "audit-catalog",
         views.AuditCatalogAPIView.as_view(),
         name="resource-audit-catalog",
+    ),
+    # Scoped & hierarchical audit sessions
+    path(
+        "audit-sessions/preview",
+        views.AuditSessionPreviewAPIView.as_view(),
+        name="audit-session-preview",
+    ),
+    path(
+        "audit-sessions",
+        views.AuditSessionListCreateAPIView.as_view(),
+        name="audit-session-list-create",
+    ),
+    path(
+        "audit-sessions/<int:session_id>",
+        views.AuditSessionDetailAPIView.as_view(),
+        name="audit-session-detail",
+    ),
+    path(
+        "audit-sessions/<int:session_id>/summary",
+        views.AuditSessionSummaryAPIView.as_view(),
+        name="audit-session-summary",
+    ),
+    path(
+        "audit-sessions/<int:session_id>/items",
+        views.AuditSessionItemListAPIView.as_view(),
+        name="audit-session-items",
+    ),
+    path(
+        "audit-sessions/<int:session_id>/scans",
+        views.AuditSessionScanCreateAPIView.as_view(),
+        name="audit-session-scans",
+    ),
+    path(
+        "audit-sessions/<int:session_id>/actions/complete",
+        views.AuditSessionCompleteActionAPIView.as_view(),
+        name="audit-session-complete",
+    ),
+    path(
+        "audit-sessions/<int:session_id>/actions/cancel",
+        views.AuditSessionCancelActionAPIView.as_view(),
+        name="audit-session-cancel",
+    ),
+    # Canonical ad-hoc single-resource audits (by immutable UID)
+    path(
+        "resources/uid/<uuid:uid>/audits",
+        views.ResourceAuditByUidView.as_view(),
+        name="resource-audit-by-uid",
     ),
     # Global audit log and detail
     path(

@@ -154,6 +154,7 @@ class ResourceModel(TimeStampedModel, UserStampedModel, TimestampedSoftDeleteMix
         result: str,
         remarks: str = "",
         audited_at=None,
+        session=None,
         idempotency_key: str | None = None,
         request_hash: str = "",
     ):
@@ -168,7 +169,9 @@ class ResourceModel(TimeStampedModel, UserStampedModel, TimestampedSoftDeleteMix
 
         audit = ResourceAudit(
             resource_content_type=resource_content_type(self),
-            resource_object_id=str(self.pk),
+            resource_object_id=self.pk,
+            resource_uid=self.uid,
+            session=session,
             auditor=auditor,
             result=result,
             remarks=remarks.strip(),

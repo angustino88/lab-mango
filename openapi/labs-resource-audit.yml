@@ -7,16 +7,16 @@ paths:
   /api/labs/audit-catalog:
     get:
       operationId: labs_audit_catalog_retrieve
-      description: Cursor-paged catalog of every auditable resource for the offline
-        audit tool.
+      description: Cursor-paged catalog v2 of every auditable resource for offline
+        scanning & scoped sessions.
       parameters:
       - in: query
         name: changed_since
         schema:
           type: string
           format: date-time
-        description: Return only rows created, changed or deleted at or after this
-          time. Omit for a full download.
+        description: Return only rows created, changed, audited, or deleted at or
+          after this time.
       - in: query
         name: cursor
         schema:
@@ -52,6 +52,702 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Get Audit Catalog
+  /api/labs/audit-sessions:
+    get:
+      operationId: labs_audit_sessions_retrieve
+      description: List audit sessions or create & snapshot a new scoped audit session.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+          minLength: 1
+        description: Free-text search term.
+      - in: query
+        name: scope_kind
+        schema:
+          enum:
+          - container
+          - filter
+          - custom
+          - all
+          type: string
+          minLength: 1
+        description: '* `container` - Space / setup
+
+          * `filter` - Category / group
+
+          * `custom` - Selected resources
+
+          * `all` - All inventory'
+      - in: query
+        name: started_by_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: status
+        schema:
+          enum:
+          - in_progress
+          - completed
+          - cancelled
+          type: string
+          minLength: 1
+        description: '* `in_progress` - In progress
+
+          * `completed` - Completed
+
+          * `cancelled` - Cancelled'
+      tags:
+      - Resource Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditSessionListSerializersAuditSessionPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The requested page does not exist (page beyond the last page).
+      summary: Get Audit Sessions
+    post:
+      operationId: labs_audit_sessions_create
+      description: List audit sessions or create & snapshot a new scoped audit session.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Optional replay key, 1 to 128 characters (UUID recommended),
+          scoped to the actor. Same key and body returns the stored record with Idempotency-Replayed:
+          true; same key with a different body returns 422 idempotency_key_reuse.'
+      tags:
+      - Resource Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAuditSessionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateAuditSessionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateAuditSessionRequest'
+        required: true
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditSessionCreateSerializersAuditSessionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Audit Sessions
+  /api/labs/audit-sessions/{session_id}:
+    get:
+      operationId: labs_audit_sessions_retrieve_by_session_id
+      description: Retrieve or update an AuditSession.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Resource Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditSessionDetailSerializersAuditSessionDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Audit Sessions by Session ID
+    patch:
+      operationId: labs_audit_sessions_partial_update_by_session_id
+      description: Retrieve or update an AuditSession.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Resource Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateAuditSessionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateAuditSessionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateAuditSessionRequest'
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditSessionDetailSerializersAuditSessionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Update Audit Sessions by Session ID
+  /api/labs/audit-sessions/{session_id}/actions/cancel:
+    post:
+      operationId: labs_audit_sessions_actions_cancel_create_by_session_id
+      description: 'Cancel an AuditSession (ACT-1 action: locks session, keeps recorded
+        audits).'
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Resource Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditSessionActionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuditSessionActionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AuditSessionActionRequest'
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditSessionCancelActionSerializersAuditSessionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Cancel Audit Sessions by Session ID
+  /api/labs/audit-sessions/{session_id}/actions/complete:
+    post:
+      operationId: labs_audit_sessions_actions_complete_create_by_session_id
+      description: 'Complete an AuditSession (ACT-1 action: marks remaining pending
+        items MISSING).'
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Resource Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditSessionActionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuditSessionActionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AuditSessionActionRequest'
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditSessionCompleteActionSerializersAuditSessionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Complete Audit Sessions by Session ID
+  /api/labs/audit-sessions/{session_id}/items:
+    get:
+      operationId: labs_audit_sessions_items_retrieve_by_session_id
+      description: List expected and unexpected items in an AuditSession.
+      parameters:
+      - in: query
+        name: membership
+        schema:
+          enum:
+          - expected
+          - unexpected
+          type: string
+          minLength: 1
+        description: '* `expected` - Expected
+
+          * `unexpected` - Unexpected'
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: parent_uid
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+          minLength: 1
+        description: Free-text search term.
+      - in: query
+        name: resource_type
+        schema:
+          enum:
+          - equipment
+          - bench
+          - station
+          - room
+          - license
+          type: string
+          minLength: 1
+        description: '* `equipment` - Equipment
+
+          * `bench` - Bench
+
+          * `station` - Station
+
+          * `room` - Room
+
+          * `license` - License'
+      - in: path
+        name: session_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: status
+        schema:
+          enum:
+          - pending
+          - pass
+          - fail
+          - missing
+          - not_assessed
+          type: string
+          minLength: 1
+        description: '* `pending` - Pending
+
+          * `pass` - Pass
+
+          * `fail` - Fail
+
+          * `missing` - Missing
+
+          * `not_assessed` - Not assessed'
+      tags:
+      - Resource Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditSessionItemListSerializersAuditSessionItemPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Audit Sessions Items by Session ID
+  /api/labs/audit-sessions/{session_id}/scans:
+    post:
+      operationId: labs_audit_sessions_scans_create_by_session_id
+      description: Record a scan/verdict inside an active AuditSession.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Optional replay key, 1 to 128 characters (UUID recommended),
+          scoped to the actor. Same key and body returns the stored record with Idempotency-Replayed:
+          true; same key with a different body returns 422 idempotency_key_reuse.'
+      - in: path
+        name: session_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Resource Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordSessionScanRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecordSessionScanRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecordSessionScanRequest'
+        required: true
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditSessionScanCreateSerializersAuditSessionScanResponseDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Create Audit Sessions Scans by Session ID
+  /api/labs/audit-sessions/{session_id}/summary:
+    get:
+      operationId: labs_audit_sessions_summary_retrieve_by_session_id
+      description: Retrieve live summary + per-type breakdown for an AuditSession.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Resource Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditSessionSummaryDetailSerializersAuditSessionSummaryDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Audit Sessions Summary by Session ID
+  /api/labs/audit-sessions/preview:
+    get:
+      operationId: labs_audit_sessions_preview_retrieve
+      description: Dry-run scope preview before starting an AuditSession.
+      parameters:
+      - in: query
+        name: bench_group_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: department_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: equipment_category_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: equipment_kind_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: group_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: include_descendants
+        schema:
+          type: boolean
+          default: true
+      - in: query
+        name: include_inactive
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: include_licenses
+        schema:
+          type: boolean
+          default: true
+      - in: query
+        name: license_category_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: owner_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: resource_types
+        schema:
+          type: string
+        description: 'Optional comma-separated subset of: equipment, bench, station,
+          room, license.'
+      - in: query
+        name: resource_uids
+        schema:
+          type: string
+        description: Optional comma-separated UUIDs for scope_kind=custom.
+      - in: query
+        name: root_bench_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: root_building_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: root_room_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: root_station_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: scope_kind
+        schema:
+          enum:
+          - container
+          - filter
+          - custom
+          - all
+          type: string
+          minLength: 1
+        description: '* `container` - Space / setup
+
+          * `filter` - Category / group
+
+          * `custom` - Selected resources
+
+          * `all` - All inventory'
+        required: true
+      - in: query
+        name: source_session_id
+        schema:
+          type: integer
+          minimum: 1
+      tags:
+      - Resource Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditScopePreviewDetailSerializersAuditScopePreviewDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Audit Sessions Preview
   /api/labs/audits:
     get:
       operationId: labs_audits_retrieve
@@ -61,6 +757,17 @@ paths:
         name: auditor_id
         schema:
           type: integer
+          minimum: 1
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date-time
       - in: query
         name: page
         schema:
@@ -82,28 +789,45 @@ paths:
       - in: query
         name: resource_type
         schema:
+          enum:
+          - equipment
+          - bench
+          - station
+          - room
+          - license
           type: string
           minLength: 1
+        description: '* `equipment` - Equipment
+
+          * `bench` - Bench
+
+          * `station` - Station
+
+          * `room` - Room
+
+          * `license` - License'
       - in: query
         name: result
         schema:
           enum:
           - PASS
           - FAIL
+          - MISSING
           - NOT_ASSESSED
-          - OK
-          - NOK
           type: string
           minLength: 1
-        description: '* `PASS` - PASS
+        description: '* `PASS` - Pass
 
-          * `FAIL` - FAIL
+          * `FAIL` - Fail
 
-          * `NOT_ASSESSED` - NOT_ASSESSED
+          * `MISSING` - Missing
 
-          * `OK` - OK
-
-          * `NOK` - NOK'
+          * `NOT_ASSESSED` - Not assessed'
+      - in: query
+        name: session_id
+        schema:
+          type: integer
+          minimum: 1
       tags:
       - Resource Audit
       security:
@@ -202,6 +926,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '422':
           content:
             application/json:
@@ -232,315 +962,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Delete Audits by Audit ID
-  /api/labs/resources/{resource_type}/{resource_id}/audits:
-    get:
-      operationId: labs_resources_audits_retrieve_by_resource_type_resource_id
-      description: List or record audits for a typed resource.
-      parameters:
-      - in: query
-        name: page
-        schema:
-          type: integer
-          minimum: 1
-      - in: query
-        name: page_size
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-      - in: path
-        name: resource_id
-        schema:
-          type: string
-        required: true
-      - in: path
-        name: resource_type
-        schema:
-          type: string
-        required: true
-      tags:
-      - Resource Audit
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TypedResourceAuditListSerializersResourceAuditItemPaginatedResponse'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Get Resources Audits by Resource Type Resource ID
-    post:
-      operationId: labs_resources_audits_create_by_resource_type_resource_id
-      description: List or record audits for a typed resource.
-      parameters:
-      - in: path
-        name: resource_id
-        schema:
-          type: string
-        required: true
-      - in: path
-        name: resource_type
-        schema:
-          type: string
-        required: true
-      tags:
-      - Resource Audit
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TypedResourceAuditItemSerializersResourceAuditItemDetailResponse'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Create Resources Audits by Resource Type Resource ID
-  /api/labs/resources/id/{resource_id}/audits:
-    get:
-      operationId: labs_resources_id_audits_retrieve_by_resource_id
-      description: List or record audits for a resource identified by integer ID.
-      parameters:
-      - in: query
-        name: page
-        schema:
-          type: integer
-          minimum: 1
-      - in: query
-        name: page_size
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-      - in: path
-        name: resource_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - Resource Audit
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ResourceAuditListByIdSerializersResourceAuditItemPaginatedResponse'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Get Resources ID Audits by Resource ID
-    post:
-      operationId: labs_resources_id_audits_create_by_resource_id
-      description: List or record audits for a resource identified by integer ID.
-      parameters:
-      - in: path
-        name: resource_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - Resource Audit
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ResourceAuditItemByIdSerializersResourceAuditItemDetailResponse'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Create Resources ID Audits by Resource ID
-  /api/labs/resources/sku/{sku}/audits:
-    get:
-      operationId: labs_resources_sku_audits_retrieve_by_sku
-      description: List or record audits for a resource identified by business SKU.
-      parameters:
-      - in: query
-        name: page
-        schema:
-          type: integer
-          minimum: 1
-      - in: query
-        name: page_size
-        schema:
-          type: integer
-          maximum: 100
-          minimum: 1
-      - in: path
-        name: sku
-        schema:
-          type: string
-        required: true
-      tags:
-      - Resource Audit
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ResourceAuditListBySkuSerializersResourceAuditItemPaginatedResponse'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Get Resources SKU Audits by SKU
-    post:
-      operationId: labs_resources_sku_audits_create_by_sku
-      description: List or record audits for a resource identified by business SKU.
-      parameters:
-      - in: path
-        name: sku
-        schema:
-          type: string
-        required: true
-      tags:
-      - Resource Audit
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ResourceAuditItemBySkuSerializersResourceAuditItemDetailResponse'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Create Resources SKU Audits by SKU
   /api/labs/resources/uid/{uid}/audits:
     get:
       operationId: labs_resources_uid_audits_retrieve_by_uid
-      description: List or record audits for a resource identified by system UUID.
+      description: List or record ad-hoc audits for a resource identified by immutable
+        UUID.
       parameters:
       - in: query
         name: page
@@ -587,17 +1020,16 @@ paths:
       summary: Get Resources UID Audits by UID
     post:
       operationId: labs_resources_uid_audits_create_by_uid
-      description: List or record audits for a resource identified by system UUID.
+      description: List or record ad-hoc audits for a resource identified by immutable
+        UUID.
       parameters:
       - in: header
         name: Idempotency-Key
         schema:
           type: string
-        description: 'Optional replay key, 1 to 128 characters (the audit tool sends
-          a UUID), scoped to the auditor. Same key and body returns the stored audit
-          with Idempotency-Replayed: true; same key with a different body returns
-          422 idempotency_key_reuse. Keys are kept with the audit for as long as the
-          audit exists.'
+        description: 'Optional replay key, 1 to 128 characters (UUID recommended),
+          scoped to the actor. Same key and body returns the stored record with Idempotency-Replayed:
+          true; same key with a different body returns 422 idempotency_key_reuse.'
       - in: path
         name: uid
         schema:
@@ -694,61 +1126,161 @@ components:
           $ref: '#/components/schemas/AllResourceAuditListSerializersResourceAuditItemPagination'
       required:
       - pagination
+    AuditCatalogHierarchy:
+      type: object
+      description: Structured placement ancestry for offline hierarchy filtering and
+        container expansion.
+      properties:
+        building:
+          allOf:
+          - $ref: '#/components/schemas/AuditNamedRelation'
+          readOnly: true
+          nullable: true
+        room:
+          allOf:
+          - $ref: '#/components/schemas/AuditUidRelation'
+          readOnly: true
+          nullable: true
+        station:
+          allOf:
+          - $ref: '#/components/schemas/AuditUidRelation'
+          readOnly: true
+          nullable: true
+        bench:
+          allOf:
+          - $ref: '#/components/schemas/AuditUidRelation'
+          readOnly: true
+          nullable: true
+        parent_uid:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        location_path:
+          type: string
+          readOnly: true
+      required:
+      - bench
+      - building
+      - location_path
+      - parent_uid
+      - room
+      - station
     AuditCatalogItem:
       type: object
-      description: One auditable resource as the audit tool stores it offline. Never
-        carries license keys.
+      description: One auditable resource in the offline catalog v2. Never carries
+        secret license keys.
       properties:
+        id:
+          type: integer
+          readOnly: true
         uid:
           type: string
           format: uuid
+          readOnly: true
         resource_type:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
         sku:
           type: string
+          readOnly: true
         name:
           type: string
+          readOnly: true
         serial_number:
           type: string
-          description: Equipment only; empty for other types.
+          readOnly: true
         status:
           type: string
-          description: Equipment lifecycle_state; bench, station or room lifecycle_status;
-            or the newest status record of a license; empty when none exists.
+          readOnly: true
         condition:
           type: string
-          description: Computed from downtime (operational, in_maintenance, out_of_service);
-            empty for licenses.
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/AuditNamedRelation'
+          readOnly: true
+          nullable: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AuditNamedRelation'
+          readOnly: true
+          nullable: true
+        department:
+          allOf:
+          - $ref: '#/components/schemas/AuditNamedRelation'
+          readOnly: true
+          nullable: true
+        group:
+          allOf:
+          - $ref: '#/components/schemas/AuditNamedRelation'
+          readOnly: true
+          nullable: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          nullable: true
+          readOnly: true
+        hierarchy:
+          allOf:
+          - $ref: '#/components/schemas/AuditCatalogHierarchy'
+          readOnly: true
         location:
           type: string
-          description: 'Bench: setup station name. Station: room name. Room: building
-            name. Otherwise empty.'
+          readOnly: true
         expires_at:
           type: string
           format: date-time
+          readOnly: true
           nullable: true
-          description: License expiry; null for other types.
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/AuditCatalogLastAudit'
+          readOnly: true
+          nullable: true
         updated_at:
           type: string
           format: date-time
+          readOnly: true
         is_deleted:
           type: boolean
-          description: True when the resource was deleted; remove it from the local
-            copy.
+          readOnly: true
       required:
+      - category
       - condition
+      - department
       - expires_at
+      - group
+      - hierarchy
+      - id
       - is_deleted
+      - kind
+      - last_audit
       - location
       - name
+      - owner
       - resource_type
       - serial_number
       - sku
       - status
       - uid
       - updated_at
+    AuditCatalogLastAudit:
+      type: object
+      description: Most recent recorded audit for a catalog resource.
+      properties:
+        audited_at:
+          type: string
+          format: date-time
+          readOnly: true
+        result:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - audited_at
+      - result
     AuditCatalogMeta:
       type: object
       properties:
@@ -757,8 +1289,6 @@ components:
         sync_started_at:
           type: string
           format: date-time
-          description: Time the sync started. Store it and send it as changed_since
-            on the next sync.
       required:
       - pagination
       - sync_started_at
@@ -768,7 +1298,6 @@ components:
         count:
           type: integer
           nullable: true
-          description: 'Always null: not computed for cursor pages.'
         page_size:
           type: integer
           minimum: 1
@@ -778,7 +1307,6 @@ components:
         previous_cursor:
           type: string
           nullable: true
-          description: 'Always null: the catalog pages forward only.'
       required:
       - count
       - next_cursor
@@ -786,8 +1314,6 @@ components:
       - previous_cursor
     AuditCatalogResponse:
       type: object
-      description: Cursor-paged envelope; reserved keys are declared in get_fields
-        for schema generation.
       properties:
         data:
           type: array
@@ -798,26 +1324,9 @@ components:
       required:
       - data
       - meta
-    AuditResultInputEnum:
-      enum:
-      - PASS
-      - FAIL
-      - NOT_ASSESSED
-      - OK
-      - NOK
-      type: string
-      description: '* `PASS` - PASS
-
-        * `FAIL` - FAIL
-
-        * `NOT_ASSESSED` - NOT_ASSESSED
-
-        * `OK` - OK
-
-        * `NOK` - NOK'
-    AuditedResource:
+    AuditNamedRelation:
       type: object
-      description: REL-13 polymorphic relation to the audited resource.
+      description: REL-3 relation ``{id, name}`` for dict-backed projections.
       properties:
         id:
           type: integer
@@ -825,31 +1334,697 @@ components:
         name:
           type: string
           readOnly: true
+      required:
+      - id
+      - name
+    AuditScopeKindEnum:
+      enum:
+      - container
+      - filter
+      - custom
+      - all
+      type: string
+      description: '* `container` - Space / setup
+
+        * `filter` - Category / group
+
+        * `custom` - Selected resources
+
+        * `all` - All inventory'
+    AuditScopePreview:
+      type: object
+      description: Dry-run scope preview response.
+      properties:
+        total_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        by_type:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+          readOnly: true
+        is_over_limit:
+          type: boolean
+          readOnly: true
+        limit:
+          type: integer
+          minimum: 1
+          readOnly: true
+        sample_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditScopeSampleItem'
+          readOnly: true
+        overlapping_sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditSessionOverlap'
+          readOnly: true
+      required:
+      - by_type
+      - is_over_limit
+      - limit
+      - overlapping_sessions
+      - sample_items
+      - total_count
+    AuditScopePreviewDetailSerializersAuditScopePreviewDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/AuditScopePreview'
+      required:
+      - data
+    AuditScopeSampleItem:
+      type: object
+      description: Preview sample item returned by GET /api/labs/audit-sessions/preview.
+      properties:
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        resource_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        location_path:
+          type: string
+          readOnly: true
+      required:
+      - location_path
+      - name
+      - resource_type
+      - sku
+      - uid
+    AuditSession:
+      type: object
+      description: Summary & scope representation of an AuditSession.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 160
+        notes:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        scope_kind:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        root_kind:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        root_building:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        root_room:
+          allOf:
+          - $ref: '#/components/schemas/AuditUidRelation'
+          readOnly: true
+          nullable: true
+        root_station:
+          allOf:
+          - $ref: '#/components/schemas/AuditUidRelation'
+          readOnly: true
+          nullable: true
+        root_bench:
+          allOf:
+          - $ref: '#/components/schemas/AuditUidRelation'
+          readOnly: true
+          nullable: true
+        is_descendants_included:
+          type: boolean
+          readOnly: true
+        is_licenses_included:
+          type: boolean
+          readOnly: true
+        is_inactive_included:
+          type: boolean
+          readOnly: true
+        resource_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        department:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        group:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        equipment_category:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        equipment_kind:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        bench_group:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        license_category:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        source_session:
+          allOf:
+          - $ref: '#/components/schemas/AuditNamedRelation'
+          nullable: true
+          readOnly: true
+        started_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+        completed_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        expected_count:
+          type: integer
+          readOnly: true
+        audited_count:
+          type: integer
+          readOnly: true
+        pending_count:
+          type: integer
+          readOnly: true
+        pass_count:
+          type: integer
+          readOnly: true
+        fail_count:
+          type: integer
+          readOnly: true
+        missing_count:
+          type: integer
+          readOnly: true
+        not_assessed_count:
+          type: integer
+          readOnly: true
+        unexpected_count:
+          type: integer
+          readOnly: true
+        progress_pct:
+          type: integer
+          readOnly: true
+      required:
+      - audited_count
+      - bench_group
+      - completed_by
+      - department
+      - equipment_category
+      - equipment_kind
+      - expected_count
+      - fail_count
+      - group
+      - id
+      - is_descendants_included
+      - is_inactive_included
+      - is_licenses_included
+      - license_category
+      - missing_count
+      - not_assessed_count
+      - owner
+      - pass_count
+      - pending_count
+      - progress_pct
+      - resource_types
+      - root_bench
+      - root_building
+      - root_kind
+      - root_room
+      - root_station
+      - scope_kind
+      - source_session
+      - started_by
+      - status
+      - title
+      - uid
+      - unexpected_count
+    AuditSessionActionRequest:
+      type: object
+      description: Optional notes when completing or cancelling an AuditSession.
+      properties:
+        notes:
+          type: string
+          nullable: true
+          maxLength: 2000
+    AuditSessionCancelActionSerializersAuditSessionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/AuditSession'
+      required:
+      - data
+    AuditSessionCompleteActionSerializersAuditSessionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/AuditSession'
+      required:
+      - data
+    AuditSessionCreateSerializersAuditSessionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/AuditSession'
+      required:
+      - data
+    AuditSessionDetailSerializersAuditSessionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/AuditSession'
+      required:
+      - data
+    AuditSessionItem:
+      type: object
+      description: Snapshot item (expected or unexpected) inside an AuditSession.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        resource_uid:
+          type: string
+          format: uuid
+        resource_object_id:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        resource_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        membership:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        expected_parent_uid:
+          type: string
+          format: uuid
+          nullable: true
+        expected_sku:
+          type: string
+          maxLength: 64
+        expected_name:
+          type: string
+          maxLength: 255
+        expected_serial_number:
+          type: string
+          maxLength: 128
+        expected_location_path:
+          type: string
+          maxLength: 255
+        expected_category:
+          type: string
+          maxLength: 120
+        expected_department:
+          type: string
+          maxLength: 120
+        expected_group:
+          type: string
+          maxLength: 120
+        latest_audit_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        scanned_at:
+          type: string
+          format: date-time
+          nullable: true
+        scanned_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        remarks:
+          type: string
+          maxLength: 255
+      required:
+      - id
+      - latest_audit_id
+      - membership
+      - resource_object_id
+      - resource_type
+      - resource_uid
+      - scanned_by
+      - status
+      x-embedded-resource: true
+    AuditSessionItemListSerializersAuditSessionItemPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AuditSessionItemListSerializersAuditSessionItemPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditSessionItem'
+      required:
+      - data
+      - meta
+    AuditSessionItemListSerializersAuditSessionItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AuditSessionItemListSerializersAuditSessionItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AuditSessionItemListSerializersAuditSessionItemPagination'
+      required:
+      - pagination
+    AuditSessionListSerializersAuditSessionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AuditSessionListSerializersAuditSessionPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditSession'
+      required:
+      - data
+      - meta
+    AuditSessionListSerializersAuditSessionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AuditSessionListSerializersAuditSessionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AuditSessionListSerializersAuditSessionPagination'
+      required:
+      - pagination
+    AuditSessionOverlap:
+      type: object
+      description: Compact summary of an existing in-progress session covering the
+        same scope.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+        started_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+      required:
+      - id
+      - started_at
+      - started_by
+      - status
+      - title
+      - uid
+      x-embedded-resource: true
+    AuditSessionScanCreateSerializersAuditSessionScanResponseDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/AuditSessionScanResponse'
+      required:
+      - data
+    AuditSessionScanResponse:
+      type: object
+      description: Result returned when recording a scan into an AuditSession.
+      properties:
+        audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceAuditItem'
+          readOnly: true
+        item:
+          allOf:
+          - $ref: '#/components/schemas/AuditSessionItem'
+          readOnly: true
+        summary:
+          allOf:
+          - $ref: '#/components/schemas/AuditSessionSummary'
+          readOnly: true
+      required:
+      - audit
+      - item
+      - summary
+    AuditSessionSummary:
+      type: object
+      description: Live reconciliation progress counters for an AuditSession.
+      properties:
+        expected_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        audited_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        pending_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        pass_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        fail_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        missing_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        not_assessed_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        unexpected_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        progress_pct:
+          type: integer
+          maximum: 100
+          minimum: 0
+          readOnly: true
+        by_type:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditSessionTypeBreakdown'
+          readOnly: true
+      required:
+      - audited_count
+      - by_type
+      - expected_count
+      - fail_count
+      - missing_count
+      - not_assessed_count
+      - pass_count
+      - pending_count
+      - progress_pct
+      - unexpected_count
+    AuditSessionSummaryDetailSerializersAuditSessionSummaryDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/AuditSessionSummary'
+      required:
+      - data
+    AuditSessionTypeBreakdown:
+      type: object
+      description: Per-resource-type reconciliation counts inside an AuditSession.
+      properties:
+        resource_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        expected_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        pending_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        pass_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        fail_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        missing_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        not_assessed_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+        unexpected_count:
+          type: integer
+          minimum: 0
+          readOnly: true
+      required:
+      - expected_count
+      - fail_count
+      - missing_count
+      - not_assessed_count
+      - pass_count
+      - pending_count
+      - resource_type
+      - unexpected_count
+    AuditUidRelation:
+      type: object
+      description: REL-3 relation ``{id, uid, name}`` for resources carrying a UUID.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+      - uid
+    AuditedResource:
+      type: object
+      description: REL-13 polymorphic relation ``{id, uid, name, type}`` to the audited
+        resource.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
         type:
           allOf:
-          - $ref: '#/components/schemas/AuditedResourceTypeEnum'
+          - $ref: '#/components/schemas/ResourceTypeEnum'
           readOnly: true
       required:
       - id
       - name
       - type
-    AuditedResourceTypeEnum:
-      enum:
-      - equipment
-      - bench
-      - station
-      - room
-      - license
-      type: string
-      description: '* `equipment` - equipment
-
-        * `bench` - bench
-
-        * `station` - station
-
-        * `room` - room
-
-        * `license` - license'
+      - uid
     Choice:
       type: object
       description: ENU-1 ``{value, label}``.
@@ -863,12 +2038,106 @@ components:
       required:
       - label
       - value
+    CreateAuditSessionRequest:
+      type: object
+      description: Request body to start a new scoped AuditSession.
+      properties:
+        title:
+          type: string
+          default: ''
+          maxLength: 160
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+        scope_kind:
+          $ref: '#/components/schemas/AuditScopeKindEnum'
+        root_building_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        root_room_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        root_station_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        root_bench_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        include_descendants:
+          type: boolean
+          default: true
+        include_licenses:
+          type: boolean
+          default: true
+        resource_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceTypeEnum'
+          maxItems: 5
+        department_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        group_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        owner_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        equipment_category_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        equipment_kind_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        bench_group_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        license_category_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        include_inactive:
+          type: boolean
+          default: false
+        resource_uids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+        source_session_id:
+          type: integer
+          minimum: 1
+          nullable: true
+      required:
+      - scope_kind
+    PatchedUpdateAuditSessionRequest:
+      type: object
+      description: Partial update payload for an in-progress AuditSession.
+      properties:
+        title:
+          type: string
+          maxLength: 160
+        notes:
+          type: string
+          maxLength: 2000
     PatchedUpdateResourceAuditRequest:
       type: object
       description: Payload to update an existing audit record.
       properties:
         result:
-          $ref: '#/components/schemas/AuditResultInputEnum'
+          $ref: '#/components/schemas/ResourceAuditResultEnum'
         remarks:
           type: string
           maxLength: 255
@@ -905,10 +2174,10 @@ components:
       - error
     RecordResourceAuditRequest:
       type: object
-      description: Payload to record an audit on a specific resource.
+      description: Payload to record an ad-hoc audit on a specific resource by UID.
       properties:
         result:
-          $ref: '#/components/schemas/AuditResultInputEnum'
+          $ref: '#/components/schemas/ResourceAuditResultEnum'
         remarks:
           type: string
           default: ''
@@ -919,6 +2188,40 @@ components:
           nullable: true
       required:
       - result
+    RecordSessionScanRequest:
+      type: object
+      description: Payload to record a scanned/inspected resource inside an AuditSession.
+      properties:
+        resource_uid:
+          type: string
+          format: uuid
+        result:
+          $ref: '#/components/schemas/ResourceAuditResultEnum'
+        remarks:
+          type: string
+          default: ''
+          maxLength: 255
+        audited_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - resource_uid
+      - result
+    Relation:
+      type: object
+      description: REL-3 relation ``{id, name}`` to any model row; ``name`` follows
+        ``relation_name``.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     ResourceAuditDetailSerializersResourceAuditItemDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -937,6 +2240,11 @@ components:
         resource:
           allOf:
           - $ref: '#/components/schemas/AuditedResource'
+          readOnly: true
+        session:
+          allOf:
+          - $ref: '#/components/schemas/AuditNamedRelation'
+          nullable: true
           readOnly: true
         auditor:
           allOf:
@@ -963,22 +2271,8 @@ components:
       - id
       - resource
       - result
-    ResourceAuditItemByIdSerializersResourceAuditItemDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/ResourceAuditItem'
-      required:
-      - data
-    ResourceAuditItemBySkuSerializersResourceAuditItemDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/ResourceAuditItem'
-      required:
-      - data
+      - session
+      x-embedded-resource: true
     ResourceAuditItemByUidSerializersResourceAuditItemDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -987,94 +2281,6 @@ components:
           $ref: '#/components/schemas/ResourceAuditItem'
       required:
       - data
-    ResourceAuditListByIdSerializersResourceAuditItemPaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/ResourceAuditListByIdSerializersResourceAuditItemPaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/ResourceAuditItem'
-      required:
-      - data
-      - meta
-    ResourceAuditListByIdSerializersResourceAuditItemPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    ResourceAuditListByIdSerializersResourceAuditItemPaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/ResourceAuditListByIdSerializersResourceAuditItemPagination'
-      required:
-      - pagination
-    ResourceAuditListBySkuSerializersResourceAuditItemPaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/ResourceAuditListBySkuSerializersResourceAuditItemPaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/ResourceAuditItem'
-      required:
-      - data
-      - meta
-    ResourceAuditListBySkuSerializersResourceAuditItemPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    ResourceAuditListBySkuSerializersResourceAuditItemPaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/ResourceAuditListBySkuSerializersResourceAuditItemPagination'
-      required:
-      - pagination
     ResourceAuditListByUidSerializersResourceAuditItemPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -1119,58 +2325,37 @@ components:
           $ref: '#/components/schemas/ResourceAuditListByUidSerializersResourceAuditItemPagination'
       required:
       - pagination
-    TypedResourceAuditItemSerializersResourceAuditItemDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/ResourceAuditItem'
-      required:
-      - data
-    TypedResourceAuditListSerializersResourceAuditItemPaginatedResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        meta:
-          $ref: '#/components/schemas/TypedResourceAuditListSerializersResourceAuditItemPaginationMeta'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/ResourceAuditItem'
-      required:
-      - data
-      - meta
-    TypedResourceAuditListSerializersResourceAuditItemPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    TypedResourceAuditListSerializersResourceAuditItemPaginationMeta:
-      type: object
-      properties:
-        pagination:
-          $ref: '#/components/schemas/TypedResourceAuditListSerializersResourceAuditItemPagination'
-      required:
-      - pagination
+    ResourceAuditResultEnum:
+      enum:
+      - PASS
+      - FAIL
+      - MISSING
+      - NOT_ASSESSED
+      type: string
+      description: '* `PASS` - Pass
+
+        * `FAIL` - Fail
+
+        * `MISSING` - Missing
+
+        * `NOT_ASSESSED` - Not assessed'
+    ResourceTypeEnum:
+      enum:
+      - equipment
+      - bench
+      - station
+      - room
+      - license
+      type: string
+      description: '* `equipment` - Equipment
+
+        * `bench` - Bench
+
+        * `station` - Station
+
+        * `room` - Room
+
+        * `license` - License'
     UserReference:
       type: object
       description: 'REL-3 user relation ``{id, username, display_name}``.
