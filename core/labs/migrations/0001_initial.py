@@ -18,6 +18,13 @@ deployed database). Verified by migrating two fresh databases, before and after 
 the schema is the same). The two telemetry un-seed steps now run deferred FK checks immediately, as
 `remove_metrics` does: without it the reverse failed ("pending trigger events"), before the fold as well.
 Rollback: `migrate labs zero` (checked), or restore the two files from git history.
+
+Written plan (AGENTS.md rule 6), 2026-12-14: `0002_requisition_collaborators` is folded in the same way (no
+deployed database): the `access` audit action is added to `RequisitionAuditEvent.action`'s choices, and the
+`RequisitionCollaborator` table is created last, as 0002 did. Verified by migrating two fresh databases, before
+and after the fold, and comparing `pg_dump --schema-only`: identical. A local database that already applied
+0002 only needs its `django_migrations` row deleted (the schema is the same). Rollback: restore 0002 from git
+history.
 """
 
 import uuid
@@ -6279,6 +6286,7 @@ class Migration(migrations.Migration):
                             ("reprice", "Price revision"),
                             ("allocate", "Resource allocated"),
                             ("transaction", "Payment or refund"),
+                            ("access", "Collaborator access changed"),
                         ],
                         max_length=16,
                     ),
@@ -13367,5 +13375,65 @@ class Migration(migrations.Migration):
                 condition=models.Q(("pathway__in", ["overhead", "underfloor", "direct"])),
                 name="dcim_link_pathway_valid",
             ),
+        ),
+        migrations.CreateModel(
+            name="RequisitionCollaborator",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "role",
+                    models.CharField(
+                        choices=[("editor", "Editor"), ("viewer", "Viewer")],
+                        max_length=8,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "invited_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "requisition",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="collaborators",
+                        to="labs.requisition",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("id",),
+                "indexes": [models.Index(fields=["user", "-updated_at"], name="rqn_collaborator_user_idx")],
+                "constraints": [
+                    models.UniqueConstraint(fields=("requisition", "user"), name="rqn_collaborator_unique"),
+                    models.CheckConstraint(
+                        condition=models.Q(("role__in", ["editor", "viewer"])),
+                        name="rqn_collaborator_role_valid",
+                    ),
+                ],
+            },
         ),
     ]
