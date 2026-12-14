@@ -2,6 +2,7 @@
 
 from .audit import AuditChainVerification, list_requisition_audit_events, verify_requisition_audit_chain
 from .cash_flow import ProcurementCashFlowAggregate, aggregate_procurement_cash_flow
+from .cell_history import LineCellChange, list_line_cell_changes
 from .receiving import (
     RECEIPT_STATES,
     ReceivingSummary,
@@ -30,6 +31,8 @@ from .selectors import (
 )
 
 __all__ = [
+    "LineCellChange",
+    "list_line_cell_changes",
     "list_collaborator_candidates",
     "list_requisition_collaborators",
     "AuditChainVerification",

@@ -1027,6 +1027,18 @@ class RequisitionPresenceSerializer(serializers.Serializer):
     )
 
 
+class LineCellChangeSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(read_only=True)
+    field = choice_field(SHEET_FIELDS)
+    actor = serializers.SerializerMethodField(help_text="Who saved it; null for an API key or a removed account.")
+    changed_at = serializers.DateTimeField(read_only=True)
+    is_creation = serializers.BooleanField(read_only=True, help_text="Set when the line was added, not edited.")
+
+    @extend_schema_field(_USER_REF_SCHEMA)
+    def get_actor(self, obj) -> dict[str, int | str] | None:
+        return _user_ref(obj.actor)
+
+
 class DraftLineChangeInputSerializer(DraftLinePatchInputSerializer):
     item_id = serializers.IntegerField(min_value=1)
     version = serializers.IntegerField(min_value=1, help_text="Line version the change was made from.")

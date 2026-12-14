@@ -27,6 +27,7 @@ from core.labs.features.procurement.api.serializers import (
     GoodsReceiptRegisterQuerySerializer,
     GoodsReceiptRegisterSerializer,
     GoodsReceiptSerializer,
+    LineCellChangeSerializer,
     RequisitionAuditEventSerializer,
     RequisitionAuditIntegritySerializer,
     RequisitionCollaboratorCandidateQuerySerializer,
@@ -897,6 +898,20 @@ class RequisitionAuditEventListAPIView(ProcurementAPIView):
         return self._execute(
             lambda: list(public.list_requisition_audit_events(requisition_id=requisition_id)[:2000]),
         )
+
+
+class RequisitionLineCellChangeListAPIView(ProcurementAPIView):
+    """Who last changed each cell of the requisition's lines, and when (from the audit trail)."""
+
+    pagination_class = None
+    schema_tags = ("Procurement",)
+    get_contract = OperationContract(
+        success=ResponseContract.success("LineCellChangeList", LineCellChangeSerializer, many=True),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_get(self, request, requisition_id: int, *args, **kwargs):
+        return self._execute(lambda: public.list_line_cell_changes(requisition_id=requisition_id))
 
 
 class RequisitionAuditIntegrityAPIView(ProcurementAPIView):

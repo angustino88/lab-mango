@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 614,
+  "total_endpoints": 615,
   "generated_at": "2026-12-14",
   "endpoints": [
     {
@@ -112707,6 +112707,162 @@
           }
         },
         "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/requisitions/{requisition_id}/line-cell-changes",
+      "method": "GET",
+      "operation_id": "labs_requisitions_line_cell_changes_retrieve_by_requisition_id",
+      "summary": "Get Requisitions Line Cell Changes by Requisition ID",
+      "description": "Who last changed each cell of the requisition's lines, and when (from the audit trail).",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "requisition_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item_id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "field": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "actor": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "required": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true,
+                      "description": "Who saved it; null for an API key or a removed account."
+                    },
+                    "changed_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "is_creation": {
+                      "type": "boolean",
+                      "readOnly": true,
+                      "description": "Set when the line was added, not edited."
+                    }
+                  },
+                  "required": [
+                    "actor",
+                    "changed_at",
+                    "field",
+                    "is_creation",
+                    "item_id"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": [
+              {
+                "item_id": 1,
+                "field": {},
+                "actor": {
+                  "type": null,
+                  "description": null
+                },
+                "changed_at": "2026-10-20T12:00:00Z",
+                "is_creation": true
+              }
+            ]
+          }
+        },
+        "404": {
           "description": "",
           "content_type": "application/json",
           "schema": {

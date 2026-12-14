@@ -79,6 +79,7 @@ change this one draft.
 | `GET /api/labs/requisitions/{id}/collaborator-candidates?q=` | Up to 20 active coordinators and administrators who can be invited. |
 | `POST /api/labs/requisitions/{id}/actions/report-presence` | Heartbeat while the requisition is open: returns the current `version` and who was seen in the last 30 seconds, and which line cell each of them has selected (`editing_item_id`, `editing_field`, `is_typing`; `leaving: true` drops the caller at once). Never locks the requisition. |
 | `POST /api/labs/requisitions/{id}/actions/apply-line-changes` | Saves several draft line changes in one transaction (sheet paste, clear, undo): `updates` (`item_id`, `version`, fields), `creates`, `deletes` (`item_id`, `version`); at most 200 in all, each line once. Owner and Editors only. A change on a stale version, a removed line or a line that can no longer change is returned in `conflicts` (`changed`, `removed`, `locked`, with the current line) and the rest is saved; an invalid value rejects the whole request with 422. Announced once. |
+| `GET /api/labs/requisitions/{id}/line-cell-changes` | Who last changed each cell of the current lines and when (`item_id`, `field`, `actor`, `changed_at`, `is_creation`), derived from the audit trail's line snapshots. Same read access as the requisition. |
 | `WS /ws/requisitions/{id}/?token=` | Live channel (read only). Admits active `finance.manage` users while the requisition exists. |
 
 ### Live editing

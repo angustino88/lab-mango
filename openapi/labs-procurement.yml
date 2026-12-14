@@ -1439,6 +1439,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Create Requisitions Items Draft by Requisition ID
+  /api/labs/requisitions/{requisition_id}/line-cell-changes:
+    get:
+      operationId: labs_requisitions_line_cell_changes_retrieve_by_requisition_id
+      description: Who last changed each cell of the requisition's lines, and when
+        (from the audit trail).
+      parameters:
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineCellChangeListSerializersLineCellChangeListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Requisitions Line Cell Changes by Requisition ID
   /api/labs/requisitions/{requisition_id}/receipts:
     get:
       operationId: labs_requisitions_receipts_retrieve_by_requisition_id
@@ -2511,6 +2541,53 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/GoodsReceipt'
+      required:
+      - data
+    LineCellChange:
+      type: object
+      properties:
+        item_id:
+          type: integer
+          readOnly: true
+        field:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        actor:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+          description: Who saved it; null for an API key or a removed account.
+        changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_creation:
+          type: boolean
+          readOnly: true
+          description: Set when the line was added, not edited.
+      required:
+      - actor
+      - changed_at
+      - field
+      - is_creation
+      - item_id
+    LineCellChangeListSerializersLineCellChangeListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineCellChange'
       required:
       - data
     Money:

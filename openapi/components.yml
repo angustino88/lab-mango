@@ -17194,6 +17194,53 @@ components:
         * `in_service` - In service
 
         * `retired` - Retired'
+    LineCellChange:
+      type: object
+      properties:
+        item_id:
+          type: integer
+          readOnly: true
+        field:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        actor:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+          readOnly: true
+          description: Who saved it; null for an API key or a removed account.
+        changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_creation:
+          type: boolean
+          readOnly: true
+          description: Set when the line was added, not edited.
+      required:
+      - actor
+      - changed_at
+      - field
+      - is_creation
+      - item_id
+    LineCellChangeListSerializersLineCellChangeListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineCellChange'
+      required:
+      - data
     LinkDeviceConnectionRequest:
       type: object
       properties:

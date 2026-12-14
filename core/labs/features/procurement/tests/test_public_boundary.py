@@ -92,6 +92,8 @@ COLLABORATION = {
     "touch_requisition_presence",
 }
 COLLABORATION_QUERIES = {"list_collaborator_candidates", "list_requisition_collaborators"}
+# Who last changed each sheet cell, read from the audit trail.
+CELL_HISTORY_QUERIES = {"list_line_cell_changes"}
 
 
 def test_public_surface_exports_application_queries_and_exception():
@@ -133,6 +135,7 @@ def test_public_surface_exports_application_queries_and_exception():
         | RECEIVING_QUERIES
         | COLLABORATION
         | COLLABORATION_QUERIES
+        | CELL_HISTORY_QUERIES
     )
 
 
@@ -189,7 +192,10 @@ def test_layer_packages_have_explicit_exports():
         "list_requisitions",
     } | COLLABORATION_QUERIES
     assert set(_exports(FEATURE_ROOT / "queries" / "selectors.py")) == selectors
-    assert _exports(FEATURE_ROOT / "queries" / "__init__.py") == selectors | RECEIVING_QUERIES | {
+    assert _exports(
+        FEATURE_ROOT / "queries" / "__init__.py"
+    ) == selectors | RECEIVING_QUERIES | CELL_HISTORY_QUERIES | {
+        "LineCellChange",
         "ProcurementCashFlowAggregate",
         "aggregate_procurement_cash_flow",
     }

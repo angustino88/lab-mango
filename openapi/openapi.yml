@@ -626,6 +626,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items~1{item_id}
   /api/labs/requisitions/{requisition_id}/items/draft:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items~1draft
+  /api/labs/requisitions/{requisition_id}/line-cell-changes:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1line-cell-changes
   /api/labs/requisitions/{requisition_id}/receipts:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1receipts
   /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}:
