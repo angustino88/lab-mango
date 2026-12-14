@@ -19,6 +19,8 @@ from core.labs.features.procurement.api.pdf_records import (
     request_number,
 )
 from core.labs.features.procurement.api.serializers import (
+    DraftLineChangesInputSerializer,
+    DraftLineChangesResultSerializer,
     DraftLineInputSerializer,
     DraftLinePatchInputSerializer,
     GoodsReceiptInputSerializer,
@@ -1042,6 +1044,7 @@ class RequisitionPresenceAPIView(_RequisitionCollaborationAPIView):
             requisition_id=requisition_id,
             editing_item_id=data.get("editing_item_id"),
             editing_field=data.get("editing_field"),
+            typing=data.get("is_typing", False),
             leaving=data.get("leaving", False),
         )
         response = self._execute(
@@ -1060,7 +1063,62 @@ class RequisitionPresenceAPIView(_RequisitionCollaborationAPIView):
                     "user": person_payload(entry["user"]),
                     "item_id": entry["item_id"],
                     "field": entry["field"],
+                    "is_typing": entry["typing"],
                 }
                 for entry in result["editing"]
+            ],
+        }
+
+
+class RequisitionDraftLineChangesAPIView(ProcurementAPIView):
+    """Apply many line edits at once (the sheet's paste, range clear and multi-row delete) in one transaction."""
+
+    schema_tags = ("Procurement",)
+    post_contract = OperationContract(
+        request=DraftLineChangesInputSerializer,
+        success=ResponseContract.success("RequisitionDraftLineChanges", DraftLineChangesResultSerializer),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+    )
+
+    def handle_post(self, request, requisition_id: int, *args, **kwargs):
+        if self.acting_user is None:
+            raise RequisitionMachineWriteForbidden("API-key writes are not enabled for requisition drafts.")
+        serializer, error = self.validate_request(serializer_class=DraftLineChangesInputSerializer)
+        if error is not None:
+            return error
+        data = serializer.validated_data
+        command = public.ApplyDraftLineChangesInput(
+            requisition_id=requisition_id,
+            updates=tuple(
+                public.DraftLineChange(
+                    item_id=row["item_id"],
+                    version=row["version"],
+                    changes={key: value for key, value in row.items() if key not in {"item_id", "version"}},
+                )
+                for row in data["updates"]
+            ),
+            creates=tuple(public.DraftLineInput(**row) for row in data["creates"]),
+            deletes=tuple(
+                public.DraftLineRemoval(item_id=row["item_id"], version=row["version"]) for row in data["deletes"]
+            ),
+            request_id=get_request_id(request),
+        )
+        response = self._execute(
+            lambda: public.apply_draft_line_changes(command, actor=self.acting_user), project=self._project
+        )
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def _project(self, result):
+        return {
+            "updated": result.updated,
+            "created": result.created,
+            "deleted": result.deleted,
+            "conflicts": [
+                {"item_id": conflict.item_id, "reason": conflict.reason, "current": conflict.current}
+                for conflict in result.conflicts
             ],
         }

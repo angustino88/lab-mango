@@ -54,8 +54,26 @@ from .receiving import (
     void_goods_receipt,
     void_requisition_document,
 )
+from .sheet import (
+    MAX_LINE_CHANGES,
+    ApplyDraftLineChangesInput,
+    ConflictReason,
+    DraftLineChange,
+    DraftLineChangesResult,
+    DraftLineConflict,
+    DraftLineRemoval,
+    apply_draft_line_changes,
+)
 
 __all__ = [
+    "MAX_LINE_CHANGES",
+    "ApplyDraftLineChangesInput",
+    "ConflictReason",
+    "DraftLineChange",
+    "DraftLineChangesResult",
+    "DraftLineConflict",
+    "DraftLineRemoval",
+    "apply_draft_line_changes",
     "AccessRole",
     "SHEET_FIELDS",
     "PresenceInput",

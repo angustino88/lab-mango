@@ -1,17 +1,24 @@
 """Public procurement feature facade."""
 
 from .application import (
+    MAX_LINE_CHANGES,
     POLICIES,
     SHEET_FIELDS,
     AccessRole,
+    ApplyDraftLineChangesInput,
     ChannelPolicy,
+    ConflictReason,
     CreateDraftLineInput,
     CreateRequisitionInput,
     CreateRequisitionItemInput,
     CreateRequisitionItemResourceInput,
     CreateRequisitionTransactionInput,
     DeleteDraftLineInput,
+    DraftLineChange,
+    DraftLineChangesResult,
+    DraftLineConflict,
     DraftLineInput,
+    DraftLineRemoval,
     LinePriceInput,
     PresenceInput,
     ReceiptLineInput,
@@ -29,6 +36,7 @@ from .application import (
     VoidGoodsReceiptInput,
     VoidRequisitionDocumentInput,
     allowed_transitions,
+    apply_draft_line_changes,
     channel_policy,
     create_draft_line,
     create_requisition,
@@ -84,6 +92,14 @@ from .queries import (
 )
 
 __all__ = [
+    "MAX_LINE_CHANGES",
+    "ApplyDraftLineChangesInput",
+    "ConflictReason",
+    "DraftLineChange",
+    "DraftLineChangesResult",
+    "DraftLineConflict",
+    "DraftLineRemoval",
+    "apply_draft_line_changes",
     "AccessRole",
     "SHEET_FIELDS",
     "PresenceInput",

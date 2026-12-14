@@ -7,15 +7,12 @@ decides who may edit this one draft.
 
 Race guard: every writer here and every draft writer in ``commands`` locks the requisition row first
 (``SELECT ... FOR UPDATE``) and checks access under that lock, so a revocation and a save cannot interleave.
-Presence is a best-effort lease in the cache; it never takes the row lock.
+Presence is an advisory lease in Redis (one field per person); it never takes the row lock.
 """
 
 from dataclasses import dataclass
-from datetime import timedelta
 
-from django.core.cache import cache
 from django.db import transaction
-from django.utils import timezone
 
 from core.labs.features.procurement.application.audit import record_requisition_audit
 from core.labs.features.procurement.application.live import SHEET_FIELDS, announce_requisition_presence
@@ -31,9 +28,10 @@ from core.labs.models import (
     RequisitionCollaboratorRole,
 )
 from core.users.public import LabsPermission, users_with_permission
+from core.websocket import presence
 
 MAX_COLLABORATORS = 50
-PRESENCE_TTL = timedelta(seconds=30)
+PRESENCE_LEASE_SECONDS = 30
 
 
 class AccessRole:
@@ -197,50 +195,34 @@ def remove_requisition_collaborator(command: RemoveCollaboratorInput, *, actor) 
 # --- Presence -------------------------------------------------------------------------------------------------
 
 
-def _presence_key(requisition_id: int) -> str:
-    return f"labs:requisition-presence:{requisition_id}"
-
-
-def _store_presence(requisition_id: int, seen: dict) -> None:
-    cache.set(_presence_key(requisition_id), seen, int(PRESENCE_TTL.total_seconds()) * 2)
-
-
-def _live_entries(requisition_id: int, now) -> dict[int, dict]:
-    """``{user_id: {"at": datetime, "editing": {"item_id", "field"} | None}}`` seen within the lease."""
-    entries = {}
-    for user_id, entry in (cache.get(_presence_key(requisition_id)) or {}).items():
-        if not isinstance(entry, dict):  # an older lease stored only the time
-            entry = {"at": entry, "editing": None}
-        if entry["at"] >= now - PRESENCE_TTL:
-            entries[user_id] = entry
-    return entries
+def _room(requisition_id: int) -> str:
+    return f"requisition:{requisition_id}"
 
 
 def _forget_presence(requisition_id: int, user_id: int) -> None:
-    seen = cache.get(_presence_key(requisition_id)) or {}
-    if seen.pop(user_id, None) is not None:
-        _store_presence(requisition_id, seen)
+    result = presence.leave(_room(requisition_id), user_id, lease_seconds=PRESENCE_LEASE_SECONDS)
+    if result is not None and result[0] != result[1]:
+        announce_requisition_presence(requisition_id, _presence_view(result[1]))
 
 
-def _presence_view(requisition_id: int, entries: dict[int, dict]) -> dict[str, object]:
+def _presence_view(roster: dict[int, dict]) -> dict[str, object]:
     users = {
         user.pk: user
         for user in users_with_permission(LabsPermission.FINANCE_MANAGE)
-        .filter(pk__in=list(entries))
+        .filter(pk__in=list(roster))
         .order_by("username")
     }
     editing = [
-        {"user": users[user_id], "item_id": entry["editing"]["item_id"], "field": entry["editing"]["field"]}
-        for user_id, entry in sorted(entries.items())
-        if entry["editing"] and user_id in users
+        {"user": users[user_id], "item_id": entry["item_id"], "field": entry["field"], "typing": entry["typing"]}
+        for user_id, entry in sorted(roster.items())
+        if entry.get("item_id") and entry.get("field") and user_id in users
     ]
     return {"online": list(users.values()), "editing": editing}
 
 
-def _shape(entries: dict[int, dict]) -> dict[int, tuple | None]:
+def _shape(roster: dict[int, dict]) -> dict[int, tuple]:
     return {
-        user_id: (entry["editing"]["item_id"], entry["editing"]["field"]) if entry["editing"] else None
-        for user_id, entry in entries.items()
+        user_id: (entry.get("item_id"), entry.get("field"), entry.get("typing")) for user_id, entry in roster.items()
     }
 
 
@@ -249,36 +231,42 @@ class PresenceInput:
     requisition_id: int
     editing_item_id: int | None = None
     editing_field: str | None = None
+    typing: bool = False
     leaving: bool = False
 
 
 def touch_requisition_presence(command: PresenceInput, *, actor) -> dict[str, object]:
-    """Record that ``actor`` has the requisition open (and which line cell they are editing, if any).
+    """Record that ``actor`` has the requisition open, and the line cell they have selected or are typing in.
 
-    Returns the version, who is online and who is editing what. When that picture changes, it is also pushed to
-    ``ws:requisitions:{id}``. Best effort: a lost update between two concurrent heartbeats only drops someone for
-    one beat. ``leaving`` removes the actor at once instead of waiting for the lease to expire.
+    Returns the version, who is online and which cells they are on. When that picture changes it is also pushed to
+    ``ws:requisitions:{id}``. ``leaving`` removes the actor at once instead of waiting for the lease to expire.
+    The roster lives in Redis (one field per person, ``core.websocket.presence``); when Redis is unavailable only
+    the caller is reported and nothing is pushed. Never takes the requisition row lock.
     """
     requisition_id = command.requisition_id
     requisition = Requisition.objects.filter(pk=requisition_id).values("pk", "version").first()
     if requisition is None:
         raise RequisitionNotFound("Requisition not found.")
-    now = timezone.now()
-    before = _live_entries(requisition_id, now)
-    entries = dict(before)
     actor_id = getattr(actor, "pk", None)
-    if actor_id:
-        entries.pop(actor_id, None)
-        if not command.leaving:
-            editing = (
-                {"item_id": command.editing_item_id, "field": command.editing_field}
-                if command.editing_item_id and command.editing_field
-                else None
-            )
-            entries[actor_id] = {"at": now, "editing": editing}
-    _store_presence(requisition_id, entries)
-    view = _presence_view(requisition_id, entries)
-    if _shape(entries) != _shape(before):
+    if not actor_id:
+        return {"version": requisition["version"], "online": [], "editing": []}
+    cell = bool(command.editing_item_id and command.editing_field)
+    state = {
+        "item_id": command.editing_item_id if cell else None,
+        "field": command.editing_field if cell else None,
+        "typing": bool(cell and command.typing),
+    }
+    room = _room(requisition_id)
+    if command.leaving:
+        result = presence.leave(room, actor_id, lease_seconds=PRESENCE_LEASE_SECONDS)
+    else:
+        result = presence.touch(room, actor_id, state, lease_seconds=PRESENCE_LEASE_SECONDS)
+    if result is None:
+        fallback = {} if command.leaving else {actor_id: state}
+        return {"version": requisition["version"], **_presence_view(fallback)}
+    before, after = result
+    view = _presence_view(after)
+    if _shape(before) != _shape(after):
         announce_requisition_presence(requisition_id, view)
     return {"version": requisition["version"], **view}
 

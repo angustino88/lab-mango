@@ -29915,6 +29915,105 @@
         "summary": "Get Requisitions by Requisition ID"
       }
     },
+    "/api/labs/requisitions/{requisition_id}/actions/apply-line-changes": {
+      "post": {
+        "operationId": "labs_requisitions_actions_apply_line_changes_create_by_requisition_id",
+        "description": "Apply many line edits at once (the sheet's paste, range clear and multi-row delete) in one transaction.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requisition_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Procurement"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftLineChangesInput"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftLineChangesInput"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftLineChangesInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitionDraftLineChangesSerializersDraftLineChangesResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Apply Line Changes Requisitions by Requisition ID"
+      }
+    },
     "/api/labs/requisitions/{requisition_id}/actions/change-status": {
       "post": {
         "operationId": "labs_requisitions_actions_change_status_create_by_requisition_id",
@@ -61842,6 +61941,150 @@
         "type": "string",
         "description": "* `room` - room\n* `station` - station\n* `bench` - bench\n* `equipment` - equipment"
       },
+      "DraftLineChangeInput": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000000,
+            "minimum": 1
+          },
+          "unit_price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "purpose": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "priority_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 32
+          },
+          "item_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Line version the change was made from."
+          }
+        },
+        "required": [
+          "item_id",
+          "version"
+        ]
+      },
+      "DraftLineChangesInput": {
+        "type": "object",
+        "properties": {
+          "updates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftLineChangeInput"
+            }
+          },
+          "creates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftLineInput"
+            }
+          },
+          "deletes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftLineRemovalInput"
+            }
+          }
+        }
+      },
+      "DraftLineChangesResult": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequisitionSheetLine"
+            },
+            "readOnly": true
+          },
+          "created": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequisitionSheetLine"
+            },
+            "readOnly": true
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "readOnly": true
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftLineConflict"
+            },
+            "readOnly": true,
+            "description": "Lines not written because they moved on; the others were applied."
+          }
+        },
+        "required": [
+          "conflicts",
+          "created",
+          "deleted",
+          "updated"
+        ]
+      },
+      "DraftLineConflict": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "current": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequisitionSheetLine"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true,
+            "description": "The line as saved now."
+          }
+        },
+        "required": [
+          "current",
+          "item_id",
+          "reason"
+        ]
+      },
       "DraftLineInput": {
         "type": "object",
         "properties": {
@@ -61881,6 +62124,24 @@
           "description",
           "quantity",
           "unit_price"
+        ]
+      },
+      "DraftLineRemovalInput": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Line version the removal was decided on."
+          }
+        },
+        "required": [
+          "item_id",
+          "version"
         ]
       },
       "EditingFieldEnum": {
@@ -79568,6 +79829,18 @@
           "data"
         ]
       },
+      "RequisitionDraftLineChangesSerializersDraftLineChangesResultDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DraftLineChangesResult"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "RequisitionDraftLineDeletedEmptyResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -79631,10 +79904,16 @@
               }
             ],
             "readOnly": true
+          },
+          "is_typing": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Typing in the cell, not only selecting it."
           }
         },
         "required": [
           "field",
+          "is_typing",
           "item_id",
           "user"
         ]
@@ -80316,7 +80595,7 @@
               "$ref": "#/components/schemas/RequisitionEditing"
             },
             "readOnly": true,
-            "description": "Line cells that people online are editing right now."
+            "description": "Line cells that people online have selected or are typing in."
           }
         },
         "required": [
@@ -80345,6 +80624,11 @@
                 "$ref": "#/components/schemas/NullEnum"
               }
             ]
+          },
+          "is_typing": {
+            "type": "boolean",
+            "default": false,
+            "description": "The caller is typing in that cell (otherwise it is only selected)."
           },
           "leaving": {
             "type": "boolean",
@@ -80476,6 +80760,124 @@
         "required": [
           "data"
         ]
+      },
+      "RequisitionSheetLine": {
+        "type": "object",
+        "description": "A line of this requisition, written by the batch (an owned child, not a reference).",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "requisition": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "description": {
+            "type": "string",
+            "readOnly": true
+          },
+          "quantity": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "unit": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "unit_price": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "readOnly": true
+          },
+          "line_value": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+              },
+              "currency": {
+                "type": "string",
+                "description": "Requisition currency code."
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "readOnly": true
+          },
+          "priority": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "nullable": true,
+            "readOnly": true
+          },
+          "purpose": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "readOnly": true
+          },
+          "quantity_accepted": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "quantity_rejected": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "allocated_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "allocated_count",
+          "created_at",
+          "description",
+          "id",
+          "line_value",
+          "notes",
+          "priority",
+          "purpose",
+          "quantity",
+          "quantity_accepted",
+          "quantity_rejected",
+          "requisition",
+          "unit",
+          "unit_price",
+          "version"
+        ],
+        "x-embedded-resource": true
       },
       "RequisitionStatusTransitionInput": {
         "type": "object",

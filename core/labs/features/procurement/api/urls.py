@@ -16,6 +16,7 @@ from .views import (
     RequisitionDocumentListCreateAPIView,
     RequisitionDocumentVoidAPIView,
     RequisitionDraftHeaderAPIView,
+    RequisitionDraftLineChangesAPIView,
     RequisitionDraftLineDetailAPIView,
     RequisitionDraftLineListCreateAPIView,
     RequisitionItemListCreateAPIView,
@@ -139,6 +140,11 @@ urlpatterns = [
         "requisitions/<int:requisition_id>/collaborator-candidates",
         RequisitionCollaboratorCandidateListAPIView.as_view(),
         name="requisition-collaborator-candidates",
+    ),
+    path(
+        "requisitions/<int:requisition_id>/actions/apply-line-changes",
+        RequisitionDraftLineChangesAPIView.as_view(),
+        name="requisition-apply-line-changes",
     ),
     path(
         "requisitions/<int:requisition_id>/actions/report-presence",

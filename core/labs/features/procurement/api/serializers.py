@@ -1004,6 +1004,9 @@ class RequisitionPresenceInputSerializer(serializers.Serializer):
     editing_field = serializers.ChoiceField(
         choices=SHEET_FIELDS, required=False, allow_null=True, help_text="Field of that line being edited."
     )
+    is_typing = serializers.BooleanField(
+        required=False, default=False, help_text="The caller is typing in that cell (otherwise it is only selected)."
+    )
     leaving = serializers.BooleanField(
         required=False, default=False, help_text="The caller closed the requisition; drop them at once."
     )
@@ -1013,11 +1016,62 @@ class RequisitionEditingSerializer(serializers.Serializer):
     user = RequisitionPersonSerializer(read_only=True)
     item_id = serializers.IntegerField(read_only=True)
     field = choice_field(SHEET_FIELDS)
+    is_typing = serializers.BooleanField(read_only=True, help_text="Typing in the cell, not only selecting it.")
 
 
 class RequisitionPresenceSerializer(serializers.Serializer):
     version = serializers.IntegerField(read_only=True, help_text="Current requisition version; refetch when it moves.")
     online = RequisitionPersonSerializer(many=True, read_only=True, help_text="Seen in the last 30 seconds.")
     editing = RequisitionEditingSerializer(
-        many=True, read_only=True, help_text="Line cells that people online are editing right now."
+        many=True, read_only=True, help_text="Line cells that people online have selected or are typing in."
+    )
+
+
+class DraftLineChangeInputSerializer(DraftLinePatchInputSerializer):
+    item_id = serializers.IntegerField(min_value=1)
+    version = serializers.IntegerField(min_value=1, help_text="Line version the change was made from.")
+
+
+class DraftLineRemovalInputSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(min_value=1)
+    version = serializers.IntegerField(min_value=1, help_text="Line version the removal was decided on.")
+
+
+class DraftLineChangesInputSerializer(serializers.Serializer):
+    updates = DraftLineChangeInputSerializer(
+        many=True, required=False, default=list, max_length=public.MAX_LINE_CHANGES
+    )
+    creates = DraftLineInputSerializer(many=True, required=False, default=list, max_length=public.MAX_LINE_CHANGES)
+    deletes = DraftLineRemovalInputSerializer(
+        many=True, required=False, default=list, max_length=public.MAX_LINE_CHANGES
+    )
+
+
+LINE_CONFLICT_REASONS = (
+    ("changed", "Changed by someone else"),
+    ("removed", "Removed"),
+    ("locked", "Has allocated resources"),
+)
+
+
+@embedded_resource
+class RequisitionSheetLineSerializer(RequisitionItemDetailSerializer):
+    """A line of this requisition, written by the batch (an owned child, not a reference)."""
+
+    class Meta(RequisitionItemDetailSerializer.Meta):
+        ref_name = "RequisitionSheetLine"
+
+
+class DraftLineConflictSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(read_only=True)
+    reason = choice_field(LINE_CONFLICT_REASONS)
+    current = RequisitionSheetLineSerializer(read_only=True, allow_null=True, help_text="The line as saved now.")
+
+
+class DraftLineChangesResultSerializer(serializers.Serializer):
+    updated = RequisitionSheetLineSerializer(many=True, read_only=True)
+    created = RequisitionSheetLineSerializer(many=True, read_only=True)
+    deleted = serializers.ListField(child=serializers.IntegerField(), read_only=True)
+    conflicts = DraftLineConflictSerializer(
+        many=True, read_only=True, help_text="Lines not written because they moved on; the others were applied."
     )

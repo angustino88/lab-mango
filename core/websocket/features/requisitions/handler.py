@@ -5,12 +5,15 @@ and `requisition.presence` (who has the requisition open and which cell each per
 HTTP; this socket only listens. The server sends a heartbeat every 30 s.
 
 Authorization (deny by default, object-scoped; the requisition must exist): active users holding
-`finance.manage`, the same people who may read the requisition over HTTP.
+`finance.manage`, the same people who may read the requisition over HTTP. Access is checked again with every
+heartbeat, so a deactivated user, a removed permission or a deleted requisition closes the socket (4003) within
+30 s. The socket also closes when the access token expires (4001); the client refreshes and reconnects.
 """
 
 import asyncio
 import json
 import logging
+import time
 
 from asgiref.sync import sync_to_async
 
@@ -21,6 +24,8 @@ from core.websocket.router import register_route
 logger = logging.getLogger(__name__)
 
 HEARTBEAT_SECONDS = 30
+CLOSE_FORBIDDEN = 4003
+CLOSE_TOKEN_EXPIRED = 4001
 MESSAGE_TYPES = frozenset({"requisition.changed", "requisition.presence"})
 
 
@@ -45,38 +50,53 @@ async def requisition_live_handler(scope: dict, receive, send) -> None:
     requisition_id = scope.get("url_params", {}).get("requisition_id")
     user_id = scope.get("user_id")
     if not str(requisition_id or "").isdigit() or not user_id:
-        await send({"type": "websocket.close", "code": 4003})
+        await send({"type": "websocket.close", "code": CLOSE_FORBIDDEN})
         return
     if not await _can_watch(user_id, int(requisition_id)):
         logger.warning("User %s denied requisition WS %s", user_id, requisition_id)
-        await send({"type": "websocket.close", "code": 4003})
+        await send({"type": "websocket.close", "code": CLOSE_FORBIDDEN})
         return
 
     await send({"type": "websocket.accept"})
-    tasks = [
-        asyncio.create_task(_listen_redis(send, requisition_channel(int(requisition_id)))),
-        asyncio.create_task(_heartbeat(send)),
-    ]
+    listener = asyncio.create_task(_listen_redis(send, requisition_channel(int(requisition_id))))
+    guard = asyncio.create_task(_guard(send, user_id, int(requisition_id), scope.get("token_expires_at")))
+    client = asyncio.create_task(_until_disconnect(receive))
     try:
-        while True:
-            message = await receive()
-            if message["type"] == "websocket.disconnect":
-                break
+        # Ends when the client leaves or the guard closes the socket.
+        await asyncio.wait({guard, client}, return_when=asyncio.FIRST_COMPLETED)
     except Exception:
         logger.debug("Requisition WS disconnected (%s)", requisition_id, exc_info=True)
     finally:
-        for task in tasks:
+        for task in (listener, guard, client):
             task.cancel()
-        for task in tasks:
+        for task in (listener, guard, client):
             try:
                 await task
-            except asyncio.CancelledError:
+            except asyncio.CancelledError, Exception:
                 pass
 
 
-async def _heartbeat(send) -> None:
+async def _until_disconnect(receive) -> None:
     while True:
-        await asyncio.sleep(HEARTBEAT_SECONDS)
+        message = await receive()
+        if message["type"] == "websocket.disconnect":
+            return
+
+
+async def _guard(send, user_id: int, requisition_id: int, token_expires_at: float | None, *, clock=time.time) -> None:
+    """Heartbeat, and close the socket when access is lost or the token expires."""
+    while True:
+        wait = HEARTBEAT_SECONDS
+        if token_expires_at is not None:
+            wait = max(0.0, min(wait, token_expires_at - clock()))
+        await asyncio.sleep(wait)
+        if token_expires_at is not None and clock() >= token_expires_at:
+            await send({"type": "websocket.close", "code": CLOSE_TOKEN_EXPIRED})
+            return
+        if not await _can_watch(user_id, requisition_id):
+            logger.info("Requisition WS access lost (user %s, requisition %s)", user_id, requisition_id)
+            await send({"type": "websocket.close", "code": CLOSE_FORBIDDEN})
+            return
         await send({"type": "websocket.send", "text": json.dumps({"type": "heartbeat"})})
 
 

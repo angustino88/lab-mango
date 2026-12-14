@@ -71,6 +71,14 @@ RECEIVING_QUERIES = {
 
 
 COLLABORATION = {
+    "MAX_LINE_CHANGES",
+    "ApplyDraftLineChangesInput",
+    "ConflictReason",
+    "DraftLineChange",
+    "DraftLineChangesResult",
+    "DraftLineConflict",
+    "DraftLineRemoval",
+    "apply_draft_line_changes",
     "AccessRole",
     "PresenceInput",
     "SHEET_FIELDS",

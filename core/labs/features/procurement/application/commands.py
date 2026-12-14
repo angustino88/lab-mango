@@ -196,10 +196,9 @@ def _parse_if_match(value: str) -> list[str] | str:
         if index == length:
             raise RequisitionDraftValidationFailed("If-Match contains an unterminated entity tag.")
         index += 1
-        tag = value[start:index]
-        if tag.startswith("W/"):
-            raise RequisitionPreconditionFailed("The requisition draft has changed; reload and retry.")
-        tags.append(tag)
+        # Our tags name a record version, not response bytes. GZipMiddleware marks them weak (`W/"…"`) on
+        # compressed responses, so a client that echoes the header it received must still match.
+        tags.append(value[start:index].removeprefix("W/"))
         while index < length and value[index] in " \t":
             index += 1
         if index < length:

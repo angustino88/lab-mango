@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 613,
+  "total_endpoints": 614,
   "generated_at": "2026-12-14",
   "endpoints": [
     {
@@ -104735,6 +104735,479 @@
       }
     },
     {
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/apply-line-changes",
+      "method": "POST",
+      "operation_id": "labs_requisitions_actions_apply_line_changes_create_by_requisition_id",
+      "summary": "Apply Line Changes Requisitions by Requisition ID",
+      "description": "Apply many line edits at once (the sheet's paste, range clear and multi-row delete) in one transaction.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "requisition_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": false,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "updates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "maximum": 1000000,
+                    "minimum": 1
+                  },
+                  "unit_price": {
+                    "type": "object",
+                    "description": "(max nesting depth reached)"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 2000
+                  },
+                  "priority_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "nullable": true
+                  },
+                  "unit": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 32
+                  },
+                  "item_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Line version the change was made from."
+                  }
+                },
+                "required": [
+                  "item_id",
+                  "version"
+                ]
+              }
+            },
+            "creates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "maximum": 1000000,
+                    "minimum": 1
+                  },
+                  "unit_price": {
+                    "type": "object",
+                    "description": "(max nesting depth reached)"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 2000
+                  },
+                  "priority_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "nullable": true
+                  },
+                  "unit": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "description",
+                  "quantity",
+                  "unit_price"
+                ]
+              }
+            },
+            "deletes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "item_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Line version the removal was decided on."
+                  }
+                },
+                "required": [
+                  "item_id",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "example_payload": {
+          "updates": [
+            {
+              "description": "string",
+              "quantity": 1,
+              "unit_price": {},
+              "notes": "string",
+              "purpose": "string",
+              "priority_id": 1,
+              "unit": "string",
+              "item_id": 1,
+              "version": 1
+            }
+          ],
+          "creates": [
+            {
+              "description": "string",
+              "quantity": 1,
+              "unit_price": {},
+              "notes": "string",
+              "purpose": "string",
+              "priority_id": 1,
+              "unit": "string"
+            }
+          ],
+          "deletes": [
+            {
+              "item_id": 1,
+              "version": 1
+            }
+          ]
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "updated": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "created": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "deleted": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "readOnly": true
+                  },
+                  "conflicts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Lines not written because they moved on; the others were applied."
+                  }
+                },
+                "required": [
+                  "conflicts",
+                  "created",
+                  "deleted",
+                  "updated"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "updated": [
+                {}
+              ],
+              "created": [
+                {}
+              ],
+              "deleted": [
+                1
+              ],
+              "conflicts": [
+                {}
+              ]
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/requisitions/{requisition_id}/actions/change-status",
       "method": "POST",
       "operation_id": "labs_requisitions_actions_change_status_create_by_requisition_id",
@@ -105362,6 +105835,11 @@
                 }
               ]
             },
+            "is_typing": {
+              "type": "boolean",
+              "default": false,
+              "description": "The caller is typing in that cell (otherwise it is only selected)."
+            },
             "leaving": {
               "type": "boolean",
               "default": false,
@@ -105372,6 +105850,7 @@
         "example_payload": {
           "editing_item_id": 1,
           "editing_field": "description",
+          "is_typing": false,
           "leaving": false
         }
       },
@@ -105407,7 +105886,7 @@
                       "description": "(max nesting depth reached)"
                     },
                     "readOnly": true,
-                    "description": "Line cells that people online are editing right now."
+                    "description": "Line cells that people online have selected or are typing in."
                   }
                 },
                 "required": [
