@@ -152,6 +152,12 @@ paths:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1bench-groups~1{reference_id}
   /api/labs/bench-groups/options:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1bench-groups~1options
+  /api/labs/bench-setup-templates:
+    $ref: ./labs-benches.yml#/paths/~1api~1labs~1bench-setup-templates
+  /api/labs/bench-setup-templates/{template_id}:
+    $ref: ./labs-benches.yml#/paths/~1api~1labs~1bench-setup-templates~1{template_id}
+  /api/labs/bench-setup-templates/{template_id}/check:
+    $ref: ./labs-benches.yml#/paths/~1api~1labs~1bench-setup-templates~1{template_id}~1check
   /api/labs/bench-types:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1bench-types
   /api/labs/bench-types/{reference_id}:
@@ -916,6 +922,8 @@ tags:
   description: Analytics endpoints
 - name: Bench Bookings
   description: Bench Bookings endpoints
+- name: Bench Setup Templates
+  description: Bench Setup Templates endpoints
 - name: Benches
   description: Benches endpoints
 - name: Dashboard

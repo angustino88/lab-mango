@@ -75,11 +75,12 @@ def list_bench_equipment_candidates(
     type: list[int] | None = None,
     manufacturer: list[int] | None = None,
     product_model_id: list[int] | None = None,
+    ready_first: bool = False,
 ) -> QuerySet[Equipment]:
     """Candidates for a bench set up at ``station_id`` in ``room_id`` (both None for an unplaced bench).
 
     Annotates ``display_status``, ``reservation_starts_at`` (start of the earliest reservation that has not ended),
-    ``resting_station_id``/``_name``, ``resting_room_id``/``_name``, ``resting_note`` and ``proximity``. A fixed number of queries
+    ``has_problem`` (0 or 1), ``resting_station_id``/``_name``, ``resting_room_id``/``_name``, ``resting_note`` and ``proximity``. A fixed number of queries
     for the page: one for the rows, plus the related rows selected with them.
     """
     open_loan = EquipmentLoan.objects.filter(equipment_id=OuterRef("pk"), returned_at__isnull=True)
@@ -124,8 +125,17 @@ def list_bench_equipment_candidates(
         resting_note=Subquery(resting.values("location_note")[:1]),
     )
 
+    queryset = queryset.annotate(
+        has_problem=Case(
+            When(
+                Q(display_status=EquipmentDisplayStatus.AVAILABLE, reservation_starts_at__isnull=True), then=Value(0)
+            ),
+            default=Value(1),
+            output_field=IntegerField(),
+        )
+    )
     if readiness == "ready":
-        queryset = queryset.filter(display_status=EquipmentDisplayStatus.AVAILABLE, reservation_starts_at__isnull=True)
+        queryset = queryset.filter(has_problem=0)
 
     station_match = Q(resting_station_id=station_id) if station_id is not None else Q(pk__in=[])
     room_match = Q(resting_room_id=room_id) if room_id is not None else Q(pk__in=[])

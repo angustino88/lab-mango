@@ -85,6 +85,7 @@ from .queries.bench_candidates import PROXIMITY_VALUES as BENCH_CANDIDATE_PROXIM
 from .queries.bench_candidates import SOFT_PROBLEM_STATUSES as BENCH_CANDIDATE_SOFT_PROBLEMS
 from .queries.bench_candidates import list_bench_equipment_candidates
 from .queries.bench_layout import get_bench_layout
+from .queries.setup_check import check_setup_requirements
 from .queries.device_matching import (
     active_bench_assignments,
     equipment_ids_on_bench,
@@ -130,6 +131,7 @@ __all__ = (
     "BENCH_CANDIDATE_PROXIMITY",
     "BENCH_CANDIDATE_SOFT_PROBLEMS",
     "list_bench_equipment_candidates",
+    "check_setup_requirements",
     "get_bench_layout",
     "save_bench_layout",
     "get_station_storage_layout",
