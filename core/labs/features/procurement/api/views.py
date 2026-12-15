@@ -36,6 +36,7 @@ from core.labs.features.procurement.api.serializers import (
     OutstandingLineQuerySerializer,
     OutstandingLineSerializer,
     RequestApprovalInputSerializer,
+    RequisitionApproverCandidateSerializer,
     RequisitionAuditEventSerializer,
     RequisitionAuditIntegritySerializer,
     RequisitionCollaboratorCandidateQuerySerializer,
@@ -1072,6 +1073,34 @@ class RequisitionCollaboratorCandidateListAPIView(_RequisitionCollaborationAPIVi
         return [{**person_payload(user), "username": user.get_username(), "email": user.email} for user in users]
 
 
+class RequisitionApproverCandidateListAPIView(_RequisitionCollaborationAPIView):
+    """People the caller may ask to approve: approval holders who neither own nor edit the draft (at most 20)."""
+
+    pagination_class = None
+    schema_tags = ("Procurement",)
+    get_contract = OperationContract(
+        query=RequisitionCollaboratorCandidateQuerySerializer,
+        success=ResponseContract.success(
+            "RequisitionApproverCandidates", RequisitionApproverCandidateSerializer, many=True
+        ),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_get(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user()
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        search = (query or {}).get("q", "")
+        return self._execute(
+            lambda: public.list_approver_candidates(
+                requisition_id=requisition_id, actor=self.acting_user, search=search
+            ),
+            project=lambda users: [{**person_payload(user), "username": user.get_username()} for user in users],
+        )
+
+
 class RequisitionPresenceAPIView(_RequisitionCollaborationAPIView):
     """Heartbeat while a requisition is open: who else is looking, and the version to refetch on change."""
 
@@ -1416,6 +1445,7 @@ class RequisitionRequestApprovalAPIView(_RequisitionEvidenceAPIView):
         command = RequestApprovalInput(
             requisition_id=requisition_id,
             if_match=if_match,
+            approver_ids=tuple(serializer.validated_data["approver_ids"]),
             note=serializer.validated_data.get("note", ""),
             request_id=get_request_id(request),
         )

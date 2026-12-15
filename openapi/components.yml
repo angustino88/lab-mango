@@ -21009,10 +21009,21 @@ components:
     RequestApprovalInput:
       type: object
       properties:
+        approver_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'Who should approve (1-5): holders of requisition approval
+            who neither own nor edit the draft.'
+          maxItems: 5
+          minItems: 1
         note:
           type: string
           default: ''
           maxLength: 2000
+      required:
+      - approver_ids
     RequirementResult:
       type: object
       properties:
@@ -21205,6 +21216,12 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        approvers:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionPerson'
+          readOnly: true
+          description: People asked to approve; only they may decide.
         note:
           type: string
           readOnly: true
@@ -21222,6 +21239,7 @@ components:
           type: string
           readOnly: true
       required:
+      - approvers
       - can_decide
       - can_request
       - decided_at
@@ -21232,6 +21250,33 @@ components:
       - requested_at
       - requested_by
       - status
+    RequisitionApproverCandidate:
+      type: object
+      description: Someone the caller may ask to approve the requisition.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+      - username
+    RequisitionApproverCandidatesSerializersRequisitionApproverCandidateListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionApproverCandidate'
+      required:
+      - data
     RequisitionAuditEvent:
       type: object
       properties:

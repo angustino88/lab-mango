@@ -2,6 +2,7 @@
 
 from .application import (
     AMENDABLE_STATUSES,
+    MAX_APPROVERS,
     MAX_DELIVERY_PARTS,
     MAX_LINE_CHANGES,
     POLICIES,
@@ -64,7 +65,9 @@ from .application import (
     decide_requisition_approval,
     delete_draft_line,
     draft_owner,
+    eligible_approvers,
     item_etag,
+    list_approver_candidates,
     record_delivery,
     record_goods_receipt,
     record_loan_return,
@@ -124,6 +127,7 @@ from .queries import (
 
 __all__ = [
     "AMENDABLE_STATUSES",
+    "MAX_APPROVERS",
     "MAX_DELIVERY_PARTS",
     "ApprovalState",
     "ApprovalStatus",
@@ -132,6 +136,8 @@ __all__ = [
     "approval_required",
     "approval_state",
     "can_decide_approval",
+    "eligible_approvers",
+    "list_approver_candidates",
     "decide_requisition_approval",
     "request_requisition_approval",
     "AmendLineInput",

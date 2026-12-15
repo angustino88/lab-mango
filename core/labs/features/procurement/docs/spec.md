@@ -41,10 +41,12 @@ and the automatic `ordered` step are derived from goods receipts; nobody sets th
   `return_record`. Database triggers keep evidence and audit events append-only.
 
 ### 2.4 `RequisitionApproval`
-- One row per approval request: `version` (the requisition version that was approved), `requested_by`, `note`,
+- One row per approval request: `version` (the requisition version that was approved), `requested_by`,
+  `approvers` (1–5 people the requester chose; only they are notified and only they may decide), `note`,
   `decision` (`""` pending, `approved`, `rejected`, `withdrawn`), `decided_by`, `decided_at`, `reason`.
-- At most one pending request per requisition (`rqn_approval_one_pending`). An approval is valid only for the
-  version it was given for; any later draft edit makes it stale.
+- At most one pending request per requisition (`rqn_approval_one_pending`). Asking again while a request is
+  pending (other approvers, or a changed draft) withdraws the pending one. An approval is valid only for the version
+  it was given for; any later draft edit makes it stale.
 - Required before sending only when `PROCUREMENT_APPROVAL_REQUIRED=true` (default off). Approvers hold the
   `requisition.approve` permission (admin role) and may not be the requester, the owner or a draft editor.
 
@@ -82,8 +84,9 @@ All paths are under `/api/labs/`. Writes to a requisition require `If-Match` wit
 ### Approval (optional)
 | Method & Path | Purpose |
 |---|---|
-| `POST requisitions/{id}/actions/request-approval` | Draft editor asks for approval of the current version (`note`). Notifies approvers. |
-| `POST requisitions/{id}/actions/approve` | Approver approves (segregation of duties enforced; 403 otherwise). |
+| `GET requisitions/{id}/approver-candidates` | Who the caller (a draft editor) may ask: approval holders who neither own nor edit the draft (`q`, at most 20). |
+| `POST requisitions/{id}/actions/request-approval` | Draft editor asks the chosen `approver_ids` (1–5) to approve the current version (`note`). Notifies only them; asking again replaces a pending request. |
+| `POST requisitions/{id}/actions/approve` | A chosen approver approves (segregation of duties enforced; 403 otherwise). |
 | `POST requisitions/{id}/actions/reject` | Approver rejects with a reason. |
 
 ### Lifecycle, receiving and corrections
@@ -106,7 +109,8 @@ All paths are under `/api/labs/`. Writes to a requisition require `If-Match` wit
 
 ### Notifications
 Users get an in-app notification (linking to `/requisitions?open={id}`) when they are invited or their role
-changes, when an approval is requested or decided, when goods are received, when remaining units are closed, when
+changes, when they are asked to approve, when an approval is decided (the requester, the owner, every
+collaborator and the other chosen approvers), when goods are received, when remaining units are closed, when
 the order is amended, and when a sent requisition is returned to draft or cancelled. The actor is never notified of
 their own change.
 

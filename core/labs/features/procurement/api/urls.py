@@ -10,6 +10,7 @@ from .views import (
     OutstandingLineListAPIView,
     RequisitionAmendOrderAPIView,
     RequisitionApproveAPIView,
+    RequisitionApproverCandidateListAPIView,
     RequisitionAuditEventListAPIView,
     RequisitionAuditIntegrityAPIView,
     RequisitionCloseRemainingAPIView,
@@ -193,6 +194,11 @@ urlpatterns = [
         "requisitions/<int:requisition_id>/collaborators/<int:user_id>",
         RequisitionCollaboratorDetailAPIView.as_view(),
         name="requisition-collaborator-detail",
+    ),
+    path(
+        "requisitions/<int:requisition_id>/approver-candidates",
+        RequisitionApproverCandidateListAPIView.as_view(),
+        name="requisition-approver-candidates",
     ),
     path(
         "requisitions/<int:requisition_id>/collaborator-candidates",

@@ -301,6 +301,9 @@ class RequisitionApprovalSummarySerializer(serializers.Serializer):
     can_decide = serializers.BooleanField(read_only=True)
     requested_by = RequisitionPersonSerializer(read_only=True, allow_null=True)
     requested_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    approvers = RequisitionPersonSerializer(
+        many=True, read_only=True, help_text="People asked to approve; only they may decide."
+    )
     note = serializers.CharField(read_only=True)
     decided_by = RequisitionPersonSerializer(read_only=True, allow_null=True)
     decided_at = serializers.DateTimeField(read_only=True, allow_null=True)
@@ -316,12 +319,14 @@ def approval_payload(requisition, user) -> dict[str, object]:
     return {
         "status": to_choice(state.status, APPROVAL_STATUS_CHOICES),
         "is_required": state.is_required,
-        "can_request": is_draft and access.can_edit_draft and state.status not in ("pending", "approved"),
+        # A pending request can be asked again, e.g. of other approvers.
+        "can_request": is_draft and access.can_edit_draft and state.status != "approved",
         "can_decide": bool(
             is_draft and state.status == "pending" and public.can_decide_approval(requisition, user, pending=pending)
         ),
         "requested_by": person_payload(latest.requested_by) if latest else None,
         "requested_at": latest.requested_at if latest else None,
+        "approvers": [person_payload(user) for user in latest.approvers.all()] if latest else [],
         "note": latest.note if latest else "",
         "decided_by": person_payload(latest.decided_by) if latest else None,
         "decided_at": latest.decided_at if latest else None,
@@ -1104,6 +1109,14 @@ class RequisitionCollaboratorCandidateQuerySerializer(serializers.Serializer):
     )
 
 
+class RequisitionApproverCandidateSerializer(serializers.Serializer):
+    """Someone the caller may ask to approve the requisition."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    username = serializers.CharField(read_only=True)
+
+
 class RequisitionCollaboratorCandidateSerializer(serializers.Serializer):
     """An active coordinator or administrator who can be invited."""
 
@@ -1377,6 +1390,12 @@ class AmendOrderInputSerializer(RequisitionReasonInputSerializer):
 
 
 class RequestApprovalInputSerializer(serializers.Serializer):
+    approver_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        min_length=1,
+        max_length=5,
+        help_text="Who should approve (1-5): holders of requisition approval who neither own nor edit the draft.",
+    )
     note = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
 
 

@@ -10,7 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from core.labs.models import Bench, GoodsReceipt, RequisitionAuditEvent
+from core.labs.models import Bench, GoodsReceipt, RequisitionApproval, RequisitionAuditEvent
 from core.users.models import User
 from core.websocket.models import Notification
 from tests.factories import grant_labs_role
@@ -442,7 +442,12 @@ def test_approval_is_required_when_configured_and_enforces_segregation_of_duties
     assert data["approval"]["status"]["value"] == "not_requested"
     assert data["approval"]["is_required"] is True and data["approval"]["can_request"] is True
 
-    requested = _post(owner_client, requisition_id, "request-approval", {"note": "Needed for the January course"})
+    requested = _post(
+        owner_client,
+        requisition_id,
+        "request-approval",
+        {"note": "Needed for the January course", "approver_ids": [approver.pk]},
+    )
     assert requested.status_code == 200, requested.content
     assert requested.json()["data"]["approval"]["status"]["value"] == "pending"
     assert Notification.objects.filter(target_user=approver, message__contains="approval requested").exists()
@@ -472,7 +477,7 @@ def test_approval_is_required_when_configured_and_enforces_segregation_of_duties
     assert _detail(owner_client, requisition_id)[1]["approval"]["status"]["value"] == "stale"
     assert _change(owner_client, requisition_id, "submitted").status_code == 409
 
-    assert _post(owner_client, requisition_id, "request-approval", {}).status_code == 200
+    assert _post(owner_client, requisition_id, "request-approval", {"approver_ids": [approver.pk]}).status_code == 200
     assert _post(approver_client, requisition_id, "approve", {}).status_code == 200
     sent = _change(owner_client, requisition_id, "submitted")
     assert sent.status_code == 200, sent.content
@@ -483,13 +488,56 @@ def test_approval_is_required_when_configured_and_enforces_segregation_of_duties
 def test_approval_is_optional_by_default_and_a_pending_request_is_withdrawn_on_commit(owner, approver):
     owner_client = _client(owner)
     requisition_id = _create(owner_client)
-    assert _post(owner_client, requisition_id, "request-approval", {}).status_code == 200
-    assert _post(owner_client, requisition_id, "request-approval", {}).status_code == 409  # already pending
+    assert _post(owner_client, requisition_id, "request-approval", {"approver_ids": [approver.pk]}).status_code == 200
 
     sent = _change(owner_client, requisition_id, "submitted")
     assert sent.status_code == 200, sent.content
     assert sent.json()["data"]["approval"]["status"]["value"] == "not_requested"
     assert _post(_client(approver), requisition_id, "approve", {}).status_code == 409
+
+
+def test_only_the_chosen_approvers_are_asked_and_may_decide(owner, approver, admin):
+    owner_client = _client(owner)
+    other = grant_labs_role(User.objects.create_user(username="rq-other", display_name="Other Approver"), "admin")
+    viewer = grant_labs_role(User.objects.create_user(username="rq-viewer", display_name="Viewer"), "coord")
+    requisition_id = _create(owner_client)
+    invited = owner_client.put(f"{BASE}/{requisition_id}/collaborators/{admin.pk}", {"role": "editor"}, format="json")
+    assert invited.status_code in (200, 201), invited.content
+    shared = owner_client.put(f"{BASE}/{requisition_id}/collaborators/{viewer.pk}", {"role": "viewer"}, format="json")
+    assert shared.status_code in (200, 201), shared.content
+
+    # Candidates: approval holders who neither own nor edit the draft; only draft editors may list them.
+    listed = owner_client.get(f"{BASE}/{requisition_id}/approver-candidates")
+    assert listed.status_code == 200, listed.content
+    assert {row["id"] for row in listed.json()["data"]} == {approver.pk, other.pk}
+    assert _client(viewer).get(f"{BASE}/{requisition_id}/approver-candidates").status_code == 403
+
+    # An approver must be chosen, and must be eligible (the editor admin is not).
+    assert _post(owner_client, requisition_id, "request-approval", {}).status_code == 422
+    rejected = _post(owner_client, requisition_id, "request-approval", {"approver_ids": [admin.pk]})
+    assert rejected.status_code == 422, rejected.content
+    assert rejected.json()["error"]["code"] == "requisition_approver_rejected"
+
+    requested = _post(owner_client, requisition_id, "request-approval", {"approver_ids": [approver.pk]})
+    assert requested.status_code == 200, requested.content
+    assert [p["id"] for p in requested.json()["data"]["approval"]["approvers"]] == [approver.pk]
+    assert Notification.objects.filter(target_user=approver, message__contains="approval requested").exists()
+    assert not Notification.objects.filter(target_user=other, message__contains="approval requested").exists()
+    assert _detail(_client(other), requisition_id)[1]["approval"]["can_decide"] is False
+    assert _post(_client(other), requisition_id, "approve", {}).status_code == 403
+
+    # Asking again replaces the pending request: now only the other approver may decide.
+    again = _post(owner_client, requisition_id, "request-approval", {"approver_ids": [other.pk]})
+    assert again.status_code == 200, again.content
+    assert RequisitionApproval.objects.filter(requisition_id=requisition_id, decision="withdrawn").count() == 1
+    assert _post(_client(approver), requisition_id, "approve", {}).status_code == 403
+    approved = _post(_client(other), requisition_id, "approve", {})
+    assert approved.status_code == 200, approved.content
+
+    # The decision reaches everyone on the requisition, not only the requester.
+    for person in (owner, admin, viewer):
+        assert Notification.objects.filter(target_user=person, message__contains="approved").exists(), person
+    assert not Notification.objects.filter(target_user=other, message__contains="approved").exists()
 
 
 # --- Notifications ------------------------------------------------------------------------------------------

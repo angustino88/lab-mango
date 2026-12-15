@@ -1064,6 +1064,7 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequestApprovalInput'
+        required: true
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1218,6 +1219,48 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Update References Requisitions by Requisition ID
+  /api/labs/requisitions/{requisition_id}/approver-candidates:
+    get:
+      operationId: labs_requisitions_approver_candidates_retrieve_by_requisition_id
+      description: 'People the caller may ask to approve: approval holders who neither
+        own nor edit the draft (at most 20).'
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+        description: Matches username, name or email.
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionApproverCandidatesSerializersRequisitionApproverCandidateListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Requisitions Approver Candidates by Requisition ID
   /api/labs/requisitions/{requisition_id}/audit-events:
     get:
       operationId: labs_requisitions_audit_events_retrieve_by_requisition_id
@@ -3675,10 +3718,21 @@ components:
     RequestApprovalInput:
       type: object
       properties:
+        approver_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'Who should approve (1-5): holders of requisition approval
+            who neither own nor edit the draft.'
+          maxItems: 5
+          minItems: 1
         note:
           type: string
           default: ''
           maxLength: 2000
+      required:
+      - approver_ids
     Requisition:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -3848,6 +3902,12 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        approvers:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionPerson'
+          readOnly: true
+          description: People asked to approve; only they may decide.
         note:
           type: string
           readOnly: true
@@ -3865,6 +3925,7 @@ components:
           type: string
           readOnly: true
       required:
+      - approvers
       - can_decide
       - can_request
       - decided_at
@@ -3875,6 +3936,33 @@ components:
       - requested_at
       - requested_by
       - status
+    RequisitionApproverCandidate:
+      type: object
+      description: Someone the caller may ask to approve the requisition.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+      - username
+    RequisitionApproverCandidatesSerializersRequisitionApproverCandidateListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionApproverCandidate'
+      required:
+      - data
     RequisitionAuditEvent:
       type: object
       properties:

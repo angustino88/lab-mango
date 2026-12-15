@@ -1,6 +1,7 @@
 """Procurement application command facade."""
 
 from .approval import (
+    MAX_APPROVERS,
     ApprovalState,
     ApprovalStatus,
     DecideApprovalInput,
@@ -9,6 +10,8 @@ from .approval import (
     approval_state,
     can_decide_approval,
     decide_requisition_approval,
+    eligible_approvers,
+    list_approver_candidates,
     request_requisition_approval,
 )
 from .channels import POLICIES, ChannelPolicy, allowed_transitions, channel_policy
@@ -94,6 +97,7 @@ from .sheet import (
 
 __all__ = [
     "AMENDABLE_STATUSES",
+    "MAX_APPROVERS",
     "MAX_DELIVERY_PARTS",
     "ApprovalState",
     "ApprovalStatus",
@@ -102,6 +106,8 @@ __all__ = [
     "approval_required",
     "approval_state",
     "can_decide_approval",
+    "eligible_approvers",
+    "list_approver_candidates",
     "decide_requisition_approval",
     "request_requisition_approval",
     "AmendLineInput",

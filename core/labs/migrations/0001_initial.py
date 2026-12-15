@@ -31,6 +31,8 @@ New choices are added in place (requisition status `returned`, five audit action
 `RequisitionApproval` table, `Requisition.amendment_number` and `returned_at`, `RequisitionItem.quantity_closed`
 and their constraints are appended last, in the order `makemigrations` produced them. Verified by migrating two
 fresh databases, before and after the fold, and comparing `pg_dump --schema-only`: identical.
+2026-12-15: `RequisitionApproval.approvers` (the chosen approvers, a many-to-many table) is added after the
+approval's foreign keys, as `makemigrations` produced it; `makemigrations --check` is clean afterwards.
 """
 
 import uuid
@@ -13544,6 +13546,16 @@ class Migration(migrations.Migration):
                 on_delete=django.db.models.deletion.PROTECT,
                 related_name="approvals",
                 to="labs.requisition",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionapproval",
+            name="approvers",
+            field=models.ManyToManyField(
+                blank=True,
+                help_text="People the requester asked; only they may decide.",
+                related_name="+",
+                to=settings.AUTH_USER_MODEL,
             ),
         ),
         migrations.AddConstraint(

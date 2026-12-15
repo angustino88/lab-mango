@@ -107,6 +107,12 @@ class RequisitionApprovalConflict(Conflict):
     code = "requisition_approval_conflict"
 
 
+class RequisitionApproverRejected(ValidationFailed):
+    """A chosen approver may not approve this requisition (no approval permission, owns or edits it)."""
+
+    code = "requisition_approver_rejected"
+
+
 class RequisitionApprovalDenied(Forbidden):
     """The actor may not decide this approval (no approval permission, or owns, edits or requested it)."""
 
@@ -116,6 +122,7 @@ class RequisitionApprovalDenied(Forbidden):
 __all__ = [
     "RequisitionApprovalConflict",
     "RequisitionApprovalDenied",
+    "RequisitionApproverRejected",
     "RequisitionDocumentConflict",
     "RequisitionDocumentIntegrityFailed",
     "RequisitionDocumentRejected",

@@ -118,8 +118,11 @@ APPROVAL = {
     "RequestApprovalInput",
     "approval_required",
     "approval_state",
+    "MAX_APPROVERS",
     "can_decide_approval",
     "decide_requisition_approval",
+    "eligible_approvers",
+    "list_approver_candidates",
     "request_requisition_approval",
 }
 # Server-side register filters, its summary and the awaiting-delivery lines.
@@ -270,6 +273,7 @@ def test_exception_contract_is_stable_and_implementation_free():
         "RequisitionTransitionNotAllowed",
         "RequisitionApprovalConflict",
         "RequisitionApprovalDenied",
+        "RequisitionApproverRejected",
     }
     assert not any(".application" in module or ".queries" in module for module in _imports(exceptions))
 

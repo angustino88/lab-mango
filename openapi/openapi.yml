@@ -620,6 +620,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1revise-prices
   /api/labs/requisitions/{requisition_id}/actions/update-references:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1update-references
+  /api/labs/requisitions/{requisition_id}/approver-candidates:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1approver-candidates
   /api/labs/requisitions/{requisition_id}/audit-events:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1audit-events
   /api/labs/requisitions/{requisition_id}/audit-integrity:

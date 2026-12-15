@@ -2,7 +2,7 @@
 
 An approval request pins the requisition version it was made for: any later edit of the draft makes it stale, so
 what was approved is exactly what is sent. The approver holds ``requisition.approve`` and is neither the draft's
-owner nor one of its editors (segregation of duties).
+owner nor one of its editors (segregation of duties). The requester names the approvers; only they may decide.
 """
 
 from django.conf import settings
@@ -26,6 +26,12 @@ class RequisitionApproval(models.Model):
     requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="+", null=True, on_delete=models.SET_NULL)
     requested_at = models.DateTimeField(auto_now_add=True)
     note = models.TextField(blank=True, default="")
+    approvers = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        related_name="+",
+        blank=True,
+        help_text=_("People the requester asked; only they may decide."),
+    )
     decision = models.CharField(max_length=10, choices=RequisitionApprovalDecision.choices, blank=True, default="")
     decided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, related_name="+", null=True, blank=True, on_delete=models.SET_NULL
