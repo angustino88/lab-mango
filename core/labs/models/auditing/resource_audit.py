@@ -3,43 +3,53 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import QuerySet
+from django.db.models import Q
 from model_utils.models import TimeStampedModel
 
 from core.common.models import UserStampedModel
 from core.labs.models.resource.base.generic_links import resource_content_types
 
 
-class ResourceAuditQuerySet(models.QuerySet):
-    def for_resource(self, resource: models.Model) -> QuerySet["ResourceAudit"]:
+class ResourceAuditQuerySet(models.QuerySet["ResourceAudit"]):
+    def for_resource(self, resource: models.Model) -> "ResourceAuditQuerySet":
         if resource.pk is None:
             return self.none()
-        # New rows use the root content type (e.g. Equipment); rows written
-        # before that used the subclass type, so both are matched.
         return self.filter(
             resource_content_type__in=resource_content_types(resource),
-            resource_object_id=str(resource.pk),
+            resource_object_id=resource.pk,
         )
+
+
+class ResourceAuditResult(models.TextChoices):
+    PASS = "PASS", "Pass"
+    FAIL = "FAIL", "Fail"
+    MISSING = "MISSING", "Missing"
+    NOT_ASSESSED = "NOT_ASSESSED", "Not assessed"
 
 
 class ResourceAudit(TimeStampedModel, UserStampedModel):
     """Historical audit record for a lab resource."""
 
-    class Result(models.TextChoices):
-        PASS = "PASS", "Pass"
-        FAIL = "FAIL", "Fail"
-        NOT_ASSESSED = "NOT_ASSESSED", "Not assessed"
+    Result = ResourceAuditResult
 
     resource_content_type = models.ForeignKey(
         ContentType,
         on_delete=models.PROTECT,
         related_name="resource_audits",
     )
-    resource_object_id = models.CharField(max_length=64)
+    resource_object_id = models.PositiveBigIntegerField()
+    resource_uid = models.UUIDField(db_index=True)
     resource = GenericForeignKey(
         "resource_content_type",
         "resource_object_id",
         for_concrete_model=False,
+    )
+    session = models.ForeignKey(
+        "labs.AuditSession",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="audits",
     )
     audited_at = models.DateTimeField()
     auditor = models.ForeignKey(
@@ -48,8 +58,8 @@ class ResourceAudit(TimeStampedModel, UserStampedModel):
         on_delete=models.PROTECT,
     )
     result = models.CharField(
-        max_length=12,
-        choices=Result.choices,
+        max_length=16,
+        choices=ResourceAuditResult.choices,
     )
     remarks = models.CharField(
         max_length=255,
@@ -75,14 +85,26 @@ class ResourceAudit(TimeStampedModel, UserStampedModel):
                 name="resource_audit_latest_idx",
             ),
             models.Index(
+                fields=("resource_uid", "-audited_at", "-id"),
+                name="resource_audit_uid_latest_idx",
+            ),
+            models.Index(
+                fields=("session", "-audited_at"),
+                name="resource_audit_session_idx",
+            ),
+            models.Index(
                 fields=("result", "-audited_at"),
                 name="resource_audit_result_idx",
             ),
         ]
         constraints = [
+            models.CheckConstraint(
+                condition=Q(result__in=ResourceAuditResult.values),
+                name="resource_audit_result_valid",
+            ),
             models.UniqueConstraint(
                 fields=("auditor", "idempotency_key"),
-                condition=models.Q(idempotency_key__isnull=False),
+                condition=Q(idempotency_key__isnull=False),
                 name="resource_audit_idempotency_uniq",
             ),
         ]
@@ -93,8 +115,4 @@ class ResourceAudit(TimeStampedModel, UserStampedModel):
             raise ValidationError({"resource_object_id": "Resource must exist."})
 
     def __str__(self) -> str:
-        return (
-            f"{self.resource} - "
-            f"{self.get_result_display()} - "
-            f"{self.audited_at:%Y-%m-%d}"
-        )
+        return f"{self.resource} - {self.get_result_display()} - {self.audited_at:%Y-%m-%d}"

@@ -2115,6 +2115,19 @@ components:
           readOnly: true
       required:
       - data
+    Choice:
+      type: object
+      description: ENU-1 ``{value, label}``.
+      properties:
+        value:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+      required:
+      - label
+      - value
     FilterMetadata:
       type: object
       properties:
@@ -2249,6 +2262,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         product:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -2327,6 +2347,7 @@ components:
       - group
       - id
       - image_url
+      - last_audit
       - max_version
       - name
       - owner
@@ -3650,6 +3671,21 @@ components:
             from the content.
       required:
       - file
+    ResourceLastAudit:
+      type: object
+      description: Most recent audit of a resource.
+      properties:
+        audited_at:
+          type: string
+          format: date-time
+          readOnly: true
+        result:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - audited_at
+      - result
     SummaryStatus:
       type: object
       properties:

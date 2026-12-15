@@ -1,7 +1,7 @@
 # Bench setup templates
 
-Status: proposed. This adds a migration and a public API contract (risk tier T2), so it needs owner approval
-before merge.
+Status: accepted by the repository owner (2026-12-15, asked to merge). It adds tables and a public API
+contract (risk tier T2).
 
 ## Problem
 
@@ -11,7 +11,7 @@ supply each line, what is already on the bench, which units to take (nearest fir
 Doing that by hand, or through a language model reading the whole inventory, is slow and error-prone. The
 backend owns the rules, so it answers in one read.
 
-## Data model (`core/labs/models/resource/bench/setup_template.py`, migration `0003`)
+## Data model (`core/labs/models/resource/bench/setup_template.py`, in `labs.0001_initial`)
 
 `BenchSetupTemplate`: `name` (unique, not empty), `description`, optional `bench_type` (SET_NULL),
 `is_active`, timestamps and actor stamps. It is reference data that lab operators maintain.
@@ -21,7 +21,8 @@ backend owns the rules, so it answers in one read.
 `kind`, `equipment_type`, `manufacturer`, `product_model` (each nullable, PROTECT). At least one criterion
 is set (check constraint). Criteria narrow each other. A template has 1 to 20 lines (command validation).
 
-The migration only creates the two tables. No backfill, and rollback is dropping them.
+The two tables are created at the end of `labs.0001_initial` (folded in under ADR 005; see its docstring).
+No backfill.
 
 ## API (lab operators, `LAB_OPERATIONS_ACCESS`)
 

@@ -157,9 +157,12 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
 
 ### Auditing
 
-**Models:** `ResourceAudit`, `ResourceChangeLog`.
+**Models:** `AuditSession`, `AuditSessionItem`, `ResourceAudit`, `ResourceChangeLog`; choices `AuditSessionStatus`, `AuditScopeKind`, `AuditContainerKind`, `AuditResourceType`, `AuditSessionItemMembership`, `AuditSessionItemStatus`.
 
-Both models refer to resource targets with generic content-type/object-id associations rather than a concrete FK. They include time/target-oriented indexes. Generic target references can become orphaned; retention and audit immutability depend on policy beyond the FK layer.
+- `AuditSession` owns a scoped inventory audit run (`in_progress` → `completed` | `cancelled`, enforced by `ensure_audit_session_transition`). Scope is stored in explicit relational columns: at most one container root (`root_building`, `root_room`, `root_station`, `root_bench`, checked by `audit_session_at_most_one_root` and `audit_session_container_requires_root`), `include_descendants`, `include_licenses`, `include_inactive`, composable facet FKs (`department`, `group`, `owner`, `equipment_category`, `equipment_kind`, `bench_group`, `license_category`), and optional `source_session` for follow-up runs. Creation idempotency is backed by `audit_session_idempotency_uniq`.
+- `AuditSessionItem` snapshots expected resources (`membership = expected`, `status = pending` → `pass` | `fail` | `missing` | `not_assessed`) and unexpected out-of-scope scans (`membership = unexpected`, cannot be `pending`/`missing`) with immutable `expected_*` metadata and `expected_parent_uid` for hierarchy trees. Uniqueness per resource in a session is enforced by `audit_session_item_resource_uniq`.
+- `ResourceAudit` records immutable per-resource inspection history (`PASS`, `FAIL`, `MISSING`, `NOT_ASSESSED`, checked by `resource_audit_result_valid`), keyed by `(resource_content_type, resource_object_id)` and indexed `resource_uid` (`resource_audit_uid_latest_idx`), with an optional `session` (`SET_NULL`) and per-auditor `Idempotency-Key` uniqueness (`resource_audit_idempotency_uniq`). Audit findings remain strictly separate from resource lifecycle, downtime condition, booking, and placement state machines.
+- `ResourceChangeLog` records generic content-type/object-id field mutations. Generic target references can become orphaned; retention and audit immutability depend on policy beyond the FK layer.
 
 ### Analytics and measured events
 

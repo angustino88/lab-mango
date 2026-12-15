@@ -17,7 +17,20 @@ from .analytics import (
     StorageQuotaMeasurement,
     VisitorVolumeObservation,
 )
-from .auditing import ResourceAudit, ResourceChangeLog
+from .auditing import (
+    AUDIT_SESSION_STATUS_TRANSITIONS,
+    AuditContainerKind,
+    AuditResourceType,
+    AuditScopeKind,
+    AuditSession,
+    AuditSessionItem,
+    AuditSessionItemMembership,
+    AuditSessionItemStatus,
+    AuditSessionStatus,
+    ResourceAudit,
+    ResourceChangeLog,
+    ensure_audit_session_transition,
+)
 from .base import AgentReportedModel
 from .booking import (
     BenchBooking,
@@ -283,11 +296,21 @@ __all__ = [
     "ReceiptDiscrepancy",
     "RequisitionTransaction",
     "SourcingChannel",
+    "AUDIT_SESSION_STATUS_TRANSITIONS",
+    "AuditContainerKind",
+    "AuditResourceType",
+    "AuditScopeKind",
+    "AuditSession",
+    "AuditSessionItem",
+    "AuditSessionItemMembership",
+    "AuditSessionItemStatus",
+    "AuditSessionStatus",
     "ResourceAudit",
     "ResourceAccessPolicy",
     "ResourceActivityStatus",
     "ResourceAvailability",
     "ResourceChangeLog",
+    "ensure_audit_session_transition",
     "ResourceCondition",
     "ResourceDowntime",
     "ResourceLifecycleStatus",
