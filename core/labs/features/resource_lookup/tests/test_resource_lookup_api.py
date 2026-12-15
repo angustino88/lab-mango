@@ -75,6 +75,24 @@ class TestLookup:
 
         assert [item["match"]["value"] for item in data] == ["sku_exact", "prefix"]
 
+    def test_exact_log_label_finds_equipment(self, operator, resources):
+        equipment = resources["equipment"]
+        equipment.log_label = "LOG-CMP-001"
+        equipment.save(update_fields=["log_label"])
+
+        data = operator.get(URL, {"q": "log-cmp-001", "types": "equipment"}).json()["data"]
+
+        assert [(item["resource"]["id"], item["match"]) for item in data] == [
+            (equipment.pk, {"value": "label_exact", "label": "Exact LOG label"})
+        ]
+
+    def test_partial_log_label_does_not_match(self, operator, resources):
+        equipment = resources["equipment"]
+        equipment.log_label = "LOG-CMP-001"
+        equipment.save(update_fields=["log_label"])
+
+        assert operator.get(URL, {"q": "LOG-CMP", "types": "equipment"}).json()["data"] == []
+
     def test_limit_per_type(self, operator, resources):
         data = operator.get(URL, {"q": "A-12", "types": "bench", "limit": 1}).json()["data"]
 

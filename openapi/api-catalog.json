@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 612,
-  "generated_at": "2026-12-14",
+  "generated_at": "2026-12-15",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -13900,6 +13900,11 @@
                       "type": "string",
                       "readOnly": true
                     },
+                    "log_label": {
+                      "type": "string",
+                      "readOnly": true,
+                      "description": "Equipment LOG label printed on the asset; empty for other types."
+                    },
                     "status": {
                       "type": "string",
                       "readOnly": true
@@ -14009,6 +14014,7 @@
                     "kind",
                     "last_audit",
                     "location",
+                    "log_label",
                     "name",
                     "owner",
                     "resource_type",
@@ -14059,6 +14065,7 @@
                 "sku": "string",
                 "name": "string",
                 "serial_number": "string",
+                "log_label": "string",
                 "status": "string",
                 "condition": "string",
                 "category": {},
@@ -119181,7 +119188,7 @@
           "name": "q",
           "in": "query",
           "required": true,
-          "description": "Name, UID or SKU.",
+          "description": "Name, UID, SKU or equipment LOG label.",
           "schema": {
             "type": "string",
             "maxLength": 100,
@@ -119231,7 +119238,7 @@
                         }
                       ],
                       "readOnly": true,
-                      "description": "How q matched, best first: uid_exact, sku_exact, name_exact, prefix, contains."
+                      "description": "How q matched, best first: uid_exact, sku_exact, label_exact (equipment LOG label), name_exact, prefix, contains."
                     },
                     "resource": {
                       "allOf": [

@@ -122,6 +122,7 @@ def _typed_querysets() -> dict[str, QuerySet]:
                 condition=Q(bench_assignments__unassigned_at__isnull=True),
             ),
             serial=F("serial_number"),
+            label=F("log_label"),
             state=F("lifecycle_state"),
             item_condition=condition_expression(Equipment),
             expires=no_expiry,
@@ -130,6 +131,7 @@ def _typed_querysets() -> dict[str, QuerySet]:
         .values(
             *_base_columns(),
             "serial",
+            "label",
             "state",
             "item_condition",
             "expires",
@@ -518,6 +520,7 @@ def _project(resource_type: str, row: dict[str, Any]) -> dict[str, Any]:
         "sku": row["sku"] or "",
         "name": row["name"] or "",
         "serial_number": row["serial"] or "",
+        "log_label": row.get("label") or "",
         "status": row["state"] or "",
         "condition": row["item_condition"] or "",
         "category": category,

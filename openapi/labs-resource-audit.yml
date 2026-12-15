@@ -1191,6 +1191,10 @@ components:
         serial_number:
           type: string
           readOnly: true
+        log_label:
+          type: string
+          readOnly: true
+          description: Equipment LOG label printed on the asset; empty for other types.
         status:
           type: string
           readOnly: true
@@ -1258,6 +1262,7 @@ components:
       - kind
       - last_audit
       - location
+      - log_label
       - name
       - owner
       - resource_type

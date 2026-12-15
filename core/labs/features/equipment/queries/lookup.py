@@ -1,4 +1,4 @@
-"""Find equipment by UID, SKU or name for the resource lookup, with where it is now."""
+"""Find equipment by UID, SKU, LOG label or name for the resource lookup, with where it is now."""
 
 from django.db.models import OuterRef, Subquery
 
@@ -18,7 +18,11 @@ def lookup_equipment(*, q: str, limit: int) -> list[dict]:
         placed_note=Subquery(current.values("location_note")[:1]),
     )
     rows = lookup_rows(
-        queryset, q=q, limit=limit, fields=("placed_bench", "placed_station", "placed_room", "placed_note")
+        queryset,
+        q=q,
+        limit=limit,
+        fields=("placed_bench", "placed_station", "placed_room", "placed_note"),
+        label_fields=("log_label",),
     )
     for row in rows:
         places = [row.pop(key) for key in ("placed_bench", "placed_station", "placed_room", "placed_note")]

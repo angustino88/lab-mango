@@ -33215,7 +33215,7 @@
               "maxLength": 100,
               "minLength": 1
             },
-            "description": "Name, UID or SKU.",
+            "description": "Name, UID, SKU or equipment LOG label.",
             "required": true
           },
           {
@@ -53175,6 +53175,11 @@
             "type": "string",
             "readOnly": true
           },
+          "log_label": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Equipment LOG label printed on the asset; empty for other types."
+          },
           "status": {
             "type": "string",
             "readOnly": true
@@ -53277,6 +53282,7 @@
           "kind",
           "last_audit",
           "location",
+          "log_label",
           "name",
           "owner",
           "resource_type",
@@ -82050,7 +82056,7 @@
               }
             ],
             "readOnly": true,
-            "description": "How q matched, best first: uid_exact, sku_exact, name_exact, prefix, contains."
+            "description": "How q matched, best first: uid_exact, sku_exact, label_exact (equipment LOG label), name_exact, prefix, contains."
           },
           "resource": {
             "allOf": [

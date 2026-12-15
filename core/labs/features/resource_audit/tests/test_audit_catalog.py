@@ -82,6 +82,7 @@ def resources(db):
         name="Keysight Scope",
         kind=kind,
         serial_number="SN-001",
+        log_label="LOG-E-1",
         department=dept,
         group=grp,
         owner=owner,
@@ -144,6 +145,7 @@ class TestAuditCatalog:
         assert equipment["uid"] == str(resources["equipment"].uid)
         assert equipment["sku"] == "CAT-E-1"
         assert equipment["serial_number"] == "SN-001"
+        assert equipment["log_label"] == "LOG-E-1"
         assert equipment["status"] == resources["equipment"].lifecycle_state
         assert equipment["condition"] == "operational"
         assert equipment["category"] == {"id": resources["category"].id, "name": "Instrument"}
@@ -164,6 +166,7 @@ class TestAuditCatalog:
         assert by_type["station"]["hierarchy"]["parent_uid"] == str(resources["room"].uid)
         assert by_type["license"]["hierarchy"]["parent_uid"] == str(resources["equipment"].uid)
         assert by_type["license"]["serial_number"] == "LIC-SN-1"
+        assert {by_type[t]["log_label"] for t in ("bench", "station", "room", "license")} == {""}
 
         assert body["meta"]["pagination"] == {
             "count": None,

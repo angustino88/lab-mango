@@ -31,7 +31,7 @@ All endpoints live under `/api/labs/` (slashless), require `LAB_OPERATIONS_ACCES
 
 | Method & Path | View Class | Contract |
 |---|---|---|
-| `GET /api/labs/audit-catalog` | `AuditCatalogAPIView` | Cursor-paged offline catalog v2 (`changed_since`, `page_size` max 1000, or `cursor` alone). Projects `category`, `kind`, `department`, `group`, `owner`, active placement `hierarchy`, and `last_audit`. Never returns `License.identifier`. |
+| `GET /api/labs/audit-catalog` | `AuditCatalogAPIView` | Cursor-paged offline catalog v2 (`changed_since`, `page_size` max 1000, or `cursor` alone). Projects `category`, `kind`, `department`, `group`, `owner`, active placement `hierarchy`, `last_audit`, and equipment `log_label` (empty for other types) so scanners can resolve LOG-label stickers offline. Never returns `License.identifier`. |
 | `GET /api/labs/audit-sessions/preview` | `AuditSessionPreviewAPIView` | Dry-run scope count by resource type, sample items, cap flag (max 5,000), and overlapping `in_progress` sessions. |
 | `GET / POST /api/labs/audit-sessions` | `AuditSessionListCreateAPIView` | List sessions with live SQL counts, or create & snapshot a new session (optional `Idempotency-Key`). |
 | `GET / PATCH /api/labs/audit-sessions/{session_id}` | `AuditSessionDetailAPIView` | Retrieve session summary or edit `title` / `notes` while `in_progress`. |

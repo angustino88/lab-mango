@@ -224,6 +224,9 @@ class AuditCatalogItemSerializer(serializers.Serializer):
     sku = serializers.CharField(allow_blank=True, read_only=True)
     name = serializers.CharField(allow_blank=True, read_only=True)
     serial_number = serializers.CharField(allow_blank=True, read_only=True)
+    log_label = serializers.CharField(
+        allow_blank=True, read_only=True, help_text="Equipment LOG label printed on the asset; empty for other types."
+    )
     status = serializers.CharField(allow_blank=True, read_only=True)
     condition = serializers.CharField(allow_blank=True, read_only=True)
     category = NamedRelationSerializer(allow_null=True, read_only=True)

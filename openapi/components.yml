@@ -1735,6 +1735,10 @@ components:
         serial_number:
           type: string
           readOnly: true
+        log_label:
+          type: string
+          readOnly: true
+          description: Equipment LOG label printed on the asset; empty for other types.
         status:
           type: string
           readOnly: true
@@ -1802,6 +1806,7 @@ components:
       - kind
       - last_audit
       - location
+      - log_label
       - name
       - owner
       - resource_type
@@ -22947,8 +22952,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/LabsChoiceReference'
           readOnly: true
-          description: 'How q matched, best first: uid_exact, sku_exact, name_exact,
-            prefix, contains.'
+          description: 'How q matched, best first: uid_exact, sku_exact, label_exact
+            (equipment LOG label), name_exact, prefix, contains.'
         resource:
           allOf:
           - $ref: '#/components/schemas/LabsUIDNamedReference'
