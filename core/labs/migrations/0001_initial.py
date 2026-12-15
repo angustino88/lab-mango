@@ -58,6 +58,16 @@ Written plan (AGENTS.md rule 6), 2026-12-15: `0003_bench_setup_templates` (addit
 BenchSetupTemplateItem tables, core/labs/features/benches/docs/bench-setup-templates.md) is folded in at the
 end, operations unchanged, under ADR 005. Verified by migrating two fresh databases, before and after the fold,
 and comparing `pg_dump --schema-only`: identical. Rollback: restore the file from git history.
+
+Written plan (AGENTS.md rule 6), 2026-12-16: the key locker branch's `0002_key_management` (KeyLocker, KeySlot,
+LabKey, KeyBooking with the `key_booking_no_overlap` exclusion constraint, KeyLoan with `key_loan_one_open`,
+KeyEvent, KeyWriteReceipt) and `0003_key_locker_devices` (KeyLockerDevice, slot, tag and person bindings,
+KeyDeviceObservation; core/labs/features/keys/docs/locker-integration.md) are folded in at the end, in that
+order, operations unchanged, under ADR 005 (additive tables only; no deployed database). The exclusion
+constraint uses the btree_gist extension created first in this file. Verified by migrating two fresh databases,
+before and after the fold, and comparing `pg_dump --schema-only`: identical; `makemigrations --check` is clean.
+A local database that applied those two files only needs their `django_migrations` rows deleted (the schema is
+the same). Rollback: restore the two files from git history.
 """
 
 import uuid
@@ -67,6 +77,7 @@ import django.contrib.postgres.constraints
 import django.contrib.postgres.fields
 import django.contrib.postgres.fields.ranges
 import django.contrib.postgres.indexes
+import django.core.serializers.json
 import django.core.validators
 import django.db.models.deletion
 import django.db.models.expressions
@@ -14723,6 +14734,858 @@ class Migration(migrations.Migration):
                     _connector="OR",
                 ),
                 name="bench_setup_item_has_criterion",
+            ),
+        ),
+        # Key lockers: inventory, reservations, custody and audit.
+        migrations.CreateModel(
+            name="KeyBooking",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("starts_at", models.DateTimeField()),
+                ("ends_at", models.DateTimeField()),
+                ("cancelled_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "owner",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="key_bookings",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("starts_at", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyLocker",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100, unique=True)),
+                ("location", models.CharField(blank=True, default="", max_length=120)),
+                (
+                    "room",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="Lab room the locker is installed in. Unset when the room is removed.",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="key_lockers",
+                        to="labs.room",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("name", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeySlot",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "number",
+                    models.PositiveSmallIntegerField(help_text="Position printed on the locker, starting at 1."),
+                ),
+                (
+                    "locker",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="slots",
+                        to="labs.keylocker",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("locker", "number"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyEvent",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("actor_name", models.CharField(max_length=150)),
+                (
+                    "action",
+                    models.CharField(
+                        choices=[
+                            ("locker_created", "Locker created"),
+                            ("key_assigned", "Key assigned"),
+                            ("key_updated", "Key updated"),
+                            ("booked", "Booked"),
+                            ("cancelled", "Booking cancelled"),
+                            ("checked_out", "Checked out"),
+                            ("returned", "Returned"),
+                            ("lost", "Reported lost"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "holder_name",
+                    models.CharField(blank=True, default="", max_length=150),
+                ),
+                (
+                    "details",
+                    models.JSONField(
+                        blank=True,
+                        default=dict,
+                        encoder=django.core.serializers.json.DjangoJSONEncoder,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="key_events",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "locker",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="events",
+                        to="labs.keylocker",
+                    ),
+                ),
+                (
+                    "slot",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="events",
+                        to="labs.keyslot",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-created_at", "-id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyWriteReceipt",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("key", models.CharField(max_length=36)),
+                ("operation", models.CharField(max_length=40)),
+                ("request_hash", models.CharField(max_length=64)),
+                ("status_code", models.PositiveSmallIntegerField()),
+                ("response_body", models.JSONField()),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("expires_at", models.DateTimeField()),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="key_write_receipts",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="LabKey",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("code", models.CharField(max_length=50, unique=True)),
+                ("name", models.CharField(max_length=100)),
+                ("category", models.CharField(blank=True, default="", max_length=40)),
+                ("is_enabled", models.BooleanField(default=True)),
+                (
+                    "slot",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="key",
+                        to="labs.keyslot",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("code",),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyLoan",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("holder_name", models.CharField(max_length=150)),
+                ("checked_out_at", models.DateTimeField()),
+                ("due_at", models.DateTimeField()),
+                ("closed_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "close_reason",
+                    models.CharField(
+                        blank=True,
+                        choices=[("returned", "Returned"), ("lost", "Lost")],
+                        default="",
+                        max_length=8,
+                    ),
+                ),
+                (
+                    "booking",
+                    models.OneToOneField(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="loan",
+                        to="labs.keybooking",
+                    ),
+                ),
+                (
+                    "holder",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="key_loans",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "key",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="loans",
+                        to="labs.labkey",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-checked_out_at", "-id"),
+            },
+        ),
+        migrations.AddField(
+            model_name="keybooking",
+            name="key",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="bookings",
+                to="labs.labkey",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyslot",
+            constraint=models.UniqueConstraint(fields=("locker", "number"), name="key_slot_locker_number_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="keyslot",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("number__gte", 1), ("number__lte", 500)),
+                name="key_slot_number_range",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="keyevent",
+            index=models.Index(fields=["-created_at", "-id"], name="key_event_recent_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="keyevent",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "action__in",
+                        [
+                            "locker_created",
+                            "key_assigned",
+                            "key_updated",
+                            "booked",
+                            "cancelled",
+                            "checked_out",
+                            "returned",
+                            "lost",
+                        ],
+                    )
+                ),
+                name="key_event_valid_action",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="keywritereceipt",
+            index=models.Index(fields=["expires_at"], name="key_write_receipt_exp_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="keywritereceipt",
+            constraint=models.UniqueConstraint(fields=("actor", "key"), name="key_write_receipt_actor_key_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="keywritereceipt",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("status_code__gte", 200), ("status_code__lt", 300)),
+                name="key_write_receipt_success_only",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keywritereceipt",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("expires_at__gt", models.F("created_at"))),
+                name="key_write_receipt_expiry",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="labkey",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("code", ""), _negated=True),
+                name="lab_key_code_not_blank",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyloan",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("closed_at__isnull", True)),
+                fields=("key",),
+                name="key_loan_one_open",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyloan",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("due_at__gt", models.F("checked_out_at"))),
+                name="key_loan_due_after_checkout",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyloan",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("holder_name", ""), _negated=True),
+                name="key_loan_has_holder",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyloan",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("closed_at__isnull", True), ("close_reason", "")),
+                    models.Q(
+                        ("closed_at__isnull", False),
+                        ("close_reason__in", ["returned", "lost"]),
+                    ),
+                    _connector="OR",
+                ),
+                name="key_loan_close_consistent",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="keybooking",
+            index=models.Index(
+                condition=models.Q(("cancelled_at__isnull", True)),
+                fields=["owner", "ends_at"],
+                name="key_booking_owner_end_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keybooking",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("ends_at__gt", models.F("starts_at"))),
+                name="key_booking_positive_interval",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keybooking",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(("cancelled_at__isnull", True)),
+                expressions=[
+                    ("key", "="),
+                    (
+                        models.Func(
+                            "starts_at",
+                            "ends_at",
+                            function="TSTZRANGE",
+                            output_field=django.contrib.postgres.fields.ranges.DateTimeRangeField(),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="key_booking_no_overlap",
+            ),
+        ),
+        # Key locker devices: controllers, identifier mappings and the report inbox.
+        migrations.CreateModel(
+            name="KeyLockerDevice",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "vendor",
+                    models.CharField(
+                        choices=[("simulator", "Simulator"), ("cykeo", "Cykeo")],
+                        max_length=20,
+                    ),
+                ),
+                ("external_id", models.CharField(max_length=100)),
+                (
+                    "mode",
+                    models.CharField(
+                        choices=[
+                            ("disabled", "Disabled: reports are refused"),
+                            (
+                                "observe",
+                                "Observe: reports are stored and evaluated, custody is not changed",
+                            ),
+                            (
+                                "apply",
+                                "Apply: matching reports open and close checkouts",
+                            ),
+                        ],
+                        default="observe",
+                        max_length=10,
+                    ),
+                ),
+                (
+                    "poll_cursor",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Vendor cursor after the last stored event (polling).",
+                        max_length=200,
+                    ),
+                ),
+                ("last_sequence", models.BigIntegerField(blank=True, null=True)),
+                (
+                    "last_event_at",
+                    models.DateTimeField(
+                        blank=True,
+                        help_text="Device time of the latest report.",
+                        null=True,
+                    ),
+                ),
+                (
+                    "last_received_at",
+                    models.DateTimeField(
+                        blank=True,
+                        help_text="Server time of the latest report.",
+                        null=True,
+                    ),
+                ),
+                (
+                    "locker",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="device",
+                        to="labs.keylocker",
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="KeyDeviceObservation",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("external_event_id", models.CharField(max_length=100)),
+                ("sequence", models.BigIntegerField(blank=True, null=True)),
+                (
+                    "kind",
+                    models.CharField(
+                        choices=[
+                            ("key_removed", "Key removed"),
+                            ("key_returned", "Key returned"),
+                            ("door_opened", "Door opened"),
+                            ("door_closed", "Door closed"),
+                            ("access_denied", "Access denied"),
+                            ("online", "Device online"),
+                            ("offline", "Device offline"),
+                            ("other", "Other"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "external_slot",
+                    models.CharField(blank=True, default="", max_length=50),
+                ),
+                ("tag", models.CharField(blank=True, default="", max_length=100)),
+                (
+                    "external_person",
+                    models.CharField(blank=True, default="", max_length=100),
+                ),
+                ("occurred_at", models.DateTimeField(help_text="Device clock.")),
+                (
+                    "received_at",
+                    models.DateTimeField(help_text="Server clock when stored."),
+                ),
+                ("payload_hash", models.CharField(max_length=64)),
+                (
+                    "payload",
+                    models.JSONField(
+                        blank=True,
+                        default=dict,
+                        encoder=django.core.serializers.json.DjangoJSONEncoder,
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("applied", "Applied"),
+                            ("observed", "Observed only"),
+                            ("ignored", "No custody change"),
+                            ("needs_review", "Needs review"),
+                            ("resolved", "Resolved by an operator"),
+                        ],
+                        default="pending",
+                        max_length=15,
+                    ),
+                ),
+                ("outcome", models.CharField(blank=True, default="", max_length=40)),
+                ("processed_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "resolution_note",
+                    models.CharField(blank=True, default="", max_length=500),
+                ),
+                (
+                    "loan",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="observations",
+                        to="labs.keyloan",
+                    ),
+                ),
+                (
+                    "resolved_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="resolved_key_observations",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "device",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="observations",
+                        to="labs.keylockerdevice",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("occurred_at", "sequence", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyPersonBinding",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "vendor",
+                    models.CharField(
+                        choices=[("simulator", "Simulator"), ("cykeo", "Cykeo")],
+                        max_length=20,
+                    ),
+                ),
+                ("external_person", models.CharField(max_length=100)),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="key_person_bindings",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="KeySlotBinding",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("external_slot", models.CharField(max_length=50)),
+                (
+                    "device",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="slot_bindings",
+                        to="labs.keylockerdevice",
+                    ),
+                ),
+                (
+                    "slot",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="device_binding",
+                        to="labs.keyslot",
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="KeyTagBinding",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "vendor",
+                    models.CharField(
+                        choices=[("simulator", "Simulator"), ("cykeo", "Cykeo")],
+                        max_length=20,
+                    ),
+                ),
+                ("tag", models.CharField(max_length=100)),
+                (
+                    "key",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="tag_binding",
+                        to="labs.labkey",
+                    ),
+                ),
+            ],
+        ),
+        migrations.AddConstraint(
+            model_name="keylockerdevice",
+            constraint=models.UniqueConstraint(
+                fields=("vendor", "external_id"), name="key_device_vendor_external_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keylockerdevice",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("vendor__in", ["simulator", "cykeo"])),
+                name="key_device_valid_vendor",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keylockerdevice",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("mode__in", ["disabled", "observe", "apply"])),
+                name="key_device_valid_mode",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="keydeviceobservation",
+            index=models.Index(
+                fields=["device", "status", "occurred_at"],
+                name="key_observation_queue_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keydeviceobservation",
+            constraint=models.UniqueConstraint(
+                fields=("device", "external_event_id"),
+                name="key_observation_event_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keydeviceobservation",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "kind__in",
+                        [
+                            "key_removed",
+                            "key_returned",
+                            "door_opened",
+                            "door_closed",
+                            "access_denied",
+                            "online",
+                            "offline",
+                            "other",
+                        ],
+                    )
+                ),
+                name="key_observation_valid_kind",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keydeviceobservation",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "status__in",
+                        [
+                            "pending",
+                            "applied",
+                            "observed",
+                            "ignored",
+                            "needs_review",
+                            "resolved",
+                        ],
+                    )
+                ),
+                name="key_observation_valid_status",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keypersonbinding",
+            constraint=models.UniqueConstraint(
+                fields=("vendor", "external_person"), name="key_person_binding_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyslotbinding",
+            constraint=models.UniqueConstraint(
+                fields=("device", "external_slot"), name="key_slot_binding_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keytagbinding",
+            constraint=models.UniqueConstraint(
+                fields=("vendor", "tag"), name="key_tag_binding_uniq"
             ),
         ),
     ]
