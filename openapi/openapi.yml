@@ -338,6 +338,8 @@ paths:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1stations~1{station_id}~1slots
   /api/labs/stations/{station_id}/slots/{slot_id}:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1stations~1{station_id}~1slots~1{slot_id}
+  /api/labs/stations/{station_id}/storage-layout:
+    $ref: ./labs-locations.yml#/paths/~1api~1labs~1stations~1{station_id}~1storage-layout
   /api/labs/stations/filters:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1stations~1filters
   /api/labs/stations/options:

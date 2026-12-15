@@ -7,6 +7,7 @@ from django.db import transaction
 
 from core.labs.models import Bench, Equipment
 
+from ..queries.station_storage_layout import resolve_station_storage_spec
 from ._placement import (
     clean_location_note,
     close_placement,
@@ -32,6 +33,8 @@ class PlaceEquipmentInput:
     rack_unit: int | None = None
     rack_unit_height: int | None = None
     rack_face: str = ""
+    # Compartment ID (drawer, shelf, locker, tray) for non-rack storage station placements.
+    storage_compartment: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,12 +55,17 @@ def place_equipment(command: PlaceEquipmentInput, *, actor):
     if len(targets) > 1:
         raise ValidationError({"non_field_errors": "Choose one target: bench, station, room, or a location note."})
     note = clean_location_note(command.location_note)
+    compartment = (command.storage_compartment or "").strip()
     if command.bench_id is None and (command.role != "default" or command.position != 0):
         raise ValidationError({"role": "Role and position apply to bench placements only."})
     rack = (command.rack_unit, command.rack_unit_height, command.rack_face or None)
     if any(value is not None for value in rack) and (command.station_id is None or None in rack):
         raise ValidationError(
             {"rack_unit": "Rack unit, height and face apply together, and only to a station placement."}
+        )
+    if compartment and (command.station_id is None or any(value is not None for value in rack)):
+        raise ValidationError(
+            {"storage_compartment": "Storage compartment applies only to non-rack station placements."}
         )
     if command.bench_id is not None:
         equipment = Equipment.objects.select_for_update().get(pk=command.equipment_id, deleted_at__isnull=True)
@@ -92,18 +100,30 @@ def place_equipment(command: PlaceEquipmentInput, *, actor):
         if top > station.rack_units:
             raise ValidationError({"rack_unit": f"The unit does not fit: this rack has {station.rack_units} U."})
         rack_position = (command.rack_unit, command.rack_unit_height, command.rack_face)
+    if compartment and station is not None:
+        _, _, spec = resolve_station_storage_spec(station)
+        valid_ids = {comp["id"] for comp in spec.get("compartments", [])}
+        if compartment not in valid_ids:
+            raise ValidationError({"storage_compartment": f"Unknown compartment '{compartment}' for this station."})
     result = rest_equipment(
-        equipment, station=station, room=room, location_note=note, rack_position=rack_position, actor=actor
+        equipment,
+        station=station,
+        room=room,
+        location_note=note,
+        rack_position=rack_position,
+        storage_compartment=compartment,
+        actor=actor,
     )
     if station is not None or rack_position is not None:
         from functools import partial
 
         from core.websocket.publish_service import publish_dashboard_status_update
 
+        event_name = "rack_layout_updated" if rack_position is not None else "station_storage_layout_updated"
         transaction.on_commit(
             partial(
                 publish_dashboard_status_update,
-                "rack_layout_updated",
+                event_name,
                 {"station_id": station.pk if station is not None else None, "equipment_id": equipment.pk},
             ),
             robust=True,
@@ -125,16 +145,18 @@ def remove_placement(command: RemovePlacementInput, *, actor):
     if current.bench_id is not None:
         return unassign_equipment(UnassignEquipmentInput(command.equipment_id), actor=actor)
     station_id = current.station_id
+    was_rack = current.rack_unit is not None
     close_placement(current, actor=actor)
     if station_id is not None:
         from functools import partial
 
         from core.websocket.publish_service import publish_dashboard_status_update
 
+        event_name = "rack_layout_updated" if was_rack else "station_storage_layout_updated"
         transaction.on_commit(
             partial(
                 publish_dashboard_status_update,
-                "rack_layout_updated",
+                event_name,
                 {"station_id": station_id, "equipment_id": equipment.pk},
             ),
             robust=True,

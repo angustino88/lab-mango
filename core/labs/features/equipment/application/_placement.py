@@ -57,7 +57,12 @@ def clean_location_note(value: str | None) -> str:
 
 
 def lock_station(station_id: int) -> Station:
-    station = Station.objects.select_for_update(of=("self",)).filter(pk=station_id).first()
+    station = (
+        Station.objects.select_related("type", "visual_model", "type__visual_model")
+        .select_for_update(of=("self",))
+        .filter(pk=station_id, deleted_at__isnull=True)
+        .first()
+    )
     if station is None:
         raise ValidationError({"station_id": "Select a valid station."})
     return station
@@ -104,9 +109,10 @@ def rest_equipment(
     room: Room | None = None,
     location_note: str = "",
     rack_position: tuple[int, int, str] | None = None,
+    storage_compartment: str = "",
     actor,
 ) -> EquipmentAssignment:
-    """Place a unit somewhere other than a bench. Idempotent for the same target, rack position and note.
+    """Place a unit somewhere other than a bench. Idempotent for the same target, rack position, compartment and note.
 
     Rack race guard: callers hold the station row lock; ``equipment_placement_rack_no_overlap`` is the
     database guard against two units sharing a rack unit.
@@ -117,6 +123,10 @@ def rest_equipment(
         raise ValidationError({"non_field_errors": "Choose one target: bench, station, room, or a location note."})
     if station is None and room is None and not location_note:
         raise ValidationError({"location_note": "Describe where the equipment is when no target is chosen."})
+    if storage_compartment and (station is None or rack_position is not None):
+        raise ValidationError(
+            {"storage_compartment": "Storage compartment applies only to non-rack station placements."}
+        )
     if equipment.lifecycle_state in GONE_LIFECYCLE_STATES:
         raise InvalidEquipmentStatus("Equipment that is transferred out, retired or lost cannot be placed.")
     ensure_not_on_loan(equipment)
@@ -130,10 +140,23 @@ def rest_equipment(
             == (rack_position or (None, None, None))
         )
         if same_target:
+            update_fields: list[str] = []
             if current.location_note != location_note:
                 current.location_note = location_note
+                update_fields.append("location_note")
+            if current.storage_compartment != storage_compartment:
+                current.storage_compartment = storage_compartment
+                current.layout_x_mm = None
+                current.layout_y_mm = None
+                current.layout_level = None
+                current.layout_rotation_deg = 0
+                update_fields.extend(
+                    ("storage_compartment", "layout_x_mm", "layout_y_mm", "layout_level", "layout_rotation_deg")
+                )
+            if update_fields:
                 current.last_modified_by = actor
-                current.save(update_fields=("location_note", "last_modified_by", "modified"))
+                update_fields.extend(("last_modified_by", "modified"))
+                current.save(update_fields=tuple(update_fields))
             return current
         close_placement(current, actor=actor)
     rack_unit, rack_unit_height, rack_face = rack_position or (None, None, "")
@@ -142,6 +165,7 @@ def rest_equipment(
         "station": station,
         "room": room,
         "location_note": location_note,
+        "storage_compartment": storage_compartment,
         "rack_unit": rack_unit,
         "rack_unit_height": rack_unit_height,
         "rack_face": rack_face,

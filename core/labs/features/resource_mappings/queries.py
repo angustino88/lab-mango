@@ -387,7 +387,7 @@ def _attach_dcim(data: dict[str, list[dict[str, Any]]]) -> None:
         row["conditions"] = _conditions(conditions["rooms"].get(row["id"]))
     if not station_ids:
         return
-    installed = station_installed_totals(station_ids=station_ids)
+    installed = station_installed_totals(station_ids=station_ids, include_storage_units=True)
     rack_items: dict[int, list[dict[str, Any]]] = {}
     for item in rack_mounted_rows(station_ids=station_ids):
         rack_items.setdefault(item["station_id"], []).append(
@@ -413,6 +413,7 @@ def _attach_dcim(data: dict[str, list[dict[str, Any]]]) -> None:
             rack_units_used=sum(item["rack_unit_height"] for item in items),
         )
         row["rack"] = items
+        row["storage_items_count"] = int(totals.get("storage_units", 0))
 
 
 def _shape_row(collection: str, row: Any) -> dict[str, Any]:

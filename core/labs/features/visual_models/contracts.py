@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Protocol, TypedDict
+from typing import Any, Protocol, TypedDict
 
 
 class ModelStorage(Protocol):
@@ -37,3 +37,4 @@ class VisualRenderAsset(TypedDict):
     sha256: str
     rotation: float
     surface: float
+    storage_spec: dict[str, Any]

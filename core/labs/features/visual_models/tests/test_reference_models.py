@@ -19,9 +19,27 @@ from .test_library import MemoryStorage
 def _bounds(content: bytes):
     length = struct.unpack_from("<I", content, 12)[0]
     data = json.loads(content[20 : 20 + length])
-    positions = [a for a in data["accessors"] if "min" in a]
-    low = [min(a["min"][k] for a in positions) for k in range(3)]
-    high = [max(a["max"][k] for a in positions) for k in range(3)]
+    nodes = data.get("nodes", [])
+    meshes = data.get("meshes", [])
+    accessors = data.get("accessors", [])
+    low = [float("inf"), float("inf"), float("inf")]
+    high = [float("-inf"), float("-inf"), float("-inf")]
+
+    def walk(node_idx: int, offset: tuple[float, float, float]) -> None:
+        node = nodes[node_idx]
+        t = node.get("translation", (0.0, 0.0, 0.0))
+        cur = (offset[0] + t[0], offset[1] + t[1], offset[2] + t[2])
+        if "mesh" in node:
+            for prim in meshes[node["mesh"]]["primitives"]:
+                acc = accessors[prim["attributes"]["POSITION"]]
+                for k in range(3):
+                    low[k] = min(low[k], acc["min"][k] + cur[k])
+                    high[k] = max(high[k], acc["max"][k] + cur[k])
+        for child_idx in node.get("children", []):
+            walk(child_idx, cur)
+
+    for root_idx in data["scenes"][data.get("scene", 0)]["nodes"]:
+        walk(root_idx, (0.0, 0.0, 0.0))
     return data, low, high
 
 
@@ -33,7 +51,8 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
     data, low, high = _bounds(content)
     assert abs(low[1]) < 1e-6  # stands on y = 0
     assert abs(low[0] + high[0]) < 0.05 and abs(low[2] + high[2]) < 0.1  # centred
-    assert len(data["meshes"][0]["primitives"]) == len(data["materials"])
+    used_materials = {prim["material"] for mesh in data["meshes"] for prim in mesh["primitives"]}
+    assert len(used_materials) == len(data["materials"])
     assert len(content) < 512 * 1024
 
 
@@ -348,3 +367,104 @@ def test_command_sets_equipment_category_defaults(monkeypatch):
     for name, key in expected.items():
         category = EquipmentCategory.objects.get(name=name)
         assert (names[category.visual_model.name] if category.visual_model else None) == key, name
+
+
+@pytest.mark.parametrize(
+    ("key", "expected_compartments", "expected_actuators"),
+    [
+        ("component-drawer-cabinet", 7, 7),
+        ("mobile-tool-drawer-cabinet", 7, 6),
+        ("storage-cabinet", 5, 4),
+        ("storage-shelving", 5, 0),
+        ("electronics-dry-cabinet", 6, 2),
+        ("safety-cabinet", 4, 2),
+        ("ventilated-equipment-locker", 6, 6),
+        ("embedded-test-rack", 7, 4),
+    ],
+)
+def test_storage_reference_models_have_articulated_nodes_and_valid_storage_spec(
+    key, expected_compartments, expected_actuators
+):
+    from core.labs.features.visual_models.reference_models import build_reference_asset
+    from core.labs.features.visual_models.storage_spec import extract_storage_spec_from_glb
+
+    model = next(item for item in REFERENCE_MODELS if item.key == key)
+    content, spec = build_reference_asset(model)
+    extracted = extract_storage_spec_from_glb(content)
+    assert extracted == spec
+    assert len(spec["compartments"]) == expected_compartments
+    assert len(spec["actuators"]) == expected_actuators
+    data, _low, _high = _bounds(content)
+    node_names = {node["name"] for node in data["nodes"]}
+    for actuator in spec["actuators"]:
+        assert actuator["node"] in node_names
+    for comp in spec["compartments"]:
+        if comp["attach_to_node"] is not None:
+            assert comp["attach_to_node"] in node_names
+
+
+def test_validate_storage_spec_rejects_malformed_specs():
+    from core.labs.features.visual_models.storage_spec import InvalidStorageSpec, validate_storage_spec
+
+    base_comp = {
+        "id": "drawer_1",
+        "label": "Drawer 1",
+        "kind": "drawer",
+        "width_mm": 500,
+        "depth_mm": 400,
+        "height_mm": 120,
+        "attach_to_node": "drawer_1",
+        "surface_origin_m": [0.0, 0.012, 0.0],
+        "door_nodes": [],
+    }
+    with pytest.raises(InvalidStorageSpec):
+        validate_storage_spec({"schema_version": 2, "compartments": [base_comp], "actuators": []})
+    with pytest.raises(InvalidStorageSpec):
+        validate_storage_spec(
+            {"schema_version": 1, "compartments": [base_comp], "actuators": []},
+            known_nodes={"root"},
+        )
+    with pytest.raises(InvalidStorageSpec):
+        validate_storage_spec(
+            {
+                "schema_version": 1,
+                "compartments": [{**base_comp, "door_nodes": ["missing_door"]}],
+                "actuators": [{"node": "drawer_1", "kind": "slide", "axis": "z", "travel_m": 0.3, "compartment_id": "drawer_1"}],
+            }
+        )
+
+
+@pytest.mark.django_db
+def test_seed_upgrades_legacy_reference_asset_in_place_preserving_fk():
+    from core.labs.features.visual_models.application.reference import LICENSE
+
+    storage = MemoryStorage()
+    old_bytes = b"glTF" + struct.pack("<II", 2, 20)
+    # Create a legacy-looking asset (no reference_key, empty storage_spec, different sha256) bound to a StationType.
+    legacy = VisualModelAsset.objects.create(
+        name="Reference · ESD component drawer cabinet",
+        file="legacy_drawer.glb",
+        sha256="0" * 64,
+        size=len(old_bytes),
+        license=LICENSE,
+        rotation=0,
+        surface=1.0,
+        storage_spec={},
+        version=1,
+    )
+    station_type = StationType.objects.create(name="Drawer Cabinet", visual_model=legacy)
+
+    report = seed_reference_models(storage=storage, assign_defaults=False)
+    assert "Reference · ESD component drawer cabinet" in report.updated
+    legacy.refresh_from_db()
+    station_type.refresh_from_db()
+    assert station_type.visual_model_id == legacy.pk
+    assert legacy.reference_key == "component-drawer-cabinet"
+    assert legacy.version == 2
+    assert len(legacy.storage_spec["compartments"]) == 7
+
+    # Second run is a clean idempotent no-op.
+    second = seed_reference_models(storage=storage, assign_defaults=False)
+    assert not second.created and not second.updated and len(second.existing) == len(REFERENCE_MODELS)
+    legacy.refresh_from_db()
+    assert legacy.version == 2

@@ -93,6 +93,15 @@ def _overlaps(a, b):
     return True
 
 
+def equipment_height_mm(dimensions: object) -> float | None:
+    """Return equipment height in millimetres when recorded as a positive finite number."""
+    if isinstance(dimensions, Mapping):
+        height = dimensions.get("height_mm")
+        if isinstance(height, (int, float)) and not isinstance(height, bool) and 0 < height <= float_info.max:
+            return float(height)
+    return None
+
+
 def overlap_warnings(items: Iterable[dict]) -> list[dict]:
     by_level: dict[int, list] = {}
     for item in items:
@@ -107,3 +116,30 @@ def overlap_warnings(items: Iterable[dict]) -> list[dict]:
         for (first, a), (second, b) in combinations(devices, 2)
         if _overlaps(a, b)
     ]
+
+
+def storage_layout_warnings(items: Iterable[dict], compartments_by_id: Mapping[str, Mapping]) -> list[dict]:
+    """Compute non-blocking warnings for a station storage layout: overlaps, height overflow, orphaned compartments."""
+    warnings: list[dict] = []
+    by_compartment: dict[str, list] = {}
+    for item in items:
+        comp_id = item.get("compartment_id")
+        if not comp_id:
+            continue
+        comp = compartments_by_id.get(comp_id)
+        if comp is None:
+            warnings.append({"code": "orphaned_compartment", "equipment_ids": [item["equipment_id"]]})
+            continue
+        height = item.get("height_mm")
+        if height is not None and height > comp["height_mm"]:
+            warnings.append({"code": "height_exceeded", "equipment_ids": [item["equipment_id"]]})
+        position = item.get("position")
+        if position is not None:
+            by_compartment.setdefault(comp_id, []).append(
+                (item["equipment_id"], _rectangle(position, item["footprint_mm"]))
+            )
+    for devices in by_compartment.values():
+        for (first, a), (second, b) in combinations(devices, 2):
+            if _overlaps(a, b):
+                warnings.append({"code": "overlap", "equipment_ids": [first, second]})
+    return warnings

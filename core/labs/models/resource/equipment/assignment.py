@@ -19,6 +19,7 @@ from model_utils.models import TimeStampedModel
 from core.common.models import UserStampedModel
 
 LOCATION_NOTE_MAX_LENGTH = 255
+STORAGE_COMPARTMENT_MAX_LENGTH = 64
 
 
 class RackFace(models.TextChoices):
@@ -79,6 +80,12 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
         help_text="Display order of this equipment assignment within the bench; lower values appear first.",
     )
     monitor = models.BooleanField(default=False)
+    storage_compartment = models.CharField(
+        max_length=STORAGE_COMPARTMENT_MAX_LENGTH,
+        blank=True,
+        default="",
+        help_text="Compartment ID (drawer, shelf, locker, tray) within a storage station.",
+    )
     layout_x_mm = models.IntegerField(null=True, blank=True)
     layout_y_mm = models.IntegerField(null=True, blank=True)
     layout_level = models.SmallIntegerField(null=True, blank=True)
@@ -142,7 +149,18 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
                 name="equipment_placement_bench_fields",
             ),
             models.CheckConstraint(
-                condition=Q(layout_x_mm__isnull=True) | Q(bench__isnull=False, unassigned_at__isnull=True),
+                condition=Q(storage_compartment="") | Q(station__isnull=False, rack_unit__isnull=True),
+                name="equipment_placement_storage_not_rack",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(layout_x_mm__isnull=True)
+                    | Q(bench__isnull=False, unassigned_at__isnull=True)
+                    | (
+                        Q(station__isnull=False, unassigned_at__isnull=True, rack_unit__isnull=True)
+                        & ~Q(storage_compartment="")
+                    )
+                ),
                 name="equipment_placement_layout_bench_only",
             ),
             models.CheckConstraint(
@@ -153,13 +171,26 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
                         layout_level__isnull=True,
                         layout_rotation_deg=0,
                     )
-                    | Q(layout_x_mm__isnull=False, layout_y_mm__isnull=False, layout_level__isnull=False)
+                    | Q(
+                        bench__isnull=False,
+                        layout_x_mm__isnull=False,
+                        layout_y_mm__isnull=False,
+                        layout_level__isnull=False,
+                    )
+                    | Q(
+                        station__isnull=False,
+                        layout_x_mm__isnull=False,
+                        layout_y_mm__isnull=False,
+                        layout_level__isnull=True,
+                    )
                 ),
                 name="equipment_placement_layout_complete",
             ),
             models.CheckConstraint(
                 condition=(
-                    Q(layout_x_mm__range=(0, 10000), layout_y_mm__range=(0, 10000), layout_level__range=(0, 4))
+                    (Q(layout_x_mm__isnull=True) | Q(layout_x_mm__range=(0, 10000)))
+                    & (Q(layout_y_mm__isnull=True) | Q(layout_y_mm__range=(0, 10000)))
+                    & (Q(layout_level__isnull=True) | Q(layout_level__range=(0, 4)))
                     & Q(layout_rotation_deg__range=(0, 359))
                 ),
                 name="equipment_placement_layout_range",
@@ -193,6 +224,11 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
                 fields=("bench", "position"),
                 condition=Q(unassigned_at__isnull=True),
                 name="equipment_assign_bench_idx",
+            ),
+            models.Index(
+                fields=("station", "storage_compartment"),
+                condition=Q(unassigned_at__isnull=True, station__isnull=False),
+                name="equipment_assign_station_idx",
             ),
         ]
 

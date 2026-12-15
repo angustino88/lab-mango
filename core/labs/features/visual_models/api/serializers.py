@@ -15,6 +15,10 @@ from ..validation import MAX_BYTES
 class AssetSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
     source_url = serializers.CharField(read_only=True, allow_blank=True)
+    storage_spec = serializers.JSONField(
+        read_only=True,
+        help_text="Interactive compartment and actuator metadata for 3D storage models, or an empty object.",
+    )
     usage_count = serializers.IntegerField(read_only=True, help_text="Resources and catalog types using this model.")
 
     class Meta:
@@ -29,6 +33,7 @@ class AssetSerializer(serializers.ModelSerializer):
             "license",
             "rotation",
             "surface",
+            "storage_spec",
             "usage_count",
             "version",
             "updated_at",

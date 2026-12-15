@@ -113,12 +113,23 @@ def visual_render_assets(ids: set[int]) -> list[VisualRenderAsset]:
     """Look up the models referenced by an already authorized resource projection."""
     if not ids:
         return []
-    assets = VisualModelAsset.objects.filter(pk__in=ids).only("file", "sha256", "rotation", "surface").order_by("pk")
+    assets = (
+        VisualModelAsset.objects.filter(pk__in=ids)
+        .only("file", "sha256", "rotation", "surface", "storage_spec")
+        .order_by("pk")
+    )
     result: list[VisualRenderAsset] = []
     for asset in assets:
         url = get_media_url(asset.file)
         if url:
             result.append(
-                {"id": asset.pk, "url": url, "sha256": asset.sha256, "rotation": asset.rotation, "surface": asset.surface}
+                {
+                    "id": asset.pk,
+                    "url": url,
+                    "sha256": asset.sha256,
+                    "rotation": asset.rotation,
+                    "surface": asset.surface,
+                    "storage_spec": asset.storage_spec or {},
+                }
             )
     return result

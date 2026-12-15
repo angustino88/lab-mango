@@ -6,8 +6,10 @@ resource itself and edited from the resource's own screens.
 ## Model
 
 - **Asset** (`VisualModelAsset`): one GLB file in the library, uploaded once. It stores the file, its
-  `sha256` (unique), size, name, source URL and license, plus its placement: `rotation` (turns the export
-  to face forward) and `surface` (work-surface height as a fraction of model height).
+  `sha256` (unique), optional `reference_key` (unique when non-empty, for in-place upgrades of built-in
+  reference models), size, name, source URL and license, plus its placement (`rotation`, `surface`) and
+  optional `storage_spec` (v1 schema describing interactive compartments and slide/hinge actuators for 3D
+  cabinets, shelves, and test racks; validated on upload from GLB `asset.extras.labmango_storage` or when built in code).
 - **`visual_model` column** (nullable, `PROTECT`) on six resource tables. Catalog rows hold defaults:
   `StationType`, `EquipmentCategory`, `EquipmentProductModel`. Items hold their own choice: `Station`,
   `Bench`, `Equipment`.

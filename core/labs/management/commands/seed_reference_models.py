@@ -21,7 +21,10 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         report = seed_reference_models(assign_defaults=not options["library_only"])
-        self.stdout.write(f"Added {len(report.created)} model(s); {len(report.existing)} already in the library.")
+        updated_part = f"; updated {len(report.updated)}" if report.updated else ""
+        self.stdout.write(
+            f"Added {len(report.created)} model(s){updated_part}; {len(report.existing)} already in the library."
+        )
         for label, rows in (
             ("Station types", report.station_types),
             ("Equipment categories", report.equipment_categories),

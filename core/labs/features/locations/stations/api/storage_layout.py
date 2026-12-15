@@ -1,0 +1,173 @@
+"""Shared interactive 3D storage layout (drawers, shelves, lockers) for one station."""
+
+from drf_api_contracts import OperationContract, ResponseContract
+from rest_framework import serializers
+from rest_framework.response import Response
+
+from core.common.api.permissions import HasAPIKeyAccess, api_key_writes_enabled
+from core.common.api.summary_serializers import embedded_resource
+from core.common.cache import compute_strong_etag, etag_matches
+from core.common.domain.errors import InvalidQuery, ValidationFailed
+from core.labs.features.base import CommandAPIView, operation
+from core.labs.features.base.access import STATION_STORAGE_LAYOUT_ACCESS
+from core.labs.features.equipment.public import (
+    SaveStationStorageLayoutInput,
+    get_station_storage_layout,
+    save_station_storage_layout,
+)
+from core.users.public import LabsPermission, has_permission
+
+
+class StorageLayoutPositionSerializer(serializers.Serializer):
+    x_mm = serializers.IntegerField(min_value=0, max_value=10000)
+    y_mm = serializers.IntegerField(min_value=0, max_value=10000)
+    rotation_deg = serializers.IntegerField(min_value=0, max_value=359)
+
+
+class StorageLayoutPlacementSerializer(serializers.Serializer):
+    equipment_id = serializers.IntegerField(min_value=1)
+    assignment_id = serializers.IntegerField(min_value=1)
+    compartment_id = serializers.CharField(allow_null=True, allow_blank=False, max_length=64)
+    position = StorageLayoutPositionSerializer(allow_null=True)
+
+
+class StorageLayoutWriteSerializer(serializers.Serializer):
+    version = serializers.IntegerField(min_value=0)
+    revision = serializers.CharField(min_length=1, max_length=64)
+    items: serializers.ListSerializer = serializers.ListSerializer(
+        child=StorageLayoutPlacementSerializer(), max_length=200
+    )
+
+
+class StorageLayoutFootprintSerializer(serializers.Serializer):
+    width = serializers.FloatField()
+    depth = serializers.FloatField()
+
+
+class StorageLayoutItemSerializer(StorageLayoutPlacementSerializer):
+    sku = serializers.CharField()
+    name = serializers.CharField(allow_blank=True)
+    category = serializers.CharField(allow_null=True)
+    visual_model_id = serializers.IntegerField(allow_null=True)
+    footprint_mm = StorageLayoutFootprintSerializer()
+    height_mm = serializers.FloatField(allow_null=True)
+    is_out_of_bounds = serializers.BooleanField()
+
+
+@embedded_resource
+class StorageCompartmentSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    kind = serializers.CharField(help_text="Compartment kind: drawer, shelf, locker, or tray.")
+    width_mm = serializers.IntegerField()
+    depth_mm = serializers.IntegerField()
+    height_mm = serializers.IntegerField()
+    attach_to_node = serializers.CharField(allow_null=True)
+    surface_origin_m = serializers.ListField(child=serializers.FloatField(), min_length=3, max_length=3)
+    door_nodes = serializers.ListField(child=serializers.CharField())
+
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["label"] = serializers.CharField()
+        return fields
+
+
+class StorageActuatorSerializer(serializers.Serializer):
+    node = serializers.CharField()
+    kind = serializers.CharField(help_text="Actuator motion kind: slide or hinge.")
+    axis = serializers.CharField(help_text="Local motion axis: x, y, or z.")
+    travel_m = serializers.FloatField(required=False)
+    compartment_id = serializers.CharField(allow_null=True, required=False)
+    open_angle_deg = serializers.FloatField(required=False)
+    covers_compartments = serializers.ListField(child=serializers.CharField(), required=False)
+
+
+class StorageLayoutWarningSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    equipment_ids = serializers.ListField(child=serializers.IntegerField())
+
+
+class StorageLayoutActorSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+@embedded_resource
+class StorageVisualModelSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    url = serializers.SerializerMethodField()
+    sha256 = serializers.CharField()
+    rotation = serializers.FloatField()
+    surface = serializers.FloatField()
+    storage_spec = serializers.JSONField(required=False, default=dict)
+
+    def get_url(self, asset) -> str:
+        request = self.context.get("request")
+        return request.build_absolute_uri(asset["url"]) if request else asset["url"]
+
+
+class StationStorageLayoutSerializer(serializers.Serializer):
+    station_id = serializers.IntegerField()
+    version = serializers.IntegerField()
+    revision = serializers.CharField()
+    visual_model_id = serializers.IntegerField(allow_null=True)
+    spec_source = serializers.CharField(help_text="Origin of the compartment spec: visual_model or fallback.")
+    compartments = StorageCompartmentSerializer(many=True)
+    actuators = StorageActuatorSerializer(many=True)
+    items = StorageLayoutItemSerializer(many=True)
+    visual_models = StorageVisualModelSerializer(many=True, required=False)
+    warnings = StorageLayoutWarningSerializer(many=True)
+    updated_at = serializers.DateTimeField(allow_null=True)
+    updated_by = StorageLayoutActorSerializer(allow_null=True)
+    can_edit = serializers.BooleanField()
+
+
+class StationStorageLayoutAPIView(CommandAPIView):
+    permission_classes = STATION_STORAGE_LAYOUT_ACCESS
+    schema_tags = ("Stations",)
+    get_contract = OperationContract(
+        success=ResponseContract.success("StationStorageLayoutRead", StationStorageLayoutSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        validation_error=ResponseContract.problem(422),
+    )
+    put_contract = operation(
+        "StationStorageLayoutSave",
+        StationStorageLayoutSerializer,
+        request=StorageLayoutWriteSerializer,
+        forbidden=True,
+    )
+
+    def _layout_response(self, layout):
+        layout["can_edit"] = has_permission(self.request.user, LabsPermission.LAB_OPERATIONS_MANAGE) or (
+            api_key_writes_enabled() and HasAPIKeyAccess().has_permission(self.request, self)
+        )
+        response = self.respond(layout)
+        etag = compute_strong_etag(response.data)
+        if self.request.method == "GET" and etag_matches(self.request.headers.get("If-None-Match"), etag):
+            response = Response(status=304)
+        response["ETag"] = etag
+        response["Cache-Control"] = "private, no-cache"
+        return response
+
+    def handle_get(self, request, station_id):
+        if request.query_params:
+            raise InvalidQuery("This endpoint accepts no query parameters.")
+        return self._layout_response(get_station_storage_layout(station_id=station_id))
+
+    def handle_put(self, request, station_id):
+        if request.query_params:
+            raise InvalidQuery("This endpoint accepts no query parameters.")
+        if (
+            isinstance(request.data, dict)
+            and isinstance(request.data.get("items"), list)
+            and len(request.data["items"]) > 200
+        ):
+            raise ValidationFailed("At most 200 devices may be submitted.", code="max_items")
+        serializer, error = self.validate_request()
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        command = SaveStationStorageLayoutInput(station_id, data["version"], data["revision"], tuple(data["items"]))
+        return self._layout_response(save_station_storage_layout(command, actor=self.acting_user))
