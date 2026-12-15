@@ -34,37 +34,55 @@ def test_public_surface_exports_commands_queries_and_exceptions():
         "CATALOG_PAGE_SIZE_DEFAULT",
         "CATALOG_PAGE_SIZE_MAX",
         "CATALOG_RESOURCE_TYPES",
+        "MAX_AUDIT_SESSION_ITEMS",
+        "MAX_CUSTOM_RESOURCE_UIDS",
         "AuditCatalogPage",
         "AuditPermissionDeniedError",
+        "AuditScopePreview",
+        "AuditScopeSpec",
+        "AuditScopeTooLargeError",
+        "AuditSessionClosedError",
+        "AuditSessionNotFoundError",
+        "CancelAuditSessionInput",
+        "CompleteAuditSessionInput",
+        "CreateAuditSessionInput",
+        "CreatedAuditSession",
+        "ExpandedScopeItem",
         "IdempotencyKeyReuseError",
         "InvalidAuditResultError",
+        "InvalidAuditScopeError",
+        "InvalidAuditSessionTransitionError",
         "InvalidCatalogCursorError",
         "InvalidIdempotencyKeyError",
-        "RecordAuditByIdInput",
-        "RecordAuditBySkuInput",
         "RecordAuditByUidInput",
+        "RecordSessionScanInput",
         "RecordedAudit",
-        "RecordResourceAuditInput",
+        "RecordedSessionScan",
         "ResourceAuditError",
         "ResourceAuditNotFoundError",
         "ResourceNotFoundError",
+        "UpdateAuditSessionInput",
         "UpdateResourceAuditInput",
+        "cancel_audit_session",
+        "complete_audit_session",
+        "create_audit_session",
         "delete_resource_audit",
         "get_audit_result_options",
-        "get_latest_audit_by_resource",
+        "get_audit_session",
+        "get_latest_audit_by_uid",
         "get_resource_audit",
+        "get_session_summary",
         "list_all_resource_audits",
         "list_audit_catalog",
-        "list_audits_by_id",
-        "list_audits_by_sku",
+        "list_audit_session_items",
+        "list_audit_sessions",
         "list_audits_by_uid",
-        "list_audits_for_resource",
-        "record_audit_by_id",
-        "record_audit_by_sku",
+        "preview_audit_scope",
         "record_audit_by_uid",
         "record_audit_by_uid_once",
-        "record_resource_audit",
-        "resolve_resource",
+        "record_session_scan",
+        "resolve_resource_by_uid",
+        "update_audit_session",
         "update_resource_audit",
     }
 
@@ -83,8 +101,13 @@ def test_exception_contract_is_stable_and_implementation_free():
     exceptions = FEATURE_ROOT / "exceptions.py"
     assert _exports(exceptions) == {
         "AuditPermissionDeniedError",
+        "AuditScopeTooLargeError",
+        "AuditSessionClosedError",
+        "AuditSessionNotFoundError",
         "IdempotencyKeyReuseError",
         "InvalidAuditResultError",
+        "InvalidAuditScopeError",
+        "InvalidAuditSessionTransitionError",
         "InvalidCatalogCursorError",
         "InvalidIdempotencyKeyError",
         "ResourceAuditError",
@@ -95,43 +118,39 @@ def test_exception_contract_is_stable_and_implementation_free():
 
 
 def test_commands_have_frozen_inputs_and_keyword_only_actor():
-    commands = _module(FEATURE_ROOT / "application" / "commands.py")
-    classes = [node for node in commands.body if isinstance(node, ast.ClassDef)]
-    assert {node.name for node in classes} == {
-        "RecordResourceAuditInput",
-        "RecordAuditByIdInput",
-        "RecordAuditBySkuInput",
-        "RecordAuditByUidInput",
-        "RecordedAudit",
-        "UpdateResourceAuditInput",
-    }
-    for cls in classes:
-        assert any(
-            isinstance(decorator, ast.Call)
-            and isinstance(decorator.func, ast.Name)
-            and decorator.func.id == "dataclass"
-            and any(
-                keyword.arg == "frozen" and isinstance(keyword.value, ast.Constant) and keyword.value.value
-                for keyword in decorator.keywords
+    for module_name, expected_cmds in (
+        (
+            "commands.py",
+            {
+                "record_audit_by_uid",
+                "record_audit_by_uid_once",
+                "update_resource_audit",
+                "delete_resource_audit",
+            },
+        ),
+        (
+            "sessions.py",
+            {
+                "create_audit_session",
+                "update_audit_session",
+                "record_session_scan",
+                "complete_audit_session",
+                "cancel_audit_session",
+            },
+        ),
+    ):
+        mod = _module(FEATURE_ROOT / "application" / module_name)
+        for cls in (node for node in mod.body if isinstance(node, ast.ClassDef)):
+            assert any(
+                isinstance(dec, ast.Call)
+                and isinstance(dec.func, ast.Name)
+                and dec.func.id == "dataclass"
+                and any(
+                    kw.arg == "frozen" and isinstance(kw.value, ast.Constant) and kw.value.value for kw in dec.keywords
+                )
+                for dec in cls.decorator_list
             )
-            for decorator in cls.decorator_list
-        )
-
-    functions = [node for node in commands.body if isinstance(node, ast.FunctionDef)]
-    command_fn_names = {
-        f.name
-        for f in functions
-        if f.name.startswith("record_") or f.name.startswith("update_") or f.name.startswith("delete_")
-    }
-    assert command_fn_names >= {
-        "record_resource_audit",
-        "record_audit_by_id",
-        "record_audit_by_sku",
-        "record_audit_by_uid",
-        "record_audit_by_uid_once",
-        "update_resource_audit",
-        "delete_resource_audit",
-    }
-    for function in functions:
-        if function.name in command_fn_names:
-            assert "actor" in [argument.arg for argument in function.args.kwonlyargs]
+        functions = {node.name: node for node in mod.body if isinstance(node, ast.FunctionDef)}
+        assert expected_cmds <= set(functions)
+        for cmd_name in expected_cmds:
+            assert "actor" in [arg.arg for arg in functions[cmd_name].args.kwonlyargs]

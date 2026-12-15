@@ -4768,6 +4768,21 @@ components:
             from the content.
       required:
       - file
+    ResourceLastAudit:
+      type: object
+      description: Most recent audit of a resource.
+      properties:
+        audited_at:
+          type: string
+          format: date-time
+          readOnly: true
+        result:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - audited_at
+      - result
     Room:
       type: object
       description: 'Separate state fields of a room or station (design: resource-status-and-downtime.md).
@@ -4816,6 +4831,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         map_url:
           type: string
           format: uri
@@ -4953,6 +4975,7 @@ components:
       - id
       - image_url
       - label
+      - last_audit
       - layout_columns
       - layout_rows
       - length_m
@@ -5961,6 +5984,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         active_bench_count:
           type: integer
           readOnly: true
@@ -6010,6 +6040,7 @@ components:
       - id
       - image_url
       - label
+      - last_audit
       - lifecycle_status
       - location_path
       - max_concurrent_users

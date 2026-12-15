@@ -23,7 +23,7 @@ paths:
           type: string
           maxLength: 100
           minLength: 1
-        description: Name, UID or SKU.
+        description: Name, UID, SKU or equipment LOG label.
         required: true
       - in: query
         name: types
@@ -125,8 +125,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/LabsChoiceReference'
           readOnly: true
-          description: 'How q matched, best first: uid_exact, sku_exact, name_exact,
-            prefix, contains.'
+          description: 'How q matched, best first: uid_exact, sku_exact, label_exact
+            (equipment LOG label), name_exact, prefix, contains.'
         resource:
           allOf:
           - $ref: '#/components/schemas/LabsUIDNamedReference'

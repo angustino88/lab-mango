@@ -12,6 +12,7 @@ from core.common.api.summary_serializers import (
     embedded_resource,
     to_choice,
 )
+from core.labs.features.base.last_audit import LastAuditField
 from core.labs.features.base.resource_images import ResourceImageURLField
 from core.labs.features.base.serializers import (
     AppModelSerializer,
@@ -402,6 +403,7 @@ class EquipmentLoanListQuerySerializer(PageNumberQuerySerializer):
 
 class EquipmentSerializer(AppModelSerializer):
     image_url = ResourceImageURLField()
+    last_audit = LastAuditField()
     category = NamedReferenceSerializer(source="kind.category", read_only=True)
     kind = NamedReferenceSerializer(read_only=True)
     type = NamedReferenceSerializer(read_only=True, allow_null=True)
@@ -434,6 +436,7 @@ class EquipmentSerializer(AppModelSerializer):
             "sku",
             "name",
             "image_url",
+            "last_audit",
             "manufacturer",
             "product_model",
             "serial_number",

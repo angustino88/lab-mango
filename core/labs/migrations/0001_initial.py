@@ -18,6 +18,12 @@ deployed database). Verified by migrating two fresh databases, before and after 
 the schema is the same). The two telemetry un-seed steps now run deferred FK checks immediately, as
 `remove_metrics` does: without it the reverse failed ("pending trigger events"), before the fold as well.
 Rollback: `migrate labs zero` (checked), or restore the two files from git history.
+
+Written plan (AGENTS.md rule 6), 2026-12-15: `0002_audit_sessions_and_scoped_reconciliation` and
+`0002_interactive_3d_storage` (two parallel 0002 leaves from separate branches) are folded in at the end, in
+that order, operations unchanged, under ADR 005 (one initial migration per app; no deployed database; the
+database is fresh). Verified by migrating two fresh databases, before and after the fold, and comparing
+`pg_dump --schema-only`: identical. Rollback: restore the two files from git history.
 """
 
 import uuid
@@ -13366,6 +13372,789 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("pathway__in", ["overhead", "underfloor", "direct"])),
                 name="dcim_link_pathway_valid",
+            ),
+        ),
+        # Folded from 0002_audit_sessions_and_scoped_reconciliation, then 0002_interactive_3d_storage.
+        migrations.CreateModel(
+            name="AuditSessionItem",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("resource_object_id", models.PositiveBigIntegerField()),
+                ("resource_uid", models.UUIDField(db_index=True)),
+                (
+                    "resource_type",
+                    models.CharField(
+                        choices=[
+                            ("equipment", "Equipment"),
+                            ("bench", "Bench"),
+                            ("station", "Station"),
+                            ("room", "Room"),
+                            ("license", "License"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "membership",
+                    models.CharField(
+                        choices=[
+                            ("expected", "Expected"),
+                            ("unexpected", "Unexpected"),
+                        ],
+                        default="expected",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("pass", "Pass"),
+                            ("fail", "Fail"),
+                            ("missing", "Missing"),
+                            ("not_assessed", "Not assessed"),
+                        ],
+                        default="pending",
+                        max_length=16,
+                    ),
+                ),
+                ("expected_parent_uid", models.UUIDField(blank=True, null=True)),
+                (
+                    "expected_sku",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "expected_name",
+                    models.CharField(blank=True, default="", max_length=255),
+                ),
+                (
+                    "expected_serial_number",
+                    models.CharField(blank=True, default="", max_length=128),
+                ),
+                (
+                    "expected_location_path",
+                    models.CharField(blank=True, default="", max_length=255),
+                ),
+                (
+                    "expected_category",
+                    models.CharField(blank=True, default="", max_length=120),
+                ),
+                (
+                    "expected_department",
+                    models.CharField(blank=True, default="", max_length=120),
+                ),
+                (
+                    "expected_group",
+                    models.CharField(blank=True, default="", max_length=120),
+                ),
+                ("scanned_at", models.DateTimeField(blank=True, null=True)),
+                ("remarks", models.CharField(blank=True, default="", max_length=255)),
+            ],
+            options={
+                "ordering": ("id",),
+            },
+        ),
+        migrations.AddField(
+            model_name="resourceaudit",
+            name="resource_uid",
+            field=models.UUIDField(db_index=True, default="00000000-0000-0000-0000-000000000000"),
+            preserve_default=False,
+        ),
+        migrations.AlterField(
+            model_name="resourceaudit",
+            name="resource_object_id",
+            field=models.PositiveBigIntegerField(),
+        ),
+        migrations.AlterField(
+            model_name="resourceaudit",
+            name="result",
+            field=models.CharField(
+                choices=[
+                    ("PASS", "Pass"),
+                    ("FAIL", "Fail"),
+                    ("MISSING", "Missing"),
+                    ("NOT_ASSESSED", "Not assessed"),
+                ],
+                max_length=16,
+            ),
+        ),
+        migrations.CreateModel(
+            name="AuditSession",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
+                ),
+                ("title", models.CharField(max_length=160)),
+                ("notes", models.TextField(blank=True, default="")),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("in_progress", "In progress"),
+                            ("completed", "Completed"),
+                            ("cancelled", "Cancelled"),
+                        ],
+                        db_index=True,
+                        default="in_progress",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "scope_kind",
+                    models.CharField(
+                        choices=[
+                            ("container", "Space / setup"),
+                            ("filter", "Category / group"),
+                            ("custom", "Selected resources"),
+                            ("all", "All inventory"),
+                        ],
+                        db_index=True,
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "include_descendants",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Expand container roots (or selected container resources) to include nested children.",
+                    ),
+                ),
+                (
+                    "include_licenses",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Include licenses actively assigned to equipment in the audited subtree.",
+                    ),
+                ),
+                (
+                    "resource_types",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.CharField(
+                            choices=[
+                                ("equipment", "Equipment"),
+                                ("bench", "Bench"),
+                                ("station", "Station"),
+                                ("room", "Room"),
+                                ("license", "License"),
+                            ],
+                            max_length=16,
+                        ),
+                        blank=True,
+                        default=list,
+                        size=None,
+                    ),
+                ),
+                (
+                    "include_inactive",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Include retired, lost, planned, or transferred-out resources in expected scope.",
+                    ),
+                ),
+                ("started_at", models.DateTimeField(default=django.utils.timezone.now)),
+                ("completed_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "idempotency_key",
+                    models.CharField(blank=True, editable=False, max_length=128, null=True),
+                ),
+                (
+                    "request_hash",
+                    models.CharField(blank=True, default="", editable=False, max_length=64),
+                ),
+                (
+                    "bench_group",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.benchgroup",
+                    ),
+                ),
+                (
+                    "completed_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="completed_audit_sessions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "department",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.department",
+                    ),
+                ),
+                (
+                    "equipment_category",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.equipmentcategory",
+                    ),
+                ),
+                (
+                    "equipment_kind",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.equipmentkind",
+                    ),
+                ),
+                (
+                    "group",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.group",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "license_category",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.licensecategory",
+                    ),
+                ),
+                (
+                    "owner",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="owned_audit_sessions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "root_bench",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.bench",
+                    ),
+                ),
+                (
+                    "root_building",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.building",
+                    ),
+                ),
+                (
+                    "root_room",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.room",
+                    ),
+                ),
+                (
+                    "root_station",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.station",
+                    ),
+                ),
+                (
+                    "source_session",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="followup_sessions",
+                        to="labs.auditsession",
+                    ),
+                ),
+                (
+                    "started_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="started_audit_sessions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-started_at", "-id"),
+            },
+        ),
+        migrations.AddField(
+            model_name="resourceaudit",
+            name="session",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="audits",
+                to="labs.auditsession",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="resourceaudit",
+            index=models.Index(
+                fields=["resource_uid", "-audited_at", "-id"],
+                name="resource_audit_uid_latest_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="resourceaudit",
+            index=models.Index(fields=["session", "-audited_at"], name="resource_audit_session_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="resourceaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("result__in", ["PASS", "FAIL", "MISSING", "NOT_ASSESSED"])),
+                name="resource_audit_result_valid",
+            ),
+        ),
+        migrations.AddField(
+            model_name="auditsessionitem",
+            name="latest_audit",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="session_items",
+                to="labs.resourceaudit",
+            ),
+        ),
+        migrations.AddField(
+            model_name="auditsessionitem",
+            name="resource_content_type",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="audit_session_items",
+                to="contenttypes.contenttype",
+            ),
+        ),
+        migrations.AddField(
+            model_name="auditsessionitem",
+            name="scanned_by",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="scanned_audit_session_items",
+                to=settings.AUTH_USER_MODEL,
+            ),
+        ),
+        migrations.AddField(
+            model_name="auditsessionitem",
+            name="session",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="items",
+                to="labs.auditsession",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="auditsession",
+            index=models.Index(fields=["status", "-started_at"], name="audit_session_status_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="auditsession",
+            index=models.Index(
+                fields=["started_by", "-started_at"],
+                name="audit_session_started_by_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("status__in", ["in_progress", "completed", "cancelled"])),
+                name="audit_session_status_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("scope_kind__in", ["container", "filter", "custom", "all"])),
+                name="audit_session_scope_kind_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("root_bench__isnull", True),
+                        ("root_building__isnull", True),
+                        ("root_room__isnull", True),
+                        ("root_station__isnull", True),
+                    ),
+                    models.Q(
+                        ("root_bench__isnull", True),
+                        ("root_building__isnull", False),
+                        ("root_room__isnull", True),
+                        ("root_station__isnull", True),
+                    ),
+                    models.Q(
+                        ("root_bench__isnull", True),
+                        ("root_building__isnull", True),
+                        ("root_room__isnull", False),
+                        ("root_station__isnull", True),
+                    ),
+                    models.Q(
+                        ("root_bench__isnull", True),
+                        ("root_building__isnull", True),
+                        ("root_room__isnull", True),
+                        ("root_station__isnull", False),
+                    ),
+                    models.Q(
+                        ("root_bench__isnull", False),
+                        ("root_building__isnull", True),
+                        ("root_room__isnull", True),
+                        ("root_station__isnull", True),
+                    ),
+                    _connector="OR",
+                ),
+                name="audit_session_at_most_one_root",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("scope_kind", "container"), _negated=True),
+                    ("root_building__isnull", False),
+                    ("root_room__isnull", False),
+                    ("root_station__isnull", False),
+                    ("root_bench__isnull", False),
+                    _connector="OR",
+                ),
+                name="audit_session_container_requires_root",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("completed_at__isnull", True), ("status", "in_progress")),
+                    models.Q(
+                        models.Q(("status", "in_progress"), _negated=True),
+                        ("completed_at__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="audit_session_completed_at_consistency",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("idempotency_key__isnull", False)),
+                fields=("started_by", "idempotency_key"),
+                name="audit_session_idempotency_uniq",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="auditsessionitem",
+            index=models.Index(
+                fields=["session", "membership", "status"],
+                name="audit_session_item_summary_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="auditsessionitem",
+            index=models.Index(
+                fields=[
+                    "session",
+                    "expected_parent_uid",
+                    "resource_type",
+                    "expected_sku",
+                ],
+                name="audit_session_item_tree_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.UniqueConstraint(
+                fields=("session", "resource_uid"),
+                name="audit_session_item_resource_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("membership__in", ["expected", "unexpected"])),
+                name="audit_session_item_membership_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "status__in",
+                        ["pending", "pass", "fail", "missing", "not_assessed"],
+                    )
+                ),
+                name="audit_session_item_status_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "resource_type__in",
+                        ["equipment", "bench", "station", "room", "license"],
+                    )
+                ),
+                name="audit_session_item_resource_type_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("membership", "unexpected"), _negated=True),
+                    models.Q(("status__in", ("pending", "missing")), _negated=True),
+                    _connector="OR",
+                ),
+                name="audit_session_item_unexpected_not_pending",
+            ),
+        ),
+        migrations.RemoveConstraint(
+            model_name="equipmentassignment",
+            name="equipment_placement_layout_bench_only",
+        ),
+        migrations.RemoveConstraint(
+            model_name="equipmentassignment",
+            name="equipment_placement_layout_complete",
+        ),
+        migrations.RemoveConstraint(
+            model_name="equipmentassignment",
+            name="equipment_placement_layout_range",
+        ),
+        migrations.AddField(
+            model_name="equipmentassignment",
+            name="storage_compartment",
+            field=models.CharField(
+                blank=True,
+                default="",
+                help_text="Compartment ID (drawer, shelf, locker, tray) within a storage station.",
+                max_length=64,
+            ),
+        ),
+        migrations.AddField(
+            model_name="station",
+            name="storage_layout_version",
+            field=models.PositiveIntegerField(db_default=0, default=0, editable=False),
+        ),
+        migrations.AddField(
+            model_name="visualmodelasset",
+            name="reference_key",
+            field=models.CharField(
+                blank=True,
+                default="",
+                help_text="Stable key for built-in reference models so re-seeding upgrades assets in place.",
+                max_length=80,
+            ),
+        ),
+        migrations.AddField(
+            model_name="visualmodelasset",
+            name="storage_spec",
+            field=models.JSONField(
+                blank=True,
+                default=dict,
+                help_text="Interactive compartment and actuator metadata for 3D cabinets and shelves (v1 schema).",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="equipmentassignment",
+            index=models.Index(
+                condition=models.Q(("station__isnull", False), ("unassigned_at__isnull", True)),
+                fields=["station", "storage_compartment"],
+                name="equipment_assign_station_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("storage_compartment", ""),
+                    models.Q(("rack_unit__isnull", True), ("station__isnull", False)),
+                    _connector="OR",
+                ),
+                name="equipment_placement_storage_not_rack",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("layout_x_mm__isnull", True),
+                    models.Q(("bench__isnull", False), ("unassigned_at__isnull", True)),
+                    models.Q(
+                        ("rack_unit__isnull", True),
+                        ("station__isnull", False),
+                        ("unassigned_at__isnull", True),
+                        models.Q(("storage_compartment", ""), _negated=True),
+                    ),
+                    _connector="OR",
+                ),
+                name="equipment_placement_layout_bench_only",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("layout_level__isnull", True),
+                        ("layout_rotation_deg", 0),
+                        ("layout_x_mm__isnull", True),
+                        ("layout_y_mm__isnull", True),
+                    ),
+                    models.Q(
+                        ("bench__isnull", False),
+                        ("layout_level__isnull", False),
+                        ("layout_x_mm__isnull", False),
+                        ("layout_y_mm__isnull", False),
+                    ),
+                    models.Q(
+                        ("layout_level__isnull", True),
+                        ("layout_x_mm__isnull", False),
+                        ("layout_y_mm__isnull", False),
+                        ("station__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="equipment_placement_layout_complete",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("layout_x_mm__isnull", True),
+                        ("layout_x_mm__range", (0, 10000)),
+                        _connector="OR",
+                    ),
+                    models.Q(
+                        ("layout_y_mm__isnull", True),
+                        ("layout_y_mm__range", (0, 10000)),
+                        _connector="OR",
+                    ),
+                    models.Q(
+                        ("layout_level__isnull", True),
+                        ("layout_level__range", (0, 4)),
+                        _connector="OR",
+                    ),
+                    ("layout_rotation_deg__range", (0, 359)),
+                ),
+                name="equipment_placement_layout_range",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="visualmodelasset",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("reference_key", ""), _negated=True),
+                fields=("reference_key",),
+                name="visual_model_asset_reference_key_uniq",
             ),
         ),
     ]

@@ -1,11 +1,14 @@
-"""Read queries and selectors for resource audits by ID, SKU, and UID."""
+"""Read queries and selectors for resource audits."""
+
+from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Any
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
-from django.db.models import Q, QuerySet
+from django.db.models import QuerySet
 
 from core.common.queries.text_search import text_search_q
 from core.labs.features.resource_audit.exceptions import ResourceNotFoundError
@@ -45,157 +48,41 @@ def _get_target_model(resource_type: str | None):
 def get_resource_audit(audit_id: int) -> ResourceAudit | None:
     """Retrieve an audit by primary key."""
     return (
-        ResourceAudit.objects.select_related("auditor", "resource_content_type")
-        .filter(pk=audit_id)
-        .first()
+        ResourceAudit.objects.select_related("auditor", "resource_content_type", "session").filter(pk=audit_id).first()
     )
 
 
-def _downcast_equipment(equipment: models.Model | None) -> models.Model | None:
-    """Equipment is one table since redesign step 6; there is no subtype to resolve."""
-    return equipment
-
-
-
-
-def resolve_resource(
-    identifier: int | str | uuid.UUID,
+def resolve_resource_by_uid(
+    uid: str | uuid.UUID,
     *,
-    identifier_type: str = "id",
     resource_type: str | None = None,
 ) -> models.Model:
-    """Resolve a target lab resource by ID, SKU, or UID."""
+    """Resolve an active lab resource by its immutable UUID."""
     from core.labs.models.resource.bench.bench import Bench
     from core.labs.models.resource.equipment.equipment import Equipment
     from core.labs.models.resource.license.license import License
     from core.labs.models.resource.location.room import Room
     from core.labs.models.resource.location.station import Station
 
-    id_type = identifier_type.lower().strip()
+    try:
+        uid_val = uuid.UUID(str(uid))
+    except (ValueError, TypeError, AttributeError) as err:
+        raise ResourceNotFoundError(f"Invalid UUID: '{uid}'") from err
+
     target_model = _get_target_model(resource_type)
-
-    if id_type == "id":
-        try:
-            pk_val = int(identifier)
-        except (ValueError, TypeError) as err:
-            raise ResourceNotFoundError(f"Invalid integer ID: '{identifier}'") from err
-
-        if target_model:
-            res = target_model.objects.filter(pk=pk_val, deleted_at__isnull=True).first()
-        else:
-            raw_eq = Equipment.objects.filter(pk=pk_val, deleted_at__isnull=True).first()
-            if raw_eq:
-                res = _downcast_equipment(raw_eq) or raw_eq
-            else:
-                res = (
-                    Bench.objects.filter(pk=pk_val, deleted_at__isnull=True).first()
-                    or License.objects.filter(pk=pk_val, deleted_at__isnull=True).first()
-                    or Room.objects.filter(pk=pk_val, deleted_at__isnull=True).first()
-                    or Station.objects.filter(pk=pk_val, deleted_at__isnull=True).first()
-                )
-
-    elif id_type == "sku":
-        sku_str = str(identifier).strip()
-        if target_model:
-            res = target_model.objects.filter(
-                Q(sku=sku_str) | Q(name=sku_str),
-                deleted_at__isnull=True,
-            ).first()
-        else:
-            raw_eq = Equipment.objects.filter(sku=sku_str, deleted_at__isnull=True).first()
-            if raw_eq:
-                res = _downcast_equipment(raw_eq) or raw_eq
-            else:
-                res = (
-                    Bench.objects.filter(sku=sku_str, deleted_at__isnull=True).first()
-                    or License.objects.filter(sku=sku_str, deleted_at__isnull=True).first()
-                    or Room.objects.filter(Q(sku=sku_str) | Q(name=sku_str), deleted_at__isnull=True).first()
-                    or Station.objects.filter(Q(sku=sku_str) | Q(name=sku_str), deleted_at__isnull=True).first()
-                )
-
-    elif id_type == "uid":
-        try:
-            uid_val = uuid.UUID(str(identifier))
-        except (ValueError, TypeError, AttributeError) as err:
-            raise ResourceNotFoundError(f"Invalid UUID: '{identifier}'") from err
-
-        if target_model:
-            res = target_model.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
-        else:
-            raw_eq = Equipment.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
-            if raw_eq:
-                res = _downcast_equipment(raw_eq) or raw_eq
-            else:
-                res = (
-                    Bench.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
-                    or License.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
-                    or Room.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
-                    or Station.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
-                )
+    if target_model is not None:
+        res = target_model.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
     else:
-        raise ResourceNotFoundError(f"Unsupported identifier type '{identifier_type}'. Expected: 'id', 'sku', or 'uid'.")
-
-    if not res:
-        raise ResourceNotFoundError(f"Resource with {id_type.upper()} '{identifier}' not found.")
-
-    return _downcast_equipment(res) or res
-
-
-
-
-def list_audits_for_resource(
-    identifier: int | str | uuid.UUID,
-    *,
-    identifier_type: str = "id",
-    resource_type: str | None = None,
-    result: str | None = None,
-) -> QuerySet[ResourceAudit]:
-    """List historical audits for a resource resolved by ID, SKU, or UID."""
-    resource = resolve_resource(
-        identifier,
-        identifier_type=identifier_type,
-        resource_type=resource_type,
-    )
-    content_types = [ContentType.objects.get_for_model(resource, for_concrete_model=False)]
-
-    qs = ResourceAudit.objects.filter(
-        resource_content_type__in=content_types,
-        resource_object_id=str(resource.pk),
-    ).select_related("auditor", "resource_content_type").prefetch_related("resource")
-
-    if result:
-        qs = qs.filter(result=result.upper())
-    return qs.order_by("-audited_at", "-id")
-
-
-def list_audits_by_id(
-    resource_id: int | str,
-    *,
-    resource_type: str | None = None,
-    result: str | None = None,
-) -> QuerySet[ResourceAudit]:
-    """List audits for a resource identified by integer ID."""
-    return list_audits_for_resource(
-        resource_id,
-        identifier_type="id",
-        resource_type=resource_type,
-        result=result,
-    )
-
-
-def list_audits_by_sku(
-    sku: str,
-    *,
-    resource_type: str | None = None,
-    result: str | None = None,
-) -> QuerySet[ResourceAudit]:
-    """List audits for a resource identified by business SKU."""
-    return list_audits_for_resource(
-        sku,
-        identifier_type="sku",
-        resource_type=resource_type,
-        result=result,
-    )
+        res = (
+            Equipment.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
+            or Bench.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
+            or License.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
+            or Room.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
+            or Station.objects.filter(uid=uid_val, deleted_at__isnull=True).first()
+        )
+    if res is None:
+        raise ResourceNotFoundError(f"Resource with UID '{uid}' not found.")
+    return res
 
 
 def list_audits_by_uid(
@@ -204,27 +91,29 @@ def list_audits_by_uid(
     resource_type: str | None = None,
     result: str | None = None,
 ) -> QuerySet[ResourceAudit]:
-    """List audits for a resource identified by system UUID."""
-    return list_audits_for_resource(
-        uid,
-        identifier_type="uid",
-        resource_type=resource_type,
-        result=result,
+    """List audits for a resource identified by immutable UUID."""
+    resource = resolve_resource_by_uid(uid, resource_type=resource_type)
+    ct = ContentType.objects.get_for_model(resource, for_concrete_model=False)
+    qs = (
+        ResourceAudit.objects.filter(
+            resource_content_type=ct,
+            resource_object_id=resource.pk,
+        )
+        .select_related("auditor", "resource_content_type", "session")
+        .prefetch_related("resource")
     )
+    if result:
+        qs = qs.filter(result=result.upper())
+    return qs.order_by("-audited_at", "-id")
 
 
-def get_latest_audit_by_resource(
-    identifier: int | str | uuid.UUID,
+def get_latest_audit_by_uid(
+    uid: str | uuid.UUID,
     *,
-    identifier_type: str = "id",
     resource_type: str | None = None,
 ) -> ResourceAudit | None:
-    """Retrieve latest audit for a resource resolved by ID, SKU, or UID."""
-    return list_audits_for_resource(
-        identifier,
-        identifier_type=identifier_type,
-        resource_type=resource_type,
-    ).first()
+    """Retrieve latest audit for a resource resolved by UID."""
+    return list_audits_by_uid(uid, resource_type=resource_type).first()
 
 
 def list_all_resource_audits(
@@ -232,25 +121,43 @@ def list_all_resource_audits(
     resource_type: str | None = None,
     result: str | None = None,
     auditor_id: int | None = None,
+    session_id: int | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
     search: str | None = None,
 ) -> QuerySet[ResourceAudit]:
     """List resource audits globally with optional filtering."""
-    qs = ResourceAudit.objects.select_related("auditor", "resource_content_type").prefetch_related("resource").all()
+    qs = (
+        ResourceAudit.objects.select_related("auditor", "resource_content_type", "session")
+        .prefetch_related("resource")
+        .all()
+    )
 
     if resource_type:
         type_lower = resource_type.lower().strip()
         ct = ContentType.objects.filter(app_label="labs", model=type_lower).first()
         if ct:
             qs = qs.filter(resource_content_type=ct)
+        else:
+            return qs.none()
 
     if result:
         qs = qs.filter(result=result.upper())
 
-    if auditor_id:
+    if auditor_id is not None:
         qs = qs.filter(auditor_id=auditor_id)
 
+    if session_id is not None:
+        qs = qs.filter(session_id=session_id)
+
+    if date_from is not None:
+        qs = qs.filter(audited_at__gte=date_from)
+
+    if date_to is not None:
+        qs = qs.filter(audited_at__lte=date_to)
+
     if search:
-        qs = qs.filter(text_search_q(search, ("remarks", "auditor__username")))
+        qs = qs.filter(text_search_q(search, ("remarks", "auditor__username", "auditor__display_name")))
 
     return qs.order_by("-audited_at", "-id")
 
@@ -260,9 +167,6 @@ def get_audit_result_options() -> list[dict[str, Any]]:
     return [
         {"id": 1, "sku": ResourceAudit.Result.PASS.value, "name": ResourceAudit.Result.PASS.label},
         {"id": 2, "sku": ResourceAudit.Result.FAIL.value, "name": ResourceAudit.Result.FAIL.label},
-        {
-            "id": 3,
-            "sku": ResourceAudit.Result.NOT_ASSESSED.value,
-            "name": ResourceAudit.Result.NOT_ASSESSED.label,
-        },
+        {"id": 3, "sku": ResourceAudit.Result.MISSING.value, "name": ResourceAudit.Result.MISSING.label},
+        {"id": 4, "sku": ResourceAudit.Result.NOT_ASSESSED.value, "name": ResourceAudit.Result.NOT_ASSESSED.label},
     ]

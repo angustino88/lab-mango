@@ -8,13 +8,10 @@ remain strings so settings can import this module before Django loads models.
 """
 
 ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
-    "AuditResultInputEnum": [
-        "PASS",
-        "FAIL",
-        "NOT_ASSESSED",
-        "OK",
-        "NOK",
-    ],
+    "AuditScopeKindEnum": "core.labs.models.auditing.audit_session.AuditScopeKind",
+    "AuditSessionItemMembershipEnum": "core.labs.models.auditing.audit_session.AuditSessionItemMembership",
+    "AuditSessionItemStatusEnum": "core.labs.models.auditing.audit_session.AuditSessionItemStatus",
+    "AuditSessionStatusEnum": "core.labs.models.auditing.audit_session.AuditSessionStatus",
     "BookingStatusEnum": "core.labs.models.BookingStatus",
     "ComputingActivityStatusEnum": "core.labs.models.ComputingActivityStatus",
     "DcimLinkTypeEnum": "core.labs.models.DcimLinkType",
