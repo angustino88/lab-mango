@@ -25797,6 +25797,406 @@
         "summary": "Get Key Bookings Policy"
       }
     },
+    "/api/labs/key-device-observations": {
+      "get": {
+        "operationId": "labs_key_device_observations_retrieve",
+        "description": "Device reports, newest first; ``status=needs_review`` is the reconciliation queue (lab operators).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "device_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "pending",
+                "applied",
+                "observed",
+                "ignored",
+                "needs_review",
+                "resolved"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `pending` - Pending\n* `applied` - Applied\n* `observed` - Observed only\n* `ignored` - No custody change\n* `needs_review` - Needs review\n* `resolved` - Resolved by an operator"
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyDeviceObservationListSerializersKeyDeviceObservationPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Key Device Observations"
+      }
+    },
+    "/api/labs/key-device-observations/{observation_id}/actions/resolve": {
+      "post": {
+        "operationId": "labs_key_device_observations_actions_resolve_create_by_observation_id",
+        "description": "Close a review item once custody was checked or corrected through the normal checkout commands.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyDeviceObservationResolve"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyDeviceObservationResolve"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyDeviceObservationResolve"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyDeviceObservationResolveActionSerializersKeyDeviceObservationDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Resolve Key Device Observations by Observation ID"
+      }
+    },
+    "/api/labs/key-devices": {
+      "get": {
+        "operationId": "labs_key_devices_retrieve",
+        "description": "Locker controllers with their mode, last report and queue sizes (lab operators).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyDeviceListSerializersKeyDevicePaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Key Devices"
+      }
+    },
+    "/api/labs/key-devices/{device_id}/actions/report": {
+      "post": {
+        "operationId": "labs_key_devices_actions_report_create_by_device_id",
+        "description": "Receive signed reports from one locker controller (machine-to-machine; see docs/locker-integration.md).\n\nThe body format and signature headers belong to the device's vendor adapter; the schema shows the reference\n(simulator) format. Reports are stored before anything acts on them; a redelivered event is counted as a\nduplicate. Any refusal before storing returns 403 ``key_device_rejected`` without saying why.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyDeviceEventBatch"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyDeviceEventBatch"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyDeviceEventBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "keyDeviceSignature": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyDeviceReportActionSerializersKeyDeviceReceiptDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Report Key Devices by Device ID"
+      }
+    },
     "/api/labs/key-events": {
       "get": {
         "operationId": "labs_key_events_retrieve",
@@ -77135,6 +77535,424 @@
           "data"
         ]
       },
+      "KeyDevice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "locker": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyDeviceLocker"
+              }
+            ],
+            "readOnly": true
+          },
+          "vendor": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "last_event_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_received_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_sequence": {
+            "type": "integer",
+            "nullable": true
+          },
+          "pending_count": {
+            "type": "integer"
+          },
+          "review_count": {
+            "type": "integer"
+          },
+          "slot_binding_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "external_id",
+          "id",
+          "last_event_at",
+          "last_received_at",
+          "last_sequence",
+          "locker",
+          "mode",
+          "pending_count",
+          "review_count",
+          "slot_binding_count",
+          "vendor"
+        ]
+      },
+      "KeyDeviceEvent": {
+        "type": "object",
+        "description": "Reference (simulator) event. Other vendors post their own format; see docs/locker-integration.md.",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "sequence": {
+            "type": "integer",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/KeyDeviceEventTypeEnum"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "event_id",
+          "occurred_at",
+          "type"
+        ]
+      },
+      "KeyDeviceEventBatch": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyDeviceEvent"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "KeyDeviceEventTypeEnum": {
+        "enum": [
+          "key_removed",
+          "key_returned",
+          "door_opened",
+          "door_closed",
+          "access_denied",
+          "online",
+          "offline",
+          "other"
+        ],
+        "type": "string",
+        "description": "* `key_removed` - Key removed\n* `key_returned` - Key returned\n* `door_opened` - Door opened\n* `door_closed` - Door closed\n* `access_denied` - Access denied\n* `online` - Device online\n* `offline` - Device offline\n* `other` - Other"
+      },
+      "KeyDeviceListSerializersKeyDevicePaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/KeyDeviceListSerializersKeyDevicePaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyDevice"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "KeyDeviceListSerializersKeyDevicePagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "KeyDeviceListSerializersKeyDevicePaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/KeyDeviceListSerializersKeyDevicePagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "KeyDeviceLocker": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "KeyDeviceObservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "device_id": {
+            "type": "integer"
+          },
+          "locker_name": {
+            "type": "string"
+          },
+          "external_event_id": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer",
+            "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "external_slot": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "external_person": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "loan_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "processed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "resolution_note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id",
+          "external_event_id",
+          "external_person",
+          "external_slot",
+          "id",
+          "kind",
+          "loan_id",
+          "locker_name",
+          "occurred_at",
+          "outcome",
+          "processed_at",
+          "received_at",
+          "resolution_note",
+          "sequence",
+          "status",
+          "tag"
+        ]
+      },
+      "KeyDeviceObservationListSerializersKeyDeviceObservationPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/KeyDeviceObservationListSerializersKeyDeviceObservationPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyDeviceObservation"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "KeyDeviceObservationListSerializersKeyDeviceObservationPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "KeyDeviceObservationListSerializersKeyDeviceObservationPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/KeyDeviceObservationListSerializersKeyDeviceObservationPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "KeyDeviceObservationResolve": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "KeyDeviceObservationResolveActionSerializersKeyDeviceObservationDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyDeviceObservation"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyDeviceReceipt": {
+        "type": "object",
+        "properties": {
+          "stored": {
+            "type": "integer"
+          },
+          "duplicates": {
+            "type": "integer"
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "conflicts",
+          "duplicates",
+          "stored"
+        ]
+      },
+      "KeyDeviceReportActionSerializersKeyDeviceReceiptDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyDeviceReceipt"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "KeyEvent": {
         "type": "object",
         "properties": {
@@ -100415,6 +101233,12 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      },
+      "keyDeviceSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Key-Signature",
+        "description": "Vendor-specific request signature; reference format in locker-integration.md."
       },
       "observationSignatureAuth": {
         "type": "apiKey",

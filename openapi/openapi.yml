@@ -698,6 +698,14 @@ paths:
     $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-bookings~1{booking_id}~1actions~1cancel
   /api/labs/key-bookings/policy:
     $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-bookings~1policy
+  /api/labs/key-device-observations:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-device-observations
+  /api/labs/key-device-observations/{observation_id}/actions/resolve:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-device-observations~1{observation_id}~1actions~1resolve
+  /api/labs/key-devices:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-devices
+  /api/labs/key-devices/{device_id}/actions/report:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-devices~1{device_id}~1actions~1report
   /api/labs/key-events:
     $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-events
   /api/labs/key-loans:

@@ -27,4 +27,20 @@ urlpatterns = [
         name="key-loan-action-mark-lost",
     ),
     path("key-events", views.KeyEventListAPIView.as_view(), name="key-event-list"),
+    path("key-devices", views.KeyDeviceListAPIView.as_view(), name="key-device-list"),
+    path(
+        "key-devices/<int:device_id>/actions/report",
+        views.KeyDeviceReportActionAPIView.as_view(),
+        name="key-device-action-report",
+    ),
+    path(
+        "key-device-observations",
+        views.KeyDeviceObservationListAPIView.as_view(),
+        name="key-device-observation-list",
+    ),
+    path(
+        "key-device-observations/<int:observation_id>/actions/resolve",
+        views.KeyDeviceObservationResolveActionAPIView.as_view(),
+        name="key-device-observation-action-resolve",
+    ),
 ]

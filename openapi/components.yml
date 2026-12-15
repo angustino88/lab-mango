@@ -16154,6 +16154,314 @@ components:
           $ref: '#/components/schemas/KeyBookingPolicy'
       required:
       - data
+    KeyDevice:
+      type: object
+      properties:
+        id:
+          type: integer
+        locker:
+          allOf:
+          - $ref: '#/components/schemas/KeyDeviceLocker'
+          readOnly: true
+        vendor:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        external_id:
+          type: string
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        last_event_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_received_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_sequence:
+          type: integer
+          nullable: true
+        pending_count:
+          type: integer
+        review_count:
+          type: integer
+        slot_binding_count:
+          type: integer
+      required:
+      - external_id
+      - id
+      - last_event_at
+      - last_received_at
+      - last_sequence
+      - locker
+      - mode
+      - pending_count
+      - review_count
+      - slot_binding_count
+      - vendor
+    KeyDeviceEvent:
+      type: object
+      description: Reference (simulator) event. Other vendors post their own format;
+        see docs/locker-integration.md.
+      properties:
+        event_id:
+          type: string
+          maxLength: 100
+        sequence:
+          type: integer
+          nullable: true
+        type:
+          $ref: '#/components/schemas/KeyDeviceEventTypeEnum'
+        slot:
+          type: string
+        tag:
+          type: string
+        person:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+      required:
+      - event_id
+      - occurred_at
+      - type
+    KeyDeviceEventBatch:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/KeyDeviceEvent'
+      required:
+      - events
+    KeyDeviceEventTypeEnum:
+      enum:
+      - key_removed
+      - key_returned
+      - door_opened
+      - door_closed
+      - access_denied
+      - online
+      - offline
+      - other
+      type: string
+      description: '* `key_removed` - Key removed
+
+        * `key_returned` - Key returned
+
+        * `door_opened` - Door opened
+
+        * `door_closed` - Door closed
+
+        * `access_denied` - Access denied
+
+        * `online` - Device online
+
+        * `offline` - Device offline
+
+        * `other` - Other'
+    KeyDeviceListSerializersKeyDevicePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/KeyDeviceListSerializersKeyDevicePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/KeyDevice'
+      required:
+      - data
+      - meta
+    KeyDeviceListSerializersKeyDevicePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    KeyDeviceListSerializersKeyDevicePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/KeyDeviceListSerializersKeyDevicePagination'
+      required:
+      - pagination
+    KeyDeviceLocker:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    KeyDeviceObservation:
+      type: object
+      properties:
+        id:
+          type: integer
+        device_id:
+          type: integer
+        locker_name:
+          type: string
+        external_event_id:
+          type: string
+        sequence:
+          type: integer
+          nullable: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        external_slot:
+          type: string
+        tag:
+          type: string
+        external_person:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        outcome:
+          type: string
+        loan_id:
+          type: integer
+          nullable: true
+        processed_at:
+          type: string
+          format: date-time
+          nullable: true
+        resolution_note:
+          type: string
+      required:
+      - device_id
+      - external_event_id
+      - external_person
+      - external_slot
+      - id
+      - kind
+      - loan_id
+      - locker_name
+      - occurred_at
+      - outcome
+      - processed_at
+      - received_at
+      - resolution_note
+      - sequence
+      - status
+      - tag
+    KeyDeviceObservationListSerializersKeyDeviceObservationPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/KeyDeviceObservationListSerializersKeyDeviceObservationPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/KeyDeviceObservation'
+      required:
+      - data
+      - meta
+    KeyDeviceObservationListSerializersKeyDeviceObservationPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    KeyDeviceObservationListSerializersKeyDeviceObservationPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/KeyDeviceObservationListSerializersKeyDeviceObservationPagination'
+      required:
+      - pagination
+    KeyDeviceObservationResolve:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+      required:
+      - note
+    KeyDeviceObservationResolveActionSerializersKeyDeviceObservationDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/KeyDeviceObservation'
+      required:
+      - data
+    KeyDeviceReceipt:
+      type: object
+      properties:
+        stored:
+          type: integer
+        duplicates:
+          type: integer
+        conflicts:
+          type: array
+          items:
+            type: string
+      required:
+      - conflicts
+      - duplicates
+      - stored
+    KeyDeviceReportActionSerializersKeyDeviceReceiptDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/KeyDeviceReceipt'
+      required:
+      - data
     KeyEvent:
       type: object
       properties:
@@ -33459,6 +33767,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    keyDeviceSignature:
+      type: apiKey
+      in: header
+      name: X-Key-Signature
+      description: Vendor-specific request signature; reference format in locker-integration.md.
     observationSignatureAuth:
       type: apiKey
       in: header

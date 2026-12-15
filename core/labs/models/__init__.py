@@ -70,12 +70,21 @@ from .finance import (
 )
 from .keys import (
     KeyBooking,
+    KeyDeviceMode,
+    KeyDeviceObservation,
+    KeyDeviceVendor,
     KeyEvent,
     KeyEventAction,
     KeyLoan,
     KeyLoanCloseReason,
     KeyLocker,
+    KeyLockerDevice,
+    KeyObservationKind,
+    KeyObservationStatus,
+    KeyPersonBinding,
     KeySlot,
+    KeySlotBinding,
+    KeyTagBinding,
     KeyWriteReceipt,
     LabKey,
 )
@@ -198,6 +207,15 @@ from .visual_models import VisualModelAsset
 
 __all__ = [
     "KeyBooking",
+    "KeyDeviceMode",
+    "KeyDeviceObservation",
+    "KeyDeviceVendor",
+    "KeyLockerDevice",
+    "KeyObservationKind",
+    "KeyObservationStatus",
+    "KeyPersonBinding",
+    "KeySlotBinding",
+    "KeyTagBinding",
     "KeyEvent",
     "KeyEventAction",
     "KeyLoan",

@@ -71,5 +71,7 @@ Error codes: `key_booking_rejected` (422, detail `reason` with `code`: `key_disa
 
 ## Hardware boundary
 
-Manual records cannot verify sensor state. Do not send RFID or biometric data to this API. See
-[Connecting a physical key locker](locker-integration.md).
+Manual records cannot verify sensor state. Locker controllers report through their own signed endpoint
+(`POST /api/labs/key-devices/{id}/actions/report`), never through the manual endpoints above; operators see
+devices and the review queue at `GET /api/labs/key-devices` and `GET /api/labs/key-device-observations`. No
+RFID card numbers or biometric data are stored. See [Connecting a physical key locker](locker-integration.md).

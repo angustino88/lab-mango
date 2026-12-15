@@ -8,15 +8,17 @@ from core.labs.models.keys import KeyEvent, KeyLocker, KeySlot
 def record_event(
     *,
     actor: Any,
+    actor_label: str = "",
     action: str,
     locker: KeyLocker,
     slot: KeySlot | None = None,
     holder_name: str = "",
     details: dict[str, Any] | None = None,
 ) -> KeyEvent:
+    """Append an audit row. ``actor`` is ``None`` for a locker device, named by ``actor_label``."""
     return KeyEvent.objects.create(
         actor=actor,
-        actor_name=actor_name(actor),
+        actor_name=actor_label[:150] if actor is None else actor_name(actor),
         action=action,
         locker=locker,
         slot=slot,

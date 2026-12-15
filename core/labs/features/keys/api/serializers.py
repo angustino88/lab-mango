@@ -11,7 +11,15 @@ from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, embedded_resource, to_choice
 from core.labs.features.keys.application import can_manage_keys
 from core.labs.features.keys.queries import MAX_BOARD_DAYS
-from core.labs.models.keys import MAX_SLOTS_PER_LOCKER, KeyEventAction, KeyLoanCloseReason
+from core.labs.models.keys import (
+    MAX_SLOTS_PER_LOCKER,
+    KeyDeviceMode,
+    KeyDeviceVendor,
+    KeyEventAction,
+    KeyLoanCloseReason,
+    KeyObservationKind,
+    KeyObservationStatus,
+)
 
 
 def _viewer(context: dict[str, Any]) -> tuple[int | None, bool]:
@@ -355,3 +363,100 @@ class KeyEventSerializer(serializers.Serializer):
 
 class KeyEventListQuerySerializer(PageNumberQuerySerializer):
     locker_id = serializers.IntegerField(min_value=1, required=False)
+
+
+class KeyDeviceLockerSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+    class Meta:
+        ref_name = "KeyDeviceLocker"
+
+
+class KeyDeviceSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    locker = serializers.SerializerMethodField()
+    vendor = serializers.SerializerMethodField()
+    external_id = serializers.CharField()
+    mode = serializers.SerializerMethodField()
+    last_event_at = serializers.DateTimeField(allow_null=True)
+    last_received_at = serializers.DateTimeField(allow_null=True)
+    last_sequence = serializers.IntegerField(allow_null=True)
+    pending_count = serializers.IntegerField()
+    review_count = serializers.IntegerField()
+    slot_binding_count = serializers.IntegerField()
+
+    @extend_schema_field(KeyDeviceLockerSerializer)
+    def get_locker(self, device) -> dict[str, Any]:
+        return {"id": device.locker.pk, "name": device.locker.name}
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_vendor(self, device) -> dict[str, str] | None:
+        return to_choice(device.vendor, KeyDeviceVendor.choices)
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_mode(self, device) -> dict[str, str] | None:
+        return to_choice(device.mode, KeyDeviceMode.choices)
+
+
+class KeyDeviceObservationSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    device_id = serializers.IntegerField()
+    locker_name = serializers.CharField(source="device.locker.name")
+    external_event_id = serializers.CharField()
+    sequence = serializers.IntegerField(allow_null=True)
+    kind = serializers.SerializerMethodField()
+    external_slot = serializers.CharField()
+    tag = serializers.CharField()
+    external_person = serializers.CharField()
+    occurred_at = serializers.DateTimeField()
+    received_at = serializers.DateTimeField()
+    status = serializers.SerializerMethodField()
+    outcome = serializers.CharField()
+    loan_id = serializers.IntegerField(allow_null=True)
+    processed_at = serializers.DateTimeField(allow_null=True)
+    resolution_note = serializers.CharField()
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_kind(self, observation) -> dict[str, str] | None:
+        return to_choice(observation.kind, KeyObservationKind.choices)
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_status(self, observation) -> dict[str, str] | None:
+        return to_choice(observation.status, KeyObservationStatus.choices)
+
+
+class KeyDeviceObservationListQuerySerializer(PageNumberQuerySerializer):
+    status = serializers.ChoiceField(choices=KeyObservationStatus.choices, required=False)
+    device_id = serializers.IntegerField(min_value=1, required=False)
+
+
+class KeyDeviceObservationResolveSerializer(serializers.Serializer):
+    note = serializers.CharField(max_length=500)
+
+    def validate_note(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Say what was checked or corrected.")
+        return value
+
+
+class KeyDeviceEventSerializer(serializers.Serializer):
+    """Reference (simulator) event. Other vendors post their own format; see docs/locker-integration.md."""
+
+    event_id = serializers.CharField(max_length=100)
+    sequence = serializers.IntegerField(required=False, allow_null=True)
+    type = serializers.ChoiceField(choices=KeyObservationKind.choices)
+    slot = serializers.CharField(required=False, allow_blank=True)
+    tag = serializers.CharField(required=False, allow_blank=True)
+    person = serializers.CharField(required=False, allow_blank=True)
+    occurred_at = serializers.DateTimeField()
+
+
+class KeyDeviceEventBatchSerializer(serializers.Serializer):
+    events = KeyDeviceEventSerializer(many=True)
+
+
+class KeyDeviceReceiptSerializer(serializers.Serializer):
+    stored = serializers.IntegerField()
+    duplicates = serializers.IntegerField()
+    conflicts = serializers.ListField(child=serializers.CharField())

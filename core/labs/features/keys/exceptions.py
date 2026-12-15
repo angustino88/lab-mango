@@ -1,6 +1,6 @@
 """Stable key locker business errors (codes are API-visible)."""
 
-from core.common.domain.errors import Conflict, Forbidden, ValidationFailed
+from core.common.domain.errors import BadRequest, Conflict, Forbidden, ValidationFailed
 
 
 class KeyPermissionDenied(Forbidden):
@@ -64,7 +64,39 @@ class KeyIdempotencyKeyReuse(ValidationFailed):
     code = "idempotency_key_reuse"
 
 
+class KeyDeviceRejected(Forbidden):
+    """A device report was refused: unknown device, no secret configured, vendor without push, or a bad signature.
+    One code for all, so the endpoint does not reveal which devices exist."""
+
+    code = "key_device_rejected"
+    default_message = "The device report was refused."
+
+
+class KeyDeviceDisabled(Conflict):
+    """The device is set to ``disabled`` in Lab Mango; its reports are refused until an operator re-enables it."""
+
+    code = "key_device_disabled"
+    default_message = "This locker device is disabled in Lab Mango."
+
+
+class KeyDevicePayloadInvalid(BadRequest):
+    """The signed body could not be read as device events."""
+
+    code = "key_device_payload_invalid"
+
+
+class KeyObservationNotInReview(Conflict):
+    """Only a report waiting for review can be resolved."""
+
+    code = "key_observation_not_in_review"
+    default_message = "This report does not need review."
+
+
 __all__ = [
+    "KeyDeviceDisabled",
+    "KeyDevicePayloadInvalid",
+    "KeyDeviceRejected",
+    "KeyObservationNotInReview",
     "KeyBookingNotCancellable",
     "KeyBookingOverlap",
     "KeyBookingRejected",

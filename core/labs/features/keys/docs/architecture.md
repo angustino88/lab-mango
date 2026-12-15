@@ -68,4 +68,4 @@ the reserved interval.
 1. Apply `labs.0002_key_management` (additive: new tables only).
 2. Deploy the API, then Beauty. Pilot one empty locker and verify each slot with a coordinator.
 3. If the UI must be rolled back, hide the page; loan and event records remain.
-4. Hardware synchronization is follow-up work: see [locker integration](locker-integration.md).
+4. Locker hardware reports through a vendor adapter, a durable inbox and a review queue (simulator implemented, Cykeo pending its API documents): see [locker integration](locker-integration.md).

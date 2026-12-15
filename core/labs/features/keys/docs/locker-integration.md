@@ -1,107 +1,133 @@
 # Connecting a physical key locker to Lab Mango
 
-**Integration status — design only.** The locker API and the InnoSmart device capabilities have not been verified. Lab Mango currently supports [manual operations](spec.md). A reservation does not unlock a cabinet. A user opening the door does not prove that a key moved.
+**Status.** The vendor-independent integration layer is in place and tested with a built-in simulator. The
+Cykeo CK-GYC20 adapter is a **placeholder**: Cykeo's API documentation has not been received, so it refuses
+every report instead of guessing a payload. Manual operation ([spec](spec.md)) keeps working with or without a
+device; a device never unlocks a cabinet from Lab Mango.
 
-## What works today
-
-The browser calls the authenticated Django endpoints under `/api/labs/` described in the [spec](spec.md). Only a
-lab operator can record a physical handover. The browser polls the locker board every 20 seconds.
-
-An operator who has verified a collection against an active reservation can submit this request in an
-authenticated session.
-
-```http
-POST /api/labs/key-loans
-Content-Type: application/json
-Idempotency-Key: 3a84aafb-150a-4efb-b571-08a9207336d2
-
-{"key_id": 41, "booking_id": 302}
-```
-
-The 201 response contains the loan, for example `{"data": {"id": 807, ...}}`. After checking the physical
-return, record it:
-
-```http
-POST /api/labs/key-loans/807/actions/return
-Idempotency-Key: 55c8229f-a216-4d77-bc21-555b6ec20938
-```
-
-Use database IDs, never the printed slot position, array index, CSS row or vendor port. Retry an ambiguous
-network failure with the same Idempotency-Key. On 403 check permissions. On 409 or 422 refresh and review
-before trying another command. A stale return never closes a later loan.
-
-**Do not point a vendor webhook at this endpoint.** Manual commands validate reservations and current custody. Hardware observations must be retained even when a rule was broken.
-
-## 1. Obtain the vendor contract
-
-Ask the supplier for the exact firmware and controller model, a test cabinet, sandbox credentials and event samples for collection, return, reboot, offline replay and a full slot snapshot. Verify the following before implementing an adapter.
-
-| Question | Design impact |
-|---|---|
-| Is the interface local, on a gateway or cloud-hosted? | Choose a reachable backend or approved local relay. Keep credentials out of the browser. |
-| Are signed webhooks available? Can the API replay an event stream from a cursor? | Prefer push with replay. Otherwise poll from a durable cursor subject to vendor limits. |
-| Are device serial, slot port and key tag separate stable identifiers? | Confirm each binding on site. A presence-only sensor cannot identify a wrong key. |
-| Does the event identify the actual user and action, or only an access session? | Require a verified person mapping before attributing custody. Keep biometric verification on the device. |
-| What are the ID scope, ordering, clock offset, reboot behavior and retry rules? | Define the deduplication key and when to request a snapshot. |
-| Can we read inventory without remote control? | Start with read-only permissions. Any future unlock feature needs separate authorization and design. |
-
-## 2. Put an adapter behind the backend
+## How it fits together
 
 ```mermaid
 flowchart LR
-  Device[Locker controller] --> Adapter[Authenticated webhook or polling worker]
-  Adapter --> Inbox[(Durable event inbox)]
-  Inbox --> Worker[Mapping and reconciliation]
-  Worker --> Custody[Key operations transaction]
-  Worker --> Review[Coordinator review]
-  Custody --> Dashboard[Existing overview API]
-  Review --> Dashboard
+  Device[Locker controller] -->|signed push| Webhook[POST key-devices/id/actions/report]
+  Device -.->|or pull| Poller[poll_devices task]
+  Webhook --> Adapter[Vendor adapter: verify + translate]
+  Poller --> Adapter
+  Adapter --> Inbox[(KeyDeviceObservation inbox)]
+  Inbox --> Worker[process_device_observations]
+  Worker -->|mode apply| Custody[KeyLoan open/close + KeyEvent audit]
+  Worker --> Review[Review queue: key-device-observations?status=needs_review]
 ```
 
-Add vendor-specific transport under the keys feature. Keep business decisions in the application layer. Store device credentials in managed secrets and use a different credential for each installation. Use TLS and the supplier's documented authentication. For signed webhooks, verify the original bytes, timestamp and replay protection before accepting the event. Reject unknown devices and invalid signatures. Avoid logging secrets, card numbers, face templates or raw personnel data.
-
-Proposed internal observation after translation, **not a vendor payload or an endpoint that exists today**.
-
-```json
-{
-  "device_id": "DEMO-01",
-  "event_id": "e-1008",
-  "sequence": 1008,
-  "type": "key_removed",
-  "slot_port": "P05",
-  "key_tag": "demo-tag-5",
-  "person_ref": "demo-user-12",
-  "occurred_at": "2026-06-15T02:15:00Z"
-}
-```
-
-Map DEMO-01 to the locker, P05 to slot 41, the tag to the assigned physical key and the opaque person reference to a Lab Mango user. Check all four mappings independently. Store observed time and server receipt time in UTC. Do not fabricate missing fields.
-
-## 3. Apply each observation safely
-
-1. Persist the normalized observation before acknowledging a webhook or advancing the polling cursor. Enforce uniqueness on the vendor's documented event identity, for example device plus event ID if IDs survive restart. A duplicate with the same payload succeeds without a second movement. Quarantine a reused ID with different content.
-2. Use a worker to process each device in order. Lock the relevant slot and active loan inside a transaction. If an event is older than the last applied observation, or a sequence gap appears, reconcile against history and a fresh snapshot before changing custody.
-3. For removal, match the verified person and physical key to a reservation active at the event time. Link a matching loan once. For return, verify both tag and slot against the open loan. Record the source event and resulting movement together. Avoid calling the time-sensitive manual checkout endpoint for replayed events.
-4. Add independent presence and discrepancy records before enabling automated writes. The current model infers absence from a loan. An unknown removal must make the key unavailable even if no holder or due time is known. Never infer a holder from the reservation alone.
-5. Show last successful device observation, connectivity and unresolved exceptions separately from browser refresh time. Keep booking times unchanged when hardware goes offline.
-
-| Observation | Expected handling |
+| Piece | Where |
 |---|---|
-| Door opened or RFID accepted | No change to slot presence |
-| Matched removal | One open loan and one confirmed absent observation |
-| Unexpected removal or mismatched borrower | Record absence, flag for review and preserve the original booking |
-| Correct return | Close only the matched loan and record presence |
-| Wrong tag or wrong slot | Flag both affected positions, preserve the home assignment and avoid closing an unrelated loan |
-| Manual return followed by delayed device confirmation | Correlate with the original loan and preserve both audit sources |
-| Snapshot-only change | Record observed presence, leave identity and exact movement time unknown |
-| Controller offline | Mark observations stale, alert the coordinator and require manual verification |
+| Vendor contract (`LockerAdapter`, `DeviceEvent`, `PolledEvents`) | `contracts.py` |
+| Adapters: `SimulatorAdapter` (reference format), `CykeoAdapter` (placeholder) | `application/adapters.py` |
+| Store, process, resolve, webhook receipt | `application/devices.py` |
+| Polling for pull-only vendors | `application/polling.py`, task `labs.keys.poll_devices` |
+| Processing task | `labs.keys.process_device_observations` (queued after each stored webhook) |
+| Device, mappings and inbox models | `core/labs/models/keys/device.py` |
+| Set-up and test commands | `configure_key_locker_device`, `simulate_key_locker_event` |
 
-## 4. Pilot and rollback
+Only `application/adapters.py` knows a vendor's wire format. Supporting Cykeo means filling in `CykeoAdapter`
+(and, if it only offers pull, scheduling `labs.keys.poll_devices`); models, reconciliation, endpoints and the
+review queue stay as they are.
 
-- Verify the physical labels on every slot with a coordinator. The browser's slots-per-row setting controls presentation only.
-- Replay synthetic fixtures first. Test duplicate deliveries, concurrent manual edits, missed events, delayed returns, wrong slots, clock drift, bad signatures, restart and offline recovery.
-- Start one locker in observation-only mode. Compare manual logs with the device feed without changing loans. Reconcile differences and review identity access and retention before enabling writes.
-- Enable automation per locker only when the mapping is verified, duplicate events produce no extra loans and gaps are recoverable. Keep a single authoritative movement path and audit any operator correction.
-- To roll back, disable automated writes, preserve the inbox and cursor, verify actual inventory and resume manual recording. Reconcile outstanding observations before restarting.
+## Set up a device
 
-See the [architecture](architecture.md) and [frontend screenshots](https://github.com/angustino88/beauty/blob/feature/key-management-booking/docs/key-management.md).
+1. Create the locker and its keys as usual.
+2. Describe the controller and its mappings in a JSON file and apply it (one transaction; slot mappings are
+   replaced, tag and person mappings upserted; any unknown locker slot, key code or username fails the whole file):
+
+   ```json
+   {"locker": "Main hallway", "vendor": "simulator", "external_id": "DEMO-01", "mode": "observe",
+    "slots": {"P01": 1, "P02": 2},
+    "tags": {"E200341201": "LAB-101"},
+    "persons": {"U-12": "jdoe"}}
+   ```
+
+   ```bash
+   python manage.py configure_key_locker_device mapping.json
+   ```
+
+   Verify every slot label on site with a coordinator. A person mapping is the vendor's opaque enrolled-user
+   ID; Lab Mango stores no card numbers, fingerprints or face templates.
+3. Put the signing secret in the environment, one per device, keyed `<vendor>:<external_id>`:
+   `KEY_DEVICE_WEBHOOK_SECRETS='{"simulator:DEMO-01": "<random 32+ bytes>"}'`. Secrets are never stored in the
+   database or sent to the browser.
+4. Point the controller at `POST /api/labs/key-devices/{device_id}/actions/report`.
+5. Try it: `python manage.py simulate_key_locker_event --device 1 --type key_removed --slot P01 --person U-12`.
+
+## Modes
+
+| Mode | Reports | Custody |
+|---|---|---|
+| `disabled` | Refused (409 `key_device_disabled`) | Manual only |
+| `observe` (default) | Stored and evaluated; outcome recorded as `would_<outcome>` | Unchanged |
+| `apply` | Stored and applied | Loans opened and closed; review items raised |
+
+Start every locker in `observe`, compare the outcomes with the manual log for a pilot period, then switch to
+`apply`. To roll back, set `observe` or `disabled`: the inbox and cursor are kept.
+
+## Reference (simulator) webhook
+
+```http
+POST /api/labs/key-devices/3/actions/report
+X-Key-Timestamp: 1765800000
+X-Key-Signature: sha256=<hex HMAC-SHA256(secret, "<timestamp>." + raw body)>
+Content-Type: application/json
+
+{"events": [{"event_id": "e-1008", "sequence": 1008, "type": "key_removed", "slot": "P05",
+             "tag": "E200341201", "person": "U-12", "occurred_at": "2026-12-15T02:15:00Z"}]}
+```
+
+- The request carries no user session; signed-in users and API keys are refused. The timestamp must be within
+  5 minutes of server time. Unknown device, missing secret, vendor without push or bad signature all return the
+  same 403 `key_device_rejected`.
+- An unreadable body returns 400 `key_device_payload_invalid`; 1 to 500 events per request.
+- 200 returns `{"stored": n, "duplicates": n, "conflicts": [event ids]}`. A redelivered `event_id` is a
+  duplicate; the same `event_id` with different content is a conflict and is not stored (the first wins).
+- `type` is one of `key_removed`, `key_returned`, `door_opened`, `door_closed`, `access_denied`, `online`,
+  `offline`; anything else is stored as `other`. Only removals and returns touch custody.
+
+## Reconciliation rules
+
+Reports are stored first and processed afterwards, per device, in device time order (`occurred_at`, then
+`sequence`), one transaction each, under the key row lock the manual commands also take.
+
+| Situation | Status / outcome | Effect in `apply` |
+|---|---|---|
+| Removal by a mapped person with a reservation active at that time (early pickup window included) | `applied` / `opened_from_booking` | Loan linked to the reservation, due at its end |
+| Removal by the person who already holds it | `applied` / `already_recorded` | None |
+| Removal by a mapped person without a reservation | `needs_review` / `no_reservation` | Loan to that person, due in 1 minute (shows overdue) |
+| Removal by an unmapped or missing person | `needs_review` / `unknown_person` | Loan to "Unidentified (locker)", due in 1 minute |
+| Removal while out to someone else | `needs_review` / `already_out` | None |
+| Return with an open loan | `applied` / `closed_loan` | Loan closed at the device time |
+| Return with no open loan | `ignored` / `already_returned` | None |
+| Unmapped slot or tag, or tag of a key that lives in another slot | `needs_review` / `unknown_slot`, `unknown_tag`, `wrong_slot` | None |
+| Sequence skips a number, or arrives after a later one | `needs_review` / `sequence_gap`, `out_of_order` | None |
+| Door, access, online/offline reports | `ignored` / `no_custody_change` | None |
+
+A removal is always recorded as custody (even when nobody can be identified), so the key is never promised to
+someone else while it is physically gone. Device-made changes appear in the audit trail as
+`Locker <name>` with `details.source = "device"`.
+
+Operators work the review queue with `GET /api/labs/key-device-observations?status=needs_review`, correct
+custody through the normal checkout and return commands, then close the item with
+`POST /api/labs/key-device-observations/{id}/actions/resolve` and a note. `GET /api/labs/key-devices` shows each
+controller's mode, last report (device and server time) and queue sizes.
+
+## What to get from Cykeo (CK-GYC20)
+
+| Question | Why |
+|---|---|
+| Push (HTTP callback, MQTT) or pull (REST event log with a cursor)? | Decides `supports_webhook` / `supports_polling` |
+| How are callbacks authenticated (HMAC, token, mTLS)? Is there a timestamp? | `verify_webhook` |
+| Is the event ID stable across reboots and unique per cabinet? Is there a sequence? | Deduplication and gap detection |
+| Do events carry RFID tag, slot/port and enrolled user ID separately? | Mapping; wrong-slot detection |
+| Event types and payload samples for take, return, wrong slot, door, offline replay | `parse_webhook` / `poll` |
+| Can we read a full slot snapshot? Rate limits? Sandbox cabinet? | Reconciliation after gaps; pilot |
+| Can user permissions be time-limited through the API (for future reservation sync)? | Later: push reservations to the cabinet |
+
+Implement the answers in `CykeoAdapter`, add fixtures from real payload samples to the tests, set the device to
+`observe`, and pilot.

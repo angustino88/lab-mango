@@ -31,6 +31,9 @@ from core.labs.features.equipment.tasks import (
     expire_uncollected_reservations_task,
 )
 
+# Key locker devices
+from core.labs.features.keys.tasks import poll_key_devices_task, process_key_device_observations_task
+
 # License alerts and license-check run retention
 from core.labs.features.license_checks.tasks import purge_license_check_runs_task, send_license_alerts_task
 
@@ -47,6 +50,8 @@ from core.labs.features.telemetry.tasks import (
 )
 
 __all__ = [
+    "poll_key_devices_task",
+    "process_key_device_observations_task",
     "collect_overdue_reminders_task",
     "collect_slot_watch_notifications_task",
     "deliver_slot_watch_notifications_task",
