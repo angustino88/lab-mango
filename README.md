@@ -43,7 +43,7 @@ Production runs one backend per workspace (a workspace can hold several departme
 scripts/deploy/backend.sh deploy <department>
 ```
 
-See [the deployment guide](scripts/deploy/README.md) for server and runner setup, editing encrypted values, and the optional nginx (for backends without the router) and PostgreSQL services.
+See [the deployment guide](scripts/deploy/README.md) for server and runner setup, editing encrypted values, and the optional nginx (for backends without the router) and PostgreSQL services. To run one backend with the frontend and no router, follow [single mode](scripts/deploy/single-mode.md).
 
 ## Configuration and sensitive files
 
