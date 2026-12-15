@@ -2,6 +2,7 @@
 for several requisitions, loan returns, order amendments, approval with segregation of duties and notifications."""
 
 import itertools
+import json
 from datetime import timedelta
 from typing import Any
 
@@ -10,7 +11,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from core.labs.models import Bench, GoodsReceipt, RequisitionApproval, RequisitionAuditEvent
+from core.labs.models import Bench, GoodsReceipt, RequisitionApproval, RequisitionAuditEvent, RequisitionDocument
 from core.users.models import User
 from core.websocket.models import Notification
 from tests.factories import grant_labs_role
@@ -266,32 +267,46 @@ def _delivery_part(client, requisition_id, quantity, *, etag=None):
         "requisition_id": requisition_id,
         "if_match": etag or _detail(client, requisition_id)[0],
         "lines": [{"item_id": item_id, "quantity_accepted": quantity}],
-        "document_ids": [_upload(client, requisition_id, name="shared-delivery-note.pdf")],
     }
 
 
-def test_one_delivery_records_a_receipt_on_each_requisition_atomically(client):
+DELIVERY_URL = "/api/labs/goods-receipts/actions/record-delivery"
+
+
+def _deliver(client, parts, *, proof=PDF + b"shared delivery note\n", document_type="delivery_note", delivery=None):
+    """One multipart call: the delivery as JSON text and its proof of delivery, sent once."""
+    header = {"received_at": timezone.now().isoformat(), "delivery_note_number": "DN-900", "carrier": "DHL"}
+    return client.post(
+        DELIVERY_URL,
+        {
+            "delivery": delivery if delivery is not None else json.dumps({**header, "parts": parts}),
+            "file": SimpleUploadedFile("delivery-note.pdf", proof, content_type="application/pdf"),
+            "document_type": document_type,
+        },
+        format="multipart",
+    )
+
+
+def _stored_files(tmp_path):
+    return sorted(path.name for path in tmp_path.rglob("*") if path.is_file())
+
+
+def test_one_delivery_records_a_receipt_on_each_requisition_atomically(client, tmp_path):
     first = _create(client, items=(("Probe", 2),))
     second = _create(client, items=(("Cable", 5),))
     _order(client, first)
     _order(client, second)
-    url = "/api/labs/goods-receipts/actions/record-delivery"
-    header = {"received_at": timezone.now().isoformat(), "delivery_note_number": "DN-900", "carrier": "DHL"}
+    files_before = _stored_files(tmp_path)
 
-    stale = client.post(
-        url,
-        {**header, "parts": [_delivery_part(client, first, 2), _delivery_part(client, second, 5, etag='"stale"')]},
-        format="json",
-    )
+    stale = _deliver(client, [_delivery_part(client, first, 2), _delivery_part(client, second, 5, etag='"stale"')])
     assert stale.status_code == 412, stale.content
     assert f"RQN-{second:06d}" in stale.json()["error"]["message"]
-    assert not GoodsReceipt.objects.filter(requisition_id__in=[first, second]).exists()  # all or nothing
+    # All or nothing, evidence included: no receipt, no document and no stored file is left behind.
+    assert not GoodsReceipt.objects.filter(requisition_id__in=[first, second]).exists()
+    assert not RequisitionDocument.objects.filter(requisition_id__in=[first, second]).exists()
+    assert _stored_files(tmp_path) == files_before
 
-    first_part = _delivery_part(client, first, 2)
-    first_part["document_ids"] = [
-        _upload(client, first, name="shared-delivery-note-2.pdf", content=PDF + b"second copy\n")
-    ]
-    recorded = client.post(url, {**header, "parts": [first_part, _delivery_part(client, second, 3)]}, format="json")
+    recorded = _deliver(client, [_delivery_part(client, first, 2), _delivery_part(client, second, 3)])
     assert recorded.status_code == 201, recorded.content
     receipts = recorded.json()["data"]
     assert [receipt["requisition"]["id"] for receipt in receipts] == [first, second]
@@ -299,13 +314,38 @@ def test_one_delivery_records_a_receipt_on_each_requisition_atomically(client):
     assert f"RQN-{first:06d}" in receipts[0]["notes"]
     assert _detail(client, first)[1]["status"]["value"] == "received"
     assert _detail(client, second)[1]["receiving"]["outstanding_quantity"] == 2
+    # The proof was sent once and filed on each requisition, linked to that requisition's receipt.
+    for requisition_id, receipt in zip((first, second), receipts, strict=True):
+        (proof,) = RequisitionDocument.objects.filter(requisition_id=requisition_id)
+        assert proof.receipt_id == receipt["id"]
+        assert proof.document_type == "delivery_note" and proof.reference_number == "DN-900"
 
-    duplicate = client.post(
-        url,
-        {**header, "parts": [_delivery_part(client, second, 1), _delivery_part(client, second, 1)]},
-        format="json",
-    )
+    duplicate = _deliver(client, [_delivery_part(client, second, 1), _delivery_part(client, second, 1)])
     assert duplicate.status_code == 422, duplicate.content
+
+
+def test_a_delivery_reuses_a_proof_left_by_an_earlier_attempt_and_checks_its_input(client):
+    requisition_id = _create(client, items=(("Probe", 4),))
+    _order(client, requisition_id)
+    proof = PDF + b"left behind\n"
+    left = _upload(client, requisition_id, name="dn.pdf", content=proof)
+
+    recorded = _deliver(client, [_delivery_part(client, requisition_id, 1)], proof=proof)
+    assert recorded.status_code == 201, recorded.content
+    assert list(RequisitionDocument.objects.filter(requisition_id=requisition_id).values_list("pk", flat=True)) == [
+        left
+    ]
+
+    # A file already used by a receipt is a second delivery with the same note: refused, as an upload would be.
+    again = _deliver(client, [_delivery_part(client, requisition_id, 1)], proof=proof)
+    assert again.status_code == 409, again.content
+    wrong_type = _deliver(client, [_delivery_part(client, requisition_id, 1)], document_type="quotation")
+    assert wrong_type.status_code == 422, wrong_type.content
+    not_json = _deliver(client, [], delivery="{not json")
+    assert not_json.status_code == 422, not_json.content
+    no_parts = _deliver(client, [])
+    assert no_parts.status_code == 422, no_parts.content
+    assert GoodsReceipt.objects.filter(requisition_id=requisition_id).count() == 1
 
 
 # --- Loan return --------------------------------------------------------------------------------------------

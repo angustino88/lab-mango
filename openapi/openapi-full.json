@@ -23215,6 +23215,19 @@
           },
           {
             "in": "query",
+            "name": "receivable",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "`true`: only receipts the caller may receive on.\n\n* `true` - true\n* `false` - false"
+          },
+          {
+            "in": "query",
             "name": "state",
             "schema": {
               "enum": [
@@ -23277,25 +23290,20 @@
     "/api/labs/goods-receipts/actions/record-delivery": {
       "post": {
         "operationId": "labs_goods_receipts_actions_record_delivery_create",
-        "description": "Record one delivery covering several requisitions: one goods receipt each, all or nothing.",
+        "description": "Record one delivery covering several requisitions: one goods receipt each, all or nothing, evidence included.\n\nSent as multipart form data: the proof of delivery is sent once and filed on every requisition in the same\ntransaction as the receipts.",
         "tags": [
           "Procurement"
         ],
         "requestBody": {
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/DeliveryInput"
+                "$ref": "#/components/schemas/DeliveryUpload"
               }
             },
             "application/x-www-form-urlencoded": {
               "schema": {
-                "$ref": "#/components/schemas/DeliveryInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DeliveryInput"
+                "$ref": "#/components/schemas/DeliveryUpload"
               }
             }
           },
@@ -29899,6 +29907,19 @@
               "type": "string",
               "maxLength": 100
             }
+          },
+          {
+            "in": "query",
+            "name": "receivable",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "`true`: only lines the caller may receive.\n\n* `true` - true\n* `false` - false"
           },
           {
             "in": "query",
@@ -61047,80 +61068,44 @@
           "max_inlet_temp_c"
         ]
       },
-      "DeliveryInput": {
+      "DeliveryUpload": {
         "type": "object",
+        "description": "Multipart form data: the delivery as JSON text and its proof of delivery, sent once.\n\nThe proof is filed on every requisition of the delivery in the same transaction as the receipts, so a refused\ndelivery leaves no document behind.",
         "properties": {
-          "received_at": {
+          "delivery": {
             "type": "string",
-            "format": "date-time"
+            "description": "The delivery as JSON text: `received_at`, `parts` (`requisition_id`, `if_match`, `lines`, optional `document_ids`) and optional `received_by_name`, `carrier`, `delivery_note_number`, `notes`; the fields of `DeliveryInput`.",
+            "maxLength": 200000
           },
-          "received_by_name": {
+          "file": {
             "type": "string",
-            "default": "",
-            "maxLength": 255
+            "format": "uri",
+            "description": "Proof of delivery (PDF, image, Office or text document; at most 25 MB)."
           },
-          "carrier": {
-            "type": "string",
-            "default": "",
-            "maxLength": 255
-          },
-          "delivery_note_number": {
-            "type": "string",
-            "default": "",
-            "maxLength": 100
-          },
-          "notes": {
-            "type": "string",
-            "default": "",
-            "maxLength": 2000
-          },
-          "parts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DeliveryPartInput"
-            }
+          "document_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeliveryUploadDocumentTypeEnum"
+              }
+            ],
+            "default": "delivery_note"
           }
         },
         "required": [
-          "parts",
-          "received_at"
+          "delivery",
+          "file"
         ]
       },
-      "DeliveryPartInput": {
-        "type": "object",
-        "properties": {
-          "requisition_id": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "if_match": {
-            "type": "string",
-            "description": "The requisition's ETag, as If-Match would carry it.",
-            "maxLength": 100
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GoodsReceiptLineInput"
-            }
-          },
-          "document_ids": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "description": "Proof of delivery uploaded to this requisition beforehand.",
-            "maxItems": 50,
-            "minItems": 1
-          }
-        },
-        "required": [
-          "document_ids",
-          "if_match",
-          "lines",
-          "requisition_id"
-        ]
+      "DeliveryUploadDocumentTypeEnum": {
+        "enum": [
+          "delivery_note",
+          "goods_receipt",
+          "handover_record",
+          "inspection_report",
+          "photo"
+        ],
+        "type": "string",
+        "description": "* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods"
       },
       "DepartmentCatalogCreate": {
         "type": "object",
@@ -62869,33 +62854,6 @@
         "required": [
           "pagination"
         ]
-      },
-      "DocumentTypeEnum": {
-        "enum": [
-          "quotation",
-          "purchase_order",
-          "order_confirmation",
-          "contract",
-          "packing_list",
-          "delivery_note",
-          "goods_receipt",
-          "handover_record",
-          "inspection_report",
-          "photo",
-          "invoice",
-          "payment_proof",
-          "warranty",
-          "certificate",
-          "donation_agreement",
-          "transfer_record",
-          "loan_agreement",
-          "correction",
-          "order_amendment",
-          "return_record",
-          "other"
-        ],
-        "type": "string",
-        "description": "* `quotation` - Quotation\n* `purchase_order` - Purchase order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `order_amendment` - Order amendment / change order\n* `return_record` - Return / handback record\n* `other` - Other"
       },
       "Downtime": {
         "type": "object",
@@ -70717,9 +70675,15 @@
               }
             ],
             "readOnly": true
+          },
+          "can_receive": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the caller may receive on this requisition (upload the signed record, void the receipt)."
           }
         },
         "required": [
+          "can_receive",
           "carrier",
           "delivery_note_number",
           "document_ids",
@@ -77477,9 +77441,15 @@
             "nullable": true,
             "description": "Days past the requisition's needed-by date; null when not late or no date.",
             "readOnly": true
+          },
+          "can_receive": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the caller may receive this line: the owner and editors, and storekeepers. Viewers, approvers and administrators who only audit see the line but cannot receive it."
           }
         },
         "required": [
+          "can_receive",
           "channel",
           "days_late",
           "description",
@@ -81494,7 +81464,7 @@
             "description": "PDF, image, Office or text document; at most 25 MB."
           },
           "document_type": {
-            "$ref": "#/components/schemas/DocumentTypeEnum"
+            "$ref": "#/components/schemas/RequisitionDocumentUploadDocumentTypeEnum"
           },
           "reference_number": {
             "type": "string",
@@ -81522,6 +81492,33 @@
           "document_type",
           "file"
         ]
+      },
+      "RequisitionDocumentUploadDocumentTypeEnum": {
+        "enum": [
+          "quotation",
+          "purchase_order",
+          "order_confirmation",
+          "contract",
+          "packing_list",
+          "delivery_note",
+          "goods_receipt",
+          "handover_record",
+          "inspection_report",
+          "photo",
+          "invoice",
+          "payment_proof",
+          "warranty",
+          "certificate",
+          "donation_agreement",
+          "transfer_record",
+          "loan_agreement",
+          "correction",
+          "order_amendment",
+          "return_record",
+          "other"
+        ],
+        "type": "string",
+        "description": "* `quotation` - Quotation\n* `purchase_order` - Purchase order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `order_amendment` - Order amendment / change order\n* `return_record` - Return / handback record\n* `other` - Other"
       },
       "RequisitionDraftHeaderOutput": {
         "type": "object",

@@ -19,6 +19,7 @@ from django.utils import timezone
 from core.common.domain.errors import DomainError
 from core.labs.features.procurement.application.audit import record_requisition_audit
 from core.labs.features.procurement.application.channels import channel_policy
+from core.labs.features.procurement.application.collaboration import Capability, require_requisition_capability
 from core.labs.features.procurement.application.commands import (
     DraftLineInput,
     _require_match,
@@ -30,13 +31,16 @@ from core.labs.features.procurement.application.receiving import (
     RECEIVED_AT_CLOCK_SKEW,
     ReceiptLineInput,
     RecordGoodsReceiptInput,
+    UploadRequisitionDocumentInput,
     _bump,
+    _inspect_upload,
     _lock_requisition,
     _require_reason,
     accepted_quantities,
     outstanding_quantity,
     record_goods_receipt,
     settle_receiving_status,
+    upload_requisition_document,
 )
 from core.labs.features.procurement.exceptions import (
     GoodsReceiptConflict,
@@ -47,6 +51,7 @@ from core.labs.features.procurement.exceptions import (
     RequisitionTransitionNotAllowed,
 )
 from core.labs.models import (
+    RECEIPT_EVIDENCE_TYPES,
     GoodsReceipt,
     Requisition,
     RequisitionAuditAction,
@@ -198,13 +203,25 @@ class DeliveryPartInput:
     requisition_id: int
     if_match: str | None
     lines: tuple[ReceiptLineInput, ...]
-    document_ids: tuple[int, ...]
+    # Evidence already on this requisition (photos, a packing list); the shared proof is added to it.
+    document_ids: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True)
+class DeliveryProofInput:
+    """The proof of delivery (delivery note, packing list, photo), sent once and filed on every requisition."""
+
+    file: Any
+    filename: str
+    content_type: str
+    document_type: str = RequisitionDocumentType.DELIVERY_NOTE
 
 
 @dataclass(frozen=True)
 class RecordDeliveryInput:
     received_at: datetime
     parts: tuple[DeliveryPartInput, ...]
+    proof: DeliveryProofInput | None = None
     received_by_name: str = ""
     carrier: str = ""
     delivery_note_number: str = ""
@@ -220,10 +237,25 @@ def _scoped_error(exc: DomainError, *, index: int, requisition_id: int) -> Domai
     return exc
 
 
-@transaction.atomic
 def record_delivery(command: RecordDeliveryInput, *, actor) -> list[GoodsReceipt]:
     """Record one physical delivery that covers several requisitions: one goods receipt per requisition, all or
-    nothing. Each requisition keeps its own evidence (the delivery note is uploaded to each of them first)."""
+    nothing, evidence included.
+
+    The proof of delivery is sent once. Under each requisition's lock, after its access and version checks, a copy
+    is filed on that requisition and its receipt recorded, in one transaction: a refused part leaves no receipt
+    and no document anywhere, and the stored files of a rolled-back delivery are removed again.
+    """
+    stored: list = []
+    try:
+        return _record_delivery(command, actor=actor, stored=stored)
+    except BaseException:
+        for file in stored:
+            file.storage.delete(file.name)
+        raise
+
+
+@transaction.atomic
+def _record_delivery(command: RecordDeliveryInput, *, actor, stored: list) -> list[GoodsReceipt]:
     if not 1 <= len(command.parts) <= MAX_DELIVERY_PARTS:
         raise RequisitionDraftValidationFailed(
             f"A delivery covers 1 to {MAX_DELIVERY_PARTS} requisitions.", details={"parts": "Wrong number."}
@@ -234,6 +266,7 @@ def record_delivery(command: RecordDeliveryInput, *, actor) -> list[GoodsReceipt
             "Each requisition appears once per delivery.", details={"parts": "Duplicate requisition."}
         )
     numbers = ", ".join(f"RQN-{pk:06d}" for pk in sorted(ids))
+    proof_sha = _check_proof(command.proof)
     shared_note = f"One delivery for {numbers}." if len(ids) > 1 else ""
     notes = "\n".join(text for text in (command.notes.strip(), shared_note) if text)
     receipts: dict[int, GoodsReceipt] = {}
@@ -241,13 +274,17 @@ def record_delivery(command: RecordDeliveryInput, *, actor) -> list[GoodsReceipt
     for index in order:
         part = command.parts[index]
         try:
+            document_ids = part.document_ids
+            if command.proof is not None:
+                proof_id = _file_proof(command, part, numbers=numbers, sha256=proof_sha, actor=actor, stored=stored)
+                document_ids = (*document_ids, proof_id)
             receipts[index] = record_goods_receipt(
                 RecordGoodsReceiptInput(
                     requisition_id=part.requisition_id,
                     if_match=part.if_match,
                     received_at=command.received_at,
                     lines=part.lines,
-                    document_ids=part.document_ids,
+                    document_ids=document_ids,
                     received_by_name=command.received_by_name,
                     carrier=command.carrier,
                     delivery_note_number=command.delivery_note_number,
@@ -259,6 +296,58 @@ def record_delivery(command: RecordDeliveryInput, *, actor) -> list[GoodsReceipt
         except DomainError as exc:
             raise _scoped_error(exc, index=index, requisition_id=part.requisition_id) from None
     return [receipts[index] for index in range(len(command.parts))]
+
+
+def _proof_upload(proof: DeliveryProofInput, *, requisition_id: int = 0, **extra) -> UploadRequisitionDocumentInput:
+    return UploadRequisitionDocumentInput(
+        requisition_id=requisition_id,
+        document_type=proof.document_type,
+        filename=proof.filename,
+        content_type=proof.content_type,
+        file=proof.file,
+        **extra,
+    )
+
+
+def _check_proof(proof: DeliveryProofInput | None) -> str:
+    """Validate the shared proof before any requisition is touched; return its SHA-256."""
+    if proof is None:
+        return ""
+    if proof.document_type not in RECEIPT_EVIDENCE_TYPES:
+        names = ", ".join(sorted(str(RequisitionDocumentType(t).label) for t in RECEIPT_EVIDENCE_TYPES))
+        raise RequisitionDraftValidationFailed(
+            f"The proof of delivery must be one of: {names}.", details={"document_type": "Not proof of delivery."}
+        )
+    sha256, _size, _extension = _inspect_upload(_proof_upload(proof))
+    return sha256
+
+
+def _file_proof(command: RecordDeliveryInput, part: DeliveryPartInput, *, numbers, sha256, actor, stored) -> int:
+    """File the shared proof on one requisition (under its lock, after its access and version checks).
+
+    A copy already on the requisition and not yet used by a receipt (left by an earlier attempt) is reused.
+    """
+    requisition = _lock_requisition(part.requisition_id)
+    require_requisition_capability(requisition, actor, Capability.RECEIVE)
+    _require_match(part.if_match, requisition_etag(requisition))
+    existing = requisition.documents.filter(
+        voided_at__isnull=True, sha256=sha256, receipt__isnull=True, document_type__in=RECEIPT_EVIDENCE_TYPES
+    ).first()
+    if existing is not None:
+        return existing.pk
+    document = upload_requisition_document(
+        _proof_upload(
+            command.proof,
+            requisition_id=part.requisition_id,
+            reference_number=command.delivery_note_number,
+            document_date=timezone.localdate(command.received_at) if timezone.is_aware(command.received_at) else None,
+            description=f"Proof of one delivery for {numbers}.",
+            request_id=command.request_id,
+        ),
+        actor=actor,
+    )
+    stored.append(document.file)
+    return document.pk
 
 
 # --- Loan return --------------------------------------------------------------------------------------------

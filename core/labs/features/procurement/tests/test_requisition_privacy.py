@@ -5,11 +5,21 @@ requisition's existence is not disclosed; people who may see it but not act get 
 import pytest
 from django.utils import timezone
 
-from core.labs.models import GoodsReceipt
+from core.labs.models import GoodsReceipt, RequisitionDocument
 from core.users.models import User
 from tests.factories import grant_labs_role
 
-from .test_requisition_fulfilment import BASE, _client, _create, _detail, _items, _order, _post, _receive, _upload
+from .test_requisition_fulfilment import (
+    BASE,
+    _client,
+    _create,
+    _deliver,
+    _detail,
+    _items,
+    _order,
+    _post,
+    _receive,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -115,29 +125,49 @@ def test_a_chosen_approver_may_read_the_requisition(settings, owner):
 
 
 def test_one_delivery_cannot_reach_a_requisition_the_caller_cannot_see(owner, ordered):
-    stranger_user = _person("priv-courier", "coord")
-    stranger = _client(stranger_user)
+    stranger = _client(_person("priv-courier", "coord"))
     mine = _create(stranger, items=(("Cable", 2),))
     _order(stranger, mine)
     owner_client = _client(owner)
-    before = GoodsReceipt.objects.count()
+    receipts_before, documents_before = GoodsReceipt.objects.count(), RequisitionDocument.objects.count()
 
-    def part(client, requisition_id, document_client):
+    def part(client, requisition_id):
         return {
             "requisition_id": requisition_id,
             "if_match": _detail(client, requisition_id)[0],
             "lines": [{"item_id": _items(client, requisition_id)[0]["id"], "quantity_accepted": 1}],
-            "document_ids": [_upload(document_client, requisition_id, name="dn.pdf")],
         }
 
-    response = stranger.post(
-        "/api/labs/goods-receipts/actions/record-delivery",
-        {
-            "received_at": timezone.now().isoformat(),
-            "delivery_note_number": "DN-1",
-            "parts": [part(stranger, mine, stranger), part(owner_client, ordered, owner_client)],
-        },
-        format="json",
-    )
+    response = _deliver(stranger, [part(stranger, mine), part(owner_client, ordered)])
     assert response.status_code == 404, response.content
-    assert GoodsReceipt.objects.count() == before  # all or nothing
+    # All or nothing: not even the stranger's own requisition got the proof of delivery.
+    assert GoodsReceipt.objects.count() == receipts_before
+    assert RequisitionDocument.objects.count() == documents_before
+
+
+def _receivable(client, url, **params):
+    return {row["id"]: row["can_receive"] for row in client.get(url, params).json()["data"]}
+
+
+def test_lists_say_who_may_receive_each_row_and_filter_on_it(owner, ordered):
+    owner_client = _client(owner)
+    viewer_user, editor_user = _person("priv-viewer", "coord"), _person("priv-editor", "coord")
+    for user, role in ((viewer_user, "viewer"), (editor_user, "editor")):
+        shared = owner_client.put(f"{BASE}/{ordered}/collaborators/{user.pk}", {"role": role}, format="json")
+        assert shared.status_code in (200, 201), shared.content
+    lines, receipts = "/api/labs/requisition-lines/outstanding", "/api/labs/goods-receipts"
+    readers = {
+        "owner": (owner_client, True),
+        "editor": (_client(editor_user), True),
+        "storekeeper": (_client(_person("priv-store", "store")), True),
+        "viewer": (_client(viewer_user), False),
+        "auditor": (_client(_person("priv-auditor", "admin")), False),
+    }
+    for name, (client, expected) in readers.items():
+        line_access = _receivable(client, lines)
+        receipt_access = _receivable(client, receipts)
+        assert len(line_access) == 1 and set(line_access.values()) == {expected}, name
+        assert len(receipt_access) == 1 and set(receipt_access.values()) == {expected}, name
+        # ``receivable=true`` keeps only what the caller may receive (the default view for administrators).
+        assert len(_receivable(client, lines, receivable="true")) == (1 if expected else 0), name
+        assert len(_receivable(client, receipts, receivable="true")) == (1 if expected else 0), name

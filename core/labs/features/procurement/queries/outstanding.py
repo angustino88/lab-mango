@@ -6,18 +6,24 @@ from django.utils import timezone
 
 from core.labs.features.procurement.queries.receiving import with_receiving_progress
 from core.labs.features.procurement.queries.selectors import AWAITING_STATUSES
-from core.labs.features.procurement.queries.visibility import visible_requisitions
+from core.labs.features.procurement.queries.visibility import visible_requisitions, with_receive_access
 from core.labs.models import RequisitionItem
 
 
 def list_outstanding_lines(
-    *, actor, search: str = "", overdue: bool = False, requisition_id: int | None = None
+    *,
+    actor,
+    search: str = "",
+    overdue: bool = False,
+    requisition_id: int | None = None,
+    receivable: bool = False,
 ) -> QuerySet[RequisitionItem]:
     """Lines of sent or ordered requisitions with units still expected, earliest needed-by date first.
 
     ``quantity_outstanding`` = ordered - accepted - closed. ``search`` matches the requisition number, supplier,
     company references or the line description; ``overdue`` keeps lines whose requisition is past its needed-by
-    date. Only lines of requisitions ``actor`` may see.
+    date. Only lines of requisitions ``actor`` may see; each row says whether ``actor`` may receive it
+    (``can_receive``), and ``receivable`` keeps only those.
     """
     lines = with_receiving_progress(
         visible_requisitions(
@@ -28,7 +34,9 @@ def list_outstanding_lines(
             F("quantity") - F("quantity_closed") - F("quantity_accepted"), output_field=IntegerField()
         )
     )
-    lines = lines.filter(quantity_outstanding__gt=0)
+    lines = with_receive_access(
+        lines.filter(quantity_outstanding__gt=0), actor, prefix="requisition__", only_receivable=receivable
+    )
     if requisition_id is not None:
         lines = lines.filter(requisition_id=requisition_id)
     if overdue:

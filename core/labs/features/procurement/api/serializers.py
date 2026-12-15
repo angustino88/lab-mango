@@ -9,6 +9,7 @@ from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
 from core.labs.features.procurement import public
 from core.labs.models import (
+    RECEIPT_EVIDENCE_TYPES,
     GoodsReceipt,
     GoodsReceiptLine,
     Requisition,
@@ -1015,15 +1016,22 @@ class GoodsReceiptRegisterSerializer(GoodsReceiptSerializer):
     """A goods receipt in the cross-requisition register, with the requisition it belongs to."""
 
     requisition = RequisitionRelationSerializer(read_only=True)
+    can_receive = serializers.BooleanField(
+        read_only=True,
+        help_text="Whether the caller may receive on this requisition (upload the signed record, void the receipt).",
+    )
 
     class Meta(GoodsReceiptSerializer.Meta):
-        fields: tuple[str, ...] = (*GoodsReceiptSerializer.Meta.fields, "requisition")
+        fields: tuple[str, ...] = (*GoodsReceiptSerializer.Meta.fields, "requisition", "can_receive")
         read_only_fields = fields
 
 
 class GoodsReceiptRegisterQuerySerializer(serializers.Serializer):
     state = serializers.ChoiceField(choices=public.RECEIPT_STATES, required=False)
     q = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    receivable = serializers.ChoiceField(
+        choices=["true", "false"], required=False, help_text="`true`: only receipts the caller may receive on."
+    )
 
 
 class RequisitionLinePriceInputSerializer(serializers.Serializer):
@@ -1296,6 +1304,9 @@ class OutstandingLineQuerySerializer(serializers.Serializer):
     q = serializers.CharField(required=False, allow_blank=True, max_length=100)
     overdue = serializers.ChoiceField(choices=["true", "false"], required=False)
     requisition_id = serializers.IntegerField(required=False, min_value=1)
+    receivable = serializers.ChoiceField(
+        choices=["true", "false"], required=False, help_text="`true`: only lines the caller may receive."
+    )
 
 
 class OutstandingLineSerializer(serializers.ModelSerializer):
@@ -1310,6 +1321,11 @@ class OutstandingLineSerializer(serializers.ModelSerializer):
     quantity_accepted = serializers.IntegerField(read_only=True)
     quantity_outstanding = serializers.IntegerField(read_only=True)
     days_late = serializers.SerializerMethodField()
+    can_receive = serializers.BooleanField(
+        read_only=True,
+        help_text="Whether the caller may receive this line: the owner and editors, and storekeepers. Viewers, "
+        "approvers and administrators who only audit see the line but cannot receive it.",
+    )
 
     class Meta:
         model = RequisitionItem
@@ -1328,6 +1344,7 @@ class OutstandingLineSerializer(serializers.ModelSerializer):
             "quantity_closed",
             "quantity_outstanding",
             "days_late",
+            "can_receive",
         )
         read_only_fields = fields
 
@@ -1371,9 +1388,11 @@ class DeliveryPartInputSerializer(serializers.Serializer):
     lines = GoodsReceiptLineInputSerializer(many=True, min_length=1, max_length=500)
     document_ids = serializers.ListField(
         child=serializers.IntegerField(min_value=1),
-        min_length=1,
+        required=False,
+        default=list,
         max_length=50,
-        help_text="Proof of delivery uploaded to this requisition beforehand.",
+        help_text="Further evidence already on this requisition (photos, a packing list); the shared proof of "
+        "delivery is added to it.",
     )
 
 
@@ -1384,6 +1403,31 @@ class DeliveryInputSerializer(serializers.Serializer):
     delivery_note_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     notes = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
     parts = DeliveryPartInputSerializer(many=True, min_length=1, max_length=public.MAX_DELIVERY_PARTS)
+
+
+class DeliveryUploadSerializer(serializers.Serializer):
+    """Multipart form data: the delivery as JSON text and its proof of delivery, sent once.
+
+    The proof is filed on every requisition of the delivery in the same transaction as the receipts, so a refused
+    delivery leaves no document behind.
+    """
+
+    delivery = serializers.CharField(
+        max_length=200_000,
+        help_text="The delivery as JSON text: `received_at`, `parts` (`requisition_id`, `if_match`, `lines`, "
+        "optional `document_ids`) and optional `received_by_name`, `carrier`, `delivery_note_number`, `notes`; "
+        "the fields of `DeliveryInput`.",
+    )
+    file = serializers.FileField(help_text="Proof of delivery (PDF, image, Office or text document; at most 25 MB).")
+    document_type = serializers.ChoiceField(
+        choices=[
+            (value, label)
+            for value, label in RequisitionDocument._meta.get_field("document_type").choices
+            if value in RECEIPT_EVIDENCE_TYPES
+        ],
+        required=False,
+        default="delivery_note",
+    )
 
 
 class LoanReturnInputSerializer(serializers.Serializer):

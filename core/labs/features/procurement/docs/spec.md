@@ -67,8 +67,8 @@ All paths are under `/api/labs/`. Writes to a requisition require `If-Match` wit
 | `GET requisitions` | Paginated register. Filters: `status`, `q` (number, vendor, PO, notes, line text), `overdue`, `shared_with_me`, `ordering`. Rows carry `is_overdue`. |
 | `POST requisitions` | Create a draft. |
 | `GET requisitions/summary` | Totals for the whole filtered register (`shared_with_me`, `q`): per-status counts, overdue, awaiting delivery, vendors, lines, estimated totals per currency (cancelled excluded). |
-| `GET requisition-lines/outstanding` | Ordered lines not yet fully received, across requisitions (`q`, `overdue`, `requisition_id`), with `days_late` and the requisition ETag. |
-| `GET goods-receipts` | Goods receipt register across requisitions (`state`, `q`). |
+| `GET requisition-lines/outstanding` | Ordered lines not yet fully received, across requisitions (`q`, `overdue`, `requisition_id`, `receivable`), with `days_late`, the requisition ETag and `can_receive` (whether the caller may receive the line; `receivable=true` keeps only those). |
+| `GET goods-receipts` | Goods receipt register across requisitions (`state`, `q`, `receivable`), each row with `can_receive`. |
 | `GET requisitions/{id}` | Detail with `access`, `receiving` summary, `approval`, `is_overdue` and the `can_*` flags the UI uses. |
 
 ### Drafting and collaboration
@@ -96,7 +96,7 @@ All paths are under `/api/labs/`. Writes to a requisition require `If-Match` wit
 | `POST requisitions/{id}/actions/update-references` | Company references (PO, request number, vendor). |
 | `GET/POST requisitions/{id}/documents`, `…/download`, `…/actions/void` | Evidence documents. |
 | `GET/POST requisitions/{id}/receipts`, `GET …/receipts/{rid}`, `…/record`, `…/actions/void` | Goods receipts (GRN). |
-| `POST goods-receipts/actions/record-delivery` | One physical delivery for up to 20 requisitions: one GRN each, all or nothing. Each part carries its own `if_match` and document ids. |
+| `POST goods-receipts/actions/record-delivery` | One physical delivery for up to 20 requisitions: one GRN each, all or nothing, evidence included. `multipart/form-data`: `delivery` (JSON text: `received_at`, `parts` with their own `if_match`, lines and optional extra `document_ids`), `file` (the proof of delivery, sent once) and `document_type` (a proof-of-delivery type). Under each requisition's lock, after its access and version checks, the proof is filed on that requisition (an unused copy left by an earlier attempt is reused) and its GRN recorded, in one transaction; a refused delivery leaves no receipt, no document and no stored file. |
 | `POST requisitions/{id}/actions/close-remaining` | Stop expecting the outstanding units (reason); the requisition becomes received if nothing else is open. |
 | `POST requisitions/{id}/actions/amend-order` | Change order (submitted, ordered, received): new quantities, new lines, reason, optional `order_amendment` documents. Cannot go below received + closed units or the allocated quantity and value. |
 | `POST requisitions/{id}/actions/revise-prices` | Prices that arrive later (reason). |

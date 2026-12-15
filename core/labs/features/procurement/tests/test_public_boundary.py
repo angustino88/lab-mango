@@ -104,6 +104,7 @@ FULFILMENT = {
     "AmendOrderInput",
     "CloseRemainingInput",
     "DeliveryPartInput",
+    "DeliveryProofInput",
     "RecordDeliveryInput",
     "RecordLoanReturnInput",
     "ReleaseAllocationInput",

@@ -1,3 +1,5 @@
+import json
+
 from django.http import FileResponse, HttpResponse
 from drf_api_contracts import OperationContract, ResponseContract
 from drf_spectacular.types import OpenApiTypes
@@ -24,6 +26,7 @@ from core.labs.features.procurement.api.serializers import (
     ApprovalDecisionInputSerializer,
     CloseRemainingInputSerializer,
     DeliveryInputSerializer,
+    DeliveryUploadSerializer,
     DraftLineChangesInputSerializer,
     DraftLineChangesResultSerializer,
     DraftLineInputSerializer,
@@ -73,7 +76,11 @@ from core.labs.features.procurement.api.serializers import (
     person_payload,
     register_summary_payload,
 )
-from core.labs.features.procurement.exceptions import RequisitionETagRequired, RequisitionMachineWriteForbidden
+from core.labs.features.procurement.exceptions import (
+    RequisitionDraftValidationFailed,
+    RequisitionETagRequired,
+    RequisitionMachineWriteForbidden,
+)
 from core.labs.features.procurement.public import (
     AmendLineInput,
     AmendOrderInput,
@@ -87,6 +94,7 @@ from core.labs.features.procurement.public import (
     DecideApprovalInput,
     DeleteDraftLineInput,
     DeliveryPartInput,
+    DeliveryProofInput,
     DraftLineInput,
     LinePriceInput,
     ReceiptLineInput,
@@ -729,7 +737,10 @@ class GoodsReceiptRegisterAPIView(ProcurementAPIView):
         filters = query or {}
         return self._execute(
             lambda: public.list_all_goods_receipts(
-                actor=self.acting_user, state=filters.get("state"), search=filters.get("q", "")
+                actor=self.acting_user,
+                state=filters.get("state"),
+                search=filters.get("q", ""),
+                receivable=filters.get("receivable") == "true",
             )
         )
 
@@ -1308,6 +1319,7 @@ class OutstandingLineListAPIView(ProcurementAPIView):
                 search=filters.get("q", ""),
                 overdue=filters.get("overdue") == "true",
                 requisition_id=filters.get("requisition_id"),
+                receivable=filters.get("receivable") == "true",
             )
         )
 
@@ -1379,11 +1391,16 @@ class RequisitionItemResourceReleaseAPIView(_RequisitionEvidenceAPIView):
 
 
 class GoodsDeliveryRecordAPIView(_RequisitionEvidenceAPIView):
-    """Record one delivery covering several requisitions: one goods receipt each, all or nothing."""
+    """Record one delivery covering several requisitions: one goods receipt each, all or nothing, evidence included.
 
+    Sent as multipart form data: the proof of delivery is sent once and filed on every requisition in the same
+    transaction as the receipts.
+    """
+
+    parser_classes = [MultiPartParser, FormParser]
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
-        request=DeliveryInputSerializer,
+        request=DeliveryUploadSerializer,
         success=ResponseContract.success(
             "GoodsDeliveryReceipts", GoodsReceiptRegisterSerializer, many=True, status_code=201
         ),
@@ -1395,11 +1412,29 @@ class GoodsDeliveryRecordAPIView(_RequisitionEvidenceAPIView):
 
     def handle_post(self, request, *args, **kwargs):
         self._require_user_write()
-        serializer, error = self.validate_request(serializer_class=DeliveryInputSerializer)
+        upload, error = self.validate_request(serializer_class=DeliveryUploadSerializer)
+        if error is not None:
+            return error
+        try:
+            delivery = json.loads(upload.validated_data["delivery"])
+        except ValueError:
+            delivery = None
+        if not isinstance(delivery, dict):
+            raise RequisitionDraftValidationFailed(
+                "The delivery must be a JSON object.", details={"delivery": "Not a JSON object."}
+            )
+        serializer, error = self.validate_request(serializer_class=DeliveryInputSerializer, data=delivery)
         if error is not None:
             return error
         values = serializer.validated_data
+        proof = upload.validated_data["file"]
         command = RecordDeliveryInput(
+            proof=DeliveryProofInput(
+                file=proof,
+                filename=proof.name,
+                content_type=getattr(proof, "content_type", "") or "application/octet-stream",
+                document_type=upload.validated_data["document_type"],
+            ),
             received_at=values["received_at"],
             received_by_name=values.get("received_by_name", ""),
             carrier=values.get("carrier", ""),
@@ -1423,6 +1458,8 @@ class GoodsDeliveryRecordAPIView(_RequisitionEvidenceAPIView):
             public.get_goods_receipt(requisition_id=receipt.requisition_id, receipt_id=receipt.pk)
             for receipt in receipts
         ]
+        for receipt in fresh:
+            receipt.can_receive = True  # the caller just received on each of these requisitions
         response = self.respond(fresh)
         response.status_code = status.HTTP_201_CREATED
         return response
