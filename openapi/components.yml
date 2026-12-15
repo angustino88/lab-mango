@@ -2688,6 +2688,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         type:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -2811,6 +2818,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - last_audit
       - layout_version
       - lifecycle_status
       - name
@@ -4322,6 +4330,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         type:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -4445,6 +4460,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - last_audit
       - layout_version
       - lifecycle_status
       - name
@@ -9916,6 +9932,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         manufacturer:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -10119,6 +10142,7 @@ components:
       - is_calibration_overdue
       - is_calibration_required
       - kind
+      - last_audit
       - last_calibrated_at
       - lifecycle_state
       - loan
@@ -10645,6 +10669,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         manufacturer:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -10838,6 +10869,7 @@ components:
       - is_calibration_overdue
       - is_calibration_required
       - kind
+      - last_audit
       - last_calibrated_at
       - lifecycle_state
       - loan
@@ -16019,6 +16051,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         product:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -16097,6 +16136,7 @@ components:
       - group
       - id
       - image_url
+      - last_audit
       - max_version
       - name
       - owner
@@ -22940,6 +22980,21 @@ components:
             from the content.
       required:
       - file
+    ResourceLastAudit:
+      type: object
+      description: Most recent audit of a resource.
+      properties:
+        audited_at:
+          type: string
+          format: date-time
+          readOnly: true
+        result:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - audited_at
+      - result
     ResourceLookupMatch:
       type: object
       properties:
@@ -23200,6 +23255,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         map_url:
           type: string
           format: uri
@@ -23337,6 +23399,7 @@ components:
       - id
       - image_url
       - label
+      - last_audit
       - layout_columns
       - layout_rows
       - length_m
@@ -25427,6 +25490,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         active_bench_count:
           type: integer
           readOnly: true
@@ -25476,6 +25546,7 @@ components:
       - id
       - image_url
       - label
+      - last_audit
       - lifecycle_status
       - location_path
       - max_concurrent_users

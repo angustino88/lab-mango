@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from core.common.api.options import OptionsQueryMixin
 from core.common.api.summary_serializers import StatusSummarySerializer, UserReferenceSerializer, choice_field
+from core.labs.features.base.last_audit import LastAuditField
 from core.labs.features.base.resource_images import ResourceImageURLField
 from core.labs.features.base.serializers import (
     AppModelSerializer,
@@ -158,6 +159,7 @@ class RoomObservationSerializer(AppModelSerializer):
 
 class RoomSerializer(LocationStateFieldsMixin, AppModelSerializer):
     image_url = ResourceImageURLField()
+    last_audit = LastAuditField()
     group = NamedReferenceSerializer(read_only=True, allow_null=True)
     owner = UserReferenceSerializer(read_only=True, allow_null=True)
     country = NamedReferenceSerializer(read_only=True, allow_null=True)
@@ -181,6 +183,7 @@ class RoomSerializer(LocationStateFieldsMixin, AppModelSerializer):
             "owner",
             "remark",
             "image_url",
+            "last_audit",
             "map_url",
             "length_m",
             "width_m",

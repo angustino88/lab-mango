@@ -8,7 +8,6 @@ from typing import Any
 
 from django.core import signing
 from django.db.models import (
-    CharField,
     DateTimeField,
     Exists,
     F,
@@ -25,6 +24,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from core.labs.features.base.last_audit import last_audit_subqueries
 from core.labs.features.resource_audit.exceptions import InvalidCatalogCursorError
 from core.labs.models.auditing.resource_audit import ResourceAudit
 from core.labs.models.resource.base.downtime import condition_expression, outer_windows
@@ -72,11 +72,7 @@ def _latest_status(resource_type: str) -> Coalesce:
 
 
 def _latest_audit_subqueries() -> dict[str, Subquery]:
-    newest = ResourceAudit.objects.filter(resource_uid=OuterRef("uid")).order_by("-audited_at", "-id")
-    return {
-        "last_audit_at": Subquery(newest.values("audited_at")[:1], output_field=DateTimeField()),
-        "last_audit_result": Subquery(newest.values("result")[:1], output_field=CharField()),
-    }
+    return last_audit_subqueries()
 
 
 def _license_primary_equipment_subquery() -> Subquery:

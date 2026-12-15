@@ -2,6 +2,7 @@
 
 from django.db.models import Exists, OuterRef, Q
 
+from core.labs.features.base.last_audit import with_last_audit
 from core.labs.models.resource.base.availability import with_location_state
 from core.labs.models.resource.location.room import Room, RoomStatusRecord
 from core.labs.models.resource.location.room_observation import RoomObservation
@@ -10,7 +11,9 @@ from core.labs.models.resource.location.station import Station
 
 
 def list_rooms(*, search=None):
-    queryset = with_location_state(Room.objects.select_related("country", "city", "building"), "room").order_by("sku", "pk")
+    queryset = with_last_audit(
+        with_location_state(Room.objects.select_related("country", "city", "building"), "room")
+    ).order_by("sku", "pk")
     if search:
         queryset = queryset.filter(Q(sku__icontains=search) | Q(name__icontains=search) | Q(label__icontains=search))
     return queryset

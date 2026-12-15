@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Case, CharField, Exists, OuterRef, Prefetch, Q, QuerySet, Subquery, Value, When
 from django.db.models.functions import Cast, JSONObject, Now
 
+from core.labs.features.base.last_audit import with_last_audit
 from core.labs.features.equipment.contracts import ActiveEquipmentBenchAssignment
 from core.labs.models import (
     BookingStatus,
@@ -398,7 +399,7 @@ def equipment_queryset() -> QuerySet[Equipment]:
     ``list_equipment`` plus the typed references, the computing profile and its activity (one
     joined query) and two prefetches for interfaces and characteristics.
     """
-    return list_equipment().select_related(*TYPED_JOINS).prefetch_related(*TYPED_PREFETCHES)
+    return with_last_audit(list_equipment().select_related(*TYPED_JOINS).prefetch_related(*TYPED_PREFETCHES))
 
 
 def equipment_form_reference_data(*, category_id: int | None = None) -> dict[str, QuerySet]:

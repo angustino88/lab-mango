@@ -30100,6 +30100,17 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "last_audit": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "Most recent audit (date and result); null when the resource has never been audited."
+                    },
                     "type": {
                       "allOf": [
                         {
@@ -30286,6 +30297,7 @@
                     "id",
                     "image_url",
                     "is_favorite",
+                    "last_audit",
                     "layout_version",
                     "lifecycle_status",
                     "name",
@@ -30333,6 +30345,7 @@
                 "owner": {},
                 "remark": "string",
                 "image_url": "https://example.com/resource",
+                "last_audit": {},
                 "type": {},
                 "bench_group": {},
                 "description": "string",
@@ -30757,6 +30770,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "type": {
                     "allOf": [
                       {
@@ -30943,6 +30967,7 @@
                   "id",
                   "image_url",
                   "is_favorite",
+                  "last_audit",
                   "layout_version",
                   "lifecycle_status",
                   "name",
@@ -30981,6 +31006,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "type": {},
               "bench_group": {},
               "description": "string",
@@ -33680,6 +33706,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "type": {
                     "allOf": [
                       {
@@ -33866,6 +33903,7 @@
                   "id",
                   "image_url",
                   "is_favorite",
+                  "last_audit",
                   "layout_version",
                   "lifecycle_status",
                   "name",
@@ -33904,6 +33942,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "type": {},
               "bench_group": {},
               "description": "string",
@@ -34284,6 +34323,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "type": {
                     "allOf": [
                       {
@@ -34470,6 +34520,7 @@
                   "id",
                   "image_url",
                   "is_favorite",
+                  "last_audit",
                   "layout_version",
                   "lifecycle_status",
                   "name",
@@ -34508,6 +34559,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "type": {},
               "bench_group": {},
               "description": "string",
@@ -34991,6 +35043,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "type": {
                     "allOf": [
                       {
@@ -35177,6 +35240,7 @@
                   "id",
                   "image_url",
                   "is_favorite",
+                  "last_audit",
                   "layout_version",
                   "lifecycle_status",
                   "name",
@@ -35215,6 +35279,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "type": {},
               "bench_group": {},
               "description": "string",
@@ -35715,6 +35780,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "type": {
                     "allOf": [
                       {
@@ -35901,6 +35977,7 @@
                   "id",
                   "image_url",
                   "is_favorite",
+                  "last_audit",
                   "layout_version",
                   "lifecycle_status",
                   "name",
@@ -35939,6 +36016,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "type": {},
               "bench_group": {},
               "description": "string",
@@ -36928,6 +37006,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "type": {
                     "allOf": [
                       {
@@ -37114,6 +37203,7 @@
                   "id",
                   "image_url",
                   "is_favorite",
+                  "last_audit",
                   "layout_version",
                   "lifecycle_status",
                   "name",
@@ -37152,6 +37242,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "type": {},
               "bench_group": {},
               "description": "string",
@@ -37515,6 +37606,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "type": {
                     "allOf": [
                       {
@@ -37701,6 +37803,7 @@
                   "id",
                   "image_url",
                   "is_favorite",
+                  "last_audit",
                   "layout_version",
                   "lifecycle_status",
                   "name",
@@ -37739,6 +37842,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "type": {},
               "bench_group": {},
               "description": "string",
@@ -51139,6 +51243,17 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "last_audit": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "Most recent audit (date and result); null when the resource has never been audited."
+                    },
                     "manufacturer": {
                       "allOf": [
                         {
@@ -51445,6 +51560,7 @@
                     "is_calibration_overdue",
                     "is_calibration_required",
                     "kind",
+                    "last_audit",
                     "last_calibrated_at",
                     "lifecycle_state",
                     "loan",
@@ -51498,6 +51614,7 @@
                 "sku": "string",
                 "name": "string",
                 "image_url": "https://example.com/resource",
+                "last_audit": {},
                 "manufacturer": {},
                 "product_model": {},
                 "serial_number": "string",
@@ -51957,6 +52074,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -52279,6 +52407,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -52323,6 +52452,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -72684,6 +72814,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -73006,6 +73147,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -73050,6 +73192,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -73446,6 +73589,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -73768,6 +73922,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -73812,6 +73967,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -74288,6 +74444,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -74610,6 +74777,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -74654,6 +74822,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -75051,6 +75220,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -75373,6 +75553,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -75417,6 +75598,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -75800,6 +75982,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -76122,6 +76315,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -76166,6 +76360,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -76565,6 +76760,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -76887,6 +77093,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -76931,6 +77138,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -81318,6 +81526,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -81640,6 +81859,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -81684,6 +81904,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -82084,6 +82305,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -82406,6 +82638,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -82450,6 +82683,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -83005,6 +83239,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "manufacturer": {
                     "allOf": [
                       {
@@ -83327,6 +83572,7 @@
                   "is_calibration_overdue",
                   "is_calibration_required",
                   "kind",
+                  "last_audit",
                   "last_calibrated_at",
                   "lifecycle_state",
                   "loan",
@@ -83371,6 +83617,7 @@
               "sku": "string",
               "name": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "manufacturer": {},
               "product_model": {},
               "serial_number": "string",
@@ -96847,6 +97094,17 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "last_audit": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "Most recent audit (date and result); null when the resource has never been audited."
+                    },
                     "product": {
                       "allOf": [
                         {
@@ -96970,6 +97228,7 @@
                     "group",
                     "id",
                     "image_url",
+                    "last_audit",
                     "max_version",
                     "name",
                     "owner",
@@ -97012,6 +97271,7 @@
                 "group": {},
                 "remark": "string",
                 "image_url": "https://example.com/resource",
+                "last_audit": {},
                 "product": {},
                 "vendor": {},
                 "type": {},
@@ -97332,6 +97592,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "product": {
                     "allOf": [
                       {
@@ -97455,6 +97726,7 @@
                   "group",
                   "id",
                   "image_url",
+                  "last_audit",
                   "max_version",
                   "name",
                   "owner",
@@ -97488,6 +97760,7 @@
               "group": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "product": {},
               "vendor": {},
               "type": {},
@@ -101245,6 +101518,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "product": {
                     "allOf": [
                       {
@@ -101368,6 +101652,7 @@
                   "group",
                   "id",
                   "image_url",
+                  "last_audit",
                   "max_version",
                   "name",
                   "owner",
@@ -101401,6 +101686,7 @@
               "group": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "product": {},
               "vendor": {},
               "type": {},
@@ -101670,6 +101956,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "product": {
                     "allOf": [
                       {
@@ -101793,6 +102090,7 @@
                   "group",
                   "id",
                   "image_url",
+                  "last_audit",
                   "max_version",
                   "name",
                   "owner",
@@ -101826,6 +102124,7 @@
               "group": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "product": {},
               "vendor": {},
               "type": {},
@@ -102837,6 +103136,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "product": {
                     "allOf": [
                       {
@@ -102960,6 +103270,7 @@
                   "group",
                   "id",
                   "image_url",
+                  "last_audit",
                   "max_version",
                   "name",
                   "owner",
@@ -102993,6 +103304,7 @@
               "group": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "product": {},
               "vendor": {},
               "type": {},
@@ -120219,6 +120531,17 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "last_audit": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "Most recent audit (date and result); null when the resource has never been audited."
+                    },
                     "map_url": {
                       "type": "string",
                       "format": "uri",
@@ -120417,6 +120740,7 @@
                     "id",
                     "image_url",
                     "label",
+                    "last_audit",
                     "layout_columns",
                     "layout_rows",
                     "length_m",
@@ -120464,6 +120788,7 @@
                 "owner": {},
                 "remark": "string",
                 "image_url": "https://example.com/resource",
+                "last_audit": {},
                 "map_url": "https://example.com/resource",
                 "length_m": "string",
                 "width_m": "string",
@@ -120874,6 +121199,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "map_url": {
                     "type": "string",
                     "format": "uri",
@@ -121072,6 +121408,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "layout_columns",
                   "layout_rows",
                   "length_m",
@@ -121110,6 +121447,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "map_url": "https://example.com/resource",
               "length_m": "string",
               "width_m": "string",
@@ -122383,6 +122721,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "map_url": {
                     "type": "string",
                     "format": "uri",
@@ -122581,6 +122930,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "layout_columns",
                   "layout_rows",
                   "length_m",
@@ -122619,6 +122969,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "map_url": "https://example.com/resource",
               "length_m": "string",
               "width_m": "string",
@@ -122985,6 +123336,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "map_url": {
                     "type": "string",
                     "format": "uri",
@@ -123183,6 +123545,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "layout_columns",
                   "layout_rows",
                   "length_m",
@@ -123221,6 +123584,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "map_url": "https://example.com/resource",
               "length_m": "string",
               "width_m": "string",
@@ -123743,6 +124107,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "map_url": {
                     "type": "string",
                     "format": "uri",
@@ -123941,6 +124316,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "layout_columns",
                   "layout_rows",
                   "length_m",
@@ -123979,6 +124355,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "map_url": "https://example.com/resource",
               "length_m": "string",
               "width_m": "string",
@@ -124444,6 +124821,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "map_url": {
                     "type": "string",
                     "format": "uri",
@@ -124642,6 +125030,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "layout_columns",
                   "layout_rows",
                   "length_m",
@@ -124680,6 +125069,7 @@
               "owner": {},
               "remark": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "map_url": "https://example.com/resource",
               "length_m": "string",
               "width_m": "string",
@@ -133327,6 +133717,17 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "last_audit": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "Most recent audit (date and result); null when the resource has never been audited."
+                    },
                     "active_bench_count": {
                       "type": "integer",
                       "readOnly": true
@@ -133386,6 +133787,7 @@
                     "id",
                     "image_url",
                     "label",
+                    "last_audit",
                     "lifecycle_status",
                     "location_path",
                     "max_concurrent_users",
@@ -133463,6 +133865,7 @@
                 "activity_status": {},
                 "safety_classification": "string",
                 "image_url": "https://example.com/resource",
+                "last_audit": {},
                 "active_bench_count": 1,
                 "allocated_power_w": 1,
                 "available_power_w": 1,
@@ -134009,6 +134412,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "active_bench_count": {
                     "type": "integer",
                     "readOnly": true
@@ -134068,6 +134482,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "lifecycle_status",
                   "location_path",
                   "max_concurrent_users",
@@ -134136,6 +134551,7 @@
               "activity_status": {},
               "safety_classification": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "active_bench_count": 1,
               "allocated_power_w": 1,
               "available_power_w": 1,
@@ -136157,6 +136573,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "active_bench_count": {
                     "type": "integer",
                     "readOnly": true
@@ -136216,6 +136643,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "lifecycle_status",
                   "location_path",
                   "max_concurrent_users",
@@ -136284,6 +136712,7 @@
               "activity_status": {},
               "safety_classification": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "active_bench_count": 1,
               "allocated_power_w": 1,
               "available_power_w": 1,
@@ -136786,6 +137215,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "active_bench_count": {
                     "type": "integer",
                     "readOnly": true
@@ -136845,6 +137285,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "lifecycle_status",
                   "location_path",
                   "max_concurrent_users",
@@ -136913,6 +137354,7 @@
               "activity_status": {},
               "safety_classification": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "active_bench_count": 1,
               "allocated_power_w": 1,
               "available_power_w": 1,
@@ -137571,6 +138013,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "active_bench_count": {
                     "type": "integer",
                     "readOnly": true
@@ -137630,6 +138083,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "lifecycle_status",
                   "location_path",
                   "max_concurrent_users",
@@ -137698,6 +138152,7 @@
               "activity_status": {},
               "safety_classification": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "active_bench_count": 1,
               "allocated_power_w": 1,
               "available_power_w": 1,
@@ -138300,6 +138755,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "active_bench_count": {
                     "type": "integer",
                     "readOnly": true
@@ -138359,6 +138825,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "lifecycle_status",
                   "location_path",
                   "max_concurrent_users",
@@ -138427,6 +138894,7 @@
               "activity_status": {},
               "safety_classification": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "active_bench_count": 1,
               "allocated_power_w": 1,
               "available_power_w": 1,
@@ -139261,6 +139729,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "active_bench_count": {
                     "type": "integer",
                     "readOnly": true
@@ -139320,6 +139799,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "lifecycle_status",
                   "location_path",
                   "max_concurrent_users",
@@ -139388,6 +139868,7 @@
               "activity_status": {},
               "safety_classification": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "active_bench_count": 1,
               "allocated_power_w": 1,
               "available_power_w": 1,
@@ -139911,6 +140392,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "last_audit": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Most recent audit (date and result); null when the resource has never been audited."
+                  },
                   "active_bench_count": {
                     "type": "integer",
                     "readOnly": true
@@ -139970,6 +140462,7 @@
                   "id",
                   "image_url",
                   "label",
+                  "last_audit",
                   "lifecycle_status",
                   "location_path",
                   "max_concurrent_users",
@@ -140038,6 +140531,7 @@
               "activity_status": {},
               "safety_classification": "string",
               "image_url": "https://example.com/resource",
+              "last_audit": {},
               "active_bench_count": 1,
               "allocated_power_w": 1,
               "available_power_w": 1,

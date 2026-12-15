@@ -16,6 +16,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 
+from core.labs.features.base.last_audit import with_last_audit
 from core.labs.features.equipment.public import bench_assignment_subquery, bench_computers
 from core.labs.models import Bench, BenchFavorite, BenchGroup, BenchType, ResourceLifecycleStatus, Station
 from core.labs.models.resource.base.availability import with_bench_state
@@ -41,7 +42,7 @@ def list_benches(*, actor=None, setup_location=None, bench_group=None, type=None
     if search:
         queryset = queryset.filter(Q(sku__icontains=search) | Q(name__icontains=search) | Q(description__icontains=search))
     # Condition, availability inputs and activity are computed per row (one correlated subquery each).
-    queryset = with_bench_state(queryset)
+    queryset = with_last_audit(with_bench_state(queryset))
     return queryset.annotate(
         equipment_count=Count(
             "equipment_assignments",
