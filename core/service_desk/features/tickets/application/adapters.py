@@ -2,8 +2,7 @@
 
 from typing import Any
 
-from django.db.models import Q
-
+from core.common.queries.text_search import text_search_q
 from core.service_desk.contracts import ResourceAdapter, ResourceChangeBadge, ResourceReferenceDTO, ResourceType
 from core.service_desk.exceptions import ResourceNotFoundError
 from core.service_desk.models.resource_link import TicketResourceLink
@@ -61,7 +60,7 @@ class RoomAdapter:
         from core.labs.features.locations.public import list_rooms
 
         results = []
-        rooms = list_rooms().filter(Q(name__icontains=query) | Q(sku__icontains=query))[:20]
+        rooms = list_rooms().filter(text_search_q(query, ("name", "sku"), numbers="prefix"))[:20]
         for room in rooms:
             ref = self.get_reference(room.pk)
             if ref and self.can_view(room.pk, user):
@@ -117,7 +116,7 @@ class StationAdapter:
         from core.labs.features.locations.public import list_stations
 
         results = []
-        stations = list_stations().filter(Q(name__icontains=query) | Q(sku__icontains=query))[:20]
+        stations = list_stations().filter(text_search_q(query, ("name", "sku"), numbers="prefix"))[:20]
         for station in stations:
             ref = self.get_reference(station.pk)
             if ref and self.can_view(station.pk, user):
@@ -181,7 +180,7 @@ class BenchAdapter:
         from core.labs.features.benches.public import list_benches
 
         results = []
-        benches = list_benches().filter(Q(name__icontains=query) | Q(sku__icontains=query))[:20]
+        benches = list_benches().filter(text_search_q(query, ("name", "sku"), numbers="prefix"))[:20]
         for bench in benches:
             ref = self.get_reference(bench.pk)
             if ref and self.can_view(bench.pk, user):
@@ -251,7 +250,7 @@ class EquipmentAdapter:
         from core.labs.features.equipment.public import list_equipment
 
         results = []
-        items = list_equipment().filter(Q(name__icontains=query) | Q(sku__icontains=query))[:20]
+        items = list_equipment().filter(text_search_q(query, ("name", "sku"), numbers="prefix"))[:20]
         for eq in items:
             ref = self.get_reference(eq.pk)
             if ref and self.can_view(eq.pk, user):
@@ -308,9 +307,9 @@ class LicenseAdapter:
         from core.labs.features.licenses.public import list_licenses
 
         results = []
-        licenses = list_licenses().filter(
-            Q(name__icontains=query) | Q(sku__icontains=query) | Q(product__name__icontains=query)
-        )[:20]
+        licenses = list_licenses().filter(text_search_q(query, ("name", "sku", "product__name"), numbers="prefix"))[
+            :20
+        ]
         for lic in licenses:
             ref = self.get_reference(lic.pk)
             if ref and self.can_view(lic.pk, user):

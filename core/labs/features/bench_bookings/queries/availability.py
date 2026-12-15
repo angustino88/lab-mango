@@ -13,6 +13,7 @@ from typing import Any
 
 from django.db.models import Exists, OuterRef, Q
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.bench_bookings.queries.bench_bookings import may_book_during_downtime
 from core.labs.models import (
     Bench,
@@ -182,7 +183,7 @@ def _candidates(*, bench_ids, type_ids, bench_group_ids, setup_location_ids, has
     if setup_location_ids:
         queryset = queryset.filter(setup_location_id__in=setup_location_ids)
     if q:
-        queryset = queryset.filter(Q(name__icontains=q) | Q(sku__icontains=q))
+        queryset = queryset.filter(text_search_q(q, ("name", "sku")))
     if has_computing is not None:
         computer = Exists(_computing_assignments().filter(bench_id=OuterRef("pk")))
         queryset = queryset.filter(computer if has_computing else ~computer)

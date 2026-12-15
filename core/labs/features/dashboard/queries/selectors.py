@@ -16,6 +16,7 @@ from django.db.models import (
 )
 from django.utils import timezone
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.equipment.public import annotate_effective_activity_status
 from core.labs.models import (
     Bench,
@@ -193,23 +194,30 @@ def list_dashboard_benches(
 
     if search:
         has_joins_for_filter = True
-        search_term = search.strip()
         queryset = queryset.filter(
-            Q(name__icontains=search_term)
-            | Q(sku__icontains=search_term)
-            | Q(description__icontains=search_term)
-            | Q(bench_group__name__icontains=search_term)
-            | Q(setup_location__name__icontains=search_term)
-            | Q(setup_location__room__name__icontains=search_term)
-            | Q(
-                equipment_assignments__equipment__computing_profile__ip_address__icontains=search_term,
-                equipment_assignments__unassigned_at__isnull=True,
-            )
-            | Q(
-                equipment_assignments__equipment__activity__remote_user__icontains=search_term,
-                equipment_assignments__unassigned_at__isnull=True,
+            text_search_q(
+                search,
+                (
+                    "name",
+                    "sku",
+                    "description",
+                    "bench_group__name",
+                    "setup_location__name",
+                    "setup_location__room__name",
+                ),
+                also=lambda token: (
+                    text_search_q(
+                        token,
+                        (
+                            "equipment_assignments__equipment__computing_profile__ip_address",
+                            "equipment_assignments__equipment__activity__remote_user",
+                        ),
+                    )
+                    & Q(equipment_assignments__unassigned_at__isnull=True)
+                ),
             )
         )
+
 
     if has_joins_for_filter:
         queryset = queryset.distinct()

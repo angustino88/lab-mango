@@ -1,12 +1,13 @@
 """HTTP filtering backends for equipment list endpoints."""
 
 from django.core.exceptions import FieldError
-from django.db.models import Q
 from rest_framework.filters import BaseFilterBackend
+
+from core.common.queries.text_search import text_search_q
 
 
 class CustomSearchFilter(BaseFilterBackend):
-    """Apply case-insensitive search across fields declared by the view."""
+    """Apply the shared free-text search across fields declared by the view."""
 
     search_param = "search"
 
@@ -15,12 +16,10 @@ class CustomSearchFilter(BaseFilterBackend):
         if not search_term:
             return queryset
 
-        query = Q()
-        for field in getattr(view, "text_search_fields", ()):
-            query |= Q(**{f"{field}__icontains": search_term})
-
-        if not query.children:
+        fields = tuple(getattr(view, "text_search_fields", ()))
+        if not fields:
             return queryset
+        query = text_search_q(search_term, fields)
 
         try:
             return queryset.filter(query).distinct()

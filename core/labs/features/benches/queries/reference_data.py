@@ -4,6 +4,7 @@ from typing import Any
 
 from django.db.models import CharField, Q, QuerySet, Value
 
+from core.common.queries.text_search import text_search_q
 from core.labs.models import BenchGroup, BenchType
 from core.reference_data.contracts import ReferenceResource
 from core.reference_data.public import get_reference, list_references
@@ -20,7 +21,7 @@ def get_catalog_reference(resource: ReferenceResource, *, actor: Any, reference_
 def list_bench_group_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q(active=True)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -34,7 +35,7 @@ def list_bench_group_options(*, actor: Any = None, q: str | None = None, include
 def list_bench_type_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q(active=True)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
