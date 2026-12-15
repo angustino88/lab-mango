@@ -9,6 +9,7 @@ query count does not grow with page size.
 from django.db.models import BigIntegerField, CharField, Count, F, OuterRef, Prefetch, Q, QuerySet, Subquery
 from django.db.models.functions import Coalesce
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.equipment.public import active_bench_assignments
 from core.labs.features.telemetry.exceptions import TargetNotFound
 from core.labs.models import Bench, Equipment, Room, Station
@@ -128,15 +129,20 @@ def list_devices(
         )
         queryset = queryset.filter(Q(installed_room_id=room_id) | Q(pk__in=gateway_rooms))
     if search:
-        term = search.strip()
         queryset = queryset.filter(
-            Q(device_uid__icontains=term)
-            | Q(model__icontains=term)
-            | Q(manufacturer__icontains=term)
-            | Q(equipment__name__icontains=term)
-            | Q(equipment__sku__icontains=term)
-            | Q(modbus_settings__network_host__icontains=term)
+            text_search_q(
+                search,
+                (
+                    "device_uid",
+                    "model",
+                    "manufacturer",
+                    "equipment__name",
+                    "equipment__sku",
+                    "modbus_settings__network_host",
+                ),
+            )
         )
+
     return queryset.order_by("role", "state", "pk")
 
 

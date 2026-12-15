@@ -41,7 +41,11 @@ from core.labs.models import (
     SpecificationDefinition,
 )
 from core.labs.models.resource.base.resource import Department, Group
-from core.labs.models.resource.equipment.assignment import LOCATION_NOTE_MAX_LENGTH, EquipmentAssignment
+from core.labs.models.resource.equipment.assignment import (
+    LOCATION_NOTE_MAX_LENGTH,
+    STORAGE_COMPARTMENT_MAX_LENGTH,
+    EquipmentAssignment,
+)
 
 
 @extend_schema_serializer(component_name="EquipmentInventoryStatusSummary")
@@ -70,6 +74,11 @@ class EquipmentPlacementSerializer(serializers.Serializer):
     location_note = serializers.CharField(read_only=True)
     role = serializers.CharField(read_only=True)
     position = serializers.IntegerField(read_only=True)
+    storage_compartment = serializers.CharField(
+        read_only=True,
+        allow_blank=True,
+        help_text="Compartment ID (drawer, shelf, locker, tray) within a storage station.",
+    )
     rack_unit = serializers.IntegerField(read_only=True, allow_null=True, help_text="Lowest rack unit (1 = bottom).")
     rack_unit_height = serializers.IntegerField(read_only=True, allow_null=True)
     rack_face = serializers.CharField(read_only=True, allow_blank=True)
@@ -694,6 +703,13 @@ class EquipmentPlacementWriteSerializer(ResourceWriteSerializerMixin, serializer
     )
     rack_unit_height = serializers.IntegerField(min_value=1, max_value=60, required=False, allow_null=True, default=None)
     rack_face = serializers.ChoiceField(choices=("front", "rear"), required=False, allow_blank=True, default="")
+    storage_compartment = serializers.CharField(
+        max_length=STORAGE_COMPARTMENT_MAX_LENGTH,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Non-rack station placements: compartment ID (drawer, shelf, locker, tray).",
+    )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

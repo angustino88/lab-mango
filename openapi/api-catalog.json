@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 612,
+  "total_endpoints": 614,
   "generated_at": "2026-12-15",
   "endpoints": [
     {
@@ -80530,6 +80530,11 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "storage_compartment": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Compartment ID (drawer, shelf, locker, tray) within a storage station."
+                  },
                   "rack_unit": {
                     "type": "integer",
                     "readOnly": true,
@@ -80563,6 +80568,7 @@
                   "role",
                   "room",
                   "station",
+                  "storage_compartment",
                   "target_type"
                 ],
                 "x-embedded-resource": true
@@ -80582,6 +80588,7 @@
               "location_note": "string",
               "role": "string",
               "position": 1,
+              "storage_compartment": "string",
               "rack_unit": 1,
               "rack_unit_height": 1,
               "rack_face": "string",
@@ -80738,6 +80745,12 @@
                   ]
                 }
               ]
+            },
+            "storage_compartment": {
+              "type": "string",
+              "default": "",
+              "description": "Non-rack station placements: compartment ID (drawer, shelf, locker, tray).",
+              "maxLength": 64
             }
           }
         },
@@ -80750,7 +80763,8 @@
           "position": 0,
           "rack_unit": 1,
           "rack_unit_height": 1,
-          "rack_face": "front"
+          "rack_face": "front",
+          "storage_compartment": ""
         }
       },
       "responses": {
@@ -80821,6 +80835,11 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "storage_compartment": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Compartment ID (drawer, shelf, locker, tray) within a storage station."
+                  },
                   "rack_unit": {
                     "type": "integer",
                     "readOnly": true,
@@ -80854,6 +80873,7 @@
                   "role",
                   "room",
                   "station",
+                  "storage_compartment",
                   "target_type"
                 ],
                 "x-embedded-resource": true
@@ -80873,6 +80893,7 @@
               "location_note": "string",
               "role": "string",
               "position": 1,
+              "storage_compartment": "string",
               "rack_unit": 1,
               "rack_unit_height": 1,
               "rack_face": "string",
@@ -143665,6 +143686,863 @@
       }
     },
     {
+      "endpoint": "/api/labs/stations/{station_id}/storage-layout",
+      "method": "GET",
+      "operation_id": "labs_stations_storage_layout_retrieve_by_station_id",
+      "summary": "Get Stations Storage Layout by Station ID",
+      "description": "HTTP mapping for domain commands and selector projections.",
+      "tags": [
+        "Stations"
+      ],
+      "parameters": [
+        {
+          "name": "station_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "station_id": {
+                    "type": "integer"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "visual_model_id": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "spec_source": {
+                    "type": "string",
+                    "description": "Origin of the compartment spec: visual_model or fallback."
+                  },
+                  "compartments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "actuators": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "updated_by": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "can_edit": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "actuators",
+                  "can_edit",
+                  "compartments",
+                  "items",
+                  "revision",
+                  "spec_source",
+                  "station_id",
+                  "updated_at",
+                  "updated_by",
+                  "version",
+                  "visual_model_id",
+                  "warnings"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "station_id": 1,
+              "version": 1,
+              "revision": "string",
+              "visual_model_id": 1,
+              "spec_source": "string",
+              "compartments": [
+                {}
+              ],
+              "actuators": [
+                {}
+              ],
+              "items": [
+                {}
+              ],
+              "visual_models": [
+                {}
+              ],
+              "warnings": [
+                {}
+              ],
+              "updated_at": "2026-10-20T12:00:00Z",
+              "updated_by": {},
+              "can_edit": true
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/stations/{station_id}/storage-layout",
+      "method": "PUT",
+      "operation_id": "labs_stations_storage_layout_update_by_station_id",
+      "summary": "Update Stations Storage Layout by Station ID",
+      "description": "HTTP mapping for domain commands and selector projections.",
+      "tags": [
+        "Stations"
+      ],
+      "parameters": [
+        {
+          "name": "station_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "revision": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "equipment_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "assignment_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "compartment_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 64
+                  },
+                  "position": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "assignment_id",
+                  "compartment_id",
+                  "equipment_id",
+                  "position"
+                ]
+              }
+            }
+          },
+          "required": [
+            "items",
+            "revision",
+            "version"
+          ]
+        },
+        "example_payload": {
+          "version": 1,
+          "revision": "string",
+          "items": [
+            {
+              "equipment_id": 1,
+              "assignment_id": 1,
+              "compartment_id": "string",
+              "position": {}
+            }
+          ]
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "station_id": {
+                    "type": "integer"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "visual_model_id": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "spec_source": {
+                    "type": "string",
+                    "description": "Origin of the compartment spec: visual_model or fallback."
+                  },
+                  "compartments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "actuators": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "updated_by": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "can_edit": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "actuators",
+                  "can_edit",
+                  "compartments",
+                  "items",
+                  "revision",
+                  "spec_source",
+                  "station_id",
+                  "updated_at",
+                  "updated_by",
+                  "version",
+                  "visual_model_id",
+                  "warnings"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "station_id": 1,
+              "version": 1,
+              "revision": "string",
+              "visual_model_id": 1,
+              "spec_source": "string",
+              "compartments": [
+                {}
+              ],
+              "actuators": [
+                {}
+              ],
+              "items": [
+                {}
+              ],
+              "visual_models": [
+                {}
+              ],
+              "warnings": [
+                {}
+              ],
+              "updated_at": "2026-10-20T12:00:00Z",
+              "updated_by": {},
+              "can_edit": true
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/telemetry/channels/{channel_id}",
       "method": "GET",
       "operation_id": "labs_telemetry_channels_retrieve_by_channel_id",
@@ -156427,6 +157305,10 @@
                       "type": "number",
                       "format": "double"
                     },
+                    "storage_spec": {
+                      "readOnly": true,
+                      "description": "Interactive compartment and actuator metadata for 3D storage models, or an empty object."
+                    },
                     "usage_count": {
                       "type": "integer",
                       "readOnly": true,
@@ -156449,6 +157331,7 @@
                     "sha256",
                     "size",
                     "source_url",
+                    "storage_spec",
                     "updated_at",
                     "url",
                     "usage_count"
@@ -156479,6 +157362,7 @@
                 "license": "string",
                 "rotation": 0.0,
                 "surface": 0.0,
+                "storage_spec": null,
                 "usage_count": 1,
                 "version": 1,
                 "updated_at": "2026-10-20T12:00:00Z"
@@ -156708,6 +157592,10 @@
                     "type": "number",
                     "format": "double"
                   },
+                  "storage_spec": {
+                    "readOnly": true,
+                    "description": "Interactive compartment and actuator metadata for 3D storage models, or an empty object."
+                  },
                   "usage_count": {
                     "type": "integer",
                     "readOnly": true,
@@ -156730,6 +157618,7 @@
                   "sha256",
                   "size",
                   "source_url",
+                  "storage_spec",
                   "updated_at",
                   "url",
                   "usage_count"
@@ -156751,6 +157640,7 @@
               "license": "string",
               "rotation": 0.0,
               "surface": 0.0,
+              "storage_spec": null,
               "usage_count": 1,
               "version": 1,
               "updated_at": "2026-10-20T12:00:00Z"
@@ -156804,6 +157694,10 @@
                     "type": "number",
                     "format": "double"
                   },
+                  "storage_spec": {
+                    "readOnly": true,
+                    "description": "Interactive compartment and actuator metadata for 3D storage models, or an empty object."
+                  },
                   "usage_count": {
                     "type": "integer",
                     "readOnly": true,
@@ -156826,6 +157720,7 @@
                   "sha256",
                   "size",
                   "source_url",
+                  "storage_spec",
                   "updated_at",
                   "url",
                   "usage_count"
@@ -156847,6 +157742,7 @@
               "license": "string",
               "rotation": 0.0,
               "surface": 0.0,
+              "storage_spec": null,
               "usage_count": 1,
               "version": 1,
               "updated_at": "2026-10-20T12:00:00Z"
@@ -157132,6 +158028,10 @@
                     "type": "number",
                     "format": "double"
                   },
+                  "storage_spec": {
+                    "readOnly": true,
+                    "description": "Interactive compartment and actuator metadata for 3D storage models, or an empty object."
+                  },
                   "usage_count": {
                     "type": "integer",
                     "readOnly": true,
@@ -157154,6 +158054,7 @@
                   "sha256",
                   "size",
                   "source_url",
+                  "storage_spec",
                   "updated_at",
                   "url",
                   "usage_count"
@@ -157175,6 +158076,7 @@
               "license": "string",
               "rotation": 0.0,
               "surface": 0.0,
+              "storage_spec": null,
               "usage_count": 1,
               "version": 1,
               "updated_at": "2026-10-20T12:00:00Z"

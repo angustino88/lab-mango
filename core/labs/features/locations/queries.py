@@ -4,6 +4,7 @@ from typing import Any
 
 from django.db.models import CharField, F, Q, QuerySet, Value
 
+from core.common.queries.text_search import text_search_q
 from core.labs.models import Building, City, Country, Room, Station, StationType
 from core.reference_data.contracts import ReferenceResource
 from core.reference_data.public import get_reference, list_references
@@ -20,7 +21,7 @@ def get_catalog_reference(resource: ReferenceResource, *, actor: Any, reference_
 def list_countries(*, search: str | None = None) -> QuerySet[Country]:
     qs = Country.objects.all().order_by("name", "pk")
     if search:
-        qs = qs.filter(Q(name__icontains=search) | Q(code__icontains=search))
+        qs = qs.filter(text_search_q(search, ("name", "code")))
     return qs
 
 
@@ -31,7 +32,7 @@ def get_country(*, country_id: int) -> Country:
 def list_country_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q()
     if q:
-        cond &= (Q(name__icontains=q) | Q(code__icontains=q))
+        cond &= text_search_q(q, ("name", "code"), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -47,7 +48,7 @@ def list_cities(*, search: str | None = None, country_id: int | None = None) -> 
     if country_id is not None:
         qs = qs.filter(country_id=country_id)
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -62,7 +63,7 @@ def list_city_options(
     if country_id is not None:
         cond &= Q(country_id=country_id)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -78,7 +79,7 @@ def list_buildings(*, search: str | None = None, city_id: int | None = None) -> 
     if city_id is not None:
         qs = qs.filter(city_id=city_id)
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -93,7 +94,7 @@ def list_building_options(
     if city_id is not None:
         cond &= Q(city_id=city_id)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -118,7 +119,7 @@ def list_room_options(
     if city_id:
         cond &= Q(city_id=city_id)
     if q:
-        cond &= (Q(sku__icontains=q) | Q(name__icontains=q))
+        cond &= text_search_q(q, ("sku", "name"), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -142,7 +143,7 @@ def list_station_options(
     if station_type_id:
         cond &= Q(type_id=station_type_id)
     if q:
-        cond &= (Q(sku__icontains=q) | Q(name__icontains=q))
+        cond &= text_search_q(q, ("sku", "name"), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -155,7 +156,7 @@ def list_station_options(
 def list_station_type_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q()
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (

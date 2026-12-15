@@ -110,6 +110,10 @@ class MappingStationSerializer(serializers.Serializer):
     capacity = MappingStationCapacitySerializer(required=False)
     conditions = MappingConditionsSerializer(allow_null=True, required=False)
     rack = MappingRackItemSerializer(many=True, required=False, help_text="Rack-mounted equipment, bottom unit first.")
+    storage_items_count = serializers.IntegerField(
+        required=False,
+        help_text="Non-rack equipment currently placed in this station (cabinets, drawers, shelves).",
+    )
 
 
 @embedded_resource
@@ -252,6 +256,11 @@ class MappingVisualModelSerializer(serializers.Serializer):
     sha256 = serializers.CharField()
     rotation = serializers.FloatField()
     surface = serializers.FloatField()
+    storage_spec = serializers.JSONField(
+        required=False,
+        default=dict,
+        help_text="Interactive compartment and actuator metadata for 3D storage cabinets and shelves.",
+    )
 
     def get_url(self, asset) -> str:
         request = self.context.get("request")

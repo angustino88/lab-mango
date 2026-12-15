@@ -38621,6 +38621,194 @@
         "summary": "Delete Stations Slots by Station ID Slot ID"
       }
     },
+    "/api/labs/stations/{station_id}/storage-layout": {
+      "get": {
+        "operationId": "labs_stations_storage_layout_retrieve_by_station_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "station_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Stations"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Stations Storage Layout by Station ID"
+      },
+      "put": {
+        "operationId": "labs_stations_storage_layout_update_by_station_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "station_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Stations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageLayoutWrite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageLayoutWrite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageLayoutWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Stations Storage Layout by Station ID"
+      }
+    },
     "/api/labs/stations/filters": {
       "get": {
         "operationId": "labs_stations_filters_retrieve",
@@ -52930,6 +53118,10 @@
             "type": "number",
             "format": "double"
           },
+          "storage_spec": {
+            "readOnly": true,
+            "description": "Interactive compartment and actuator metadata for 3D storage models, or an empty object."
+          },
           "usage_count": {
             "type": "integer",
             "readOnly": true,
@@ -52952,6 +53144,7 @@
           "sha256",
           "size",
           "source_url",
+          "storage_spec",
           "updated_at",
           "url",
           "usage_count"
@@ -66860,6 +67053,11 @@
             "type": "integer",
             "readOnly": true
           },
+          "storage_compartment": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Compartment ID (drawer, shelf, locker, tray) within a storage station."
+          },
           "rack_unit": {
             "type": "integer",
             "readOnly": true,
@@ -66893,6 +67091,7 @@
           "role",
           "room",
           "station",
+          "storage_compartment",
           "target_type"
         ],
         "x-embedded-resource": true
@@ -66979,6 +67178,12 @@
                 "$ref": "#/components/schemas/BlankEnum"
               }
             ]
+          },
+          "storage_compartment": {
+            "type": "string",
+            "default": "",
+            "description": "Non-rack station placements: compartment ID (drawer, shelf, locker, tray).",
+            "maxLength": 64
           }
         }
       },
@@ -76064,6 +76269,10 @@
               "$ref": "#/components/schemas/MappingRackItem"
             },
             "description": "Rack-mounted equipment, bottom unit first."
+          },
+          "storage_items_count": {
+            "type": "integer",
+            "description": "Non-rack equipment currently placed in this station (cabinets, drawers, shelves)."
           }
         },
         "required": [
@@ -76207,6 +76416,9 @@
           "surface": {
             "type": "number",
             "format": "double"
+          },
+          "storage_spec": {
+            "description": "Interactive compartment and actuator metadata for 3D storage cabinets and shelves."
           }
         },
         "required": [
@@ -86542,6 +86754,112 @@
           "data"
         ]
       },
+      "StationStorageLayout": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "visual_model_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "spec_source": {
+            "type": "string",
+            "description": "Origin of the compartment spec: visual_model or fallback."
+          },
+          "compartments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageCompartment"
+            }
+          },
+          "actuators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageActuator"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageLayoutItem"
+            }
+          },
+          "visual_models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageVisualModel"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageLayoutWarning"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorageLayoutActor"
+              }
+            ],
+            "nullable": true
+          },
+          "can_edit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "actuators",
+          "can_edit",
+          "compartments",
+          "items",
+          "revision",
+          "spec_source",
+          "station_id",
+          "updated_at",
+          "updated_by",
+          "version",
+          "visual_model_id",
+          "warnings"
+        ]
+      },
+      "StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StationStorageLayout"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StationStorageLayout"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "StationType": {
         "type": "object",
         "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
@@ -87074,6 +87392,296 @@
           "to_status_id"
         ]
       },
+      "StorageActuator": {
+        "type": "object",
+        "properties": {
+          "node": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Actuator motion kind: slide or hinge."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Local motion axis: x, y, or z."
+          },
+          "travel_m": {
+            "type": "number",
+            "format": "double"
+          },
+          "compartment_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "open_angle_deg": {
+            "type": "number",
+            "format": "double"
+          },
+          "covers_compartments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "axis",
+          "kind",
+          "node"
+        ]
+      },
+      "StorageCompartment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Compartment kind: drawer, shelf, locker, or tray."
+          },
+          "width_mm": {
+            "type": "integer"
+          },
+          "depth_mm": {
+            "type": "integer"
+          },
+          "height_mm": {
+            "type": "integer"
+          },
+          "attach_to_node": {
+            "type": "string",
+            "nullable": true
+          },
+          "surface_origin_m": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 3,
+            "minItems": 3
+          },
+          "door_nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attach_to_node",
+          "depth_mm",
+          "door_nodes",
+          "height_mm",
+          "id",
+          "kind",
+          "label",
+          "surface_origin_m",
+          "width_mm"
+        ],
+        "x-embedded-resource": true
+      },
+      "StorageLayoutActor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "StorageLayoutFootprint": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "number",
+            "format": "double"
+          },
+          "depth": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "depth",
+          "width"
+        ]
+      },
+      "StorageLayoutItem": {
+        "type": "object",
+        "properties": {
+          "equipment_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assignment_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "compartment_id": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorageLayoutPosition"
+              }
+            ],
+            "nullable": true
+          },
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "visual_model_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "footprint_mm": {
+            "$ref": "#/components/schemas/StorageLayoutFootprint"
+          },
+          "height_mm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "is_out_of_bounds": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "category",
+          "compartment_id",
+          "equipment_id",
+          "footprint_mm",
+          "height_mm",
+          "is_out_of_bounds",
+          "name",
+          "position",
+          "sku",
+          "visual_model_id"
+        ]
+      },
+      "StorageLayoutPlacement": {
+        "type": "object",
+        "properties": {
+          "equipment_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assignment_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "compartment_id": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorageLayoutPosition"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "assignment_id",
+          "compartment_id",
+          "equipment_id",
+          "position"
+        ]
+      },
+      "StorageLayoutPosition": {
+        "type": "object",
+        "properties": {
+          "x_mm": {
+            "type": "integer",
+            "maximum": 10000,
+            "minimum": 0
+          },
+          "y_mm": {
+            "type": "integer",
+            "maximum": 10000,
+            "minimum": 0
+          },
+          "rotation_deg": {
+            "type": "integer",
+            "maximum": 359,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "rotation_deg",
+          "x_mm",
+          "y_mm"
+        ]
+      },
+      "StorageLayoutWarning": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "equipment_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "equipment_ids"
+        ]
+      },
+      "StorageLayoutWrite": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageLayoutPlacement"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "revision",
+          "version"
+        ]
+      },
       "StorageQuotaCreate": {
         "type": "object",
         "description": "Input payload for recording storage quota measurements.",
@@ -87201,6 +87809,38 @@
         "required": [
           "data"
         ]
+      },
+      "StorageVisualModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string",
+            "readOnly": true
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "rotation": {
+            "type": "number",
+            "format": "double"
+          },
+          "surface": {
+            "type": "number",
+            "format": "double"
+          },
+          "storage_spec": {}
+        },
+        "required": [
+          "id",
+          "rotation",
+          "sha256",
+          "surface",
+          "url"
+        ],
+        "x-embedded-resource": true
       },
       "SummaryStatus": {
         "type": "object",

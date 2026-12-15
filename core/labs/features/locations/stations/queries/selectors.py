@@ -1,8 +1,9 @@
 """Station projections; correlated aggregates avoid bench/slot fan-out."""
 
-from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
+from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.base.last_audit import with_last_audit
 from core.labs.models.resource.base.availability import with_location_state
 from core.labs.models.resource.base.status import ResourceAccessPolicy, ResourceLifecycleStatus
@@ -46,7 +47,7 @@ def list_stations(*, room_id=None, type_id=None, search=None, with_slots=False):
     if type_id is not None:
         queryset = queryset.filter(type_id=type_id)
     if search:
-        queryset = queryset.filter(Q(sku__icontains=search) | Q(name__icontains=search) | Q(label__icontains=search))
+        queryset = queryset.filter(text_search_q(search, ("sku", "name", "label")))
     if with_slots:
         queryset = queryset.prefetch_related(Prefetch(
             "bench_slots",

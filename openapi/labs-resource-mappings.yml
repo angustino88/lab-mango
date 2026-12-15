@@ -1052,6 +1052,10 @@ components:
           items:
             $ref: '#/components/schemas/MappingRackItem'
           description: Rack-mounted equipment, bottom unit first.
+        storage_items_count:
+          type: integer
+          description: Non-rack equipment currently placed in this station (cabinets,
+            drawers, shelves).
       required:
       - id
       - name
@@ -1158,6 +1162,9 @@ components:
         surface:
           type: number
           format: double
+        storage_spec:
+          description: Interactive compartment and actuator metadata for 3D storage
+            cabinets and shelves.
       required:
       - id
       - rotation

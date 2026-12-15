@@ -4,6 +4,7 @@ from typing import Any
 
 from django.db.models import CharField, Exists, F, OuterRef, Q, QuerySet, Value
 
+from core.common.queries.text_search import text_search_q
 from core.labs.models.resource.base.resource import Department, Group
 from core.labs.models.resource.equipment.reference_data import (
     EquipmentCategory,
@@ -43,7 +44,7 @@ def get_catalog_reference(resource: ReferenceResource, *, actor: Any, reference_
 def list_equipment_categories(*, search: str | None = None) -> QuerySet[EquipmentCategory]:
     qs = EquipmentCategory.objects.all().order_by("name", "pk")
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -54,7 +55,7 @@ def get_equipment_category(*, category_id: int) -> EquipmentCategory:
 def list_equipment_category_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q(active=True)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -71,7 +72,7 @@ def list_equipment_kinds(*, search: str | None = None, category_id: int | None =
     if category_id is not None:
         qs = qs.filter(category_id=category_id)
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -86,7 +87,7 @@ def list_equipment_kind_options(
     if category_id is not None:
         cond &= Q(category_id=category_id)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -107,7 +108,7 @@ def list_equipment_types(
     if category_id is not None:
         qs = qs.filter(kind__category_id=category_id)
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -129,7 +130,7 @@ def list_equipment_type_options(
     if category_id is not None:
         cond &= Q(kind__category_id=category_id)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -147,7 +148,7 @@ def list_equipment_manufacturers(*, search: str | None = None, category_id: int 
         cat_matches = EquipmentCategory.objects.filter(manufacturers=OuterRef("pk"), pk=category_id)
         qs = qs.filter(Exists(cat_matches))
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -163,7 +164,7 @@ def list_equipment_manufacturer_options(
         cat_matches = EquipmentCategory.objects.filter(manufacturers=OuterRef("pk"), pk=category_id)
         cond &= Exists(cat_matches)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -184,7 +185,7 @@ def list_equipment_product_models(
     if type_id is not None:
         qs = qs.filter(equipment_type_id=type_id)
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -206,7 +207,7 @@ def list_equipment_product_model_options(
     if type_id is not None:
         cond &= Q(equipment_type_id=type_id)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -221,7 +222,7 @@ def list_equipment_product_model_options(
 def list_departments(*, search: str | None = None) -> QuerySet[Department]:
     qs = Department.objects.all().order_by("name", "pk")
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -232,7 +233,7 @@ def get_department(*, department_id: int) -> Department:
 def list_department_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q(active=True)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -249,7 +250,7 @@ def list_groups(*, search: str | None = None, department_id: int | None = None) 
     if department_id is not None:
         qs = qs.filter(department_id=department_id)
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -264,7 +265,7 @@ def list_group_options(
     if department_id is not None:
         cond &= Q(department_id=department_id)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (

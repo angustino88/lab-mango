@@ -4,8 +4,7 @@ import asyncio
 import json
 import logging
 
-from asgiref.sync import sync_to_async
-
+from core.common.db.connections import db_sync_to_async
 from core.websocket import pubsub
 from core.websocket.router import register_route
 from core.websocket.task_ownership import is_task_owner
@@ -16,7 +15,7 @@ CHANNEL_PREFIX = "ws:tasks:"
 TERMINAL_STATES = {"SUCCESS", "FAILURE", "REVOKED"}
 
 
-@sync_to_async
+@db_sync_to_async
 def _can_view_task(user_id: int, task_id: str) -> bool:
     """ARCH-001: only the user recorded at enqueue time may watch a task (deny by default).
 

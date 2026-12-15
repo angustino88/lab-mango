@@ -4,8 +4,7 @@ import asyncio
 import json
 import logging
 
-from asgiref.sync import sync_to_async
-
+from core.common.db.connections import db_sync_to_async
 from core.users.public import LabsPermission, has_permission
 from core.websocket import pubsub
 from core.websocket.router import register_route
@@ -15,7 +14,7 @@ logger = logging.getLogger(__name__)
 CHANNEL_PREFIX = "ws:monitoring:"
 
 
-@sync_to_async
+@db_sync_to_async
 def _can_view_monitoring(user_id: int, bench_id: str | None, is_dashboard: bool) -> bool:
     """ARCH-001: Verify user can view the monitoring dashboard or specific bench."""
     if is_dashboard:
@@ -29,7 +28,7 @@ def _can_view_monitoring(user_id: int, bench_id: str | None, is_dashboard: bool)
         return False
 
 
-@sync_to_async
+@db_sync_to_async
 def _can_read_bench_layouts(user_id: int) -> bool:
     from django.contrib.auth import get_user_model
 

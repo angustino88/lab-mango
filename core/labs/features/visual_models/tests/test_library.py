@@ -351,6 +351,7 @@ def test_dashboard_room_only_returns_models_referenced_by_visible_rows(operator,
         "sha256": workbench.sha256,
         "rotation": workbench.rotation,
         "surface": workbench.surface,
+        "storage_spec": {},
     }
     assert model["id"] not in {outside.pk, hidden.pk}
     assert member.get("/api/labs/visual-model-assets").status_code == 403

@@ -4,8 +4,7 @@ import asyncio
 import json
 import logging
 
-from asgiref.sync import sync_to_async
-
+from core.common.db.connections import db_sync_to_async
 from core.websocket import pubsub
 from core.websocket.router import register_route
 
@@ -14,7 +13,7 @@ logger = logging.getLogger(__name__)
 CHANNEL_PREFIX = "ws:equipment:"
 
 
-@sync_to_async
+@db_sync_to_async
 def _can_view_bench(user_id: int, bench_id: str) -> bool:
     """ARCH-001: Verify user can view this bench."""
     try:

@@ -2,6 +2,7 @@
 
 from django.db.models import F, Q, QuerySet
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.bench_bookings.exceptions import LabProjectNotFound
 from core.labs.models import LabProject
 
@@ -12,7 +13,7 @@ def list_lab_projects(*, search: str | None = None, active: bool | None = None) 
     """Return projects ordered by name then id, optionally filtered by name/code text and active flag."""
     queryset = LabProject.objects.only(*_COLUMNS).order_by("project_name", "pk")
     if search:
-        queryset = queryset.filter(Q(project_name__icontains=search) | Q(code__icontains=search))
+        queryset = queryset.filter(text_search_q(search, ("project_name", "code")))
     if active is not None:
         queryset = queryset.filter(active=active)
     return queryset
@@ -33,7 +34,7 @@ def list_lab_project_options(
             & (Q(ends_on__isnull=True) | Q(ends_on__gte=active_on))
         )
     if q:
-        cond &= (Q(project_name__icontains=q) | Q(code__icontains=q))
+        cond &= text_search_q(q, ("project_name", "code"), numbers="prefix")
 
     if include_ids:
         query_filter = cond | Q(pk__in=include_ids)

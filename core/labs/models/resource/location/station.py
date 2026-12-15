@@ -115,6 +115,7 @@ class Station(ResourceModel, PhysicalLocationNode):
         help_text="Who may use it. Not a status: a restricted resource can be fully working.",
     )
     safety_classification = models.CharField(max_length=64, blank=True, default="")
+    storage_layout_version = models.PositiveIntegerField(default=0, db_default=0, editable=False)
 
     def clean(self) -> None:
         """Validate placement before writes and during explicit model validation."""

@@ -5,6 +5,7 @@ from urllib3.exceptions import InsecureRequestWarning
 
 from .base import *  # noqa
 from .base import env
+from .database import postgres_database
 
 # No LDAP, local password, allauth signup or password-reset authentication in production.
 ENTRA_SSO_ONLY = True
@@ -36,13 +37,10 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["example.com"])
 
 # DATABASES
 # ------------------------------------------------------------------------------
-# Under ASGI (Uvicorn), Django threadpools pin one DB connection per thread when CONN_MAX_AGE > 0,
-# which can exceed PostgreSQL max_connections under concurrency bursts. Default to 0 and use
-# PgBouncer or DB_POOL_ENABLED=True (psycopg_pool) for connection pooling.
-DATABASES["default"]["CONN_MAX_AGE"] = (
-    0 if env.bool("DB_POOL_ENABLED", default=False) else env.int("CONN_MAX_AGE", default=0)
-)
-DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+# Django's psycopg pool is on by default: without it every request and Celery task opens a new
+# connection (TCP + SCRAM + session setup). Under ASGI, CONN_MAX_AGE > 0 is not a substitute: threadpool
+# threads pin idle connections. Pool sizes, timeouts and PgBouncer settings: config/settings/database.py.
+DATABASES["default"] = postgres_database(env, pool_default=True)
 
 # CACHES
 # ------------------------------------------------------------------------------

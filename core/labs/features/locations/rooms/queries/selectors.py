@@ -1,7 +1,8 @@
 """Room projections: lifecycle and access policy are stored; condition, activity, availability are computed (``with_location_state``). History lives in status records."""
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.base.last_audit import with_last_audit
 from core.labs.models.resource.base.availability import with_location_state
 from core.labs.models.resource.location.room import Room, RoomStatusRecord
@@ -15,7 +16,7 @@ def list_rooms(*, search=None):
         with_location_state(Room.objects.select_related("country", "city", "building"), "room")
     ).order_by("sku", "pk")
     if search:
-        queryset = queryset.filter(Q(sku__icontains=search) | Q(name__icontains=search) | Q(label__icontains=search))
+        queryset = queryset.filter(text_search_q(search, ("sku", "name", "label")))
     return queryset
 
 

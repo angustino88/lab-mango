@@ -8858,6 +8858,11 @@ components:
         position:
           type: integer
           readOnly: true
+        storage_compartment:
+          type: string
+          readOnly: true
+          description: Compartment ID (drawer, shelf, locker, tray) within a storage
+            station.
         rack_unit:
           type: integer
           readOnly: true
@@ -8886,6 +8891,7 @@ components:
       - role
       - room
       - station
+      - storage_compartment
       - target_type
       x-embedded-resource: true
     EquipmentPlacementDetailSerializersEquipmentPlacementDetailResponse:
@@ -8951,6 +8957,12 @@ components:
           oneOf:
           - $ref: '#/components/schemas/RackFaceEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        storage_compartment:
+          type: string
+          default: ''
+          description: 'Non-rack station placements: compartment ID (drawer, shelf,
+            locker, tray).'
+          maxLength: 64
     EquipmentProductModel:
       type: object
       description: Bundle item; ``manufacturer_id`` points to a manufacturer of the

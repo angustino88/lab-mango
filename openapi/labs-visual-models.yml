@@ -963,6 +963,10 @@ components:
         surface:
           type: number
           format: double
+        storage_spec:
+          readOnly: true
+          description: Interactive compartment and actuator metadata for 3D storage
+            models, or an empty object.
         usage_count:
           type: integer
           readOnly: true
@@ -981,6 +985,7 @@ components:
       - sha256
       - size
       - source_url
+      - storage_spec
       - updated_at
       - url
       - usage_count

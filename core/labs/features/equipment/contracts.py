@@ -37,8 +37,17 @@ class SaveBenchLayoutInput:
     items: tuple[dict[str, Any], ...]
 
 
+@dataclass(frozen=True, slots=True)
+class SaveStationStorageLayoutInput:
+    station_id: int
+    version: int
+    revision: str
+    items: tuple[dict[str, Any], ...]
+
+
 __all__ = (
     "SaveBenchLayoutInput",
+    "SaveStationStorageLayoutInput",
     "ActiveEquipmentBenchAssignment",
     "InactiveEquipmentSnapshot",
     "DeviceEquipmentMatch",

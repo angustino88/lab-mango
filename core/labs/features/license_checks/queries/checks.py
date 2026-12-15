@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from django.db.models import Count, Exists, OuterRef, Prefetch, Q, QuerySet
 
 from core.common.domain.errors import NotFound
+from core.common.queries.text_search import text_search_q
 from core.labs.models import (
     Equipment,
     EquipmentAssignment,
@@ -124,7 +125,7 @@ def _with_targets(queryset: QuerySet[LicenseCheck]) -> QuerySet[LicenseCheck]:
 def list_license_checks(*, q: str = "", is_enabled: bool | None = None) -> QuerySet[LicenseCheck]:
     queryset = LicenseCheck.objects.all()
     if q:
-        queryset = queryset.filter(Q(name__icontains=q) | Q(key__icontains=q) | Q(vendor__icontains=q))
+        queryset = queryset.filter(text_search_q(q, ("name", "key", "vendor")))
     if is_enabled is not None:
         queryset = queryset.filter(is_enabled=is_enabled)
     return _with_targets(queryset).order_by("name", "pk")
@@ -178,10 +179,9 @@ def list_license_observations(
         queryset = queryset.filter(computing_id=computing_id)
     if q:
         queryset = queryset.filter(
-            Q(product_name__icontains=q)
-            | Q(license_serial__icontains=q)
-            | Q(carrier_hardware_value__icontains=q)
-            | Q(computing__name__icontains=q)
-            | Q(computing__sku__icontains=q)
+            text_search_q(
+                q, ("product_name", "license_serial", "carrier_hardware_value", "computing__name", "computing__sku")
+            )
         )
+
     return queryset.order_by("computing__name", "product_name", "pk")
