@@ -8,7 +8,6 @@ import uuid
 from typing import Any
 
 from adrf.views import APIView
-from asgiref.sync import sync_to_async
 from django.conf import settings
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
@@ -22,6 +21,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.common.api.correlation import REQUEST_ID_HEADER, get_request_id
+from core.common.db.connections import db_sync_to_async
 from core.routing.api.authentication import (
     IsRoutingSyncAuthenticated,
     RoutingSyncAuthentication,
@@ -337,7 +337,9 @@ async def _long_poll_changes(
     commits made by other processes, which cannot reach this process's listeners, are seen within
     that interval. In-process commits wake the waiter immediately.
     """
-    read = sync_to_async(get_stream_changes)
+    # db_sync_to_async returns the connection after each read: a waiter holds no connection (or pool
+    # slot) while it sleeps on the event loop for up to ROUTING_SYNC_LONGPOLL_MAX_WAIT_S.
+    read = db_sync_to_async(get_stream_changes)
     result = await read(entity, since=since, requested_epoch=epoch, limit=limit)
     if wait <= 0 or not _is_idle(result, since):
         return result

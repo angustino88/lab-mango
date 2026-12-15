@@ -6,3 +6,5 @@ POSTGRES_PASSWORD=debug
 # Read by Django and by compose/production/django/entrypoint (waits for the database).
 DATABASE_URL=postgresql://postgres:debug@postgres:5432/labmango_local
 CONN_MAX_AGE=0
+# Set True to develop against the same per-process connection pool as production.
+DB_POOL_ENABLED=False
