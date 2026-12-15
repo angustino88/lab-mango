@@ -173,6 +173,16 @@ class RequisitionPriorityQuerySerializer(serializers.Serializer):
     include_inactive = serializers.ChoiceField(choices=("true", "false"), required=False, default="false")
 
 
+def _source_name_field(**kwargs):
+    return serializers.CharField(
+        **kwargs,
+        max_length=255,
+        required=False,
+        allow_blank=True,
+        help_text="Internal transfer only: a team or person outside Lab Mango the goods come from.",
+    )
+
+
 def _source_unit_id_field(what: str, **kwargs):
     return serializers.IntegerField(
         **kwargs,
@@ -187,6 +197,8 @@ class RequisitionDraftHeaderInputSerializer(serializers.Serializer):
     supplier = serializers.CharField(max_length=255, required=False, allow_blank=True)
     source_department_id = _source_unit_id_field("department")
     source_group_id = _source_unit_id_field("group (of that department)")
+    source_user_id = _source_unit_id_field("Lab Mango user")
+    source_name = _source_name_field()
     needed_by_date = serializers.DateField(required=False, allow_null=True)
     sourcing_channel = serializers.ChoiceField(choices=SourcingChannel.choices, required=False)
     loan_return_date = serializers.DateField(required=False, allow_null=True)
@@ -385,6 +397,10 @@ class OrganisationUnitRefSerializer(serializers.Serializer):
     name = serializers.CharField(read_only=True)
 
 
+class SourcePeopleQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(required=False, allow_blank=True, max_length=100, help_text="Name, username or email.")
+
+
 class SourceUnitOptionSerializer(serializers.Serializer):
     """An active department an internal transfer can come from, with its active groups."""
 
@@ -402,10 +418,21 @@ def unit_ref(unit) -> dict[str, object] | None:
 
 
 class SourceUnitFieldsMixin(serializers.Serializer):
-    """The department and group an internal transfer comes from (null for other channels)."""
+    """Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).
+
+    All empty for other channels.
+    """
 
     source_department = serializers.SerializerMethodField()
     source_group = serializers.SerializerMethodField()
+    source_user = serializers.SerializerMethodField()
+    source_name = serializers.CharField(
+        read_only=True, help_text="A team or person outside Lab Mango, typed in (empty otherwise)."
+    )
+
+    @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
+    def get_source_user(self, obj) -> dict[str, int | str] | None:
+        return person_payload(obj.source_user)
 
     @extend_schema_field(OrganisationUnitRefSerializer(allow_null=True))
     def get_source_department(self, obj) -> dict[str, object] | None:
@@ -468,6 +495,8 @@ class RequisitionDetailSerializer(SourceUnitFieldsMixin, serializers.ModelSerial
             "loan_return_date",
             "source_department",
             "source_group",
+            "source_user",
+            "source_name",
             "owner",
             "access",
             "collaborator_count",
@@ -626,6 +655,8 @@ class RequisitionDraftHeaderOutputSerializer(SourceUnitFieldsMixin, serializers.
             "loan_return_date",
             "source_department",
             "source_group",
+            "source_user",
+            "source_name",
             "notes",
             "version",
         )
@@ -657,6 +688,8 @@ class RequisitionSerializer(SourceUnitFieldsMixin, AppModelSerializer):
     channel = serializers.SerializerMethodField(read_only=True)
     source_department_id = _source_unit_id_field("department", write_only=True)
     source_group_id = _source_unit_id_field("group (of that department)", write_only=True)
+    source_user_id = _source_unit_id_field("Lab Mango user", write_only=True)
+    source_name = _source_name_field()
     lines_total = serializers.SerializerMethodField(read_only=True)
     total = MoneyField(
         amount="total_amount",
@@ -683,8 +716,11 @@ class RequisitionSerializer(SourceUnitFieldsMixin, AppModelSerializer):
             "loan_return_date",
             "source_department_id",
             "source_group_id",
+            "source_user_id",
             "source_department",
             "source_group",
+            "source_user",
+            "source_name",
             "status",
             "total",
             "item_count",
@@ -1231,6 +1267,9 @@ class RequisitionRegisterScopeQuerySerializer(serializers.Serializer):
     )
     source_group = serializers.IntegerField(
         min_value=1, required=False, help_text="Only internal transfers from this group."
+    )
+    source_user = serializers.IntegerField(
+        min_value=1, required=False, help_text="Only internal transfers from this Lab Mango user."
     )
 
 

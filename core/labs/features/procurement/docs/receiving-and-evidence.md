@@ -52,7 +52,7 @@ evidence, voids, price revisions, allocation and the audit chain are shared. The
 | `company_procurement` (default; all existing data) | draft → submitted → ordered → received | — (company PO recorded later) |
 | `direct_purchase` | draft → ordered ("Ordered by lab") → received | quotation, purchase order, order confirmation or contract |
 | `donation` | draft → ordered ("Donation accepted") → received | donation agreement or contract |
-| `internal_transfer` | draft → ordered ("Transfer approved") → received | internal transfer record, and the source department |
+| `internal_transfer` | draft → ordered ("Transfer approved") → received | internal transfer record, and where the goods come from |
 | `loan` | draft → ordered ("Loan agreed") → received | loan agreement or contract, and `loan_return_date` |
 
 Every channel requires a purpose on each line before leaving draft. The API returns the channel (`channel`),
@@ -60,14 +60,19 @@ channel-specific status and action labels, the lifecycle stages, the counterpart
 unit, lender) and the commitment evidence, so the UI follows the policy. The printed request form and goods-receipt
 record use the channel's title and signature blocks. The company request number applies to company procurement only.
 
-**Internal transfers.** The source unit is picked from the organisation's labs `Department` and `Group` lists
-(`source_department_id`, optional `source_group_id` on create and on the draft header; the choices come from
-`GET requisitions/source-units`, active units only). A group must belong to the department (a group alone names its
-department); only a transfer names a source unit, and leaving the channel drops it (database checks
-`requisition_source_only_for_transfers`, `requisition_source_group_has_department`). The unit's name is kept in
-`supplier`, so every screen shows it as the counterparty, and it cannot be retyped through the references. A transfer
-cannot be approved without its department. The register and its summary filter by `source_department` /
-`source_group`.
+**Internal transfers.** A transfer says where the goods come from, as one of three kinds (only one at a time):
+
+* a department from the organisation's list, optionally one of its groups (`source_department_id`,
+  `source_group_id`; a group alone names its department; choices from `GET requisitions/source-units`);
+* a Lab Mango user (`source_user_id`; `GET requisitions/source-people?q=` searches active users);
+* a team or person outside Lab Mango, typed in (`source_name`, up to 255 characters).
+
+Departments, groups and users must be active when chosen. Sending any source field replaces the whole source;
+leaving the transfer channel drops it (database checks `requisition_source_only_for_transfers`,
+`requisition_source_group_has_department`, `requisition_source_single_kind`). The source's label ("EDS · EDS1",
+the user's name or the typed name) is kept in `supplier`, so every screen and the printed forms show it as "Comes
+from", and the references cannot retype it. A transfer cannot be approved without a source. The register and its
+summary filter by `source_department`, `source_group` and `source_user`; typed names are found by the search.
 
 **Storekeepers raise transfers.** Someone with `procurement.receive` but not `procurement.request` may create (or
 duplicate) an internal transfer and nothing else (`requisition_channel_forbidden`, 403), and cannot switch the
@@ -207,7 +212,7 @@ Cairo/Pango system libraries in the image).
 | One delivery for several requisitions: all or nothing, evidence included | Transaction | The proof is sent once and filed on each requisition inside the delivery's transaction, after that requisition's access and version checks; stored files of a rolled-back delivery are deleted |
 | Order changes cite the counterparty's document (close, replace, amend, reprice) | — | `require_change_evidence`: ≥ 1 active, non-receipt document of an order-change type on this requisition |
 | The company's order cites its PO; steps back (cancel or return a sent request, void, remove a link) cite a correction record | — | `require_change_evidence` with `COMPANY_ORDER_EVIDENCE_TYPES`; `require_correction_evidence` (`CORRECTION_EVIDENCE_TYPES`, never the voided document) |
-| A transfer's source unit is a department (and its group) | Checks `requisition_source_only_for_transfers`, `requisition_source_group_has_department`; PROTECT foreign keys | `resolve_source_unit`: active units, group of the department; required before approval |
+| A transfer names one source: a department (and its group), a user, or a typed-in name | Checks `requisition_source_only_for_transfers`, `requisition_source_group_has_department`, `requisition_source_single_kind`; PROTECT foreign keys | `resolve_transfer_source`: active units and users, group of the department; required before approval |
 | Storekeepers raise internal transfers only, always approved by someone else | — | `require_channel_allowed` on create, duplicate and channel change; `approval_required(requisition)` |
 | A closed line has a reason; a line never replaces itself | Checks `requisition_item_closed_has_reason`, `requisition_item_not_self_replacing` | Reason code validated; the replaced line is locked and must belong to the requisition |
 | At most 500 lines per requisition | — | `require_line_capacity` on every path that adds lines |

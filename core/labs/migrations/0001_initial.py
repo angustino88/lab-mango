@@ -41,6 +41,9 @@ approval's foreign keys, as `makemigrations` produced it; `makemigrations --chec
 and Group an internal transfer comes from, PROTECT) with two check constraints (only transfers name a source; a
 group needs its department) are appended last, as `makemigrations` produced them; `makemigrations --check` is
 clean afterwards. Rollback: restore this file from git history and recreate the database (none is deployed).
+2026-12-15 (flexible source): `Requisition.source_user` (FK to the user, PROTECT) and `source_name` (typed-in team or
+person outside Lab Mango) follow `source_group`; `requisition_source_only_for_transfers` covers them and
+`requisition_source_single_kind` (one kind of source at most) is appended last; `makemigrations --check` is clean.
 """
 
 import uuid
@@ -13659,6 +13662,28 @@ class Migration(migrations.Migration):
                 to="labs.group",
             ),
         ),
+        migrations.AddField(
+            model_name="requisition",
+            name="source_name",
+            field=models.CharField(
+                blank=True,
+                default="",
+                help_text="Internal transfer: a team or person outside Lab Mango the goods come from (typed in).",
+                max_length=255,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="source_user",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="Internal transfer: the Lab Mango user the goods come from.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="+",
+                to=settings.AUTH_USER_MODEL,
+            ),
+        ),
         migrations.AddConstraint(
             model_name="requisition",
             constraint=models.CheckConstraint(
@@ -13667,6 +13692,8 @@ class Migration(migrations.Migration):
                     models.Q(
                         ("source_department__isnull", True),
                         ("source_group__isnull", True),
+                        ("source_user__isnull", True),
+                        ("source_name", ""),
                     ),
                     _connector="OR",
                 ),
@@ -13682,6 +13709,21 @@ class Migration(migrations.Migration):
                     _connector="OR",
                 ),
                 name="requisition_source_group_has_department",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisition",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("source_department__isnull", True),
+                        ("source_user__isnull", True),
+                    ),
+                    models.Q(("source_department__isnull", True), ("source_name", "")),
+                    models.Q(("source_user__isnull", True), ("source_name", "")),
+                    _connector="OR",
+                ),
+                name="requisition_source_single_kind",
             ),
         ),
     ]

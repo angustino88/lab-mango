@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 629,
+  "total_endpoints": 630,
   "generated_at": "2026-12-15",
   "endpoints": [
     {
@@ -104683,6 +104683,16 @@
           }
         },
         {
+          "name": "source_user",
+          "in": "query",
+          "required": false,
+          "description": "Only internal transfers from this Lab Mango user.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
           "name": "status",
           "in": "query",
           "required": false,
@@ -104733,7 +104743,7 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "description": "The department and group an internal transfer comes from (null for other channels).",
+                  "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                   "properties": {
                     "id": {
                       "type": "integer",
@@ -104807,6 +104817,13 @@
                       "nullable": true,
                       "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
                     },
+                    "source_user_id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "writeOnly": true,
+                      "nullable": true,
+                      "description": "Internal transfer only: the Lab Mango user the goods come from (an active one from requisitions/source-units)."
+                    },
                     "source_department": {
                       "allOf": [
                         {
@@ -104826,6 +104843,21 @@
                       ],
                       "nullable": true,
                       "readOnly": true
+                    },
+                    "source_user": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
+                    },
+                    "source_name": {
+                      "type": "string",
+                      "description": "Internal transfer only: a team or person outside Lab Mango the goods come from.",
+                      "maxLength": 255
                     },
                     "status": {
                       "type": "object",
@@ -104901,6 +104933,7 @@
                     "requisition_number",
                     "source_department",
                     "source_group",
+                    "source_user",
                     "status",
                     "updated_at"
                   ]
@@ -104933,8 +104966,11 @@
                 "loan_return_date": "2026-10-20",
                 "source_department_id": 1,
                 "source_group_id": 1,
+                "source_user_id": 1,
                 "source_department": {},
                 "source_group": {},
+                "source_user": {},
+                "source_name": "string",
                 "status": {},
                 "total": {},
                 "item_count": 1,
@@ -105082,7 +105118,7 @@
         "description": "",
         "schema": {
           "type": "object",
-          "description": "The department and group an internal transfer comes from (null for other channels).",
+          "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
           "properties": {
             "id": {
               "type": "integer",
@@ -105192,6 +105228,13 @@
               "nullable": true,
               "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
             },
+            "source_user_id": {
+              "type": "integer",
+              "minimum": 1,
+              "writeOnly": true,
+              "nullable": true,
+              "description": "Internal transfer only: the Lab Mango user the goods come from (an active one from requisitions/source-units)."
+            },
             "source_department": {
               "allOf": [
                 {
@@ -105269,6 +105312,50 @@
                 "id",
                 "name"
               ]
+            },
+            "source_user": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "A lab coordinator or administrator taking part in a requisition (relation, REL-3).",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "nullable": true,
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "source_name": {
+              "type": "string",
+              "description": "Internal transfer only: a team or person outside Lab Mango the goods come from.",
+              "maxLength": 255
             },
             "status": {
               "type": "object",
@@ -105435,6 +105522,7 @@
             "requisition_number",
             "source_department",
             "source_group",
+            "source_user",
             "status",
             "updated_at"
           ]
@@ -105455,6 +105543,7 @@
           "loan_return_date": "2026-10-20",
           "source_department_id": 1,
           "source_group_id": 1,
+          "source_user_id": 1,
           "source_department": {
             "id": 1,
             "name": "string"
@@ -105463,6 +105552,11 @@
             "id": 1,
             "name": "string"
           },
+          "source_user": {
+            "id": 1,
+            "name": "string"
+          },
+          "source_name": "string",
           "status": {},
           "total": {
             "amount": "string",
@@ -105502,7 +105596,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -105576,6 +105670,13 @@
                     "nullable": true,
                     "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
                   },
+                  "source_user_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "writeOnly": true,
+                    "nullable": true,
+                    "description": "Internal transfer only: the Lab Mango user the goods come from (an active one from requisitions/source-units)."
+                  },
                   "source_department": {
                     "allOf": [
                       {
@@ -105595,6 +105696,21 @@
                     ],
                     "nullable": true,
                     "readOnly": true
+                  },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "description": "Internal transfer only: a team or person outside Lab Mango the goods come from.",
+                    "maxLength": 255
                   },
                   "status": {
                     "type": "object",
@@ -105681,6 +105797,7 @@
                   "requisition_number",
                   "source_department",
                   "source_group",
+                  "source_user",
                   "status",
                   "updated_at"
                 ]
@@ -105704,8 +105821,11 @@
               "loan_return_date": "2026-10-20",
               "source_department_id": 1,
               "source_group_id": 1,
+              "source_user_id": 1,
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "status": {},
               "total": {},
               "item_count": 1,
@@ -105777,6 +105897,179 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/requisitions/source-people",
+      "method": "GET",
+      "operation_id": "labs_requisitions_source_people_retrieve",
+      "summary": "Get Requisitions Source People",
+      "description": "Active Lab Mango users an internal transfer can come from (by name; at most 20).",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Name, username or email.",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "A lab coordinator or administrator taking part in a requisition (relation, REL-3).",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": [
+              {
+                "id": 1,
+                "name": "string"
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -106005,6 +106298,16 @@
             "type": "integer",
             "minimum": 1
           }
+        },
+        {
+          "name": "source_user",
+          "in": "query",
+          "required": false,
+          "description": "Only internal transfers from this Lab Mango user.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
         }
       ],
       "request_body": null,
@@ -106175,7 +106478,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -106352,6 +106655,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -106461,6 +106779,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -106510,6 +106830,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -106734,7 +107056,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -106911,6 +107233,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -107020,6 +107357,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -107069,6 +107408,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -107826,7 +108167,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -108003,6 +108344,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -108112,6 +108468,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -108161,6 +108519,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -108489,7 +108849,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -108666,6 +109026,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -108775,6 +109150,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -108824,6 +109201,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -109156,7 +109535,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -109333,6 +109712,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -109442,6 +109836,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -109491,6 +109887,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -109774,7 +110172,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -109848,6 +110246,13 @@
                     "nullable": true,
                     "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
                   },
+                  "source_user_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "writeOnly": true,
+                    "nullable": true,
+                    "description": "Internal transfer only: the Lab Mango user the goods come from (an active one from requisitions/source-units)."
+                  },
                   "source_department": {
                     "allOf": [
                       {
@@ -109867,6 +110272,21 @@
                     ],
                     "nullable": true,
                     "readOnly": true
+                  },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "description": "Internal transfer only: a team or person outside Lab Mango the goods come from.",
+                    "maxLength": 255
                   },
                   "status": {
                     "type": "object",
@@ -109953,6 +110373,7 @@
                   "requisition_number",
                   "source_department",
                   "source_group",
+                  "source_user",
                   "status",
                   "updated_at"
                 ]
@@ -109976,8 +110397,11 @@
               "loan_return_date": "2026-10-20",
               "source_department_id": 1,
               "source_group_id": 1,
+              "source_user_id": 1,
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "status": {},
               "total": {},
               "item_count": 1,
@@ -110231,7 +110655,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -110408,6 +110832,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -110517,6 +110956,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -110566,6 +111007,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -110850,7 +111293,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -111027,6 +111470,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -111136,6 +111594,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -111185,6 +111645,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -111784,7 +112246,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -111961,6 +112423,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -112070,6 +112547,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -112119,6 +112598,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -112469,7 +112950,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -112646,6 +113127,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -112755,6 +113251,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -112804,6 +113302,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -113103,7 +113603,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -113280,6 +113780,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -113389,6 +113904,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -113438,6 +113955,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -116602,6 +117121,17 @@
               "nullable": true,
               "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
             },
+            "source_user_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "Internal transfer only: the Lab Mango user the goods come from (an active one from requisitions/source-units)."
+            },
+            "source_name": {
+              "type": "string",
+              "description": "Internal transfer only: a team or person outside Lab Mango the goods come from.",
+              "maxLength": 255
+            },
             "needed_by_date": {
               "type": "string",
               "format": "date",
@@ -116661,6 +117191,8 @@
           "supplier": "string",
           "source_department_id": 1,
           "source_group_id": 1,
+          "source_user_id": 1,
+          "source_name": "string",
           "needed_by_date": "2026-10-20",
           "sourcing_channel": "company_procurement",
           "loan_return_date": "2026-10-20",
@@ -116683,7 +117215,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -116774,6 +117306,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "notes": {
                     "type": "string",
                     "readOnly": true
@@ -116795,6 +117342,8 @@
                   "requisition_number",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "supplier",
                   "total",
@@ -116821,6 +117370,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "notes": "string",
               "version": 1
             }
@@ -119907,7 +120458,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "The department and group an internal transfer comes from (null for other channels).",
+                "description": "Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).\n\nAll empty for other channels.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -120084,6 +120635,21 @@
                     "nullable": true,
                     "readOnly": true
                   },
+                  "source_user": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_name": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "A team or person outside Lab Mango, typed in (empty otherwise)."
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -120193,6 +120759,8 @@
                   "returned_at",
                   "source_department",
                   "source_group",
+                  "source_name",
+                  "source_user",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -120242,6 +120810,8 @@
               "loan_return_date": "2026-10-20",
               "source_department": {},
               "source_group": {},
+              "source_user": {},
+              "source_name": "string",
               "owner": {},
               "access": {},
               "collaborator_count": 1,

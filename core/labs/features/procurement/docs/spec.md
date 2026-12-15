@@ -18,11 +18,12 @@ and the automatic `ordered` step are derived from goods receipts; nobody sets th
 - `supplier`, `purchase_order_number`, `company_request_number` (company references; may arrive after sending).
 - `sourcing_channel`: `company_procurement` (default), `direct_purchase`, `donation`, `internal_transfer`, `loan`.
   Each channel has its own commitment step and required evidence (`application/channels.py`).
-- `source_department` (FK labs `Department`, PROTECT) and `source_group` (FK labs `Group`, PROTECT): internal
-  transfers only (check `requisition_source_only_for_transfers`); a group needs its department
-  (`requisition_source_group_has_department`) and must belong to it. The department is required before the transfer
-  is approved; `supplier` holds the unit's name. Storekeepers (`procurement.receive` without `procurement.request`)
-  may raise internal transfers only, and those always need an approval.
+- Where an internal transfer comes from, one kind only (check `requisition_source_single_kind`): `source_department`
+  (FK labs `Department`, PROTECT) with an optional `source_group` (FK labs `Group`, of that department), or
+  `source_user` (FK user, PROTECT), or `source_name` (a team or person outside Lab Mango, typed in). Transfers only
+  (check `requisition_source_only_for_transfers`); required before the transfer is approved; `supplier` holds the
+  label. Storekeepers (`procurement.receive` without `procurement.request`) may raise internal transfers only, and
+  those always need an approval.
 - `request_date`, `needed_by_date` (drives the overdue flag), `submitted_at`, `loan_return_date` (loans).
 - `currency`, `total_amount` (≥ 0; 0 means "to be quoted").
 - `status`: `draft`, `submitted` (sent to company), `ordered`, `received`, `cancelled`, `returned` (loan returned

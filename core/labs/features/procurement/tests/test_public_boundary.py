@@ -140,6 +140,7 @@ REGISTER_SELECTORS = {
     "overdue_q",
     "summarize_requisitions",
     "SourceUnit",
+    "list_source_people",
     "list_source_units",
 }
 REGISTER_QUERIES = REGISTER_SELECTORS | {"list_outstanding_lines"}
@@ -316,6 +317,7 @@ def test_commands_have_frozen_inputs_and_keyword_only_actor():
         "DraftLineInput",
         "DuplicateRequisitionInput",
         "RequisitionLineInput",
+        "TransferSource",
         "UpdateDraftLineInput",
         "UpdateRequisitionDraftInput",
     }

@@ -41,6 +41,7 @@ from .views import (
     RequisitionReplaceLineAPIView,
     RequisitionRequestApprovalAPIView,
     RequisitionRequestFormAPIView,
+    RequisitionSourcePeopleAPIView,
     RequisitionSourceUnitOptionsAPIView,
     RequisitionStatusTransitionAPIView,
     RequisitionTransactionListCreateAPIView,
@@ -54,6 +55,11 @@ urlpatterns = [
         "goods-receipts/actions/record-delivery",
         GoodsDeliveryRecordAPIView.as_view(),
         name="goods-delivery-record",
+    ),
+    path(
+        "requisitions/source-people",
+        RequisitionSourcePeopleAPIView.as_view(),
+        name="requisition-source-people",
     ),
     path(
         "requisitions/source-units",

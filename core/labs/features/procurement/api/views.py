@@ -63,6 +63,7 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionItemResourceSerializer,
     RequisitionItemSerializer,
     RequisitionListQuerySerializer,
+    RequisitionPersonSerializer,
     RequisitionPresenceInputSerializer,
     RequisitionPresenceSerializer,
     RequisitionPriceRevisionInputSerializer,
@@ -76,6 +77,7 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionTransactionSerializer,
     RequisitionTransactionWriteSerializer,
     RequisitionVoidInputSerializer,
+    SourcePeopleQuerySerializer,
     SourceUnitOptionSerializer,
     person_payload,
     register_summary_payload,
@@ -179,6 +181,25 @@ class RequisitionSourceUnitOptionsAPIView(FeatureAPIView):
 
     def handle_get(self, request, *args, **kwargs):
         return self.respond(public.list_source_units())
+
+
+class RequisitionSourcePeopleAPIView(FeatureAPIView):
+    """Active Lab Mango users an internal transfer can come from (by name; at most 20)."""
+
+    schema_tags = ("Procurement",)
+    permission_classes = PROCUREMENT_ACCESS
+    get_contract = OperationContract(
+        query=SourcePeopleQuerySerializer,
+        success=ResponseContract.success("RequisitionSourcePeople", RequisitionPersonSerializer, many=True),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+    )
+
+    def handle_get(self, request, *args, **kwargs):
+        query = SourcePeopleQuerySerializer(data=request.query_params, context={"request": request})
+        if not query.is_valid():
+            return self.respond_problem("bad_request", code="invalid_query", errors=query.errors)
+        return self.respond(public.list_source_people(search=query.validated_data.get("q", "")))
 
 
 class RequisitionDetailAPIView(ProcurementAPIView):
@@ -410,6 +431,7 @@ class RequisitionListCreateAPIView(ProcurementAPIView):
                 ordering=filters.get("ordering", "-request_date"),
                 source_department=filters.get("source_department"),
                 source_group=filters.get("source_group"),
+                source_user=filters.get("source_user"),
             )
         )
 
@@ -1325,6 +1347,7 @@ class RequisitionRegisterSummaryAPIView(ProcurementAPIView):
                 search=filters.get("q", ""),
                 source_department=filters.get("source_department"),
                 source_group=filters.get("source_group"),
+                source_user=filters.get("source_user"),
             ),
             project=lambda summary: self.respond(register_summary_payload(summary)),
         )

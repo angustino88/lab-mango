@@ -4,6 +4,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
@@ -87,6 +88,9 @@ class CreateRequisitionInput:
     # Internal transfer: the department (and optionally its group) the goods come from.
     source_department_id: int | None = None
     source_group_id: int | None = None
+    # ... or a Lab Mango user, or a typed-in team or person outside Lab Mango (one kind only).
+    source_user_id: int | None = None
+    source_name: str = ""
     # Set by ``duplicate_requisition``: the requisition this draft was copied from (recorded in the audit trail).
     duplicated_from: int | None = None
 
@@ -281,11 +285,43 @@ def _unit_ref(unit) -> dict[str, object] | None:
     return {"id": unit.pk, "name": unit.name} if unit is not None else None
 
 
-def source_unit_name(department, group) -> str:
-    """How a transfer's source unit reads wherever the counterparty is shown ("EDS · EDS1")."""
-    if department is None:
-        return ""
-    return f"{department.name} · {group.name}" if group is not None else department.name
+def _person_name(user) -> str:
+    return getattr(user, "display_name", "") or user.get_full_name() or user.get_username()
+
+
+@dataclass(frozen=True)
+class TransferSource:
+    """Where an internal transfer comes from: a department (and group), a Lab Mango user, or a typed-in name."""
+
+    department: Department | None = None
+    group: Group | None = None
+    user: object | None = None
+    name: str = ""
+
+    @property
+    def is_set(self) -> bool:
+        return self.department is not None or self.user is not None or bool(self.name)
+
+    @property
+    def label(self) -> str:
+        """How the source reads wherever the counterparty is shown ("EDS · EDS1", "Nam Tran", "Partner lab")."""
+        if self.department is not None:
+            return f"{self.department.name} · {self.group.name}" if self.group is not None else self.department.name
+        if self.user is not None:
+            return _person_name(self.user)
+        return self.name
+
+    def as_fields(self) -> dict[str, object]:
+        return {
+            "source_department": self.department,
+            "source_group": self.group,
+            "source_user": self.user,
+            "source_name": self.name,
+        }
+
+
+MAX_SOURCE_NAME_LENGTH = 255
+SOURCE_FIELDS = ("source_department_id", "source_group_id", "source_user_id", "source_name")
 
 
 def require_channel_allowed(channel: str, actor) -> None:
@@ -303,22 +339,57 @@ def require_channel_allowed(channel: str, actor) -> None:
         )
 
 
-def resolve_source_unit(
-    channel: str, department_id: int | None, group_id: int | None, *, current: Requisition | None = None
-) -> tuple[Department | None, Group | None]:
-    """The department and group an internal transfer comes from, from the organisation's own lists.
+def has_transfer_source(requisition: Requisition) -> bool:
+    return bool(requisition.source_department_id or requisition.source_user_id or requisition.source_name)
 
-    Only an internal transfer names a source unit. The department must be active (one already on the requisition
-    stays valid if it was deactivated later); a group must be active and belong to that department. A group alone
-    names its department.
+
+def resolve_transfer_source(
+    channel: str,
+    *,
+    department_id: int | None = None,
+    group_id: int | None = None,
+    user_id: int | None = None,
+    name: str | None = None,
+    current: Requisition | None = None,
+) -> TransferSource:
+    """Where an internal transfer comes from, as one of three kinds (at most one):
+
+    * a department from the organisation's list, optionally one of its groups (a group alone names its
+      department);
+    * a Lab Mango user;
+    * a typed-in name, for a team or a person outside Lab Mango.
+
+    Only an internal transfer names a source. Departments, groups and users must be active (one already on the
+    requisition stays valid if it was deactivated later).
     """
-    if department_id is None and group_id is None:
-        return None, None
+    name = (name or "").strip()
+    if department_id is None and group_id is None and user_id is None and not name:
+        return TransferSource()
     if channel != SourcingChannel.INTERNAL_TRANSFER:
         raise RequisitionDraftValidationFailed(
-            "Only an internal transfer names a source department or group.",
-            details={"source_department_id": "Only for internal transfers."},
+            "Only an internal transfer names where the goods come from.",
+            details={"source": "Only for internal transfers."},
         )
+    kinds = sum((department_id is not None or group_id is not None, user_id is not None, bool(name)))
+    if kinds > 1:
+        raise RequisitionDraftValidationFailed(
+            "Name one source: a department or group, a user, or a typed-in name.",
+            details={"source": "One kind of source only."},
+        )
+    if len(name) > MAX_SOURCE_NAME_LENGTH:
+        raise RequisitionDraftValidationFailed(
+            "The source name is too long.", details={"source_name": f"At most {MAX_SOURCE_NAME_LENGTH} characters."}
+        )
+    if name:
+        return TransferSource(name=name)
+    if user_id is not None:
+        user = get_user_model().objects.filter(pk=user_id).first()
+        kept = current.source_user_id if current is not None else None
+        if user is None or (not user.is_active and user.pk != kept):
+            raise RequisitionDraftValidationFailed(
+                "Select an active user.", details={"source_user_id": "Unknown or inactive user."}
+            )
+        return TransferSource(user=user)
     kept_department = current.source_department_id if current is not None else None
     kept_group = current.source_group_id if current is not None else None
     group = None
@@ -345,7 +416,7 @@ def resolve_source_unit(
         raise RequisitionDraftValidationFailed(
             "Select an active department.", details={"source_department_id": "Unknown or inactive department."}
         )
-    return department, group
+    return TransferSource(department=department, group=group)
 
 
 def _audit_snapshot(requisition: Requisition, item: RequisitionItem | None = None) -> dict[str, object]:
@@ -362,6 +433,12 @@ def _audit_snapshot(requisition: Requisition, item: RequisitionItem | None = Non
         "loan_return_date": requisition.loan_return_date.isoformat() if requisition.loan_return_date else None,
         "source_department": _unit_ref(requisition.source_department),
         "source_group": _unit_ref(requisition.source_group),
+        "source_user": (
+            {"id": requisition.source_user_id, "name": _person_name(requisition.source_user)}
+            if requisition.source_user_id
+            else None
+        ),
+        "source_name": requisition.source_name,
     }
     if item is not None:
         result.update(
@@ -419,36 +496,34 @@ def _locked_draft(requisition_id: int, actor) -> Requisition:
     return requisition
 
 
-def _apply_source_unit(requisition: Requisition, changes: dict[str, object]) -> None:
-    """Resolve a draft's source unit after a change of channel or unit, in place in ``changes``.
+def _apply_transfer_source(requisition: Requisition, changes: dict[str, object]) -> None:
+    """Resolve a draft's source after a change of channel or source, in place in ``changes``.
 
-    A new department without a group clears the group; leaving the transfer channel drops the unit. While a
-    transfer names a unit, ``supplier`` (the counterparty shown everywhere) is the unit's name.
+    Any source field in the change replaces the whole source with the fields sent (a new department without a
+    group clears the group); leaving the transfer channel drops it. While a transfer names a source, ``supplier``
+    (the counterparty shown everywhere) is its label.
     """
-    has_department = "source_department_id" in changes
-    has_group = "source_group_id" in changes
+    sent = {key: changes.pop(key) for key in SOURCE_FIELDS if key in changes}
     channel = changes.get("sourcing_channel", requisition.sourcing_channel)
-    department_id = changes.pop("source_department_id", requisition.source_department_id)
-    if has_group:
-        group_id = changes.pop("source_group_id")
-    else:
-        group_id = None if has_department else requisition.source_group_id
-    if channel != SourcingChannel.INTERNAL_TRANSFER and not (has_department or has_group):
-        department_id = group_id = None
-    if (
-        not (has_department or has_group)
-        and department_id == requisition.source_department_id
-        and (group_id == requisition.source_group_id)
-    ):
-        if department_id is not None and "supplier" in changes:
-            changes["supplier"] = requisition.supplier  # the unit's name stays the counterparty
-        return
-    department, group = resolve_source_unit(channel, department_id, group_id, current=requisition)
-    changes["source_department"] = department
-    changes["source_group"] = group
-    if department is not None:
-        changes["supplier"] = source_unit_name(department, group)
-    elif requisition.source_department_id is not None:
+    if not sent:
+        if channel == SourcingChannel.INTERNAL_TRANSFER:
+            if has_transfer_source(requisition) and "supplier" in changes:
+                changes["supplier"] = requisition.supplier  # the source's label stays the counterparty
+            return
+        if not has_transfer_source(requisition):
+            return
+    source = resolve_transfer_source(
+        channel,
+        department_id=sent.get("source_department_id"),
+        group_id=sent.get("source_group_id"),
+        user_id=sent.get("source_user_id"),
+        name=sent.get("source_name"),
+        current=requisition,
+    )
+    changes.update(source.as_fields())
+    if source.is_set:
+        changes["supplier"] = source.label
+    elif has_transfer_source(requisition):
         changes["supplier"] = ""
 
 
@@ -466,15 +541,14 @@ def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> 
         "needed_by_date",
         "sourcing_channel",
         "loan_return_date",
-        "source_department_id",
-        "source_group_id",
+        *SOURCE_FIELDS,
     }
     if set(command.changes) - allowed:
         raise RequisitionDraftValidationFailed("Unsupported requisition fields.")
     before = _audit_snapshot(requisition)
     if "sourcing_channel" in command.changes:
         require_channel_allowed(str(command.changes["sourcing_channel"]), actor)
-    _apply_source_unit(requisition, command.changes)
+    _apply_transfer_source(requisition, command.changes)
     if "currency" in command.changes:
         if not isinstance(command.changes["currency"], str):
             raise RequisitionDraftValidationFailed(
@@ -704,13 +778,16 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
         # lifecycle commands; creating it directly in a later state would bypass those records.
         raise ValidationError({"status": "A requisition starts as a draft; send it to the company when ready."})
     require_channel_allowed(command.sourcing_channel, actor)
-    source_department, source_group = resolve_source_unit(
-        command.sourcing_channel, command.source_department_id, command.source_group_id
+    source = resolve_transfer_source(
+        command.sourcing_channel,
+        department_id=command.source_department_id,
+        group_id=command.source_group_id,
+        user_id=command.source_user_id,
+        name=command.source_name,
     )
     requisition = Requisition(
-        supplier=source_unit_name(source_department, source_group) or command.supplier.strip(),
-        source_department=source_department,
-        source_group=source_group,
+        supplier=source.label or command.supplier.strip(),
+        **source.as_fields(),
         needed_by_date=command.needed_by_date,
         sourcing_channel=command.sourcing_channel,
         loan_return_date=command.loan_return_date,
@@ -810,13 +887,15 @@ def duplicate_requisition(command: DuplicateRequisitionInput, *, actor) -> Requi
             notes=source.notes,
             items=tuple(lines),
             sourcing_channel=source.sourcing_channel,
-            # The source unit is copied while it is still in use; otherwise the new draft asks for one again.
+            # The source is copied while it is still in use; otherwise the new draft asks for one again.
             source_department_id=source.source_department_id
             if source.source_department and source.source_department.active
             else None,
             source_group_id=source.source_group_id
             if source.source_group and source.source_group.active and source.source_department.active
             else None,
+            source_user_id=source.source_user_id if source.source_user and source.source_user.is_active else None,
+            source_name=source.source_name,
             request_id=command.request_id,
             duplicated_from=source.pk,
         ),

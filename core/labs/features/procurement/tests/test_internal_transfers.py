@@ -83,7 +83,7 @@ def test_a_transfer_names_its_source_unit_and_reads_it_as_the_counterparty(clien
     [
         ({"source_group_id": "adas2", "source_department_id": "eds"}, "source_group_id"),  # group of another unit
         ({"source_department_id": "closed"}, "source_department_id"),  # inactive department
-        ({"source_department_id": "eds", "channel": "company_procurement"}, "source_department_id"),
+        ({"source_department_id": "eds", "channel": "company_procurement"}, "source"),
     ],
 )
 def test_the_source_unit_must_be_an_active_unit_of_a_transfer(client, units, payload, field):
@@ -284,3 +284,96 @@ def test_a_named_source_unit_cannot_be_retyped_through_the_references(client, un
     )
     assert retyped.status_code == 422, retyped.content
     assert client.get(f"{BASE}/{requisition_id}").json()["data"]["supplier"] == "EDS"
+
+
+# --- A user or a typed-in source ------------------------------------------------------------------------------
+
+
+def test_a_transfer_can_come_from_a_lab_mango_user(client, admin, units):
+    giver = User.objects.create_user(username="nam", display_name="Nam Tran")
+    requisition_id = _create_channel(client, "internal_transfer", source_user_id=giver.pk)
+
+    data = client.get(f"{BASE}/{requisition_id}").json()["data"]
+    assert data["source_user"] == {"id": giver.pk, "name": "Nam Tran"}
+    assert (data["supplier"], data["source_department"], data["source_name"]) == ("Nam Tran", None, "")
+    assert [row["id"] for row in client.get(BASE, {"source_user": giver.pk}).json()["data"]] == [requisition_id]
+    assert _approve(client, requisition_id).status_code == 200
+
+
+def test_a_transfer_can_come_from_a_team_or_person_outside_lab_mango(client, units):
+    requisition_id = _create_channel(client, "internal_transfer", source_name="  Partner lab, Dr. Mai  ")
+
+    data = client.get(f"{BASE}/{requisition_id}").json()["data"]
+    assert (data["source_name"], data["supplier"], data["source_user"]) == (
+        "Partner lab, Dr. Mai",
+        "Partner lab, Dr. Mai",
+        None,
+    )
+    assert [row["id"] for row in client.get(BASE, {"q": "partner lab"}).json()["data"]] == [requisition_id]
+    created = RequisitionAuditEvent.objects.get(requisition_id=requisition_id, action="create")
+    assert created.after["source_name"] == "Partner lab, Dr. Mai"
+    assert _approve(client, requisition_id).status_code == 200
+
+
+def test_a_transfer_names_one_kind_of_source_and_switching_replaces_it(client, admin, units):
+    both = client.post(
+        BASE,
+        {
+            "request_date": "2026-11-01",
+            "sourcing_channel": "internal_transfer",
+            "source_department_id": units["eds"].pk,
+            "source_name": "Someone",
+            "items": [{"description": "Scope", "quantity": 1, "unit_price": {"amount": "0.00", "currency": "EUR"}}],
+        },
+        format="json",
+    )
+    assert both.status_code == 422, both.content
+
+    requisition_id = _create_channel(
+        client, "internal_transfer", source_department_id=units["eds"].pk, source_group_id=units["eds1"].pk
+    )
+    etag, _ = _etag(client, requisition_id)
+    typed = client.patch(
+        f"{BASE}/{requisition_id}/draft", {"source_name": "Visiting team"}, format="json", HTTP_IF_MATCH=etag
+    )
+    assert typed.status_code == 200, typed.content
+    data = typed.json()["data"]
+    assert (data["source_department"], data["source_group"], data["source_name"], data["supplier"]) == (
+        None,
+        None,
+        "Visiting team",
+        "Visiting team",
+    )
+    etag, _ = _etag(client, requisition_id)
+    person = client.patch(
+        f"{BASE}/{requisition_id}/draft", {"source_user_id": admin.pk}, format="json", HTTP_IF_MATCH=etag
+    )
+    assert person.status_code == 200, person.content
+    assert (person.json()["data"]["source_name"], person.json()["data"]["supplier"]) == ("", "Transfer Admin")
+
+
+def test_inactive_users_cannot_be_named_and_people_are_searchable(client):
+    gone = User.objects.create_user(username="gone", display_name="Gone Person", is_active=False)
+    User.objects.create_user(username="nam", display_name="Nam Tran")
+
+    response = client.post(
+        BASE,
+        {
+            "request_date": "2026-11-01",
+            "sourcing_channel": "internal_transfer",
+            "source_user_id": gone.pk,
+            "items": [{"description": "Scope", "quantity": 1, "unit_price": {"amount": "0.00", "currency": "EUR"}}],
+        },
+        format="json",
+    )
+    assert response.status_code == 422, response.content
+    people = client.get(f"{BASE}/source-people", {"q": "nam"}).json()["data"]
+    assert [person["name"] for person in people] == ["Nam Tran"]
+    assert "Gone Person" not in [p["name"] for p in client.get(f"{BASE}/source-people").json()["data"]]
+
+
+def test_a_duplicate_keeps_a_typed_in_source(client):
+    source = _create_channel(client, "internal_transfer", source_name="Partner lab")
+    copy = client.post(f"{BASE}/{source}/actions/duplicate", {}, format="json")
+    assert copy.status_code == 201, copy.content
+    assert client.get(f"{BASE}/{copy.json()['data']['id']}").json()["data"]["source_name"] == "Partner lab"

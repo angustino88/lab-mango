@@ -19778,6 +19778,17 @@ components:
           nullable: true
           description: 'Internal transfer only: the group (of that department) the
             goods come from (an active one from requisitions/source-units).'
+        source_user_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: 'Internal transfer only: the Lab Mango user the goods come
+            from (an active one from requisitions/source-units).'
+        source_name:
+          type: string
+          description: 'Internal transfer only: a team or person outside Lab Mango
+            the goods come from.'
+          maxLength: 255
         needed_by_date:
           type: string
           format: date
@@ -21137,8 +21148,11 @@ components:
       - status
     Requisition:
       type: object
-      description: The department and group an internal transfer comes from (null
-        for other channels).
+      description: 'Where an internal transfer comes from: a department (and group),
+        a user, or a typed-in name (one kind).
+
+
+        All empty for other channels.'
       properties:
         id:
           type: integer
@@ -21207,6 +21221,13 @@ components:
           nullable: true
           description: 'Internal transfer only: the group (of that department) the
             goods come from (an active one from requisitions/source-units).'
+        source_user_id:
+          type: integer
+          minimum: 1
+          writeOnly: true
+          nullable: true
+          description: 'Internal transfer only: the Lab Mango user the goods come
+            from (an active one from requisitions/source-units).'
         source_department:
           allOf:
           - $ref: '#/components/schemas/OrganisationUnitRef'
@@ -21217,6 +21238,16 @@ components:
           - $ref: '#/components/schemas/OrganisationUnitRef'
           nullable: true
           readOnly: true
+        source_user:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionPerson'
+          nullable: true
+          readOnly: true
+        source_name:
+          type: string
+          description: 'Internal transfer only: a team or person outside Lab Mango
+            the goods come from.'
+          maxLength: 255
         status:
           type: object
           additionalProperties:
@@ -21277,6 +21308,7 @@ components:
       - requisition_number
       - source_department
       - source_group
+      - source_user
       - status
       - updated_at
     RequisitionAccess:
@@ -21667,8 +21699,11 @@ components:
       - reason
     RequisitionDetail:
       type: object
-      description: The department and group an internal transfer comes from (null
-        for other channels).
+      description: 'Where an internal transfer comes from: a department (and group),
+        a user, or a typed-in name (one kind).
+
+
+        All empty for other channels.'
       properties:
         id:
           type: integer
@@ -21784,6 +21819,15 @@ components:
           - $ref: '#/components/schemas/OrganisationUnitRef'
           nullable: true
           readOnly: true
+        source_user:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionPerson'
+          nullable: true
+          readOnly: true
+        source_name:
+          type: string
+          readOnly: true
+          description: A team or person outside Lab Mango, typed in (empty otherwise).
         owner:
           allOf:
           - $ref: '#/components/schemas/RequisitionPerson'
@@ -21875,6 +21919,8 @@ components:
       - returned_at
       - source_department
       - source_group
+      - source_name
+      - source_user
       - status
       - submitted_at
       - supplier
@@ -22116,8 +22162,11 @@ components:
         * `other` - Other'
     RequisitionDraftHeaderOutput:
       type: object
-      description: The department and group an internal transfer comes from (null
-        for other channels).
+      description: 'Where an internal transfer comes from: a department (and group),
+        a user, or a typed-in name (one kind).
+
+
+        All empty for other channels.'
       properties:
         id:
           type: integer
@@ -22177,6 +22226,15 @@ components:
           - $ref: '#/components/schemas/OrganisationUnitRef'
           nullable: true
           readOnly: true
+        source_user:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionPerson'
+          nullable: true
+          readOnly: true
+        source_name:
+          type: string
+          readOnly: true
+          description: A team or person outside Lab Mango, typed in (empty otherwise).
         notes:
           type: string
           readOnly: true
@@ -22195,6 +22253,8 @@ components:
       - requisition_number
       - source_department
       - source_group
+      - source_name
+      - source_user
       - status
       - supplier
       - total
@@ -23157,6 +23217,16 @@ components:
       - unit_price
       - version
       x-embedded-resource: true
+    RequisitionSourcePeopleSerializersRequisitionPersonListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionPerson'
+      required:
+      - data
     RequisitionSourceUnitOptionsSerializersSourceUnitOptionListResponse:
       type: object
       description: Base serializer for successful API responses.

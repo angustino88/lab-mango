@@ -368,10 +368,11 @@ def _apply_references(
         if raw is None:
             continue
         value = raw.strip()
-        if name == "supplier" and requisition.source_department_id is not None and value != requisition.supplier:
+        has_source = requisition.source_department_id or requisition.source_user_id or requisition.source_name
+        if name == "supplier" and has_source and value != requisition.supplier:
             raise RequisitionDraftValidationFailed(
-                "A transfer's source unit is chosen from the departments; change it on the draft.",
-                details={"supplier": "Set by the source department and group."},
+                "A transfer's source is set on the draft; it cannot be retyped here.",
+                details={"supplier": "Set by the transfer's source."},
             )
         if len(value) > _REFERENCE_LIMITS[name]:
             raise RequisitionDraftValidationFailed(
@@ -401,10 +402,12 @@ def _check_commitment(requisition: Requisition, policy) -> None:
             "Record the date the equipment must be returned to the lender.",
             details={"loan_return_date": "Required for a loan."},
         )
-    if policy.channel == SourcingChannel.INTERNAL_TRANSFER and requisition.source_department_id is None:
+    if policy.channel == SourcingChannel.INTERNAL_TRANSFER and not (
+        requisition.source_department_id or requisition.source_user_id or requisition.source_name
+    ):
         raise RequisitionEvidenceRequired(
-            "Choose the department (and group) the goods are transferred from.",
-            details={"source_department_id": "Required for an internal transfer."},
+            "Say where the goods come from: a department or group, a user, or a team or person outside Lab Mango.",
+            details={"source": "Required for an internal transfer."},
         )
     if (
         policy.commit_evidence

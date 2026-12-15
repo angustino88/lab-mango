@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.db.models import (
     BooleanField,
     Case,
@@ -114,8 +115,11 @@ def _scoped_requisitions(
     search: str = "",
     source_department: int | None = None,
     source_group: int | None = None,
+    source_user: int | None = None,
 ) -> QuerySet[Requisition]:
     requisitions = visible_requisitions(Requisition.objects.all(), actor)
+    if source_user is not None:
+        requisitions = requisitions.filter(source_user_id=source_user)
     if source_department is not None:
         requisitions = requisitions.filter(source_department_id=source_department)
     if source_group is not None:
@@ -137,12 +141,13 @@ def list_requisitions(
     ordering: str = "-request_date",
     source_department: int | None = None,
     source_group: int | None = None,
+    source_user: int | None = None,
 ) -> QuerySet[Requisition]:
     """The requisition register, filtered on the server so the page count, tabs and totals agree.
 
     Only what ``actor`` may see (``visible_requisitions``; ``None`` for an admitted API key). ``shared_with``
     keeps only requisitions the person was invited to collaborate on; ``overdue`` keeps late ones (see
-    ``overdue_q``); ``source_department`` / ``source_group`` keep internal transfers from that unit. Each row
+    ``overdue_q``); ``source_department`` / ``source_group`` / ``source_user`` keep internal transfers from that source. Each row
     carries ``item_count`` and ``is_overdue``.
     """
     requisitions = _scoped_requisitions(
@@ -151,6 +156,7 @@ def list_requisitions(
         search=search,
         source_department=source_department,
         source_group=source_group,
+        source_user=source_user,
     )
     if status:
         requisitions = requisitions.filter(status=status)
@@ -162,7 +168,7 @@ def list_requisitions(
             item_count=Count("items", distinct=True),
             is_overdue=ExpressionWrapper(late, output_field=BooleanField()),
         )
-        .select_related("source_department", "source_group")
+        .select_related("source_department", "source_group", "source_user")
         .prefetch_related("items")
         .order_by(*REQUISITION_ORDERINGS.get(ordering, REQUISITION_ORDERINGS["-request_date"]))
     )
@@ -189,6 +195,7 @@ def summarize_requisitions(
     search: str = "",
     source_department: int | None = None,
     source_group: int | None = None,
+    source_user: int | None = None,
 ) -> RequisitionRegisterSummary:
     requisitions = _scoped_requisitions(
         actor=actor,
@@ -196,6 +203,7 @@ def summarize_requisitions(
         search=search,
         source_department=source_department,
         source_group=source_group,
+        source_user=source_user,
     )
     status_counts = {
         row["status"]: row["count"]
@@ -294,6 +302,7 @@ def list_requisition_transactions(*, requisition_id: int) -> QuerySet[Requisitio
 
 __all__ = [
     "SourceUnit",
+    "list_source_people",
     "list_source_units",
     "AWAITING_STATUSES",
     "REQUISITION_ORDERINGS",
@@ -334,4 +343,22 @@ def list_source_units() -> list[SourceUnit]:
     return [
         SourceUnit(id=pk, name=name, groups=tuple(groups.get(pk, ())))
         for pk, name in Department.objects.filter(active=True).order_by("name", "pk").values_list("pk", "name")
+    ]
+
+
+def list_source_people(*, search: str = "", limit: int = 20) -> list[dict[str, object]]:
+    """Active Lab Mango users a transfer can come from (at most ``limit`` matches, by name)."""
+    people = get_user_model().objects.filter(is_active=True)
+    term = search.strip()
+    if term:
+        people = people.filter(
+            Q(username__icontains=term)
+            | Q(display_name__icontains=term)
+            | Q(first_name__icontains=term)
+            | Q(last_name__icontains=term)
+            | Q(email__icontains=term)
+        )
+    return [
+        {"id": user.pk, "name": user.display_name or user.get_full_name() or user.get_username()}
+        for user in people.order_by("display_name", "username")[:limit]
     ]

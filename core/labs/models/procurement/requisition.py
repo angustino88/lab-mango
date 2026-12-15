@@ -119,6 +119,20 @@ class Requisition(TimeStampedModel, UserStampedModel):
         related_name="+",
         help_text=_("Internal transfer: the group of the source department the goods come from (optional)."),
     )
+    source_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_("Internal transfer: the Lab Mango user the goods come from."),
+    )
+    source_name = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("Internal transfer: a team or person outside Lab Mango the goods come from (typed in)."),
+    )
     needed_by_date = models.DateField(null=True, blank=True, help_text=_("Date the lab needs the goods."))
     submitted_at = models.DateTimeField(
         null=True, blank=True, help_text=_("When the request was sent to the company.")
@@ -168,12 +182,23 @@ class Requisition(TimeStampedModel, UserStampedModel):
         ordering = ("-request_date", "-id")
         constraints = [
             models.CheckConstraint(condition=Q(total_amount__gte=0), name="requisition_total_nonnegative"),
-            # Only an internal transfer names a source unit; a group is always of the named department (checked by
-            # the commands, which also keep ``supplier`` as its display name).
+            # Only an internal transfer names a source: a department (and group), a user, or a typed-in name; a group
+            # is always of the named department (checked by the commands, which keep ``supplier`` as its label).
             models.CheckConstraint(
                 condition=Q(sourcing_channel="internal_transfer")
-                | (Q(source_department__isnull=True) & Q(source_group__isnull=True)),
+                | (
+                    Q(source_department__isnull=True)
+                    & Q(source_group__isnull=True)
+                    & Q(source_user__isnull=True)
+                    & Q(source_name="")
+                ),
                 name="requisition_source_only_for_transfers",
+            ),
+            models.CheckConstraint(
+                condition=(Q(source_department__isnull=True) & Q(source_user__isnull=True))
+                | (Q(source_department__isnull=True) & Q(source_name=""))
+                | (Q(source_user__isnull=True) & Q(source_name="")),
+                name="requisition_source_single_kind",
             ),
             models.CheckConstraint(
                 condition=Q(source_group__isnull=True) | Q(source_department__isnull=False),
