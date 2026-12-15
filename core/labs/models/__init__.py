@@ -115,7 +115,7 @@ from .resource.base.status import (
     ResourceCondition,
     ResourceLifecycleStatus,
 )
-from .resource.bench import Bench, BenchFavorite, BenchGroup, BenchType
+from .resource.bench import Bench, BenchFavorite, BenchGroup, BenchSetupTemplate, BenchSetupTemplateItem, BenchType
 from .resource.equipment import (
     Equipment,
     EquipmentCategory,
@@ -210,6 +210,8 @@ __all__ = [
     "BenchSlotWatch",
     "BenchFavorite",
     "BenchGroup",
+    "BenchSetupTemplate",
+    "BenchSetupTemplateItem",
     "BenchType",
     "Booking",
     "BookingApprovalStatus",

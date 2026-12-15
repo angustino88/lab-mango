@@ -22,10 +22,13 @@ from core.labs.features.benches.queries.reference_data import (
     list_bench_type_options,
 )
 from core.labs.features.benches.queries.summaries import get_bench_status_summary
+from core.labs.features.equipment.public import list_bench_equipment_candidates
 
 from .filters import BENCH_FILTERS
 from .serializers import (
     BenchCreateSerializer,
+    BenchEquipmentCandidateSerializer,
+    BenchEquipmentCandidatesQuerySerializer,
     BenchEquipmentListQuerySerializer,
     BenchFavoriteSerializer,
     BenchForceDeleteResultSerializer,
@@ -185,6 +188,39 @@ class BenchEquipmentListAPIView(BenchAPIView):
         def read():
             selectors.get_bench(bench_id=bench_id, actor=request.user)
             return selectors.list_bench_equipment(bench_id=bench_id)
+
+        return self._execute(read)
+
+
+class BenchEquipmentCandidatesAPIView(BenchAPIView):
+    """Equipment that can be set up on this bench now, closest first (same station, same room, elsewhere).
+
+    A unit is listed when assigning it would succeed: in service, placeable on a bench, not on loan, not on
+    a bench. readiness=ready (default) also leaves out broken, in-maintenance, calibration-overdue and
+    reserved units; readiness=all lists them with warnings. Changes nothing.
+    """
+
+    get_contract = operation(
+        "BenchEquipmentCandidateList",
+        BenchEquipmentCandidateSerializer,
+        query=BenchEquipmentCandidatesQuerySerializer,
+        many=True,
+    )
+
+    def handle_get(self, request, bench_id, **kwargs):
+        filters, error = self.validate_query()
+        if error is not None:
+            return error
+        filters = {k: v for k, v in (filters or {}).items() if k not in ("page", "page_size") and v is not None}
+
+        def read():
+            bench = selectors.get_bench(bench_id=bench_id, actor=request.user)
+            station = bench.setup_location
+            return list_bench_equipment_candidates(
+                station_id=station.pk if station is not None else None,
+                room_id=station.room_id if station is not None else None,
+                **filters,
+            )
 
         return self._execute(read)
 

@@ -41,6 +41,8 @@ def test_contracts_are_a_neutral_type_only_boundary():
         "SaveStationStorageLayoutInput",
         "ActiveEquipmentBenchAssignment",
         "DeviceEquipmentMatch",
+        "SetupRequirement",
+        "SetupRequirementCheck",
     }
     assert "ActiveEquipmentBenchAssignment" in _exports(contracts)
     assert not any("django" in name or "rest_framework" in name for name in _absolute_imports(contracts))
@@ -67,6 +69,10 @@ def test_business_errors_are_separate_from_neutral_contracts():
 def test_public_module_exports_supported_queries_and_commands():
     public = FEATURE_ROOT / "public.py"
     assert set(_exports(public)) == {
+        "BENCH_CANDIDATE_PROXIMITY",
+        "BENCH_CANDIDATE_SOFT_PROBLEMS",
+        "list_bench_equipment_candidates",
+        "check_setup_requirements",
         "lock_monitoring_computing",
         "get_bench_layout",
         "save_bench_layout",

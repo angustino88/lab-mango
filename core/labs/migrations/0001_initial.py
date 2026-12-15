@@ -53,6 +53,11 @@ database is fresh). Verified by migrating two fresh databases, before and after 
 2026-12-15 (merge of main into the requisitions branch): the requisition operations above and the audit-session
 and 3D-storage operations from main touch separate tables, so both are kept, main's appended after this branch's;
 `makemigrations --check` is clean and a fresh database migrates.
+
+Written plan (AGENTS.md rule 6), 2026-12-15: `0003_bench_setup_templates` (additive: the BenchSetupTemplate and
+BenchSetupTemplateItem tables, core/labs/features/benches/docs/bench-setup-templates.md) is folded in at the
+end, operations unchanged, under ADR 005. Verified by migrating two fresh databases, before and after the fold,
+and comparing `pg_dump --schema-only`: identical. Rollback: restore the file from git history.
 """
 
 import uuid
@@ -14516,6 +14521,208 @@ class Migration(migrations.Migration):
                 condition=models.Q(("reference_key", ""), _negated=True),
                 fields=("reference_key",),
                 name="visual_model_asset_reference_key_uniq",
+            ),
+        ),
+        migrations.CreateModel(
+            name="BenchSetupTemplate",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("name", models.CharField(max_length=255, unique=True)),
+                ("description", models.TextField(blank=True, default="")),
+                ("is_active", models.BooleanField(db_index=True, default=True)),
+                (
+                    "bench_type",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="The kind of bench this set-up is for; optional.",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="setup_templates",
+                        to="labs.benchtype",
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("name", "pk"),
+            },
+        ),
+        migrations.CreateModel(
+            name="BenchSetupTemplateItem",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("position", models.PositiveSmallIntegerField(default=0)),
+                (
+                    "label",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Shown instead of the criteria.",
+                        max_length=255,
+                    ),
+                ),
+                ("quantity", models.PositiveSmallIntegerField(default=1)),
+                ("is_optional", models.BooleanField(default=False)),
+                (
+                    "category",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmentcategory",
+                    ),
+                ),
+                (
+                    "equipment_type",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmenttype",
+                    ),
+                ),
+                (
+                    "kind",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmentkind",
+                    ),
+                ),
+                (
+                    "manufacturer",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmentmanufacturer",
+                    ),
+                ),
+                (
+                    "product_model",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmentproductmodel",
+                    ),
+                ),
+                (
+                    "template",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="items",
+                        to="labs.benchsetuptemplate",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("template_id", "position", "pk"),
+            },
+        ),
+        migrations.AddConstraint(
+            model_name="benchsetuptemplate",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("name", ""), _negated=True),
+                name="bench_setup_tpl_name_not_empty",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchsetuptemplateitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("quantity__gte", 1), ("quantity__lte", 50)),
+                name="bench_setup_item_quantity_range",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchsetuptemplateitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("category__isnull", False),
+                    ("kind__isnull", False),
+                    ("equipment_type__isnull", False),
+                    ("manufacturer__isnull", False),
+                    ("product_model__isnull", False),
+                    _connector="OR",
+                ),
+                name="bench_setup_item_has_criterion",
             ),
         ),
     ]

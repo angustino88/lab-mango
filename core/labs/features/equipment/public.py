@@ -81,6 +81,9 @@ from .exceptions import (
     ReservationConflict,
     ReservationNotOpen,
 )
+from .queries.bench_candidates import PROXIMITY_VALUES as BENCH_CANDIDATE_PROXIMITY
+from .queries.bench_candidates import SOFT_PROBLEM_STATUSES as BENCH_CANDIDATE_SOFT_PROBLEMS
+from .queries.bench_candidates import list_bench_equipment_candidates
 from .queries.bench_layout import get_bench_layout
 from .queries.device_matching import (
     active_bench_assignments,
@@ -114,6 +117,7 @@ from .queries.placements import (
     summarize_active_placements,
 )
 from .queries.reservations import list_reservations
+from .queries.setup_check import check_setup_requirements
 from .queries.state_history import equipment_state_timelines
 from .queries.station_storage_layout import get_station_storage_layout
 from .queries.summaries import (
@@ -124,6 +128,10 @@ from .queries.summaries import (
 from .surface_geometry import equipment_footprint, resolve_surfaces
 
 __all__ = (
+    "BENCH_CANDIDATE_PROXIMITY",
+    "BENCH_CANDIDATE_SOFT_PROBLEMS",
+    "list_bench_equipment_candidates",
+    "check_setup_requirements",
     "get_bench_layout",
     "save_bench_layout",
     "get_station_storage_layout",

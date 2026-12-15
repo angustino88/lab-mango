@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
+from freezegun import freeze_time
 
 from core.common.notifications import DeliveryOutcome
 from core.labs.features.bench_bookings.application.slot_watch_collection import (
@@ -346,6 +347,9 @@ def test_email_renders_slot_details(enabled):
     assert "Book this slot" not in mail.outbox[0].body  # no app URL configured: no dead link
 
 
+# Local noon (UTC+7): the window below starts 10 minutes ahead; from 23:50 local it would fall on
+# tomorrow and the message would say "Tomorrow" instead of "Today".
+@freeze_time("2030-01-02T05:00:00Z")
 @pytest.mark.django_db
 def test_messages_link_to_a_prefilled_booking(enabled):
     from urllib.parse import parse_qs, urlsplit
