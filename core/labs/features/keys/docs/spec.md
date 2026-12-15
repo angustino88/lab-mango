@@ -46,3 +46,5 @@ Manual records cannot verify sensor state. Do not send RFID or biometric data to
 Future device ingestion needs authenticated device events, stable vendor IDs, external identity
 mapping and reconciliation of unknown or out-of-order movements. The manual workflow rejects
 conflicting movements, so device observations must be stored separately before matching bookings.
+
+See [Connecting a physical key locker](locker-integration.md) for current API examples, vendor requirements and the proposed pilot.
