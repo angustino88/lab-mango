@@ -628,6 +628,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1request-form
   /api/labs/requisitions/{requisition_id}/transactions:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1transactions
+  /api/labs/keys:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1keys
   /api/labs/lab-sessions:
     $ref: ./labs-lab-sessions.yml#/paths/~1api~1labs~1lab-sessions
   /api/labs/license-categories:
@@ -924,6 +926,8 @@ tags:
   description: Equipment endpoints
 - name: Expenses
   description: Expenses endpoints
+- name: Keys
+  description: Keys endpoints
 - name: Lab Sessions
   description: Lab Sessions endpoints
 - name: Leaderboard

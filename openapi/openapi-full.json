@@ -23517,6 +23517,75 @@
         "summary": "Get Groups Options"
       }
     },
+    "/api/labs/keys": {
+      "get": {
+        "operationId": "labs_keys_retrieve",
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyOverview"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Keys"
+      },
+      "post": {
+        "operationId": "labs_keys_create",
+        "tags": [
+          "Keys"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyCommand"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyCommand"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        },
+        "summary": "Create Keys"
+      }
+    },
     "/api/labs/lab-dashboard": {
       "get": {
         "operationId": "labs_lab_dashboard_retrieve",
@@ -69438,6 +69507,172 @@
         ],
         "x-embedded-resource": true
       },
+      "KeyActivity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "place": {
+            "type": "string"
+          },
+          "holder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "created_at",
+          "holder",
+          "id",
+          "place"
+        ],
+        "x-embedded-resource": true
+      },
+      "KeyCommand": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "locker, assign, book, cancel, checkout, return, toggle"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 500,
+            "minimum": 1
+          },
+          "slot": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "booking": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "loan": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "holder": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "request_id"
+        ]
+      },
+      "KeyDetails": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "is_enabled": {
+            "type": "boolean"
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reservation"
+            }
+          },
+          "loan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenLoan"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "bookings",
+          "category",
+          "code",
+          "is_enabled",
+          "loan",
+          "name"
+        ]
+      },
+      "KeyOverview": {
+        "type": "object",
+        "properties": {
+          "is_manager": {
+            "type": "boolean"
+          },
+          "lockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LockerSummary"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyActivity"
+            }
+          }
+        },
+        "required": [
+          "history",
+          "is_manager",
+          "lockers"
+        ]
+      },
       "KeyStorageEnum": {
         "enum": [
           "tpm",
@@ -73593,6 +73828,58 @@
           "equipment_id"
         ]
       },
+      "LockerSlot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "key": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyDetails"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "number"
+        ],
+        "x-embedded-resource": true
+      },
+      "LockerSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LockerSlot"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "location",
+          "name",
+          "slots"
+        ],
+        "x-embedded-resource": true
+      },
       "Login": {
         "type": "object",
         "properties": {
@@ -75309,6 +75596,27 @@
         ],
         "type": "string",
         "description": "* `upsert` - upsert\n* `delete` - delete"
+      },
+      "OpenLoan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "holder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "due_at",
+          "holder",
+          "id"
+        ],
+        "x-embedded-resource": true
       },
       "PaginationMeta": {
         "type": "object",
@@ -79932,6 +80240,40 @@
         "required": [
           "reason"
         ]
+      },
+      "Reservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "is_mine": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "is_collected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ends_at",
+          "id",
+          "is_collected",
+          "is_mine",
+          "owner",
+          "starts_at"
+        ],
+        "x-embedded-resource": true
       },
       "ResolutionCodeEnum": {
         "enum": [
@@ -90222,6 +90564,10 @@
     {
       "name": "Expenses",
       "description": "Expenses endpoints"
+    },
+    {
+      "name": "Keys",
+      "description": "Keys endpoints"
     },
     {
       "name": "Lab Sessions",
