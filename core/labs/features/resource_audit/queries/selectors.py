@@ -7,6 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models import Q, QuerySet
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.resource_audit.exceptions import ResourceNotFoundError
 from core.labs.models.auditing.resource_audit import ResourceAudit
 
@@ -249,7 +250,7 @@ def list_all_resource_audits(
         qs = qs.filter(auditor_id=auditor_id)
 
     if search:
-        qs = qs.filter(Q(remarks__icontains=search) | Q(auditor__username__icontains=search))
+        qs = qs.filter(text_search_q(search, ("remarks", "auditor__username")))
 
     return qs.order_by("-audited_at", "-id")
 

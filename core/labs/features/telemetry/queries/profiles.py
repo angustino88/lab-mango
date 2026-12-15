@@ -1,7 +1,8 @@
 """Read-only selectors for device profiles and metric definitions."""
 
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, QuerySet
 
+from core.common.queries.text_search import text_search_q
 from core.labs.models.telemetry import DeviceProfile, MetricDefinition
 
 
@@ -17,7 +18,7 @@ def list_device_profiles(*, key=None, status=None, protocol=None, search=None) -
         queryset = queryset.filter(protocol=protocol)
     if search:
         term = search.strip()
-        queryset = queryset.filter(Q(key__icontains=term) | Q(model__icontains=term) | Q(manufacturer__icontains=term))
+        queryset = queryset.filter(text_search_q(term, ("key", "model", "manufacturer")))
     return queryset.order_by("key", "-version")
 
 

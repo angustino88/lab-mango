@@ -11,10 +11,11 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
-from django.db.models import F, OrderBy, Q, QuerySet
+from django.db.models import F, OrderBy, QuerySet
 from rest_framework import serializers
 
 from core.common.api.pagination import PAGE_QUERY_PARAMS
+from core.common.queries.text_search import text_search_q
 
 
 class CSVField(serializers.CharField):
@@ -191,10 +192,7 @@ class FilterSpec:
                 needs_distinct = needs_distinct or item.distinct
         search_query = values.get("q")
         if search_query:
-            search = Q()
-            for path in self.search_fields:
-                search |= Q(**{f"{path}__icontains": search_query})
-            queryset = queryset.filter(search)
+            queryset = queryset.filter(text_search_q(search_query, self.search_fields))
             needs_distinct = needs_distinct or self.search_distinct
         requested = values.get("ordering", self.default_ordering)
         if requested:

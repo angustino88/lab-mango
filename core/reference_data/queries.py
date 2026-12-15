@@ -2,7 +2,9 @@
 
 from typing import Any
 
-from django.db.models import Q, QuerySet
+from django.db.models import QuerySet
+
+from core.common.queries.text_search import text_search_q
 
 from .contracts import ReferenceResource
 from .exceptions import ReferenceNotFound
@@ -17,7 +19,8 @@ def list_references(resource: ReferenceResource, *, actor: Any, filters: dict[st
         queryset = queryset.prefetch_related(*many)
     search = filters.get("search")
     if search:
-        queryset = queryset.filter(Q(**{f"{resource.label}__icontains": search}))
+        queryset = queryset.filter(text_search_q(search, (resource.label,)))
+
     for name in resource.fields:
         field = resource.model._meta.get_field(name)
         if field.many_to_one and filters.get(field.attname) is not None:

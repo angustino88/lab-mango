@@ -33,6 +33,7 @@ from django.utils import timezone
 from django_stubs_ext import WithAnnotations
 
 from core.common.domain.errors import NotFound
+from core.common.queries.text_search import text_search_q
 from core.labs.features.equipment.public import active_bench_assignments, equipment_ids_on_bench
 from core.labs.models.monitoring import (
     DeviceConnection,
@@ -129,14 +130,13 @@ def list_device_connections(
         queryset = queryset.filter(state=state)
     if search:
         queryset = queryset.filter(
-            Q(name__icontains=search)
-            | Q(serial_number__icontains=search)
-            | Q(hardware_ids__icontains=search)
-            | Q(equipment__name__icontains=search)
-            | Q(equipment__sku__icontains=search)
-            | Q(computing__name__icontains=search)
-            | Q(computing__sku__icontains=search)
+            text_search_q(
+                search,
+                ("name", "serial_number", "equipment__name", "equipment__sku", "computing__name", "computing__sku"),
+                substring_fields=("hardware_ids",),
+            )
         )
+
     annotated = _annotated(queryset)
     if attention is not None:
         annotated = annotated.filter(needs_attention=attention)
