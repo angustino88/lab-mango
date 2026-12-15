@@ -212,6 +212,7 @@ class EquipmentPlacementAPIView(EquipmentAPIView):
                 rack_unit=data["rack_unit"],
                 rack_unit_height=data["rack_unit_height"],
                 rack_face=data["rack_face"],
+                storage_compartment=data["storage_compartment"],
             ),
             actor=self.acting_user,
         )

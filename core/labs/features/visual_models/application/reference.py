@@ -14,8 +14,8 @@ from core.labs.models.resource.equipment.reference_data import EquipmentCategory
 from core.labs.models.resource.location.station import StationType
 
 from ..contracts import AssetDetails, ModelStorage
-from ..reference_models import REFERENCE_MODELS, build_glb
-from . import store_asset
+from ..reference_models import REFERENCE_MODELS, build_reference_asset
+from . import upsert_reference_asset
 from .adapters import DjangoModelStorage
 
 LICENSE = "Built-in LabMango reference model (original work, no third-party content)"
@@ -212,6 +212,7 @@ PRODUCT_MODEL_WORDS: tuple[tuple[frozenset[str], str], ...] = (
 @dataclass
 class SeedReport:
     created: list[str] = field(default_factory=list)
+    updated: list[str] = field(default_factory=list)
     existing: list[str] = field(default_factory=list)
     station_types: list[str] = field(default_factory=list)
     equipment_categories: list[str] = field(default_factory=list)
@@ -246,9 +247,15 @@ def seed_reference_models(*, storage: ModelStorage | None = None, assign_default
     asset_ids: dict[str, int] = {}
     for model in REFERENCE_MODELS:
         details = AssetDetails(name=model.name, license=LICENSE, surface=model.surface)
-        asset, created = store_asset(build_glb(model), details, storage=storage)
+        content, spec = build_reference_asset(model)
+        asset, status = upsert_reference_asset(model.key, content, details, storage=storage, storage_spec=spec)
         asset_ids[model.key] = asset.pk
-        (report.created if created else report.existing).append(model.name)
+        if status == "created":
+            report.created.append(model.name)
+        elif status == "updated":
+            report.updated.append(model.name)
+        else:
+            report.existing.append(model.name)
     if assign_defaults:
         report.station_types = _assign_defaults(StationType, STATION_TYPE_WORDS, asset_ids)
         report.equipment_categories = _assign_defaults(EquipmentCategory, CATEGORY_WORDS, asset_ids)

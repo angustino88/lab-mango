@@ -60,6 +60,7 @@ from .application.reservations import (
     update_reservation,
 )
 from .application.save_bench_layout import save_bench_layout
+from .application.save_station_storage_layout import save_station_storage_layout
 from .application.unassign_equipment import UnassignEquipmentInput, unassign_equipment
 from .application.update_equipment import UpdateEquipmentInput, update_equipment
 from .categories.computing.application import SyncComputingActivityInput, sync_computing_activity
@@ -68,7 +69,7 @@ from .categories.computing.queries import (
     computing_activity_projection,
     effective_activity_status,
 )
-from .contracts import ActiveEquipmentBenchAssignment
+from .contracts import ActiveEquipmentBenchAssignment, SaveStationStorageLayoutInput
 from .exceptions import (
     EquipmentAlreadyAssigned,
     EquipmentAlreadyPlaced,
@@ -114,6 +115,7 @@ from .queries.placements import (
 )
 from .queries.reservations import list_reservations
 from .queries.state_history import equipment_state_timelines
+from .queries.station_storage_layout import get_station_storage_layout
 from .queries.summaries import (
     get_computing_activity_summary,
     get_equipment_category_status_summary,
@@ -124,6 +126,9 @@ from .surface_geometry import equipment_footprint, resolve_surfaces
 __all__ = (
     "get_bench_layout",
     "save_bench_layout",
+    "get_station_storage_layout",
+    "save_station_storage_layout",
+    "SaveStationStorageLayoutInput",
     "equipment_footprint",
     "resolve_surfaces",
     "MatchEquipmentInput",

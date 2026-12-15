@@ -38,6 +38,7 @@ def test_contracts_are_a_neutral_type_only_boundary():
     assert set(_exports(contracts)) == {
         "InactiveEquipmentSnapshot",
         "SaveBenchLayoutInput",
+        "SaveStationStorageLayoutInput",
         "ActiveEquipmentBenchAssignment",
         "DeviceEquipmentMatch",
     }
@@ -69,6 +70,9 @@ def test_public_module_exports_supported_queries_and_commands():
         "lock_monitoring_computing",
         "get_bench_layout",
         "save_bench_layout",
+        "get_station_storage_layout",
+        "save_station_storage_layout",
+        "SaveStationStorageLayoutInput",
         "resolve_surfaces",
         "equipment_footprint",
         "lookup_equipment",
