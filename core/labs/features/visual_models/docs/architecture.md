@@ -9,7 +9,7 @@ resource itself and edited from the resource's own screens.
   `sha256` (unique), optional `reference_key` (unique when non-empty, for in-place upgrades of built-in
   reference models), size, name, source URL and license, plus its placement (`rotation`, `surface`) and
   optional `storage_spec` (v1 schema describing interactive compartments and slide/hinge actuators for 3D
-  cabinets and shelves; validated on upload from GLB `asset.extras.labmango_storage` or when built in code).
+  cabinets, shelves, and test racks; validated on upload from GLB `asset.extras.labmango_storage` or when built in code).
 - **`visual_model` column** (nullable, `PROTECT`) on six resource tables. Catalog rows hold defaults:
   `StationType`, `EquipmentCategory`, `EquipmentProductModel`. Items hold their own choice: `Station`,
   `Bench`, `Equipment`.

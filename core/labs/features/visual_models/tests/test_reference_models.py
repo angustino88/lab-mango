@@ -379,6 +379,7 @@ def test_command_sets_equipment_category_defaults(monkeypatch):
         ("electronics-dry-cabinet", 6, 2),
         ("safety-cabinet", 4, 2),
         ("ventilated-equipment-locker", 6, 6),
+        ("embedded-test-rack", 6, 2),
     ],
 )
 def test_storage_reference_models_have_articulated_nodes_and_valid_storage_spec(
