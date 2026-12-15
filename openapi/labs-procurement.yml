@@ -910,6 +910,59 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Close Remaining Requisitions by Requisition ID
+  /api/labs/requisitions/{requisition_id}/actions/duplicate:
+    post:
+      operationId: labs_requisitions_actions_duplicate_create_by_requisition_id
+      description: 'Start a new draft from this requisition (a repeat order): the
+        caller owns it; replaced lines are left out.'
+      parameters:
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DuplicateRequisitionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DuplicateRequisitionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DuplicateRequisitionInput'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDuplicateSerializersRequisitionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Duplicate Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/record-return:
     post:
       operationId: labs_requisitions_actions_record_return_create_by_requisition_id
@@ -2066,6 +2119,77 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Delete Requisitions Items by Requisition ID Item ID
+  /api/labs/requisitions/{requisition_id}/items/{requisition_item_id}/actions/replace:
+    post:
+      operationId: labs_requisitions_items_actions_replace_create_by_requisition_id_requisition_item_id
+      description: 'Replace a line that cannot be supplied: its outstanding units
+        are closed and the replacement is linked to it.
+
+
+        A reason code, a reason and the supplier''s or company''s document are required;
+        the order''s amendment number
+
+        increments.'
+      parameters:
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: requisition_item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceLineInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReplaceLineInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReplaceLineInput'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetailSerializersRequisitionDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Replace Requisitions Items by Requisition ID Requisition Item ID
   /api/labs/requisitions/{requisition_id}/items/draft:
     get:
       operationId: labs_requisitions_items_draft_retrieve_by_requisition_id
@@ -2662,10 +2786,14 @@ components:
           items:
             type: integer
             minimum: 1
-          description: Optional change-order evidence uploaded to the requisition
-            beforehand.
-          maxItems: 50
+          description: 'The change order or supplier notice: documents uploaded to
+            this requisition beforehand (supplier or company notice, change order,
+            confirmation, quotation, invoice, contract or correction record); at least
+            one.'
+          maxItems: 20
+          minItems: 1
       required:
+      - document_ids
       - reason
     ApprovalDecisionInput:
       type: object
@@ -2695,6 +2823,25 @@ components:
           type: string
           maxLength: 2000
           minLength: 5
+        reason_code:
+          allOf:
+          - $ref: '#/components/schemas/CloseRemainingInputReasonCodeEnum'
+          description: 'Why the units will not come; recorded on every closed line.
+
+
+            * `out_of_stock` - Out of stock
+
+            * `no_vendor` - No vendor can supply it
+
+            * `discontinued` - Discontinued
+
+            * `short_delivery` - Short delivery accepted
+
+            * `supplier_cancelled` - Cancelled by the supplier or company
+
+            * `not_needed` - No longer needed
+
+            * `other` - Other'
         item_ids:
           type: array
           items:
@@ -2703,8 +2850,44 @@ components:
           description: Lines to close; empty closes every line that still expects
             units.
           maxItems: 500
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'The supplier''s or company''s notice: documents uploaded to
+            this requisition beforehand (supplier or company notice, change order,
+            confirmation, quotation, invoice, contract or correction record); at least
+            one.'
+          maxItems: 20
+          minItems: 1
       required:
+      - document_ids
       - reason
+      - reason_code
+    CloseRemainingInputReasonCodeEnum:
+      enum:
+      - out_of_stock
+      - no_vendor
+      - discontinued
+      - short_delivery
+      - supplier_cancelled
+      - not_needed
+      - other
+      type: string
+      description: '* `out_of_stock` - Out of stock
+
+        * `no_vendor` - No vendor can supply it
+
+        * `discontinued` - Discontinued
+
+        * `short_delivery` - Short delivery accepted
+
+        * `supplier_cancelled` - Cancelled by the supplier or company
+
+        * `not_needed` - No longer needed
+
+        * `other` - Other'
     CurrencyAmount:
       type: object
       properties:
@@ -2931,6 +3114,13 @@ components:
       required:
       - item_id
       - version
+    DuplicateRequisitionInput:
+      type: object
+      properties:
+        request_date:
+          type: string
+          format: date
+          description: The new draft's request date; today when omitted.
     EditingFieldEnum:
       enum:
       - description
@@ -3742,6 +3932,65 @@ components:
       - pricing_status
       - rejected_quantity
       - voided_receipt_count
+    ReplaceLineInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 5
+        reason_code:
+          allOf:
+          - $ref: '#/components/schemas/ReplaceLineInputReasonCodeEnum'
+          description: 'Why the original line cannot be supplied.
+
+
+            * `out_of_stock` - Out of stock
+
+            * `no_vendor` - No vendor can supply it
+
+            * `discontinued` - Discontinued
+
+            * `supplier_cancelled` - Cancelled by the supplier or company
+
+            * `other` - Other'
+        replacement:
+          allOf:
+          - $ref: '#/components/schemas/DraftLineInput'
+          description: The replacement line (a purpose is required).
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'The supplier''s or company''s notice and/or the replacement''s
+            quotation: documents uploaded to this requisition beforehand (supplier
+            or company notice, change order, confirmation, quotation, invoice, contract
+            or correction record); at least one.'
+          maxItems: 20
+          minItems: 1
+      required:
+      - document_ids
+      - reason
+      - reason_code
+      - replacement
+    ReplaceLineInputReasonCodeEnum:
+      enum:
+      - out_of_stock
+      - no_vendor
+      - discontinued
+      - supplier_cancelled
+      - other
+      type: string
+      description: '* `out_of_stock` - Out of stock
+
+        * `no_vendor` - No vendor can supply it
+
+        * `discontinued` - Discontinued
+
+        * `supplier_cancelled` - Cancelled by the supplier or company
+
+        * `other` - Other'
     RequestApprovalInput:
       type: object
       properties:
@@ -4385,8 +4634,17 @@ components:
           readOnly: true
         can_close_remaining:
           type: boolean
-          description: 'Some units arrived and others are still expected: the rest
-            can be closed as never coming.'
+          description: 'Units are still expected: some or all lines can be closed
+            as never coming (with the supplier''s notice).
+
+
+            Closing every line of a requisition that received nothing is refused (cancel
+            it instead).'
+          readOnly: true
+        can_replace_lines:
+          type: boolean
+          description: A line still expecting units can be replaced (out of stock,
+            no vendor, discontinued).
           readOnly: true
         can_record_return:
           type: boolean
@@ -4410,6 +4668,7 @@ components:
       - can_amend_order
       - can_close_remaining
       - can_record_return
+      - can_replace_lines
       - channel
       - collaborator_count
       - commit_evidence
@@ -4621,6 +4880,7 @@ components:
       - loan_agreement
       - correction
       - order_amendment
+      - supplier_notice
       - return_record
       - other
       type: string
@@ -4661,6 +4921,9 @@ components:
         * `correction` - Correction / cancellation record
 
         * `order_amendment` - Order amendment / change order
+
+        * `supplier_notice` - Supplier / company notice (out of stock, discontinued,
+        no vendor)
 
         * `return_record` - Return / handback record
 
@@ -4778,6 +5041,14 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/RequisitionItemDetail'
+      required:
+      - data
+    RequisitionDuplicateSerializersRequisitionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Requisition'
       required:
       - data
     RequisitionEditing:
@@ -4910,6 +5181,24 @@ components:
           type: integer
           readOnly: true
           description: Units closed as never coming.
+        close_reason:
+          type: string
+          readOnly: true
+          description: Why the closed units will not come (out_of_stock, no_vendor,
+            discontinued, short_delivery, supplier_cancelled, not_needed, other);
+            empty while nothing is closed.
+        replaces_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: The line of this requisition that this line replaces.
+        replaced_by:
+          type: array
+          items:
+            type: integer
+          description: Ids of the lines added to replace this one (out of stock, no
+            vendor, discontinued).
+          readOnly: true
         quantity_outstanding:
           type: integer
           description: 'Units still expected: ordered, less accepted, less closed.'
@@ -4926,6 +5215,7 @@ components:
           readOnly: true
       required:
       - allocated_count
+      - close_reason
       - created_at
       - description
       - id
@@ -4938,6 +5228,8 @@ components:
       - quantity_closed
       - quantity_outstanding
       - quantity_rejected
+      - replaced_by
+      - replaces_id
       - requisition
       - unit
       - unit_price
@@ -5051,6 +5343,24 @@ components:
           type: integer
           readOnly: true
           description: Units closed as never coming.
+        close_reason:
+          type: string
+          readOnly: true
+          description: Why the closed units will not come (out_of_stock, no_vendor,
+            discontinued, short_delivery, supplier_cancelled, not_needed, other);
+            empty while nothing is closed.
+        replaces_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: The line of this requisition that this line replaces.
+        replaced_by:
+          type: array
+          items:
+            type: integer
+          description: Ids of the lines added to replace this one (out of stock, no
+            vendor, discontinued).
+          readOnly: true
         quantity_outstanding:
           type: integer
           description: 'Units still expected: ordered, less accepted, less closed.'
@@ -5067,6 +5377,7 @@ components:
           readOnly: true
       required:
       - allocated_count
+      - close_reason
       - created_at
       - description
       - id
@@ -5079,6 +5390,8 @@ components:
       - quantity_closed
       - quantity_outstanding
       - quantity_rejected
+      - replaced_by
+      - replaces_id
       - requisition
       - unit
       - unit_price
@@ -5399,7 +5712,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RequisitionLinePriceInput'
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'The invoice, quotation or confirmation behind the new prices:
+            documents uploaded to this requisition beforehand (supplier or company
+            notice, change order, confirmation, quotation, invoice, contract or correction
+            record); at least one.'
+          maxItems: 20
+          minItems: 1
       required:
+      - document_ids
       - reason
     RequisitionPriorityOption:
       type: object
@@ -5587,6 +5912,24 @@ components:
           type: integer
           readOnly: true
           description: Units closed as never coming.
+        close_reason:
+          type: string
+          readOnly: true
+          description: Why the closed units will not come (out_of_stock, no_vendor,
+            discontinued, short_delivery, supplier_cancelled, not_needed, other);
+            empty while nothing is closed.
+        replaces_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: The line of this requisition that this line replaces.
+        replaced_by:
+          type: array
+          items:
+            type: integer
+          description: Ids of the lines added to replace this one (out of stock, no
+            vendor, discontinued).
+          readOnly: true
         quantity_outstanding:
           type: integer
           description: 'Units still expected: ordered, less accepted, less closed.'
@@ -5603,6 +5946,7 @@ components:
           readOnly: true
       required:
       - allocated_count
+      - close_reason
       - created_at
       - description
       - id
@@ -5615,6 +5959,8 @@ components:
       - quantity_closed
       - quantity_outstanding
       - quantity_rejected
+      - replaced_by
+      - replaces_id
       - requisition
       - unit
       - unit_price

@@ -157,6 +157,18 @@ class Requisition(TimeStampedModel, UserStampedModel):
         ]
 
 
+class LineCloseReason(models.TextChoices):
+    """Why the outstanding units of a line will never arrive (recorded with the supplier's or company's notice)."""
+
+    OUT_OF_STOCK = "out_of_stock", _("Out of stock")
+    NO_VENDOR = "no_vendor", _("No vendor can supply it")
+    DISCONTINUED = "discontinued", _("Discontinued")
+    SHORT_DELIVERY = "short_delivery", _("Short delivery accepted")
+    SUPPLIER_CANCELLED = "supplier_cancelled", _("Cancelled by the supplier or company")
+    NOT_NEEDED = "not_needed", _("No longer needed")
+    OTHER = "other", _("Other")
+
+
 class RequisitionItem(TimeStampedModel, UserStampedModel):
     requisition = models.ForeignKey(Requisition, related_name="items", on_delete=models.PROTECT)
     description = models.CharField(max_length=255)
@@ -183,6 +195,21 @@ class RequisitionItem(TimeStampedModel, UserStampedModel):
             "Units that will not be delivered (closed short with a reason); they no longer count as outstanding."
         ),
     )
+    close_reason = models.CharField(
+        max_length=32,
+        choices=LineCloseReason.choices,
+        blank=True,
+        default="",
+        help_text=_("Why the closed units will not arrive (the latest closure); empty while nothing is closed."),
+    )
+    replaces = models.ForeignKey(
+        "self",
+        related_name="replacements",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        help_text=_("The line of the same requisition this line replaces (out of stock, no vendor, discontinued)."),
+    )
 
     class Meta:
         app_label = "labs"
@@ -196,6 +223,10 @@ class RequisitionItem(TimeStampedModel, UserStampedModel):
             models.CheckConstraint(
                 condition=Q(quantity_closed__lte=models.F("quantity")), name="requisition_item_closed_within_quantity"
             ),
+            models.CheckConstraint(
+                condition=Q(quantity_closed=0) | ~Q(close_reason=""), name="requisition_item_closed_has_reason"
+            ),
+            models.CheckConstraint(condition=~Q(replaces=models.F("id")), name="requisition_item_not_self_replacing"),
         ]
 
 
@@ -358,6 +389,7 @@ class RequisitionAuditAction(models.TextChoices):
     APPROVAL = "approval", _("Approval requested or decided")
     LOAN_RETURN = "loan_return", _("Returned to lender")
     AMEND = "amend", _("Order amended")
+    REPLACE = "replace", _("Line replaced")
 
 
 class RequisitionAuditEvent(models.Model):

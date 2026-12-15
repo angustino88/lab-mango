@@ -24,6 +24,7 @@ from core.labs.features.procurement.application.commands import (
     DraftLineInput,
     _require_match,
     _validate_draft_line,
+    require_line_capacity,
     requisition_etag,
 )
 from core.labs.features.procurement.application.notifications import actor_name, notify_followers
@@ -37,8 +38,10 @@ from core.labs.features.procurement.application.receiving import (
     _lock_requisition,
     _require_reason,
     accepted_quantities,
+    evidence_snapshot,
     outstanding_quantity,
     record_goods_receipt,
+    require_change_evidence,
     settle_receiving_status,
     upload_requisition_document,
 )
@@ -53,6 +56,7 @@ from core.labs.features.procurement.exceptions import (
 from core.labs.models import (
     RECEIPT_EVIDENCE_TYPES,
     GoodsReceipt,
+    LineCloseReason,
     Requisition,
     RequisitionAuditAction,
     RequisitionDocument,
@@ -63,6 +67,17 @@ from core.labs.models import (
 )
 
 MAX_DELIVERY_PARTS = 20
+AWAITING_DELIVERY = (RequisitionStatus.SUBMITTED, RequisitionStatus.ORDERED)
+# A replacement answers "this cannot be supplied"; accepting a short delivery or dropping the need is a closure.
+REPLACE_REASONS = frozenset(
+    {
+        LineCloseReason.OUT_OF_STOCK,
+        LineCloseReason.NO_VENDOR,
+        LineCloseReason.DISCONTINUED,
+        LineCloseReason.SUPPLIER_CANCELLED,
+        LineCloseReason.OTHER,
+    }
+)
 MAX_AMENDED_LINES = 200
 AMENDABLE_STATUSES = (RequisitionStatus.SUBMITTED, RequisitionStatus.ORDERED, RequisitionStatus.RECEIVED)
 
@@ -75,31 +90,45 @@ class CloseRemainingInput:
     requisition_id: int
     if_match: str | None
     reason: str
+    # Why the units will not come (``LineCloseReason``), recorded on every closed line.
+    reason_code: str = ""
     # Lines to close; empty closes every line that still expects units.
     item_ids: tuple[int, ...] = ()
+    # The supplier's or company's notice (out of stock, discontinued, short delivery accepted).
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
+
+
+def _close_reason(code: str, *, allowed=None) -> str:
+    choices = allowed if allowed is not None else set(LineCloseReason.values)
+    if code not in choices:
+        raise RequisitionEvidenceRequired(
+            "Say why the units will not come.",
+            details={"reason_code": f"One of: {', '.join(sorted(choices))}."},
+        )
+    return code
 
 
 @transaction.atomic
 def close_remaining_quantity(command: CloseRemainingInput, *, actor) -> Requisition:
-    """Record that the units still outstanding will never arrive (back-order cancelled, short delivery accepted).
+    """Record that the units still outstanding on some or all lines will never arrive.
 
-    The ordered quantity is kept; ``quantity_closed`` records the shortfall, so the order, what arrived and what
-    was given up stay visible. When every line is settled the requisition becomes received. Voiding a receipt
-    later reopens the units it had accepted. A requisition with nothing received is cancelled instead.
+    Each closure carries a reason code (out of stock, no vendor, discontinued, short delivery accepted, ...) and the
+    supplier's or company's notice. The ordered quantity is kept; ``quantity_closed`` records the shortfall, so the
+    order, what arrived and what was given up stay visible. When every line is settled the requisition becomes
+    received. Voiding a receipt later reopens the units it had accepted. Closing every line of a requisition that
+    received nothing is refused: cancel it instead.
     """
     requisition = _lock_requisition(command.requisition_id)
     _require_match(command.if_match, requisition_etag(requisition))
     reason = _require_reason(command.reason, what="close the remaining quantity")
-    if requisition.status not in (RequisitionStatus.SUBMITTED, RequisitionStatus.ORDERED):
+    code = _close_reason(command.reason_code)
+    if requisition.status not in AWAITING_DELIVERY:
         raise RequisitionTransitionNotAllowed(
             f"Only a requisition awaiting delivery can close its remaining quantity (it is {requisition.status})."
         )
+    documents = require_change_evidence(requisition, command.document_ids, what="close the remaining quantity")
     accepted = accepted_quantities(requisition.pk)
-    if not any(accepted.values()):
-        raise RequisitionTransitionNotAllowed(
-            "Nothing was received on this requisition; cancel it instead of closing the remaining quantity."
-        )
     items = list(RequisitionItem.objects.select_for_update().filter(requisition=requisition).order_by("pk"))
     wanted = set(command.item_ids)
     unknown = wanted - {item.pk for item in items}
@@ -113,13 +142,23 @@ def close_remaining_quantity(command: CloseRemainingInput, *, actor) -> Requisit
         remaining = outstanding_quantity(item, accepted.get(item.pk, 0))
         if remaining == 0:
             continue
-        before[f"item:{item.pk}"] = {"quantity_closed": item.quantity_closed}
+        before[f"item:{item.pk}"] = {"quantity_closed": item.quantity_closed, "close_reason": item.close_reason}
         item.quantity_closed += remaining
-        after[f"item:{item.pk}"] = {"quantity_closed": item.quantity_closed, "closed_now": remaining}
+        item.close_reason = code
+        after[f"item:{item.pk}"] = {
+            "quantity_closed": item.quantity_closed,
+            "closed_now": remaining,
+            "close_reason": code,
+        }
         item.version += 1
-        item.save(actor=actor, update_fields={"quantity_closed", "version", "modified"})
+        item.save(actor=actor, update_fields={"quantity_closed", "close_reason", "version", "modified"})
     if not after:
         raise RequisitionTransitionNotAllowed("No units are outstanding on the selected lines.")
+    still_open = any(outstanding_quantity(item, accepted.get(item.pk, 0)) for item in items)
+    if not still_open and not any(accepted.values()):
+        raise RequisitionTransitionNotAllowed(
+            "Nothing was received on this requisition and this would close every line; cancel it instead."
+        )
     previous_status = requisition.status
     settle_receiving_status(requisition, accepted)
     requisition.last_modified_by = actor
@@ -133,7 +172,7 @@ def close_remaining_quantity(command: CloseRemainingInput, *, actor) -> Requisit
         request_id=command.request_id,
         reason=reason,
         before={"status": previous_status, **before},
-        after={"status": requisition.status, **after},
+        after={"status": requisition.status, **after, "documents": evidence_snapshot(documents)},
     )
     notify_followers(
         requisition,
@@ -421,7 +460,7 @@ def record_loan_return(command: RecordLoanReturnInput, *, actor) -> Requisition:
         after={
             "status": RequisitionStatus.RETURNED,
             "returned_at": command.returned_at.isoformat(),
-            "documents": [{"id": d.pk, "sha256": d.sha256, "document_type": d.document_type} for d in documents],
+            "documents": evidence_snapshot(documents),
         },
     )
     return requisition
@@ -443,24 +482,44 @@ class AmendOrderInput:
     reason: str
     lines: tuple[AmendLineInput, ...] = ()
     new_lines: tuple[DraftLineInput, ...] = ()
-    # Optional change-order evidence, uploaded to the requisition first (type order_amendment).
+    # The change order or supplier notice behind the amendment, uploaded to the requisition first (required).
     document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
-def _amendment_documents(requisition: Requisition, document_ids: tuple[int, ...]) -> list[RequisitionDocument]:
-    wanted = set(document_ids)
-    if not wanted:
-        return []
-    documents = list(
-        RequisitionDocument.objects.filter(pk__in=wanted, requisition=requisition, voided_at__isnull=True)
-    )
-    if len(documents) != len(wanted):
-        raise RequisitionEvidenceRequired(
-            "Reference documents uploaded to this requisition (and not voided).",
-            details={"document_ids": "Unknown or voided documents."},
+def _added_line(
+    requisition: Requisition, line: DraftLineInput, *, field: str, actor, replaces=None
+) -> RequisitionItem:
+    """Validate and create one line added to a committed order (an amendment or a replacement)."""
+    try:
+        priority = _validate_draft_line(line)
+    except RequisitionDraftValidationFailed as exc:
+        exc.details = {f"{field}.{key}": value for key, value in (exc.details or {}).items()}
+        raise
+    if line.currency is not None and line.currency != requisition.currency:
+        raise RequisitionDraftValidationFailed(
+            f"Use the requisition currency, {requisition.currency}.",
+            details={f"{field}.unit_price": "Wrong currency."},
         )
-    return documents
+    if not (line.purpose or "").strip():
+        raise RequisitionDraftValidationFailed(
+            "Every added line needs a purpose.", details={f"{field}.purpose": "Required."}
+        )
+    item = RequisitionItem(
+        requisition=requisition,
+        description=line.description.strip(),
+        quantity=line.quantity,
+        unit_price=line.unit_price,
+        notes=line.notes,
+        purpose=line.purpose.strip() if line.purpose else line.purpose,
+        priority=priority,
+        unit=line.unit.strip() if line.unit else line.unit,
+        replaces=replaces,
+        creator=actor,
+        last_modified_by=actor,
+    )
+    item.save(actor=actor)
+    return item
 
 
 @transaction.atomic
@@ -485,7 +544,9 @@ def amend_requisition_order(command: AmendOrderInput, *, actor) -> Requisition:
         raise RequisitionDraftValidationFailed(
             f"An amendment changes at most {MAX_AMENDED_LINES} lines.", details={"lines": "Too many."}
         )
-    documents = _amendment_documents(requisition, command.document_ids)
+    documents = require_change_evidence(requisition, command.document_ids, what="amend the order")
+    if command.new_lines:
+        require_line_capacity(requisition, adding=len(command.new_lines))
     items = {item.pk: item for item in RequisitionItem.objects.select_for_update().filter(requisition=requisition)}
     accepted = accepted_quantities(requisition.pk)
     allocations = {
@@ -526,33 +587,7 @@ def amend_requisition_order(command: AmendOrderInput, *, actor) -> Requisition:
         item.version += 1
         item.save(actor=actor, update_fields={"quantity", "version", "modified"})
     for index, line in enumerate(command.new_lines):
-        try:
-            priority = _validate_draft_line(line)
-        except RequisitionDraftValidationFailed as exc:
-            exc.details = {f"new_lines[{index}].{key}": value for key, value in (exc.details or {}).items()}
-            raise
-        if line.currency is not None and line.currency != requisition.currency:
-            raise RequisitionDraftValidationFailed(
-                f"Use the requisition currency, {requisition.currency}.",
-                details={f"new_lines[{index}].unit_price": "Wrong currency."},
-            )
-        if not (line.purpose or "").strip():
-            raise RequisitionDraftValidationFailed(
-                "Every added line needs a purpose.", details={f"new_lines[{index}].purpose": "Required."}
-            )
-        item = RequisitionItem(
-            requisition=requisition,
-            description=line.description.strip(),
-            quantity=line.quantity,
-            unit_price=line.unit_price,
-            notes=line.notes,
-            purpose=line.purpose.strip() if line.purpose else line.purpose,
-            priority=priority,
-            unit=line.unit.strip() if line.unit else line.unit,
-            creator=actor,
-            last_modified_by=actor,
-        )
-        item.save(actor=actor)
+        item = _added_line(requisition, line, field=f"new_lines[{index}]", actor=actor)
         after[f"item:{item.pk}"] = {
             "added": True,
             "description": item.description,
@@ -580,7 +615,7 @@ def amend_requisition_order(command: AmendOrderInput, *, actor) -> Requisition:
             "status": requisition.status,
             "amendment_number": requisition.amendment_number,
             **after,
-            "documents": [{"id": d.pk, "sha256": d.sha256, "document_type": d.document_type} for d in documents],
+            "documents": evidence_snapshot(documents),
         },
     )
     notify_followers(
@@ -593,6 +628,104 @@ def amend_requisition_order(command: AmendOrderInput, *, actor) -> Requisition:
     return requisition
 
 
+# --- Replace a line that cannot be supplied -----------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ReplaceLineInput:
+    requisition_id: int
+    if_match: str | None
+    item_id: int
+    reason_code: str
+    reason: str
+    replacement: DraftLineInput
+    # The supplier's or company's notice (out of stock, no vendor, discontinued) and/or the replacement's quotation.
+    document_ids: tuple[int, ...] = ()
+    request_id: str = ""
+
+
+@transaction.atomic
+def replace_requisition_line(command: ReplaceLineInput, *, actor) -> RequisitionItem:
+    """Replace a line that cannot be supplied: close its outstanding units and add the replacement, linked to it.
+
+    The original line is never edited beyond ``quantity_closed`` and ``close_reason`` (what arrived on it stays);
+    the new line records ``replaces`` so reports and the audit trail show what was substituted, by what and why.
+    A replacement is a change order: ``amendment_number`` increments and one ``replace`` audit event records both
+    lines and the evidence.
+    """
+    requisition = _lock_requisition(command.requisition_id)
+    _require_match(command.if_match, requisition_etag(requisition))
+    reason = _require_reason(command.reason, what="replace a line")
+    code = _close_reason(command.reason_code, allowed=set(REPLACE_REASONS))
+    if requisition.status not in AWAITING_DELIVERY:
+        raise RequisitionTransitionNotAllowed(
+            f"Only a requisition awaiting delivery can replace a line (it is {requisition.status})."
+        )
+    documents = require_change_evidence(requisition, command.document_ids, what="replace a line")
+    require_line_capacity(requisition)
+    original = RequisitionItem.objects.select_for_update().filter(pk=command.item_id, requisition=requisition).first()
+    if original is None:
+        raise RequisitionNotFound(f"Requisition line {command.item_id} is not part of this requisition.")
+    accepted = accepted_quantities(requisition.pk)
+    remaining = outstanding_quantity(original, accepted.get(original.pk, 0))
+    if remaining == 0:
+        raise RequisitionTransitionNotAllowed(
+            f"Line '{original.description}' expects no more units; there is nothing to replace."
+        )
+    before = {"quantity_closed": original.quantity_closed, "close_reason": original.close_reason}
+    original.quantity_closed += remaining
+    original.close_reason = code
+    original.version += 1
+    original.save(actor=actor, update_fields={"quantity_closed", "close_reason", "version", "modified"})
+    replacement = _added_line(requisition, command.replacement, field="replacement", actor=actor, replaces=original)
+    previous_status = requisition.status
+    requisition.amendment_number += 1
+    settle_receiving_status(requisition, accepted)
+    requisition.last_modified_by = actor
+    requisition.version += 1
+    requisition.save(actor=actor, update_fields={"amendment_number", "status", "version", "modified"})
+    record_requisition_audit(
+        requisition=requisition,
+        action=RequisitionAuditAction.REPLACE,
+        entity_type="requisition_item",
+        entity_id=original.pk,
+        actor=actor,
+        request_id=command.request_id,
+        reason=reason,
+        before={
+            "status": previous_status,
+            "amendment_number": requisition.amendment_number - 1,
+            f"item:{original.pk}": before,
+        },
+        after={
+            "status": requisition.status,
+            "amendment_number": requisition.amendment_number,
+            f"item:{original.pk}": {
+                "quantity_closed": original.quantity_closed,
+                "closed_now": remaining,
+                "close_reason": code,
+                "replaced_by": replacement.pk,
+            },
+            f"item:{replacement.pk}": {
+                "added": True,
+                "replaces": original.pk,
+                "description": replacement.description,
+                "quantity": replacement.quantity,
+                "unit_price": format(replacement.unit_price, ".2f"),
+            },
+            "documents": evidence_snapshot(documents),
+        },
+    )
+    notify_followers(
+        requisition,
+        actor=actor,
+        message=f"line replaced: {original.description} -> {replacement.description}",
+        details=f"{actor_name(actor)}: {reason}",
+        message_type="warning",
+    )
+    return replacement
+
+
 __all__ = [
     "AMENDABLE_STATUSES",
     "MAX_DELIVERY_PARTS",
@@ -603,9 +736,11 @@ __all__ = [
     "RecordDeliveryInput",
     "RecordLoanReturnInput",
     "ReleaseAllocationInput",
+    "ReplaceLineInput",
     "amend_requisition_order",
     "close_remaining_quantity",
     "record_delivery",
     "record_loan_return",
     "release_requisition_allocation",
+    "replace_requisition_line",
 ]

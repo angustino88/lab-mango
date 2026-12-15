@@ -608,6 +608,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1change-status
   /api/labs/requisitions/{requisition_id}/actions/close-remaining:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1close-remaining
+  /api/labs/requisitions/{requisition_id}/actions/duplicate:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1duplicate
   /api/labs/requisitions/{requisition_id}/actions/record-return:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1actions~1record-return
   /api/labs/requisitions/{requisition_id}/actions/reject:
@@ -644,6 +646,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items
   /api/labs/requisitions/{requisition_id}/items/{item_id}:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items~1{item_id}
+  /api/labs/requisitions/{requisition_id}/items/{requisition_item_id}/actions/replace:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items~1{requisition_item_id}~1actions~1replace
   /api/labs/requisitions/{requisition_id}/items/draft:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1items~1draft
   /api/labs/requisitions/{requisition_id}/line-cell-changes:

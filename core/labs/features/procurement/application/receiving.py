@@ -56,6 +56,7 @@ from core.labs.features.procurement.exceptions import (
     RequisitionTransitionNotAllowed,
 )
 from core.labs.models import (
+    ORDER_CHANGE_EVIDENCE_TYPES,
     RECEIPT_EVIDENCE_TYPES,
     REJECT_ONLY_DISCREPANCIES,
     GoodsReceipt,
@@ -200,6 +201,8 @@ class ReviseRequisitionPricingInput:
     total_amount: Decimal | None = None
     lines: tuple[LinePriceInput, ...] = field(default_factory=tuple)
     currency: str | None = None  # currency of the submitted total; must be the requisition's (FMT-2)
+    # The invoice, quotation or supplier confirmation behind the new prices (uploaded to the requisition first).
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
@@ -219,6 +222,54 @@ def _require_reason(reason: str, *, what: str) -> str:
             details={"reason": "Explain why this change is made."},
         )
     return cleaned
+
+
+MAX_CHANGE_DOCUMENTS = 20
+
+
+def require_change_evidence(
+    requisition: Requisition, document_ids: tuple[int, ...], *, what: str
+) -> list[RequisitionDocument]:
+    """The supplier's or company's document behind a change to a committed order; at least one is required.
+
+    Closing lines, replacing a line, amending quantities and revising prices all change what was agreed, so each
+    one cites a document already uploaded to this requisition (not voided, not a delivery proof) whose type is in
+    ``ORDER_CHANGE_EVIDENCE_TYPES``: a supplier or company notice, a change order, a confirmation, a quotation,
+    an invoice, a contract or a correction record. The audit event records each document's SHA-256.
+    """
+    wanted = set(document_ids)
+    if not wanted:
+        raise RequisitionEvidenceRequired(
+            f"Attach the supplier's or company's document to {what} (a notice, change order, confirmation, "
+            "quotation, invoice, contract or correction record).",
+            details={"document_ids": "At least one document is required."},
+        )
+    if len(wanted) > MAX_CHANGE_DOCUMENTS:
+        raise RequisitionEvidenceRequired(
+            f"Cite at most {MAX_CHANGE_DOCUMENTS} documents.", details={"document_ids": "Too many."}
+        )
+    documents = list(
+        RequisitionDocument.objects.filter(pk__in=wanted, requisition=requisition, voided_at__isnull=True)
+    )
+    if len(documents) != len(wanted):
+        raise RequisitionEvidenceRequired(
+            "Cite documents uploaded to this requisition and not voided.",
+            details={"document_ids": "Unknown or voided documents."},
+        )
+    unsuitable = sorted(
+        d.pk for d in documents if d.document_type not in ORDER_CHANGE_EVIDENCE_TYPES or d.receipt_id is not None
+    )
+    if unsuitable:
+        raise RequisitionEvidenceRequired(
+            f"Document {unsuitable[0]} does not support an order change: use a supplier or company notice, change "
+            "order, confirmation, quotation, invoice, contract or correction record.",
+            details={"document_ids": "Unsuitable document type."},
+        )
+    return documents
+
+
+def evidence_snapshot(documents: list[RequisitionDocument]) -> list[dict[str, Any]]:
+    return [{"id": d.pk, "sha256": d.sha256, "document_type": d.document_type} for d in documents]
 
 
 def _bump(requisition: Requisition, actor) -> None:
@@ -906,6 +957,7 @@ def revise_requisition_pricing(command: ReviseRequisitionPricingInput, *, actor)
         check_currency(line.currency, requisition.currency, field="unit_price")
     if command.total_amount is None and not command.lines:
         raise RequisitionDraftValidationFailed("Provide a new total or at least one line price.")
+    documents = require_change_evidence(requisition, command.document_ids, what="revise prices")
     before: dict[str, Any] = {}
     after: dict[str, Any] = {}
     if command.total_amount is not None:
@@ -960,7 +1012,7 @@ def revise_requisition_pricing(command: ReviseRequisitionPricingInput, *, actor)
         request_id=command.request_id,
         reason=reason,
         before=before,
-        after=after,
+        after={**after, "documents": evidence_snapshot(documents)},
     )
     return requisition
 
@@ -978,6 +1030,8 @@ __all__ = [
     "VoidGoodsReceiptInput",
     "VoidRequisitionDocumentInput",
     "accepted_quantities",
+    "evidence_snapshot",
+    "require_change_evidence",
     "record_goods_receipt",
     "revise_requisition_pricing",
     "transition_requisition_status",

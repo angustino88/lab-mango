@@ -398,9 +398,23 @@ def test_price_revision_after_receipt_is_audited(client):
     )
     assert no_reason.status_code in (400, 422)
 
+    unproven = client.post(
+        f"{BASE}/{requisition_id}/actions/revise-prices",
+        {
+            "reason": "Invoice INV-9 received",
+            "lines": [{"item_id": item_id, "unit_price": {"amount": "1.00", "currency": "EUR"}}],
+        },
+        format="json",
+        HTTP_IF_MATCH=etag,
+    )
+    assert unproven.status_code == 422, unproven.content
+    invoice = _upload(client, requisition_id, name="inv-9.pdf", document_type="invoice")
+    assert invoice.status_code == 201, invoice.content
+    etag, _ = _etag(client, requisition_id)
     revised = client.post(
         f"{BASE}/{requisition_id}/actions/revise-prices",
         {
+            "document_ids": [invoice.json()["data"]["id"]],
             "reason": "Invoice INV-9 received",
             "total": {"amount": "2400.00", "currency": "EUR"},
             "lines": [{"item_id": item_id, "unit_price": {"amount": "1200.00", "currency": "EUR"}}],
@@ -413,6 +427,7 @@ def test_price_revision_after_receipt_is_audited(client):
     event = RequisitionAuditEvent.objects.filter(requisition_id=requisition_id, action="reprice").get()
     assert event.reason == "Invoice INV-9 received"
     assert event.before == {"total_amount": "0.00", f"item:{item_id}": {"unit_price": "0.00"}}
+    assert [document["document_type"] for document in event.after["documents"]] == ["invoice"]
 
 
 def test_api_key_cannot_write_evidence(client):

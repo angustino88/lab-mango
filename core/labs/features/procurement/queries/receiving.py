@@ -4,6 +4,7 @@ import hashlib
 from dataclasses import dataclass
 from typing import IO, Any
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Q, QuerySet, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
@@ -33,7 +34,7 @@ def _item_sum(field: str) -> Coalesce:
 
 
 def with_receiving_progress(items: QuerySet[RequisitionItem]) -> QuerySet[RequisitionItem]:
-    """Annotate accepted, rejected and allocated unit counts without multiplying joins (one subquery each)."""
+    """Annotate accepted, rejected and allocated unit counts and the replacing lines' ids (one subquery each)."""
     allocated = (
         RequisitionItemResource.objects.filter(requisition_item=OuterRef("pk"))
         .order_by()
@@ -45,6 +46,9 @@ def with_receiving_progress(items: QuerySet[RequisitionItem]) -> QuerySet[Requis
         quantity_accepted=_item_sum("quantity_accepted"),
         quantity_rejected=_item_sum("quantity_rejected"),
         allocated_count=Coalesce(Subquery(allocated, output_field=IntegerField()), Value(0)),
+        replaced_by_ids=ArraySubquery(
+            RequisitionItem.objects.filter(replaces=OuterRef("pk")).order_by("pk").values("pk")
+        ),
     )
 
 

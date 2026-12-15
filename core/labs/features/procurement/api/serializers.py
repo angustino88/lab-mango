@@ -12,6 +12,7 @@ from core.labs.models import (
     RECEIPT_EVIDENCE_TYPES,
     GoodsReceipt,
     GoodsReceiptLine,
+    LineCloseReason,
     Requisition,
     RequisitionAuditEvent,
     RequisitionCollaboratorRole,
@@ -89,6 +90,15 @@ class RequisitionItemReadSerializer(AppModelSerializer):
     quantity_rejected = serializers.SerializerMethodField()
     allocated_count = serializers.SerializerMethodField()
     quantity_closed = serializers.IntegerField(read_only=True, help_text="Units closed as never coming.")
+    close_reason = serializers.CharField(
+        read_only=True,
+        help_text="Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, "
+        "supplier_cancelled, not_needed, other); empty while nothing is closed.",
+    )
+    replaces_id = serializers.IntegerField(
+        read_only=True, allow_null=True, help_text="The line of this requisition that this line replaces."
+    )
+    replaced_by = serializers.SerializerMethodField()
     quantity_outstanding = serializers.SerializerMethodField()
 
     class Meta:
@@ -107,6 +117,9 @@ class RequisitionItemReadSerializer(AppModelSerializer):
             "quantity_accepted",
             "quantity_rejected",
             "quantity_closed",
+            "close_reason",
+            "replaces_id",
+            "replaced_by",
             "quantity_outstanding",
             "allocated_count",
             "version",
@@ -126,6 +139,11 @@ class RequisitionItemReadSerializer(AppModelSerializer):
 
     def get_allocated_count(self, obj) -> int:
         return self._progress(obj, "allocated_count")
+
+    def get_replaced_by(self, obj) -> list[int]:
+        """Ids of the lines added to replace this one (out of stock, no vendor, discontinued)."""
+        ids = getattr(obj, "replaced_by_ids", None)
+        return list(ids) if ids is not None else []
 
     def get_quantity_outstanding(self, obj) -> int:
         """Units still expected: ordered, less accepted, less closed."""
@@ -369,6 +387,7 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
     is_overdue = serializers.SerializerMethodField()
     approval = serializers.SerializerMethodField()
     can_close_remaining = serializers.SerializerMethodField()
+    can_replace_lines = serializers.SerializerMethodField()
     can_record_return = serializers.SerializerMethodField()
     can_amend_order = serializers.SerializerMethodField()
 
@@ -405,6 +424,7 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
             "returned_at",
             "approval",
             "can_close_remaining",
+            "can_replace_lines",
             "can_record_return",
             "can_amend_order",
             "created_at",
@@ -433,11 +453,23 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
         return cached
 
     def get_can_close_remaining(self, obj) -> bool:
-        """Some units arrived and others are still expected: the rest can be closed as never coming."""
-        if obj.status not in public.AWAITING_STATUSES or not self._access(obj).can_act:
-            return False
-        summary = public.get_receiving_summary(obj)
-        return summary.accepted_quantity > 0 and summary.outstanding_quantity > 0
+        """Units are still expected: some or all lines can be closed as never coming (with the supplier's notice).
+
+        Closing every line of a requisition that received nothing is refused (cancel it instead).
+        """
+        cached = getattr(obj, "_can_close_remaining", None)
+        if cached is None:
+            cached = (
+                obj.status in public.AWAITING_STATUSES
+                and self._access(obj).can_act
+                and public.get_receiving_summary(obj).outstanding_quantity > 0
+            )
+            obj._can_close_remaining = cached
+        return cached
+
+    def get_can_replace_lines(self, obj) -> bool:
+        """A line still expecting units can be replaced (out of stock, no vendor, discontinued)."""
+        return self.get_can_close_remaining(obj)
 
     def get_can_record_return(self, obj) -> bool:
         return (
@@ -1039,10 +1071,21 @@ class RequisitionLinePriceInputSerializer(serializers.Serializer):
     unit_price = MoneyField(amount="unit_price", currency="currency", min_value=0)
 
 
+def _change_evidence_field(what: str) -> serializers.ListField:
+    return serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        min_length=1,
+        max_length=20,
+        help_text=f"{what}: documents uploaded to this requisition beforehand (supplier or company notice, change "
+        "order, confirmation, quotation, invoice, contract or correction record); at least one.",
+    )
+
+
 class RequisitionPriceRevisionInputSerializer(serializers.Serializer):
     reason = serializers.CharField(min_length=5, max_length=2_000)
     total = MoneyField(amount="total_amount", currency="currency", min_value=0, required=False)
     lines = RequisitionLinePriceInputSerializer(many=True, required=False, max_length=500)
+    document_ids = _change_evidence_field("The invoice, quotation or confirmation behind the new prices")
 
 
 class RequisitionAuditEventSerializer(serializers.ModelSerializer):
@@ -1373,6 +1416,9 @@ class RequisitionReasonInputSerializer(serializers.Serializer):
 
 
 class CloseRemainingInputSerializer(RequisitionReasonInputSerializer):
+    reason_code = serializers.ChoiceField(
+        choices=LineCloseReason.choices, help_text="Why the units will not come; recorded on every closed line."
+    )
     item_ids = serializers.ListField(
         child=serializers.IntegerField(min_value=1),
         required=False,
@@ -1380,6 +1426,20 @@ class CloseRemainingInputSerializer(RequisitionReasonInputSerializer):
         max_length=500,
         help_text="Lines to close; empty closes every line that still expects units.",
     )
+    document_ids = _change_evidence_field("The supplier's or company's notice")
+
+
+class DuplicateRequisitionInputSerializer(serializers.Serializer):
+    request_date = serializers.DateField(required=False, help_text="The new draft's request date; today when omitted.")
+
+
+class ReplaceLineInputSerializer(RequisitionReasonInputSerializer):
+    reason_code = serializers.ChoiceField(
+        choices=[(value, label) for value, label in LineCloseReason.choices if value in public.REPLACE_REASONS],
+        help_text="Why the original line cannot be supplied.",
+    )
+    replacement = DraftLineInputSerializer(help_text="The replacement line (a purpose is required).")
+    document_ids = _change_evidence_field("The supplier's or company's notice and/or the replacement's quotation")
 
 
 class DeliveryPartInputSerializer(serializers.Serializer):
@@ -1449,13 +1509,7 @@ class AmendLineInputSerializer(serializers.Serializer):
 class AmendOrderInputSerializer(RequisitionReasonInputSerializer):
     lines = AmendLineInputSerializer(many=True, required=False, default=list, max_length=500)
     new_lines = DraftLineInputSerializer(many=True, required=False, default=list, max_length=200)
-    document_ids = serializers.ListField(
-        child=serializers.IntegerField(min_value=1),
-        required=False,
-        default=list,
-        max_length=50,
-        help_text="Optional change-order evidence uploaded to the requisition beforehand.",
-    )
+    document_ids = _change_evidence_field("The change order or supplier notice")
 
 
 class RequestApprovalInputSerializer(serializers.Serializer):

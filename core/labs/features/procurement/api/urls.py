@@ -25,6 +25,7 @@ from .views import (
     RequisitionDraftLineChangesAPIView,
     RequisitionDraftLineDetailAPIView,
     RequisitionDraftLineListCreateAPIView,
+    RequisitionDuplicateAPIView,
     RequisitionItemListCreateAPIView,
     RequisitionItemResourceListCreateAPIView,
     RequisitionItemResourceReleaseAPIView,
@@ -37,6 +38,7 @@ from .views import (
     RequisitionReferencesAPIView,
     RequisitionRegisterSummaryAPIView,
     RequisitionRejectAPIView,
+    RequisitionReplaceLineAPIView,
     RequisitionRequestApprovalAPIView,
     RequisitionRequestFormAPIView,
     RequisitionStatusTransitionAPIView,
@@ -68,6 +70,16 @@ urlpatterns = [
         "requisitions/<int:requisition_id>/actions/record-return",
         RequisitionLoanReturnAPIView.as_view(),
         name="requisition-record-return",
+    ),
+    path(
+        "requisitions/<int:requisition_id>/items/<int:requisition_item_id>/actions/replace",
+        RequisitionReplaceLineAPIView.as_view(),
+        name="requisition-item-replace",
+    ),
+    path(
+        "requisitions/<int:requisition_id>/actions/duplicate",
+        RequisitionDuplicateAPIView.as_view(),
+        name="requisition-duplicate",
     ),
     path(
         "requisitions/<int:requisition_id>/actions/amend-order",

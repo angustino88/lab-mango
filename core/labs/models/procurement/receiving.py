@@ -36,6 +36,7 @@ class RequisitionDocumentType(models.TextChoices):
     LOAN_AGREEMENT = "loan_agreement", _("Loan / rental agreement")
     CORRECTION = "correction", _("Correction / cancellation record")
     ORDER_AMENDMENT = "order_amendment", _("Order amendment / change order")
+    SUPPLIER_NOTICE = "supplier_notice", _("Supplier / company notice (out of stock, discontinued, no vendor)")
     RETURN_RECORD = "return_record", _("Return / handback record")
     OTHER = "other", _("Other")
 
@@ -64,6 +65,21 @@ RECEIPT_EVIDENCE_TYPES = frozenset(
         RequisitionDocumentType.HANDOVER_RECORD,
         RequisitionDocumentType.INSPECTION_REPORT,
         RequisitionDocumentType.PHOTO,
+    }
+)
+
+# Document types that prove a change to a committed order: closing lines, replacing a line, amending quantities
+# or revising prices. The supplier's or the company's own word, never a note typed by the lab.
+ORDER_CHANGE_EVIDENCE_TYPES = frozenset(
+    {
+        RequisitionDocumentType.SUPPLIER_NOTICE,
+        RequisitionDocumentType.ORDER_AMENDMENT,
+        RequisitionDocumentType.ORDER_CONFIRMATION,
+        RequisitionDocumentType.PURCHASE_ORDER,
+        RequisitionDocumentType.QUOTATION,
+        RequisitionDocumentType.INVOICE,
+        RequisitionDocumentType.CONTRACT,
+        RequisitionDocumentType.CORRECTION,
     }
 )
 

@@ -1,6 +1,7 @@
 import json
 
 from django.http import FileResponse, HttpResponse
+from django.utils import timezone
 from drf_api_contracts import OperationContract, ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
@@ -31,6 +32,7 @@ from core.labs.features.procurement.api.serializers import (
     DraftLineChangesResultSerializer,
     DraftLineInputSerializer,
     DraftLinePatchInputSerializer,
+    DuplicateRequisitionInputSerializer,
     GoodsReceiptInputSerializer,
     GoodsReceiptRegisterQuerySerializer,
     GoodsReceiptRegisterSerializer,
@@ -39,6 +41,7 @@ from core.labs.features.procurement.api.serializers import (
     LoanReturnInputSerializer,
     OutstandingLineQuerySerializer,
     OutstandingLineSerializer,
+    ReplaceLineInputSerializer,
     RequestApprovalInputSerializer,
     RequisitionApproverCandidateSerializer,
     RequisitionAuditEventSerializer,
@@ -96,6 +99,7 @@ from core.labs.features.procurement.public import (
     DeliveryPartInput,
     DeliveryProofInput,
     DraftLineInput,
+    DuplicateRequisitionInput,
     LinePriceInput,
     ReceiptLineInput,
     RecordDeliveryInput,
@@ -103,6 +107,7 @@ from core.labs.features.procurement.public import (
     RecordLoanReturnInput,
     ReleaseAllocationInput,
     RemoveCollaboratorInput,
+    ReplaceLineInput,
     RequestApprovalInput,
     RequisitionLineInput,
     ReviseRequisitionPricingInput,
@@ -243,7 +248,10 @@ class RequisitionDraftLineListCreateAPIView(ProcurementAPIView):
     )
 
     def handle_get(self, request, requisition_id: int, *args, **kwargs):
-        return self._execute(lambda: list(public.list_requisition_items(requisition_id=requisition_id)[:500]))
+        # Every line: no path lets a requisition exceed MAX_REQUISITION_LINES, so this slice never truncates.
+        return self._execute(
+            lambda: list(public.list_requisition_items(requisition_id=requisition_id)[: public.MAX_REQUISITION_LINES])
+        )
 
     def handle_post(self, request, requisition_id: int, *args, **kwargs):
         self._require_user_write()
@@ -967,6 +975,7 @@ class RequisitionPriceRevisionAPIView(_RequisitionEvidenceAPIView):
                 LinePriceInput(item_id=line["item_id"], unit_price=line["unit_price"], currency=line.get("currency"))
                 for line in values.get("lines", ())
             ),
+            document_ids=tuple(values["document_ids"]),
             request_id=get_request_id(request),
         )
         return self._execute(
@@ -1352,11 +1361,73 @@ class RequisitionCloseRemainingAPIView(_RequisitionEvidenceAPIView):
             requisition_id=requisition_id,
             if_match=if_match,
             reason=values["reason"],
+            reason_code=values["reason_code"],
             item_ids=tuple(values["item_ids"]),
+            document_ids=tuple(values["document_ids"]),
             request_id=get_request_id(request),
         )
         return self._execute(
             lambda: public.close_remaining_quantity(command, actor=self.acting_user),
+            project=self._requisition_response,
+        )
+
+
+class RequisitionDuplicateAPIView(_RequisitionEvidenceAPIView):
+    """Start a new draft from this requisition (a repeat order): the caller owns it; replaced lines are left out."""
+
+    permission_classes = REQUISITION_CREATE_ACCESS
+    requisition_write_capability = Capability.READ
+    schema_tags = ("Procurement",)
+    post_contract = OperationContract(
+        request=DuplicateRequisitionInputSerializer,
+        success=ResponseContract.created("RequisitionDuplicate", RequisitionSerializer),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_post(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user_write()
+        serializer, error = self.validate_request(serializer_class=DuplicateRequisitionInputSerializer)
+        if error is not None:
+            return error
+        command = DuplicateRequisitionInput(
+            requisition_id=requisition_id,
+            request_date=serializer.validated_data.get("request_date") or timezone.localdate(),
+            request_id=get_request_id(request),
+        )
+        return self._execute(lambda: public.duplicate_requisition(command, actor=self.acting_user))
+
+
+class RequisitionReplaceLineAPIView(_RequisitionEvidenceAPIView):
+    """Replace a line that cannot be supplied: its outstanding units are closed and the replacement is linked to it.
+
+    A reason code, a reason and the supplier's or company's document are required; the order's amendment number
+    increments.
+    """
+
+    schema_tags = ("Procurement",)
+    post_contract = _detail_contract(ReplaceLineInputSerializer)
+
+    def handle_post(self, request, requisition_id: int, requisition_item_id: int, *args, **kwargs):
+        self._require_user_write()
+        if_match = self._require_if_match(request)
+        serializer, error = self.validate_request(serializer_class=ReplaceLineInputSerializer)
+        if error is not None:
+            return error
+        values = serializer.validated_data
+        command = ReplaceLineInput(
+            requisition_id=requisition_id,
+            if_match=if_match,
+            item_id=requisition_item_id,
+            reason_code=values["reason_code"],
+            reason=values["reason"],
+            replacement=DraftLineInput(**values["replacement"]),
+            document_ids=tuple(values["document_ids"]),
+            request_id=get_request_id(request),
+        )
+        return self._execute(
+            lambda: public.replace_requisition_line(command, actor=self.acting_user).requisition,
             project=self._requisition_response,
         )
 

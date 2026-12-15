@@ -198,31 +198,124 @@ def test_outstanding_lines_list_what_is_still_expected(client):
 # --- Close the remaining quantity ---------------------------------------------------------------------------
 
 
+def _notice(client, requisition_id, name="notice.pdf") -> int:
+    return _upload(client, requisition_id, document_type="supplier_notice", name=name)
+
+
 def test_close_remaining_settles_a_short_delivery_and_a_void_reopens_it(client):
     requisition_id = _create(client, items=(("Probe", 4),))
     _order(client, requisition_id)
     (probe,) = (item["id"] for item in _items(client, requisition_id))
+    notice = _notice(client, requisition_id)
+    close = {"reason": "Last unit back-ordered for a year", "reason_code": "short_delivery", "document_ids": [notice]}
 
-    nothing = _post(client, requisition_id, "close-remaining", {"reason": "Vendor discontinued"})
-    assert nothing.status_code == 409, nothing.content  # nothing received: cancel instead
+    nothing = _post(client, requisition_id, "close-remaining", close)
+    assert nothing.status_code == 409, nothing.content  # nothing received and every line closed: cancel instead
 
     receipt = _receive(client, requisition_id, {probe: 3}).json()["data"]
     assert _detail(client, requisition_id)[1]["can_close_remaining"] is True
-    assert _post(client, requisition_id, "close-remaining", {"reason": "x"}).status_code in (400, 422)
+    assert _post(client, requisition_id, "close-remaining", {**close, "reason": "x"}).status_code == 422
+    # The supplier's or company's document is required, and a delivery proof is not one.
+    assert _post(client, requisition_id, "close-remaining", {**close, "document_ids": []}).status_code == 422
+    delivery_note = _upload(client, requisition_id, name="dn.pdf")
+    wrong = _post(client, requisition_id, "close-remaining", {**close, "document_ids": [delivery_note]})
+    assert wrong.status_code == 422, wrong.content
+    assert _post(client, requisition_id, "close-remaining", {**close, "reason_code": "nope"}).status_code == 422
 
-    closed = _post(client, requisition_id, "close-remaining", {"reason": "Last unit back-ordered for a year"})
+    closed = _post(client, requisition_id, "close-remaining", close)
     assert closed.status_code == 200, closed.content
     data = closed.json()["data"]
     assert data["status"]["value"] == "received"
     assert data["receiving"]["closed_quantity"] == 1 and data["receiving"]["outstanding_quantity"] == 0
-    assert _items(client, requisition_id)[0]["quantity_closed"] == 1
-    assert RequisitionAuditEvent.objects.filter(requisition_id=requisition_id, action="close").exists()
+    line = _items(client, requisition_id)[0]
+    assert (line["quantity_closed"], line["close_reason"]) == (1, "short_delivery")
+    event = RequisitionAuditEvent.objects.get(requisition_id=requisition_id, action="close")
+    assert event.after[f"item:{probe}"]["close_reason"] == "short_delivery"
+    assert [document["id"] for document in event.after["documents"]] == [notice]
 
     voided = _void(client, requisition_id, receipt["id"], "Counted the wrong box")
     assert voided.status_code == 200, voided.content
     again = _detail(client, requisition_id)[1]
     assert again["status"]["value"] == "ordered"
     assert again["receiving"]["outstanding_quantity"] == 3
+
+
+def test_one_line_closes_before_anything_arrives_with_its_reason(client):
+    requisition_id = _create(client, items=(("Probe", 2), ("Rare lens", 1)))
+    _order(client, requisition_id)
+    probe, lens = (item["id"] for item in _items(client, requisition_id))
+    payload = {
+        "reason": "Vendor letter: lens out of stock",
+        "reason_code": "out_of_stock",
+        "item_ids": [lens],
+        "document_ids": [_notice(client, requisition_id)],
+    }
+
+    closed = _post(client, requisition_id, "close-remaining", payload)
+
+    assert closed.status_code == 200, closed.content
+    assert closed.json()["data"]["status"]["value"] == "ordered"  # the probe is still expected
+    lines = {line["id"]: line for line in _items(client, requisition_id)}
+    assert (lines[lens]["quantity_outstanding"], lines[lens]["close_reason"]) == (0, "out_of_stock")
+    assert (lines[probe]["quantity_outstanding"], lines[probe]["close_reason"]) == (2, "")
+    # Closing the last open line of a requisition that received nothing is a cancellation, not a closure.
+    last = _post(client, requisition_id, "close-remaining", {**payload, "item_ids": [probe]})
+    assert last.status_code == 409, last.content
+
+
+def _replace(client, requisition_id, item_id, payload, *, etag=None):
+    etag = etag or _detail(client, requisition_id)[0]
+    return client.post(
+        f"{BASE}/{requisition_id}/items/{item_id}/actions/replace", payload, format="json", HTTP_IF_MATCH=etag
+    )
+
+
+def test_a_line_that_cannot_be_supplied_is_replaced_and_linked(client):
+    requisition_id = _create(client, items=(("Probe", 3),))
+    _order(client, requisition_id)
+    (probe,) = (item["id"] for item in _items(client, requisition_id))
+    _receive(client, requisition_id, {probe: 1})
+    payload = {
+        "reason_code": "discontinued",
+        "reason": "Vendor notice: model P1 discontinued, P2 offered",
+        "replacement": {
+            "description": "Probe P2",
+            "quantity": 2,
+            "purpose": "Course kit",
+            "unit_price": {"amount": "12.00", "currency": "EUR"},
+        },
+        "document_ids": [_notice(client, requisition_id)],
+    }
+    assert _replace(client, requisition_id, probe, {**payload, "document_ids": []}).status_code == 422
+    assert _replace(client, requisition_id, probe, {**payload, "reason_code": "short_delivery"}).status_code == 422
+    no_purpose = {**payload, "replacement": {**payload["replacement"], "purpose": None}}
+    assert _replace(client, requisition_id, probe, no_purpose).status_code == 422
+
+    replaced = _replace(client, requisition_id, probe, payload)
+
+    assert replaced.status_code == 200, replaced.content
+    data = replaced.json()["data"]
+    assert data["amendment_number"] == 1 and data["status"]["value"] == "ordered"
+    assert data["receiving"]["outstanding_quantity"] == 2
+    lines = {line["description"]: line for line in _items(client, requisition_id)}
+    original, new = lines["Probe"], lines["Probe P2"]
+    assert (original["quantity_accepted"], original["quantity_closed"], original["close_reason"]) == (
+        1,
+        2,
+        "discontinued",
+    )
+    assert original["replaced_by"] == [new["id"]] and new["replaces_id"] == probe
+    assert new["replaced_by"] == [] and original["replaces_id"] is None
+    event = RequisitionAuditEvent.objects.get(requisition_id=requisition_id, action="replace")
+    assert event.after[f"item:{probe}"]["replaced_by"] == new["id"]
+    assert event.after[f"item:{new['id']}"]["replaces"] == probe
+    # Nothing left to replace on the original; another requisition's line is not found; stale ETag is refused.
+    assert _replace(client, requisition_id, probe, payload).status_code == 409
+    other = _create(client)
+    _order(client, other)
+    assert _replace(client, requisition_id, _items(client, other)[0]["id"], payload).status_code == 404
+    stale = _replace(client, requisition_id, new["id"], payload, etag='"stale"')
+    assert stale.status_code in (409, 412)
 
 
 # --- Release an allocation ----------------------------------------------------------------------------------
@@ -422,12 +515,20 @@ def test_amendment_changes_quantities_adds_lines_and_recomputes_receiving(client
     _receive(client, requisition_id, {probe: 2})
     assert _detail(client, requisition_id)[1]["status"]["value"] == "received"
 
+    change_order = _upload(client, requisition_id, document_type="order_amendment", name="co3.pdf")
     too_low = _post(
-        client, requisition_id, "amend-order", {"reason": "Vendor short", "lines": [{"item_id": probe, "quantity": 1}]}
+        client,
+        requisition_id,
+        "amend-order",
+        {"reason": "Vendor short", "lines": [{"item_id": probe, "quantity": 1}], "document_ids": [change_order]},
     )
     assert too_low.status_code == 409, too_low.content
-    empty = _post(client, requisition_id, "amend-order", {"reason": "Nothing at all"})
+    empty = _post(client, requisition_id, "amend-order", {"reason": "Nothing at all", "document_ids": [change_order]})
     assert empty.status_code == 422
+    unproven = _post(
+        client, requisition_id, "amend-order", {"reason": "No paper", "lines": [{"item_id": probe, "quantity": 4}]}
+    )
+    assert unproven.status_code == 422, unproven.content
 
     amended = _post(
         client,
@@ -444,7 +545,7 @@ def test_amendment_changes_quantities_adds_lines_and_recomputes_receiving(client
                     "unit_price": {"amount": "25.00", "currency": "EUR"},
                 }
             ],
-            "document_ids": [_upload(client, requisition_id, document_type="order_amendment", name="co3.pdf")],
+            "document_ids": [change_order],
         },
     )
     assert amended.status_code == 200, amended.content
@@ -460,7 +561,7 @@ def test_amendment_changes_quantities_adds_lines_and_recomputes_receiving(client
     assert event.reason.startswith("Change order CO-3")
 
     draft = _create(client)
-    assert _post(client, draft, "amend-order", {"reason": "Not yet", "lines": []}).status_code == 409
+    assert _post(client, draft, "amend-order", {"reason": "Not yet", "document_ids": [1]}).status_code == 409
 
 
 # --- Approval -----------------------------------------------------------------------------------------------
@@ -611,3 +712,80 @@ def test_followers_hear_about_deliveries_and_returns_but_not_their_own_actions(c
     assert Notification.objects.get(target_user=owner, message__contains="returned to draft").expiry_date > (
         timezone.now() + timedelta(days=7)
     )
+
+
+def test_no_path_grows_a_requisition_past_the_line_limit(client, monkeypatch):
+    from core.labs.features.procurement.application import commands
+
+    monkeypatch.setattr(commands, "MAX_REQUISITION_LINES", 2)
+    requisition_id = _create(client, items=(("Probe", 1), ("Lens", 1)))
+    added = client.post(
+        f"{BASE}/{requisition_id}/items/draft",
+        {"description": "Third", "quantity": 1, "purpose": "Lab", "unit_price": {"amount": "1.00", "currency": "EUR"}},
+        format="json",
+    )
+    assert added.status_code == 422, added.content
+    _order(client, requisition_id)
+    probe = _items(client, requisition_id)[0]["id"]
+    line = {
+        "description": "Probe P2",
+        "quantity": 1,
+        "purpose": "Lab",
+        "unit_price": {"amount": "1.00", "currency": "EUR"},
+    }
+    notice = _notice(client, requisition_id)
+    replaced = _replace(
+        client,
+        requisition_id,
+        probe,
+        {"reason_code": "out_of_stock", "reason": "Vendor notice", "replacement": line, "document_ids": [notice]},
+    )
+    assert replaced.status_code == 422, replaced.content
+    amended = _post(
+        client,
+        requisition_id,
+        "amend-order",
+        {"reason": "Change order", "new_lines": [line], "document_ids": [notice]},
+    )
+    assert amended.status_code == 422, amended.content
+    assert len(_items(client, requisition_id)) == 2
+
+
+def test_duplicate_starts_a_new_draft_from_the_lines_as_they_stand(client, owner):
+    requisition_id = _create(client, items=(("Probe", 3), ("Lens", 1)), supplier="Acme")
+    _order(client, requisition_id)
+    probe = _items(client, requisition_id)[0]["id"]
+    _replace(
+        client,
+        requisition_id,
+        probe,
+        {
+            "reason_code": "discontinued",
+            "reason": "Vendor notice: P1 discontinued",
+            "replacement": {
+                "description": "Probe P2",
+                "quantity": 3,
+                "purpose": "Course kit",
+                "unit_price": {"amount": "9.50", "currency": "EUR"},
+            },
+            "document_ids": [_notice(client, requisition_id)],
+        },
+    )
+
+    copied = client.post(f"{BASE}/{requisition_id}/actions/duplicate", {"request_date": "2026-12-20"}, format="json")
+
+    assert copied.status_code == 201, copied.content
+    new_id = copied.json()["data"]["id"]
+    assert new_id != requisition_id
+    detail = _detail(client, new_id)[1]
+    assert detail["status"]["value"] == "draft" and detail["supplier"] == "Acme"
+    assert detail["purchase_order_number"] in ("", None)
+    lines = {line["description"]: line for line in _items(client, new_id)}
+    assert set(lines) == {"Lens", "Probe P2"}  # the replaced line is left out
+    assert lines["Probe P2"]["unit_price"]["amount"] == "9.50"
+    assert all(line["quantity_closed"] == 0 and line["replaces_id"] is None for line in lines.values())
+    event = RequisitionAuditEvent.objects.get(requisition_id=new_id, action="create")
+    assert event.after["duplicated_from"] == requisition_id
+    # Someone who cannot read the source cannot copy it.
+    stranger = _client(owner)
+    assert stranger.post(f"{BASE}/{requisition_id}/actions/duplicate", {}, format="json").status_code == 404

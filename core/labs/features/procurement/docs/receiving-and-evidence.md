@@ -15,7 +15,8 @@ known price when the goods arrive (donations, framework contracts, invoice later
 | Practice | Where it comes from | How it is applied here |
 | --- | --- | --- |
 | PO → Goods Receipt Note (GRN) → Invoice ("three-way match") | Standard ERP procurement (SAP MM, Oracle, Odoo) | `Requisition` (PO) → `GoodsReceipt` (GRN, partial deliveries) → invoice as a document + price revision |
-| Receipt backed by proof of delivery | Internal-control / audit practice | A GRN needs ≥ 1 delivery note, signed goods receipt, handover record, inspection report or photo |
+| Receipt backed by proof of delivery | Internal-control / audit practice | A GRN needs ≥ 1 delivery note, signed goods receipt, handover record, inspection report or photo, on every channel |
+| Change orders backed by the counterparty's document | Purchase-order change control (ERP change orders, ISO 9001 §8.5.6 control of changes) | Closing lines, replacing a line, amending quantities and revising prices each cite ≥ 1 supplier or company notice, change order, confirmation, quotation, invoice, contract or correction record (`ORDER_CHANGE_EVIDENCE_TYPES`); the audit event records each SHA-256 |
 | Accepted vs rejected quantity | Incoming inspection (ISO 9001 §8.6, ISO/IEC 17025 §6.4 equipment acceptance) | Each GRN line records accepted and rejected units; only accepted units count and can become lab assets |
 | Equipment traceability | ISO/IEC 17025 §6.4.13 equipment records | Supplier serial numbers per GRN line; resources allocated only against accepted units |
 | Documented information is protected and retained | ISO 9001 §7.5.3 | Documents are never deleted; SHA-256 fingerprint recorded at upload and re-verified on download |
@@ -87,8 +88,27 @@ stateDiagram-v2
 * Goods may arrive before the company reports its PO number, so a submitted request can be received directly.
 * Prices may be unknown: `total` is optional on create (0.00), `unit_price = 0` means "not yet known" (M5).
   `receiving.pricing_status` reports `unpriced` / `partially_priced` / `priced`. Prices that arrive later are
-  recorded with `actions/revise-prices` (ordered or received requisitions, reason required, audited, cannot drop a
-  line below its allocated acquisition cost).
+  recorded with `actions/revise-prices` (ordered or received requisitions, reason and the invoice, quotation or
+  confirmation required, audited, cannot drop a line below its allocated acquisition cost).
+* A requisition holds at most 500 lines (`MAX_REQUISITION_LINES`); every path that adds lines (create, the sheet,
+  amendments, replacements) enforces it, so the unpaginated line list always holds every line.
+
+### 4a. Lines that will not come, and replacements
+
+When the supplier or the company says an item is out of stock, has no vendor or is discontinued, the lab records it
+with the counterparty's document (upload it first, type `supplier_notice` or another order-change type):
+
+* **Close lines** (`actions/close-remaining`, `item_ids` for some lines or empty for all): a reason code
+  (`out_of_stock`, `no_vendor`, `discontinued`, `short_delivery`, `supplier_cancelled`, `not_needed`, `other`),
+  a reason and the notice. The outstanding units go to `quantity_closed` and the code to `close_reason`. Allowed
+  before anything arrived as long as one line stays open or something was received; closing every line of a
+  requisition that received nothing is refused (cancel it instead).
+* **Replace a line** (`items/{item_id}/actions/replace`): the original's outstanding units are closed with the
+  reason code, and the replacement line is added with `replaces` pointing at it. What already arrived on the
+  original stays. The order's `amendment_number` increments, and one `replace` audit event records both lines and
+  the documents. Lines report `replaces_id` and `replaced_by`, and the screens show "Replaces …" / "Replaced by …".
+* **Duplicate** (`actions/duplicate`): a new draft owned by the caller, with the header and lines as they stand
+  (replaced lines left out); dates, references, receipts and documents are not copied.
 
 ## 5. Intake procedure (user view)
 
@@ -156,6 +176,9 @@ Cairo/Pango system libraries in the image).
 | Accepted ≤ ordered; allocations ≤ accepted | — (aggregate) | Requisition row lock serializes all writers |
 | File type | — | Extension allowlist + magic-byte check, executables rejected, ≤ 25 MB |
 | One delivery for several requisitions: all or nothing, evidence included | Transaction | The proof is sent once and filed on each requisition inside the delivery's transaction, after that requisition's access and version checks; stored files of a rolled-back delivery are deleted |
+| Order changes cite the counterparty's document (close, replace, amend, reprice) | — | `require_change_evidence`: ≥ 1 active, non-receipt document of an order-change type on this requisition |
+| A closed line has a reason; a line never replaces itself | Checks `requisition_item_closed_has_reason`, `requisition_item_not_self_replacing` | Reason code validated; the replaced line is locked and must belong to the requisition |
+| At most 500 lines per requisition | — | `require_line_capacity` on every path that adds lines |
 | Who may receive: owner, editors and storekeepers (`procurement.receive`, sent requisitions only) | — | `require_requisition_capability(..., RECEIVE)` before the view and again under the requisition lock in `record_goods_receipt` |
 
 ## 9. Known gaps and follow-ups (not done)
@@ -172,8 +195,8 @@ Cairo/Pango system libraries in the image).
   interface.
 * No electronic signature: confirmation is a signed paper/scan matched by fingerprint. A qualified e-signature
   (e.g. PAdES via a Vietnamese CA, under Law on E-Transactions 2023) would remove the scan step.
-* ~~PO amendment~~: done, `actions/amend-order` (quantities and new lines, reason, optional amendment document,
-  `amendment_number` increments). Price-only changes still use `actions/revise-prices`.
+* ~~PO amendment~~: done, `actions/amend-order` (quantities and new lines, reason, the change order or supplier
+  notice is required, `amendment_number` increments). Price-only changes still use `actions/revise-prices`.
 * Existing allocations on drafts (created before this change) are kept; new allocations require received units.
 * Also done: close remaining quantity, one delivery covering several requisitions (`record-delivery`), the
   awaiting-delivery list with overdue flags, loan returns, and notifications to collaborators.

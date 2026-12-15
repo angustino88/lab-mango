@@ -31,6 +31,10 @@ New choices are added in place (requisition status `returned`, five audit action
 `RequisitionApproval` table, `Requisition.amendment_number` and `returned_at`, `RequisitionItem.quantity_closed`
 and their constraints are appended last, in the order `makemigrations` produced them. Verified by migrating two
 fresh databases, before and after the fold, and comparing `pg_dump --schema-only`: identical.
+2026-12-15 (order changes): `RequisitionItem.close_reason` and `replaces` (a replacement line points at the line it
+replaces) with two check constraints, the `replace` audit action and the `supplier_notice` document type are
+folded in the same way (choices in place, fields and constraints after `quantity_closed`); `makemigrations --check`
+is clean afterwards. Rollback: restore this file from git history and recreate the database (none is deployed).
 2026-12-15: `RequisitionApproval.approvers` (the chosen approvers, a many-to-many table) is added after the
 approval's foreign keys, as `makemigrations` produced it; `makemigrations --check` is clean afterwards.
 """
@@ -6301,6 +6305,7 @@ class Migration(migrations.Migration):
                             ("approval", "Approval requested or decided"),
                             ("loan_return", "Returned to lender"),
                             ("amend", "Order amended"),
+                            ("replace", "Line replaced"),
                         ],
                         max_length=16,
                     ),
@@ -6391,6 +6396,7 @@ class Migration(migrations.Migration):
                             ("loan_agreement", "Loan / rental agreement"),
                             ("correction", "Correction / cancellation record"),
                             ("order_amendment", "Order amendment / change order"),
+                            ("supplier_notice", "Supplier / company notice (out of stock, discontinued, no vendor)"),
                             ("return_record", "Return / handback record"),
                             ("other", "Other"),
                         ],
@@ -13516,6 +13522,51 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("quantity_closed__lte", models.F("quantity"))),
                 name="requisition_item_closed_within_quantity",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionitem",
+            name="close_reason",
+            field=models.CharField(
+                blank=True,
+                choices=[
+                    ("out_of_stock", "Out of stock"),
+                    ("no_vendor", "No vendor can supply it"),
+                    ("discontinued", "Discontinued"),
+                    ("short_delivery", "Short delivery accepted"),
+                    ("supplier_cancelled", "Cancelled by the supplier or company"),
+                    ("not_needed", "No longer needed"),
+                    ("other", "Other"),
+                ],
+                default="",
+                help_text="Why the closed units will not arrive (the latest closure); empty while nothing is closed.",
+                max_length=32,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionitem",
+            name="replaces",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="The line of the same requisition this line replaces (out of stock, no vendor, discontinued).",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="replacements",
+                to="labs.requisitionitem",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("quantity_closed", 0), models.Q(("close_reason", ""), _negated=True), _connector="OR"),
+                name="requisition_item_closed_has_reason",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("replaces", models.F("id")), _negated=True),
+                name="requisition_item_not_self_replacing",
             ),
         ),
         migrations.AddField(

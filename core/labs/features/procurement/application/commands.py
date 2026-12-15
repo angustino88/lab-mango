@@ -10,7 +10,11 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 
 from core.common.domain.money import check_currency
 from core.labs.features.procurement.application.audit import record_requisition_audit
-from core.labs.features.procurement.application.collaboration import require_draft_editor
+from core.labs.features.procurement.application.collaboration import (
+    Capability,
+    require_draft_editor,
+    require_requisition_capability,
+)
 from core.labs.features.procurement.exceptions import (
     RequisitionAllocationConflict,
     RequisitionDraftConflict,
@@ -75,6 +79,15 @@ class CreateRequisitionInput:
     needed_by_date: date | None = None
     sourcing_channel: str = "company_procurement"
     loan_return_date: date | None = None
+    request_id: str = ""
+    # Set by ``duplicate_requisition``: the requisition this draft was copied from (recorded in the audit trail).
+    duplicated_from: int | None = None
+
+
+@dataclass(frozen=True)
+class DuplicateRequisitionInput:
+    requisition_id: int
+    request_date: date
     request_id: str = ""
 
 
@@ -412,14 +425,26 @@ def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> 
     return requisition
 
 
+# Lines per requisition. Every path that adds lines enforces it, so the unpaginated line list (the sheet, the
+# Excel export) always holds every line; a bigger request is split into several requisitions.
+MAX_REQUISITION_LINES = 500
+
+
+def require_line_capacity(requisition: Requisition, *, adding: int = 1, existing: int | None = None) -> None:
+    count = requisition.items.count() if existing is None else existing
+    if count + adding > MAX_REQUISITION_LINES:
+        raise RequisitionDraftValidationFailed(
+            f"A requisition holds at most {MAX_REQUISITION_LINES} lines (it has {count}); split the request into "
+            "another requisition.",
+            details={"items": "Line limit exceeded."},
+        )
+
+
 @transaction.atomic
 def create_draft_line(command: CreateDraftLineInput, *, actor) -> RequisitionItem:
     requisition = _locked_draft(command.requisition_id, actor)
     check_currency(command.line.currency, requisition.currency, field="unit_price")
-    if requisition.items.count() >= 500:
-        raise RequisitionDraftValidationFailed(
-            "A requisition cannot have more than 500 lines.", details={"items": "Line limit exceeded."}
-        )
+    require_line_capacity(requisition)
     priority = _validate_draft_line(command.line)
     item = RequisitionItem(
         requisition=requisition,
@@ -575,6 +600,7 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
         last_modified_by=actor,
     )
     _save_actor_stamped(requisition, actor)
+    require_line_capacity(requisition, adding=len(command.items), existing=0)
     for item_input in command.items:
         if not item_input.description.strip() or item_input.quantity < 1 or item_input.unit_price < 0:
             raise ValidationError({"items": "Requisition item descriptions, quantities, and prices are invalid."})
@@ -612,6 +638,7 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
         after={
             **_audit_snapshot(requisition),
             "status": requisition.status,
+            **({"duplicated_from": command.duplicated_from} if command.duplicated_from else {}),
             "lines": [
                 {
                     "description": line.description,
@@ -627,6 +654,46 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
 
 
 @transaction.atomic
+def duplicate_requisition(command: DuplicateRequisitionInput, *, actor) -> Requisition:
+    """Start a new draft from an existing requisition: a repeat order without retyping it.
+
+    The new draft belongs to the caller and copies the header (supplier, channel, currency, notes) and every line
+    as it stands now (description, quantity, unit, price, purpose, priority, notes). A line that was replaced is
+    left out (its replacement is copied); dates, references, receipts, documents, collaborators and approvals are
+    not copied. The caller must be able to read the source; the view also requires the right to create requests.
+    """
+    source = Requisition.objects.filter(pk=command.requisition_id).first()
+    if source is None:
+        raise RequisitionNotFound("Requisition not found.")
+    require_requisition_capability(source, actor, Capability.READ)
+    lines = [
+        RequisitionLineInput(
+            description=item.description,
+            quantity=item.quantity,
+            unit_price=item.unit_price,
+            notes=item.notes,
+            purpose=item.purpose,
+            priority_id=item.priority_id,
+            unit=item.unit,
+        )
+        for item in source.items.filter(replacements__isnull=True).order_by("pk")
+    ]
+    return create_requisition(
+        CreateRequisitionInput(
+            request_date=command.request_date,
+            supplier=source.supplier,
+            currency=source.currency,
+            notes=source.notes,
+            items=tuple(lines),
+            sourcing_channel=source.sourcing_channel,
+            request_id=command.request_id,
+            duplicated_from=source.pk,
+        ),
+        actor=actor,
+    )
+
+
+@transaction.atomic
 def create_requisition_item(command: CreateRequisitionItemInput, *, actor) -> RequisitionItem:
     requisition = Requisition.objects.select_for_update().get(pk=command.requisition_id)
     check_currency(command.currency, requisition.currency, field="unit_price")
@@ -635,6 +702,7 @@ def create_requisition_item(command: CreateRequisitionItemInput, *, actor) -> Re
             "Lines can only be added to a draft requisition; an ordered requisition is a commitment."
         )
     require_draft_editor(requisition, actor)
+    require_line_capacity(requisition)
     if not command.description.strip() or command.quantity < 1 or command.unit_price < 0:
         raise ValidationError({"items": "Requisition item descriptions, quantities, and prices are invalid."})
     # The route's serializer accepts the draft metadata; validate it with the same rules as draft lines.
@@ -784,6 +852,9 @@ def create_requisition_transaction(
 
 
 __all__ = [
+    "MAX_REQUISITION_LINES",
+    "DuplicateRequisitionInput",
+    "duplicate_requisition",
     "CreateDraftLineInput",
     "CreateRequisitionInput",
     "CreateRequisitionItemInput",

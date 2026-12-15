@@ -29,9 +29,13 @@ and the automatic `ordered` step are derived from goods receipts; nobody sets th
 
 ### 2.2 `RequisitionItem` & `RequisitionItemResource`
 - **`RequisitionItem`**: `requisition` (FK, PROTECT), `description`, `quantity` (≥ 1), `unit_price` (0 = unknown),
-  `unit`, `purpose` (required before sending), `priority`, `version`, `quantity_closed`.
+  `unit`, `purpose` (required before sending), `priority`, `version`, `quantity_closed`, `close_reason`, `replaces`.
   - `quantity_closed` (check `requisition_item_closed_within_quantity`): units the lab no longer expects. Set by
-    *close remaining*; a line counts as fully received when `accepted + closed ≥ quantity`.
+    *close remaining* or *replace*; a line counts as fully received when `accepted + closed ≥ quantity`.
+  - `close_reason` (check `requisition_item_closed_has_reason`: required once units are closed): out of stock, no
+    vendor, discontinued, short delivery accepted, cancelled by the supplier or company, no longer needed, other.
+  - `replaces` (FK to a line of the same requisition, PROTECT, never itself): the line this one replaces.
+  - At most 500 lines per requisition (`MAX_REQUISITION_LINES`), enforced on every path that adds lines.
 - **`RequisitionItemResource`**: generic link of received units to a `bench`, `equipment`, `license` or `station`
   with an `acquisition_price`. Allocations need accepted units; they can be released (audited, reason required).
 
@@ -77,6 +81,7 @@ All paths are under `/api/labs/`. Writes to a requisition require `If-Match` wit
 | `PATCH requisitions/{id}/draft` | Edit the draft header. |
 | `GET/POST requisitions/{id}/items`, `…/items/draft`, `PATCH/DELETE …/items/{item_id}` | Lines. |
 | `POST requisitions/{id}/actions/apply-line-changes` | Batch of live-sheet cell changes. |
+| `POST requisitions/{id}/actions/duplicate` | New draft from this requisition (repeat order), owned by the caller; needs `procurement.request` and read access; replaced lines are left out. |
 | `GET requisitions/{id}/line-cell-changes` | Per-cell change history. |
 | `GET/PUT/DELETE requisitions/{id}/collaborators[/{user_id}]`, `GET …/collaborator-candidates` | Sharing (section 4). |
 | `POST requisitions/{id}/actions/report-presence` | Live presence. |
@@ -97,9 +102,10 @@ All paths are under `/api/labs/`. Writes to a requisition require `If-Match` wit
 | `GET/POST requisitions/{id}/documents`, `…/download`, `…/actions/void` | Evidence documents. |
 | `GET/POST requisitions/{id}/receipts`, `GET …/receipts/{rid}`, `…/record`, `…/actions/void` | Goods receipts (GRN). |
 | `POST goods-receipts/actions/record-delivery` | One physical delivery for up to 20 requisitions: one GRN each, all or nothing, evidence included. `multipart/form-data`: `delivery` (JSON text: `received_at`, `parts` with their own `if_match`, lines and optional extra `document_ids`), `file` (the proof of delivery, sent once) and `document_type` (a proof-of-delivery type). Under each requisition's lock, after its access and version checks, the proof is filed on that requisition (an unused copy left by an earlier attempt is reused) and its GRN recorded, in one transaction; a refused delivery leaves no receipt, no document and no stored file. |
-| `POST requisitions/{id}/actions/close-remaining` | Stop expecting the outstanding units (reason); the requisition becomes received if nothing else is open. |
-| `POST requisitions/{id}/actions/amend-order` | Change order (submitted, ordered, received): new quantities, new lines, reason, optional `order_amendment` documents. Cannot go below received + closed units or the allocated quantity and value. |
-| `POST requisitions/{id}/actions/revise-prices` | Prices that arrive later (reason). |
+| `POST requisitions/{id}/actions/close-remaining` | Stop expecting the outstanding units of some lines (`item_ids`) or all: `reason_code`, reason and the supplier's or company's document (`document_ids`, required). The requisition becomes received if nothing else is open; closing every line when nothing arrived is refused (cancel instead). |
+| `POST requisitions/{id}/items/{item_id}/actions/replace` | Replace a line that cannot be supplied: closes its outstanding units (`reason_code`) and adds `replacement` linked to it; reason and documents required; increments `amendment_number`. |
+| `POST requisitions/{id}/actions/amend-order` | Change order (submitted, ordered, received): new quantities, new lines, reason and the change order or supplier notice (required). Cannot go below received + closed units or the allocated quantity and value. |
+| `POST requisitions/{id}/actions/revise-prices` | Prices that arrive later: reason and the invoice, quotation or confirmation (required). |
 | `POST requisitions/{id}/actions/record-return` | Loans only: borrowed goods returned to the lender, with a `return_record` document; requires no allocations. |
 | `GET/POST requisition-items/{id}/resources` | Allocate received units to lab resources. |
 | `POST requisition-items/{id}/resources/{allocation_id}/actions/release` | Remove an allocation (reason, audited). |
@@ -133,7 +139,7 @@ procurement cash flow in finance analytics stays an aggregate and is unchanged.
 
 On each requisition the caller then holds one access role (`access.role` on the detail):
 
-| Who | Read | Act (status, references, prices, payments, allocations, amendments, close remaining, draft edits) | Receive (documents, receipts, loan return) | Manage collaborators |
+| Who | Read | Act (status, references, prices, payments, allocations, amendments, close remaining, replace a line, draft edits) | Receive (documents, receipts, loan return) | Manage collaborators |
 |---|---|---|---|---|
 | Creator (`owner`) | Yes | Yes | Yes | Yes |
 | Invited `editor` | Yes | Yes | Yes | Leave only |
