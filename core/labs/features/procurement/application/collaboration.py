@@ -19,6 +19,7 @@ Presence is an advisory lease in Redis (one field per person); it never takes th
 """
 
 from dataclasses import dataclass
+from uuid import UUID
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -29,6 +30,7 @@ from core.labs.features.procurement.application.notifications import actor_name,
 from core.labs.features.procurement.exceptions import (
     RequisitionCollaboratorRejected,
     RequisitionDraftAccessDenied,
+    RequisitionDraftConflict,
     RequisitionNotFound,
 )
 from core.labs.models import (
@@ -37,6 +39,7 @@ from core.labs.models import (
     RequisitionAuditAction,
     RequisitionCollaborator,
     RequisitionCollaboratorRole,
+    RequisitionComment,
     RequisitionStatus,
 )
 from core.users.public import LabsPermission, has_permission, users_with_permission
@@ -364,6 +367,8 @@ __all__ = [
     "RequisitionAccess",
     "SetCollaboratorInput",
     "draft_owner",
+    "post_comment",
+    "recent_comments",
     "remove_requisition_collaborator",
     "require_draft_editor",
     "require_requisition_capability",
@@ -371,3 +376,50 @@ __all__ = [
     "set_requisition_collaborator",
     "touch_requisition_presence",
 ]
+
+
+def recent_comments(requisition_id: int, *, actor):
+    requisition = Requisition.objects.filter(pk=requisition_id).first()
+    if requisition is None or not requisition_access(requisition, actor).can_read:
+        raise RequisitionNotFound("Requisition not found.")
+    return list(requisition.comments.select_related("author").order_by("-id")[:100])
+
+
+@transaction.atomic
+def post_comment(
+    requisition_id: int, *, actor, client_id: UUID, body: str, item_id: int | None = None, mentions=()
+) -> RequisitionComment:
+    """Serialize against revocation and deletion. Discussion never changes the approval version."""
+    requisition = _lock(requisition_id)
+    require_draft_editor(requisition, actor)
+    recipients = sorted(set(mentions))
+    existing = requisition.comments.filter(author=actor, client_id=client_id).first()
+    if existing:
+        if (existing.body, existing.item_id, existing.mentions) != (body, item_id, recipients):
+            raise RequisitionDraftConflict("This comment identifier has already been used.")
+        return existing
+    if requisition.status != RequisitionStatus.DRAFT:
+        raise RequisitionDraftConflict("Only drafts accept comments.")
+    if item_id is not None and not requisition.items.filter(pk=item_id).exists():
+        raise RequisitionNotFound("Line not found.")
+    if recipients:
+        allowed = set(
+            requisition.collaborators.filter(user_id__in=recipients, user__is_active=True)
+            .values_list("user_id", flat=True)
+        )
+        owner = draft_owner(requisition)
+        if owner:
+            allowed.add(owner.pk)
+        if not allowed.issuperset(recipients):
+            raise RequisitionCollaboratorRejected("Mention only current members of this requisition.")
+    comment = requisition.comments.create(
+        author=actor, client_id=client_id, item_id=item_id, body=body, mentions=recipients
+    )
+    notify_users(
+        recipients,
+        actor=actor,
+        message=f"{requisition.requisition_number}: mentioned in a comment",
+        details=f"{actor_name(actor)} mentioned you in the requisition discussion.",
+        action_path=requisition_path(requisition_id),
+    )
+    return comment

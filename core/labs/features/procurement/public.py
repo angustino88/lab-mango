@@ -89,6 +89,7 @@ from .application import (
     void_goods_receipt,
     void_requisition_document,
 )
+from .application.collaboration import post_comment, recent_comments
 from .queries import (
     AWAITING_STATUSES,
     RECEIPT_STATES,
@@ -178,6 +179,8 @@ __all__ = [
     "RequisitionAccess",
     "SetCollaboratorInput",
     "draft_owner",
+    "post_comment",
+    "recent_comments",
     "remove_requisition_collaborator",
     "require_requisition_capability",
     "requisition_access",

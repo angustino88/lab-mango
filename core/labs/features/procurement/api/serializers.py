@@ -1428,3 +1428,25 @@ class ApprovalDecisionInputSerializer(serializers.Serializer):
     reason = serializers.CharField(
         max_length=2_000, required=False, allow_blank=True, default="", help_text="Required to reject."
     )
+
+
+class RequisitionCommentInputSerializer(serializers.Serializer):
+    client_id = serializers.UUIDField()
+    item_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1, allow_null=True, required=False)
+    body = serializers.CharField(max_length=2000)
+    mentions = serializers.ListField(
+        child=serializers.IntegerField(min_value=1, max_value=2**63 - 1), max_length=10, required=False
+    )
+
+
+class RequisitionCommentSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    item_id = serializers.IntegerField(read_only=True, allow_null=True)
+    body = serializers.CharField(read_only=True)
+    mentions = serializers.ListField(child=serializers.IntegerField(), read_only=True)
+    created_at = serializers.DateTimeField(read_only=True)
+    author = serializers.SerializerMethodField()
+
+    @extend_schema_field(RequisitionPersonSerializer)
+    def get_author(self, obj):
+        return person_payload(obj.author)

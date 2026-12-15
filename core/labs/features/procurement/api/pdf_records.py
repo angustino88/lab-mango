@@ -433,6 +433,15 @@ def render_requisition_pdf(*, requisition: Any, items: list[Any], fingerprint: s
                 _SMALL,
             )
         )
+    approval = public.approval_state(requisition)
+    approval_text = str(approval.status).replace("_", " ").capitalize()
+    if approval.latest and approval.latest.decided_at:
+        decision = approval.latest
+        approval_text += f" · {_user(decision.decided_by)} · {decision.decided_at:%Y-%m-%d %H:%M %Z}"
+    story += [
+        Spacer(1, 3 * mm),
+        _p(f"Phiên bản / Version {requisition.version} · Phê duyệt / Approval · {approval_text}", _SMALL),
+    ]
     if requisition.notes:
         story += [Paragraph("3. Ghi chú / Notes", _HEADING), _p(requisition.notes, _BASE)]
     story += [

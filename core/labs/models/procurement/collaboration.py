@@ -41,3 +41,22 @@ class RequisitionCollaborator(models.Model):
 
     def __str__(self) -> str:
         return f"{self.requisition_id}:{self.user_id}:{self.role}"
+
+
+class RequisitionComment(models.Model):
+    """Append-only discussion. Keep the original line ID even after a draft line is removed."""
+
+    requisition = models.ForeignKey("labs.Requisition", related_name="comments", on_delete=models.CASCADE)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="+", on_delete=models.PROTECT)
+    client_id = models.UUIDField()
+    item_id = models.PositiveBigIntegerField(null=True)
+    body = models.CharField(max_length=2000)
+    mentions = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = "labs"
+        constraints = [
+            models.UniqueConstraint(fields=["requisition", "author", "client_id"], name="rq_comment_retry"),
+        ]
+        indexes = [models.Index(fields=["requisition", "-id"], name="rq_comment_recent")]

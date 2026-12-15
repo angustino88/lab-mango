@@ -268,3 +268,32 @@ def test_a_waiting_editor_rechecks_access_after_revocation(monkeypatch):
         pending.result(timeout=10)
 
     assert api(owner).get(f"{ROOT}/{rid}/items").json()["data"] == []
+
+
+def test_draft_discussion_is_private_and_retry_safe():
+    owner, viewer, stranger = person("comment_owner"), person("comment_viewer"), person("comment_stranger")
+    client = api(owner)
+    rid = create(client)
+    invite(client, rid, viewer, "viewer")
+    url = f"{ROOT}/{rid}/comments"
+    data = {"body": "Check quantity", "client_id": "0512bdf6-fe63-4303-9134-8db4a5789f13", "mentions": [viewer.pk]}
+    assert api(stranger).get(url).status_code == 404
+    assert api(viewer).post(url, data, format="json").status_code == 403
+    assert client.post(url, {**data, "mentions": [stranger.pk]}, format="json").status_code == 422
+    before = detail(client, rid).json()["data"]["version"]
+    first = client.post(url, data, format="json")
+    assert first.status_code == 200, first.content
+    assert client.post(url, data, format="json").json()["data"]["id"] == first.json()["data"]["id"]
+    assert client.post(url, {**data, "body": "Changed"}, format="json").status_code == 409
+    assert len(api(viewer).get(url).json()["data"]) == 1
+    assert detail(client, rid).json()["data"]["version"] == before
+
+
+def test_comments_cannot_reference_another_requisitions_lines():
+    client = api(person("line_owner"))
+    rid = create(client)
+    other_id = create(client)
+    line = add_line(client, other_id).json()["data"]
+    data = {"body": "Check", "client_id": "61f630da-e030-454b-8c14-2f520b494e8b", "item_id": line["id"]}
+    assert client.post(f"{ROOT}/{rid}/comments", data, format="json").status_code == 404
+    assert client.post(f"{ROOT}/{other_id}/comments", data, format="json").status_code == 200

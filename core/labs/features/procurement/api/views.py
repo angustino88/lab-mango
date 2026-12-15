@@ -45,6 +45,8 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionCollaboratorInputSerializer,
     RequisitionCollaboratorListSerializer,
     RequisitionCollaboratorSerializer,
+    RequisitionCommentInputSerializer,
+    RequisitionCommentSerializer,
     RequisitionDetailSerializer,
     RequisitionDocumentSerializer,
     RequisitionDocumentUploadSerializer,
@@ -1552,3 +1554,39 @@ class RequisitionRejectAPIView(_ApprovalDecisionAPIView):
     """Reject the pending request with a reason."""
 
     decision = "rejected"
+
+
+class RequisitionCommentsAPIView(_RequisitionCollaborationAPIView):
+    """Latest 100 comments, newest first. Posting requires draft edit access."""
+
+    pagination_class = None
+    schema_tags = ("Procurement",)
+    get_contract = OperationContract(
+        success=ResponseContract.success("RequisitionComments", RequisitionCommentSerializer, many=True),
+        not_found=ResponseContract.not_found(),
+    )
+    post_contract = OperationContract(
+        request=RequisitionCommentInputSerializer,
+        success=ResponseContract.success("RequisitionComment", RequisitionCommentSerializer),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+    )
+
+    def handle_get(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user()
+        response = self._execute(lambda: public.recent_comments(requisition_id, actor=self.acting_user))
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def handle_post(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user()
+        serializer, error = self.validate_request(serializer_class=RequisitionCommentInputSerializer)
+        if error is not None:
+            return error
+        response = self._execute(
+            lambda: public.post_comment(requisition_id, actor=self.acting_user, **serializer.validated_data)
+        )
+        response["Cache-Control"] = "private, no-store"
+        return response
