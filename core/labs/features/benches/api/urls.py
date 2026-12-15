@@ -16,6 +16,11 @@ urlpatterns = [
     path("benches/<int:bench_id>/layout", BenchLayoutAPIView.as_view(), name="bench-layout"),
     path("benches/<int:bench_id>/image", views.BenchImageAPIView.as_view(), name="bench-image"),
     path("benches/<int:bench_id>/equipment", views.BenchEquipmentListAPIView.as_view(), name="bench-equipment-list"),
+    path(
+        "benches/<int:bench_id>/equipment-candidates",
+        views.BenchEquipmentCandidatesAPIView.as_view(),
+        name="bench-equipment-candidates",
+    ),
     path("benches/<int:bench_id>/actions/place", views.BenchPlaceAPIView.as_view(), name="bench-action-place"),
     path(
         "benches/<int:bench_id>/actions/change-lifecycle",

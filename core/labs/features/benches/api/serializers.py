@@ -5,6 +5,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from core.common.api.filtering import CSVField, PositiveIDField
 from core.common.api.options import OptionsQueryMixin
 from core.common.api.summary_serializers import StatusSummarySerializer, UserReferenceSerializer, embedded_resource
 from core.labs.features.base.resource_images import ResourceImageURLField
@@ -17,11 +18,13 @@ from core.labs.features.base.serializers import (
     UIDNamedReferenceSerializer,
     to_choice_reference,
 )
+from core.labs.features.equipment.public import BENCH_CANDIDATE_PROXIMITY, BENCH_CANDIDATE_SOFT_PROBLEMS
 from core.labs.models import (
     Bench,
     BenchFavorite,
     BenchGroup,
     BenchType,
+    EquipmentDisplayStatus,
     ResourceActivityStatus,
     ResourceCondition,
     ResourceLifecycleStatus,
@@ -380,3 +383,111 @@ class BenchForceDeleteReleasedSerializer(serializers.Serializer):
 class BenchForceDeleteResultSerializer(serializers.Serializer):
     id = serializers.IntegerField(min_value=1, read_only=True)
     released = BenchForceDeleteReleasedSerializer(read_only=True)
+
+
+class BenchEquipmentCandidatesQuerySerializer(serializers.Serializer):
+    """Filters for the equipment that can be set up on a bench."""
+
+    page = serializers.IntegerField(min_value=1, required=False)
+    page_size = serializers.IntegerField(min_value=1, max_value=100, required=False)
+    readiness = serializers.ChoiceField(
+        choices=(("ready", "Ready"), ("all", "All")),
+        required=False,
+        default="ready",
+        help_text=(
+            "ready (default): only units with no problem. all: also broken, in maintenance, calibration "
+            "overdue and reserved units, each with warnings."
+        ),
+    )
+    near = serializers.ChoiceField(
+        choices=(("station", "Same station"), ("room", "Same room")),
+        required=False,
+        help_text="Only units resting at the bench's station (station) or in its room, station included (room).",
+    )
+    q = serializers.CharField(
+        required=False,
+        min_length=1,
+        max_length=200,
+        help_text="Name, SKU, serial number, old label, kind, manufacturer or product model.",
+    )
+    category = CSVField(PositiveIDField(), required=False, help_text="Category ids, comma-separated.")
+    kind = CSVField(PositiveIDField(), required=False, help_text="Kind ids, comma-separated.")
+    type = CSVField(PositiveIDField(), required=False, help_text="Type ids, comma-separated.")
+    manufacturer = CSVField(PositiveIDField(), required=False, help_text="Manufacturer ids, comma-separated.")
+    product_model_id = CSVField(PositiveIDField(), required=False, help_text="Product model ids, comma-separated.")
+
+
+@embedded_resource
+class BenchCandidateRestingPlaceSerializer(serializers.Serializer):
+    """Where the unit rests now (it is not on a bench)."""
+
+    station = NamedReferenceSerializer(read_only=True, allow_null=True)
+    room = NamedReferenceSerializer(read_only=True, allow_null=True)
+    location_note = serializers.CharField(read_only=True)
+
+
+@embedded_resource
+class BenchCandidateWarningSerializer(serializers.Serializer):
+    code = serializers.CharField(read_only=True, help_text="broken, maintenance, calibration_overdue or reserved.")
+    message = serializers.CharField(read_only=True)
+
+
+class BenchEquipmentCandidateSerializer(serializers.Serializer):
+    """A unit that ``assign_equipment`` accepts for this bench now, with its soft problems as warnings."""
+
+    id = serializers.IntegerField(read_only=True)
+    uid = serializers.UUIDField(read_only=True)
+    sku = serializers.CharField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    category = NamedReferenceSerializer(source="kind.category", read_only=True)
+    kind = NamedReferenceSerializer(read_only=True)
+    type = NamedReferenceSerializer(read_only=True, allow_null=True)
+    manufacturer = NamedReferenceSerializer(read_only=True, allow_null=True)
+    product_model = NamedReferenceSerializer(read_only=True, allow_null=True)
+    serial_number = serializers.CharField(read_only=True)
+    display_status = serializers.SerializerMethodField()
+    proximity = serializers.SerializerMethodField(
+        help_text="same_station, same_room, elsewhere or unknown (no recorded place)."
+    )
+    resting_place = serializers.SerializerMethodField()
+    reservation_starts_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    warnings = serializers.SerializerMethodField()
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_display_status(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.display_status, EquipmentDisplayStatus.choices)
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_proximity(self, obj) -> dict[str, str] | None:
+        value = BENCH_CANDIDATE_PROXIMITY[obj.proximity]
+        return {"value": value, "label": value.replace("_", " ").capitalize()}
+
+    @extend_schema_field(BenchCandidateRestingPlaceSerializer(allow_null=True))
+    def get_resting_place(self, obj) -> dict[str, Any] | None:
+        if obj.resting_station_id is None and obj.resting_room_id is None and not obj.resting_note:
+            return None
+        return {
+            "station": {"id": obj.resting_station_id, "name": obj.resting_station_name}
+            if obj.resting_station_id is not None
+            else None,
+            "room": {"id": obj.resting_room_id, "name": obj.resting_room_name}
+            if obj.resting_room_id is not None
+            else None,
+            "location_note": obj.resting_note or "",
+        }
+
+    @extend_schema_field(BenchCandidateWarningSerializer(many=True))
+    def get_warnings(self, obj) -> list[dict[str, str]]:
+        warnings: list[dict[str, str]] = []
+        if obj.display_status in BENCH_CANDIDATE_SOFT_PROBLEMS:
+            label = dict(EquipmentDisplayStatus.choices)[obj.display_status]
+            warnings.append({"code": obj.display_status, "message": f"The unit is {str(label).lower()}."})
+        if obj.reservation_starts_at is not None:
+            warnings.append(
+                {
+                    "code": "reserved",
+                    "message": "The unit is reserved from "
+                    f"{obj.reservation_starts_at.isoformat(timespec='minutes')}; setting it up blocks the hand-over.",
+                }
+            )
+        return warnings

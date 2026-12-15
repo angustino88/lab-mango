@@ -8272,6 +8272,175 @@
         "summary": "Get Benches Equipment by Bench ID"
       }
     },
+    "/api/labs/benches/{bench_id}/equipment-candidates": {
+      "get": {
+        "operationId": "labs_benches_equipment_candidates_retrieve_by_bench_id",
+        "description": "Equipment that can be set up on this bench now, closest first (same station, same room, elsewhere).\n\nA unit is listed when assigning it would succeed: in service, placeable on a bench, not on loan, not on\na bench. readiness=ready (default) also leaves out broken, in-maintenance, calibration-overdue and\nreserved units; readiness=all lists them with warnings. Changes nothing.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bench_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Category ids, comma-separated."
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Kind ids, comma-separated."
+          },
+          {
+            "in": "query",
+            "name": "manufacturer",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Manufacturer ids, comma-separated."
+          },
+          {
+            "in": "query",
+            "name": "near",
+            "schema": {
+              "enum": [
+                "station",
+                "room"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Only units resting at the bench's station (station) or in its room, station included (room).\n\n* `station` - Same station\n* `room` - Same room"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_model_id",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Product model ids, comma-separated."
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Name, SKU, serial number, old label, kind, manufacturer or product model."
+          },
+          {
+            "in": "query",
+            "name": "readiness",
+            "schema": {
+              "enum": [
+                "ready",
+                "all"
+              ],
+              "type": "string",
+              "default": "ready",
+              "minLength": 1
+            },
+            "description": "ready (default): only units with no problem. all: also broken, in maintenance, calibration overdue and reserved units, each with warnings.\n\n* `ready` - Ready\n* `all` - All"
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Type ids, comma-separated."
+          }
+        ],
+        "tags": [
+          "Benches"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchEquipmentCandidateListSerializersBenchEquipmentCandidatePaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Benches Equipment Candidates by Bench ID"
+      }
+    },
     "/api/labs/benches/{bench_id}/image": {
       "get": {
         "operationId": "labs_benches_image_retrieve_by_bench_id",
@@ -53948,6 +54117,59 @@
           "data"
         ]
       },
+      "BenchCandidateRestingPlace": {
+        "type": "object",
+        "description": "Where the unit rests now (it is not on a bench).",
+        "properties": {
+          "station": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "room": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "location_note": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "location_note",
+          "room",
+          "station"
+        ],
+        "x-embedded-resource": true
+      },
+      "BenchCandidateWarning": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "readOnly": true,
+            "description": "broken, maintenance, calibration_overdue or reserved."
+          },
+          "message": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "x-embedded-resource": true
+      },
       "BenchComputer": {
         "type": "object",
         "properties": {
@@ -54119,6 +54341,194 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "BenchEquipmentCandidate": {
+        "type": "object",
+        "description": "A unit that ``assign_equipment`` accepts for this bench now, with its soft problems as warnings.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "sku": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "manufacturer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "product_model": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "serial_number": {
+            "type": "string",
+            "readOnly": true
+          },
+          "display_status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "proximity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "same_station, same_room, elsewhere or unknown (no recorded place)."
+          },
+          "resting_place": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BenchCandidateRestingPlace"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "reservation_starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenchCandidateWarning"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "category",
+          "display_status",
+          "id",
+          "kind",
+          "manufacturer",
+          "name",
+          "product_model",
+          "proximity",
+          "reservation_starts_at",
+          "resting_place",
+          "serial_number",
+          "sku",
+          "type",
+          "uid",
+          "warnings"
+        ]
+      },
+      "BenchEquipmentCandidateListSerializersBenchEquipmentCandidatePaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/BenchEquipmentCandidateListSerializersBenchEquipmentCandidatePaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenchEquipmentCandidate"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "BenchEquipmentCandidateListSerializersBenchEquipmentCandidatePagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "BenchEquipmentCandidateListSerializersBenchEquipmentCandidatePaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/BenchEquipmentCandidateListSerializersBenchEquipmentCandidatePagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "BenchEquipmentListSerializersBenchSetupEquipmentPaginatedResponse": {

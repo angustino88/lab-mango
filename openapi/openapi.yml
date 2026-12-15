@@ -172,6 +172,8 @@ paths:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1{bench_id}~1actions~1place
   /api/labs/benches/{bench_id}/equipment:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1{bench_id}~1equipment
+  /api/labs/benches/{bench_id}/equipment-candidates:
+    $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1{bench_id}~1equipment-candidates
   /api/labs/benches/{bench_id}/image:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1{bench_id}~1image
   /api/labs/benches/{bench_id}/layout:
