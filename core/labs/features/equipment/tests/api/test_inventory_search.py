@@ -22,7 +22,17 @@ def furniture(db):
     maker = EquipmentManufacturer.objects.create(name="Treston Labs 080")
     skus = ["EQ-FRN-001", "EQ-FRN-01", "EQ-FRN-010", "EQ-FRN-011", "EQ-FRN-019", "EQ-FRN-100", "EQ-FRN-101"]
     for sku in skus:
-        Equipment.objects.create(sku=sku, name=f"Furniture Unit {sku[-3:]}", kind=kind, manufacturer=maker)
+        number = sku.rsplit("-", 1)[1]
+        padded = f"0{number}" if len(number) == 3 else number
+        Equipment.objects.create(
+            sku=sku,
+            name=f"Furniture Unit {sku[-3:]}",
+            kind=kind,
+            manufacturer=maker,
+            # Zero-padded serials: "SN-0010" contains "001", which the old substring search matched.
+            serial_number=f"SN-{padded}",
+            log_label=f"PC-{padded}",
+        )
     return client, category
 
 
@@ -46,6 +56,11 @@ def _skus(response):
         ('"Unit 10"', []),
         ("treston 101", ["EQ-FRN-101"]),
         ("nothing-like-this", []),
+        # A number never matches inside a longer number in any searched field (SKU, serial, label, ...).
+        ("001", ["EQ-FRN-001"]),
+        ("0001", ["EQ-FRN-001"]),
+        ("0010", ["EQ-FRN-010"]),
+        ("10", []),
     ],
 )
 def test_category_list_search(furniture, q, expected):
