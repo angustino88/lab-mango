@@ -24,5 +24,6 @@ DB_POOL_TIMEOUT=10
 DB_POOL_MAX_IDLE=300
 DB_POOL_MAX_LIFETIME=1800
 DB_CONNECT_TIMEOUT=5
-# Only used when DB_POOL_ENABLED=False.
+# Only used when DB_POOL_ENABLED=False; forced to 0 with the pool (0 = return to the pool, not reconnect).
+# docs/architecture/database-connections.md
 CONN_MAX_AGE=0

@@ -6,6 +6,8 @@
 - Scope: `config/settings/database.py`, `config/settings/base.py`, `config/settings/production.py`,
   `core/common/db/connections.py`, WebSocket handlers, routing long-poll, `.envs/.production/.postgres.example`
 
+Standard setup, parameters and the `CONN_MAX_AGE` rules: [database-connections.md](../database-connections.md).
+
 ## Context
 
 Production ran with `CONN_MAX_AGE = 0` and `DB_POOL_ENABLED = False`, so every HTTP request and every
