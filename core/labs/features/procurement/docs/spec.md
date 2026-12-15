@@ -116,25 +116,46 @@ their own change.
 
 ---
 
-## 4. Draft ownership and collaborators
+## 4. Private requisitions: ownership, sharing and roles
 
-A requisition draft belongs to its creator. The creator invites other **lab coordinators or administrators** (people
-who hold `finance.manage`) as collaborators. Members and inactive accounts cannot be invited. An invitation never
-widens access to finance data, because every collaborator can already read every requisition. It decides who may
-change this one draft.
+Requisitions are private. A requisition belongs to its creator and is seen only by the people it concerns; it is
+no longer readable by every lab coordinator. Three permissions open the procurement pages
+(`core/users/permissions.py`, matrix in `docs/architecture/access-matrix.md`):
 
-| Who | Read the requisition | Change the draft header and lines, send or cancel the draft | Invite, change or remove collaborators |
-|---|---|---|---|
-| Creator (owner) | Yes | Yes | Yes |
-| Invited editor | Yes | Yes | Leave only |
-| Invited viewer | Yes | No | Leave only |
-| Other coordinators and administrators | Yes | No | No |
-| Superuser | Yes | Yes (break-glass) | Yes |
+| Permission | Held by | Grants |
+|---|---|---|
+| `procurement.request` | Lab Coordinator (and so Administrator) | Raise requisitions; be invited as a collaborator. |
+| `procurement.receive` | Storekeeper (new `store` role, assigned through a URS group) | Read every requisition once it has been sent, attach evidence, record and void goods receipts and loan returns. No other action. |
+| `procurement.view_all` | Lab Administrator | Read every requisition, drafts included, read only (audit, and requisitions whose creator left). |
 
-- A draft whose creator is missing or inactive has no owner. Every coordinator may edit it, as before ownership
-  existed, so it is never stranded.
-- After the draft stage (references, receiving, documents, price revisions, payments, allocations), the
-  `finance.manage` rules apply unchanged.
+`finance.manage` no longer touches requisitions: it covers expenses and finance reports only. The aggregated
+procurement cash flow in finance analytics stays an aggregate and is unchanged.
+
+On each requisition the caller then holds one access role (`access.role` on the detail):
+
+| Who | Read | Act (status, references, prices, payments, allocations, amendments, close remaining, draft edits) | Receive (documents, receipts, loan return) | Manage collaborators |
+|---|---|---|---|---|
+| Creator (`owner`) | Yes | Yes | Yes | Yes |
+| Invited `editor` | Yes | Yes | Yes | Leave only |
+| Invited `viewer` | Yes | No | No | Leave only |
+| Chosen `approver` (pending or decided request) | Yes | Decide the approval only | No | No |
+| Storekeeper (`receiver`), once sent | Yes | No | Yes | No |
+| Administrator (`auditor`) | Yes | No | No | Only when the creator is missing or inactive (hand over) |
+| Anyone else | 404: the requisition's existence is not disclosed | | | |
+| Superuser | Yes | Yes (break-glass) | Yes | Yes |
+
+- One visibility rule (`queries/visibility.py`) scopes the register, its summary, the awaiting-delivery lines,
+  the goods-receipt register and the live channel; one capability check
+  (`application/collaboration.py: require_requisition_capability`) guards every endpoint under
+  `requisitions/{id}` and `requisition-items/{id}` before the view runs, and `record_goods_receipt` repeats it
+  under the requisition lock, so a multi-requisition delivery with one part the caller cannot see is refused
+  with 404 and records nothing.
+- Cannot read → 404. Can read but not do → 403. `access` adds `can_read`, `can_act` and `can_receive`, which the
+  UI uses to hide actions; the server stays authoritative.
+- Collaborators must hold `procurement.request`. An invitation grants access to this one requisition.
+- A requisition whose creator is missing or inactive has no owner. An administrator invites a successor as an
+  editor, who carries it on.
+- API keys (when enabled) read every requisition, as before.
 - Race guard: every draft writer and every collaborator change locks the requisition row and checks access under
   that lock. A revocation therefore takes effect before any write that waits behind it.
 - Draft header and line writes require the record's ETag (`If-Match: "requisition-{id}-v{n}"` /
@@ -147,15 +168,15 @@ change this one draft.
 | Method & Path | Purpose |
 |---|---|
 | `GET /api/labs/requisitions?shared_with_me=true` | Requisitions the caller was invited to. |
-| `GET /api/labs/requisitions/{id}` | Adds `owner`, `access` (`role`, `can_edit_draft`, `can_manage_collaborators`) and `collaborator_count`. |
+| `GET /api/labs/requisitions/{id}` | Adds `owner`, `access` (`role`, `can_edit_draft`, `can_manage_collaborators`, `can_read`, `can_act`, `can_receive`) and `collaborator_count`. |
 | `GET /api/labs/requisitions/{id}/collaborators` | Owner, the caller's access and the collaborators. |
 | `PUT /api/labs/requisitions/{id}/collaborators/{user_id}` | Invite or change the role (`editor`, `viewer`); idempotent. Creator only. |
 | `DELETE /api/labs/requisitions/{id}/collaborators/{user_id}` | Revoke (creator) or leave (the collaborator); idempotent. |
-| `GET /api/labs/requisitions/{id}/collaborator-candidates?q=` | Up to 20 active coordinators and administrators who can be invited. |
+| `GET /api/labs/requisitions/{id}/collaborator-candidates?q=` | Up to 20 active users holding `procurement.request` who can be invited. |
 | `POST /api/labs/requisitions/{id}/actions/report-presence` | Heartbeat while the requisition is open: returns the current `version` and who was seen in the last 30 seconds, and which line cell each of them has selected (`editing_item_id`, `editing_field`, `is_typing`; `leaving: true` drops the caller at once). Never locks the requisition. |
 | `POST /api/labs/requisitions/{id}/actions/apply-line-changes` | Saves several draft line changes in one transaction (sheet paste, clear, undo): `updates` (`item_id`, `version`, fields), `creates`, `deletes` (`item_id`, `version`); at most 200 in all, each line once. Owner and Editors only. A change on a stale version, a removed line or a line that can no longer change is returned in `conflicts` (`changed`, `removed`, `locked`, with the current line) and the rest is saved; an invalid value rejects the whole request with 422. Announced once. |
 | `GET /api/labs/requisitions/{id}/line-cell-changes` | Who last changed each cell of the current lines and when (`item_id`, `field`, `actor`, `changed_at`, `is_creation`), derived from the audit trail's line snapshots. Same read access as the requisition. |
-| `WS /ws/requisitions/{id}/?token=` | Live channel (read only). Admits active `finance.manage` users while the requisition exists. |
+| `WS /ws/requisitions/{id}/?token=` | Live channel (read only). Admits active users who may read the requisition (section 4) while it exists. |
 
 ### Live editing
 

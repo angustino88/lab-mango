@@ -128,7 +128,7 @@ def test_batch_needs_draft_access_and_bounded_input():
     owner, other = person("batch-boss"), person("batch-outsider")
     rid = create(api(owner))
     line = add_line(api(owner), rid).json()["data"]
-    apply(api(other), rid, {"updates": [{"item_id": line["id"], "version": 1, "quantity": 2}]}, expected=403)
+    apply(api(other), rid, {"updates": [{"item_id": line["id"], "version": 1, "quantity": 2}]}, expected=404)
     apply(api(owner), rid, {}, expected=422)
     apply(
         api(owner),

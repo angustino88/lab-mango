@@ -9,6 +9,7 @@ from django.db.models.functions import Coalesce
 
 from core.labs.features.procurement.exceptions import RequisitionDocumentIntegrityFailed, RequisitionNotFound
 from core.labs.features.procurement.queries.audit import canonical_json
+from core.labs.features.procurement.queries.visibility import visible_requisitions
 from core.labs.models import (
     GoodsReceipt,
     GoodsReceiptLine,
@@ -126,13 +127,14 @@ def list_goods_receipts(*, requisition_id: int) -> QuerySet[GoodsReceipt]:
 RECEIPT_STATES = ("active", "voided", "awaiting_signature")
 
 
-def list_all_goods_receipts(*, state: str | None = None, search: str = "") -> QuerySet[GoodsReceipt]:
-    """Goods receipts across every requisition, newest delivery first (Receiving Management).
+def list_all_goods_receipts(*, actor, state: str | None = None, search: str = "") -> QuerySet[GoodsReceipt]:
+    """Goods receipts across the requisitions ``actor`` may see, newest delivery first (Receiving Management).
 
     ``state``: ``active``, ``voided`` or ``awaiting_signature`` (active, no signed record uploaded yet).
     ``search`` matches the requisition or receipt number digits, the supplier, delivery note and carrier.
     """
-    receipts = GoodsReceipt.objects.select_related("recorded_by", "voided_by", "requisition").prefetch_related(
+    receipts = visible_requisitions(GoodsReceipt.objects.all(), actor, prefix="requisition__")
+    receipts = receipts.select_related("recorded_by", "voided_by", "requisition").prefetch_related(
         Prefetch("lines", queryset=GoodsReceiptLine.objects.select_related("requisition_item").order_by("id")),
         Prefetch("documents", queryset=RequisitionDocument.objects.order_by("id")),
     )

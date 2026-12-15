@@ -65,6 +65,11 @@ def _create(client, *, items=(("Oscilloscope", 3),), supplier="Acme", channel=No
     return response.json()["data"]["id"]
 
 
+def _share(client, requisition_id, user, role):
+    response = client.put(f"{BASE}/{requisition_id}/collaborators/{user.pk}", {"role": role}, format="json")
+    assert response.status_code in (200, 201), response.content
+
+
 def _detail(client, requisition_id):
     response = client.get(f"{BASE}/{requisition_id}")
     assert response.status_code == 200, response.content
@@ -547,14 +552,18 @@ def test_followers_hear_about_deliveries_and_returns_but_not_their_own_actions(c
     owner_client = _client(owner)
     requisition_id = _create(owner_client, items=(("Probe", 2),))
     _order(owner_client, requisition_id)
+    # The admin acts for the company here, so the owner shares the requisition with them as an editor.
+    _share(owner_client, requisition_id, admin, "editor")
     (item_id,) = (item["id"] for item in _items(client, requisition_id))
 
     assert _receive(client, requisition_id, {item_id: 1}).status_code == 201
     received = Notification.objects.get(target_user=owner, message__contains="goods received")
     assert received.action_path == f"/requisitions?open={requisition_id}"
-    assert not Notification.objects.filter(target_user=admin).exists()
+    # Only the invitation reaches the admin: their own delivery does not notify them.
+    assert not Notification.objects.filter(target_user=admin).exclude(message__contains="invited as").exists()
 
     cancel_from = _create(owner_client)
+    _share(owner_client, cancel_from, admin, "editor")
     assert _change(owner_client, cancel_from, "submitted").status_code == 200
     returned = _change(client, cancel_from, "draft", reason="Please add the vendor quotation")
     assert returned.status_code == 200, returned.content

@@ -24,6 +24,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from core.labs.features.procurement.queries.receiving import with_receiving_progress
+from core.labs.features.procurement.queries.visibility import visible_requisitions
 from core.labs.models import (
     Requisition,
     RequisitionCollaborator,
@@ -104,8 +105,8 @@ def _search_q(term: str) -> Q:
     return matches
 
 
-def _scoped_requisitions(*, shared_with=None, search: str = "") -> QuerySet[Requisition]:
-    requisitions = Requisition.objects.all()
+def _scoped_requisitions(*, actor, shared_with=None, search: str = "") -> QuerySet[Requisition]:
+    requisitions = visible_requisitions(Requisition.objects.all(), actor)
     if shared_with is not None:
         requisitions = requisitions.filter(collaborators__user=shared_with)
     if search.strip():
@@ -115,6 +116,7 @@ def _scoped_requisitions(*, shared_with=None, search: str = "") -> QuerySet[Requ
 
 def list_requisitions(
     *,
+    actor,
     shared_with=None,
     status: str | None = None,
     search: str = "",
@@ -123,10 +125,11 @@ def list_requisitions(
 ) -> QuerySet[Requisition]:
     """The requisition register, filtered on the server so the page count, tabs and totals agree.
 
-    ``shared_with`` keeps only requisitions the person was invited to collaborate on; ``overdue`` keeps late ones
-    (see ``overdue_q``). Each row carries ``item_count`` and ``is_overdue``.
+    Only what ``actor`` may see (``visible_requisitions``; ``None`` for an admitted API key). ``shared_with``
+    keeps only requisitions the person was invited to collaborate on; ``overdue`` keeps late ones (see
+    ``overdue_q``). Each row carries ``item_count`` and ``is_overdue``.
     """
-    requisitions = _scoped_requisitions(shared_with=shared_with, search=search)
+    requisitions = _scoped_requisitions(actor=actor, shared_with=shared_with, search=search)
     if status:
         requisitions = requisitions.filter(status=status)
     late = overdue_q()
@@ -156,8 +159,8 @@ class RequisitionRegisterSummary:
     estimated_totals: dict[str, Decimal]
 
 
-def summarize_requisitions(*, shared_with=None, search: str = "") -> RequisitionRegisterSummary:
-    requisitions = _scoped_requisitions(shared_with=shared_with, search=search)
+def summarize_requisitions(*, actor, shared_with=None, search: str = "") -> RequisitionRegisterSummary:
+    requisitions = _scoped_requisitions(actor=actor, shared_with=shared_with, search=search)
     status_counts = {
         row["status"]: row["count"]
         for row in requisitions.order_by().values("status").annotate(count=Count("pk", distinct=True))
@@ -211,9 +214,9 @@ def list_requisition_collaborators(*, requisition_id: int) -> QuerySet[Requisiti
 
 
 def list_collaborator_candidates(*, requisition_id: int, search: str = "", limit: int = 20):
-    """Active coordinators and administrators who could be invited: not the creator, not already invited."""
+    """Active people who may raise requisitions and could be invited: not the creator, not already invited."""
     requisition = Requisition.objects.only("pk", "creator_id").get(pk=requisition_id)
-    candidates = users_with_permission(LabsPermission.FINANCE_MANAGE).exclude(
+    candidates = users_with_permission(LabsPermission.PROCUREMENT_REQUEST).exclude(
         pk__in=RequisitionCollaborator.objects.filter(requisition_id=requisition_id).values("user_id")
     )
     if requisition.creator_id is not None:

@@ -4,6 +4,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -11,7 +12,7 @@ from core.common.api.api_views import AppListAPIView
 from core.common.api.correlation import get_request_id
 from core.common.api.pagination import PageNumberQuerySerializer, with_page_query
 from core.labs.features.base import CommandAPIView, FeatureAPIView
-from core.labs.features.base.access import FINANCE_ACCESS
+from core.labs.features.base.access import PROCUREMENT_ACCESS, REQUISITION_CREATE_ACCESS
 from core.labs.features.procurement import public
 from core.labs.features.procurement.api.pdf_records import (
     render_goods_receipt_pdf,
@@ -76,6 +77,7 @@ from core.labs.features.procurement.exceptions import RequisitionETagRequired, R
 from core.labs.features.procurement.public import (
     AmendLineInput,
     AmendOrderInput,
+    Capability,
     CloseRemainingInput,
     CreateDraftLineInput,
     CreateRequisitionInput,
@@ -108,13 +110,31 @@ from core.labs.features.procurement.public import (
 
 
 class ProcurementAPIView(AppListAPIView, CommandAPIView):
-    # Reads and writes: lab coordinators and admins (owner decision 2026-11-11), and API keys.
-    permission_classes = FINANCE_ACCESS
+    """Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's
+    access to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not
+    leak; readable ones the caller may not change answer 403. Lists filter on the server the same way."""
+
+    # Who reaches procurement at all: requesters, storekeepers and auditors (and API keys, when enabled).
+    permission_classes = PROCUREMENT_ACCESS
+    #: What a write (POST, PUT, PATCH, DELETE) needs on the requisition in the URL; reads need ``READ``.
+    requisition_write_capability = Capability.ACT
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        requisition_id = kwargs.get("requisition_id")
+        requisition_item_id = kwargs.get("requisition_item_id")
+        if requisition_id is None and requisition_item_id is None:
+            return
+        requisition = public.requisition_for_access(
+            requisition_id=requisition_id, requisition_item_id=requisition_item_id
+        )
+        capability = Capability.READ if request.method in SAFE_METHODS else self.requisition_write_capability
+        public.require_requisition_capability(requisition, self.acting_user, capability)
 
 
 class RequisitionPriorityOptionsAPIView(FeatureAPIView):
     schema_tags = ("Procurement",)
-    permission_classes = FINANCE_ACCESS
+    permission_classes = PROCUREMENT_ACCESS
     get_contract = OperationContract(
         query=RequisitionPriorityQuerySerializer,
         success=ResponseContract.success("RequisitionPriorityOptions", RequisitionPriorityOptionSerializer, many=True),
@@ -153,6 +173,8 @@ class RequisitionDetailAPIView(ProcurementAPIView):
 
 
 class RequisitionDraftHeaderAPIView(ProcurementAPIView):
+    # The command itself checks who may do this (draft editors, the owner, chosen approvers).
+    requisition_write_capability = Capability.READ
     schema_tags = ("Procurement",)
     patch_contract = OperationContract(
         request=RequisitionDraftHeaderInputSerializer,
@@ -195,6 +217,8 @@ class RequisitionDraftHeaderAPIView(ProcurementAPIView):
 
 
 class RequisitionDraftLineListCreateAPIView(ProcurementAPIView):
+    # The command itself checks who may do this (draft editors, the owner, chosen approvers).
+    requisition_write_capability = Capability.READ
     pagination_class = None
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
@@ -242,6 +266,8 @@ class RequisitionDraftLineListCreateAPIView(ProcurementAPIView):
 
 
 class RequisitionDraftLineDetailAPIView(ProcurementAPIView):
+    # The command itself checks who may do this (draft editors, the owner, chosen approvers).
+    requisition_write_capability = Capability.READ
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
         success=ResponseContract.success("RequisitionDraftLine", RequisitionItemDetailSerializer),
@@ -318,8 +344,9 @@ class RequisitionDraftLineDetailAPIView(ProcurementAPIView):
 
 
 class RequisitionListCreateAPIView(ProcurementAPIView):
-    """List and create requisitions."""
+    """List and create requisitions. Storekeepers and auditors read the register; only requesters create."""
 
+    permission_classes = REQUISITION_CREATE_ACCESS
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
         query=RequisitionListQuerySerializer,
@@ -341,9 +368,10 @@ class RequisitionListCreateAPIView(ProcurementAPIView):
         shared_with = self.acting_user if filters.get("shared_with_me") == "true" else None
         if shared_with is None and filters.get("shared_with_me") == "true":
             # API keys have no identity to share with.
-            return self._execute(lambda: public.list_requisitions().none())
+            return self._execute(lambda: public.list_requisitions(actor=None).none())
         return self._execute(
             lambda: public.list_requisitions(
+                actor=self.acting_user,
                 shared_with=shared_with,
                 status=filters.get("status"),
                 search=filters.get("q", ""),
@@ -561,6 +589,9 @@ class RequisitionReferencesAPIView(_RequisitionEvidenceAPIView):
 class RequisitionDocumentListCreateAPIView(_RequisitionEvidenceAPIView):
     """List (including voided) and upload evidence documents of a requisition."""
 
+    # Storekeepers receive deliveries and their evidence too.
+    requisition_write_capability = Capability.RECEIVE
+
     pagination_class = None
     parser_classes = [MultiPartParser, FormParser]
     schema_tags = ("Procurement",)
@@ -652,6 +683,9 @@ class RequisitionDocumentDownloadAPIView(ProcurementAPIView):
 class RequisitionDocumentVoidAPIView(_RequisitionEvidenceAPIView):
     """Void (never delete) a document recorded by mistake; a reason is mandatory."""
 
+    # Storekeepers receive deliveries and their evidence too.
+    requisition_write_capability = Capability.RECEIVE
+
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
         request=RequisitionVoidInputSerializer,
@@ -694,12 +728,17 @@ class GoodsReceiptRegisterAPIView(ProcurementAPIView):
             return error
         filters = query or {}
         return self._execute(
-            lambda: public.list_all_goods_receipts(state=filters.get("state"), search=filters.get("q", ""))
+            lambda: public.list_all_goods_receipts(
+                actor=self.acting_user, state=filters.get("state"), search=filters.get("q", "")
+            )
         )
 
 
 class GoodsReceiptListCreateAPIView(_RequisitionEvidenceAPIView):
     """List goods receipts (GRN) and record a delivery against the requisition."""
+
+    # Storekeepers receive deliveries and their evidence too.
+    requisition_write_capability = Capability.RECEIVE
 
     pagination_class = None
     schema_tags = ("Procurement",)
@@ -797,6 +836,9 @@ class GoodsReceiptDetailAPIView(ProcurementAPIView):
 class GoodsReceiptRecordAPIView(ProcurementAPIView):
     """Printable goods-receipt record (PDF) for the delivering and receiving parties to sign."""
 
+    # Storekeepers receive deliveries and their evidence too.
+    requisition_write_capability = Capability.RECEIVE
+
     def handle_get(self, request, requisition_id: int, receipt_id: int, *args, **kwargs):
         receipt = public.get_goods_receipt(requisition_id=requisition_id, receipt_id=receipt_id)
         content = render_goods_receipt_pdf(
@@ -845,6 +887,9 @@ class RequisitionRequestFormAPIView(ProcurementAPIView):
 
 class GoodsReceiptVoidAPIView(_RequisitionEvidenceAPIView):
     """Reverse a goods receipt recorded by mistake (a reason is mandatory; the receipt stays on record)."""
+
+    # Storekeepers receive deliveries and their evidence too.
+    requisition_write_capability = Capability.RECEIVE
 
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
@@ -1007,6 +1052,9 @@ class RequisitionCollaboratorListAPIView(_RequisitionCollaborationAPIView):
 class RequisitionCollaboratorDetailAPIView(_RequisitionCollaborationAPIView):
     """Invite a coordinator or administrator, change their role, or revoke the invitation."""
 
+    # The command itself checks who may do this (draft editors, the owner, chosen approvers).
+    requisition_write_capability = Capability.READ
+
     schema_tags = ("Procurement",)
     put_contract = OperationContract(
         request=RequisitionCollaboratorInputSerializer,
@@ -1104,6 +1152,9 @@ class RequisitionApproverCandidateListAPIView(_RequisitionCollaborationAPIView):
 class RequisitionPresenceAPIView(_RequisitionCollaborationAPIView):
     """Heartbeat while a requisition is open: who else is looking, and the version to refetch on change."""
 
+    # The command itself checks who may do this (draft editors, the owner, chosen approvers).
+    requisition_write_capability = Capability.READ
+
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
         request=RequisitionPresenceInputSerializer,
@@ -1150,6 +1201,9 @@ class RequisitionPresenceAPIView(_RequisitionCollaborationAPIView):
 
 class RequisitionDraftLineChangesAPIView(ProcurementAPIView):
     """Apply many line edits at once (the sheet's paste, range clear and multi-row delete) in one transaction."""
+
+    # The command itself checks who may do this (draft editors, the owner, chosen approvers).
+    requisition_write_capability = Capability.READ
 
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
@@ -1227,7 +1281,7 @@ class RequisitionRegisterSummaryAPIView(ProcurementAPIView):
             return self.respond(register_summary_payload(empty))
         return self._execute(
             lambda: public.summarize_requisitions(
-                shared_with=self.acting_user if shared else None, search=filters.get("q", "")
+                actor=self.acting_user, shared_with=self.acting_user if shared else None, search=filters.get("q", "")
             ),
             project=lambda summary: self.respond(register_summary_payload(summary)),
         )
@@ -1250,6 +1304,7 @@ class OutstandingLineListAPIView(ProcurementAPIView):
         filters = query or {}
         return self._execute(
             lambda: public.list_outstanding_lines(
+                actor=self.acting_user,
                 search=filters.get("q", ""),
                 overdue=filters.get("overdue") == "true",
                 requisition_id=filters.get("requisition_id"),
@@ -1376,6 +1431,9 @@ class GoodsDeliveryRecordAPIView(_RequisitionEvidenceAPIView):
 class RequisitionLoanReturnAPIView(_RequisitionEvidenceAPIView):
     """Record that loaned equipment went back to the lender (signed return record required)."""
 
+    # Storekeepers receive deliveries and their evidence too.
+    requisition_write_capability = Capability.RECEIVE
+
     schema_tags = ("Procurement",)
     post_contract = _detail_contract(LoanReturnInputSerializer)
 
@@ -1433,6 +1491,9 @@ class RequisitionAmendOrderAPIView(_RequisitionEvidenceAPIView):
 class RequisitionRequestApprovalAPIView(_RequisitionEvidenceAPIView):
     """Ask for approval of the draft as it stands now (owner or editor)."""
 
+    # The command itself checks who may do this (draft editors, the owner, chosen approvers).
+    requisition_write_capability = Capability.READ
+
     schema_tags = ("Procurement",)
     post_contract = _detail_contract(RequestApprovalInputSerializer)
 
@@ -1456,6 +1517,8 @@ class RequisitionRequestApprovalAPIView(_RequisitionEvidenceAPIView):
 
 
 class _ApprovalDecisionAPIView(_RequisitionEvidenceAPIView):
+    # The command itself checks who may do this (draft editors, the owner, chosen approvers).
+    requisition_write_capability = Capability.READ
     decision = ""
     schema_tags = ("Procurement",)
     post_contract = _detail_contract(ApprovalDecisionInputSerializer)

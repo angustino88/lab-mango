@@ -36,8 +36,11 @@ from .selectors import (
     overdue_q,
     summarize_requisitions,
 )
+from .visibility import requisition_for_access, visible_requisitions
 
 __all__ = [
+    "requisition_for_access",
+    "visible_requisitions",
     "AWAITING_STATUSES",
     "REQUISITION_ORDERINGS",
     "RequisitionRegisterSummary",

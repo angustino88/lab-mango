@@ -21167,14 +21167,16 @@ components:
       - updated_at
     RequisitionAccess:
       type: object
-      description: What the caller may do with this requisition's draft and its collaborators.
+      description: What the caller may do with this requisition (requisitions are
+        private to the people listed in ``role``).
       properties:
         role:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
-          description: 'owner: created it; editor/viewer: invited; finance: another
-            coordinator or administrator.'
+          description: 'owner: created it; editor/viewer: shared with them; receiver:
+            a storekeeper (sent requisitions); approver: asked to approve it; auditor:
+            reads every requisition; none: no access.'
         can_edit_draft:
           type: boolean
           readOnly: true
@@ -21183,9 +21185,24 @@ components:
         can_manage_collaborators:
           type: boolean
           readOnly: true
+        can_read:
+          type: boolean
+          readOnly: true
+        can_act:
+          type: boolean
+          readOnly: true
+          description: May send it, record references, prices, amendments, closures,
+            allocations and payments.
+        can_receive:
+          type: boolean
+          readOnly: true
+          description: May record goods receipts, delivery evidence and loan returns.
       required:
+      - can_act
       - can_edit_draft
       - can_manage_collaborators
+      - can_read
+      - can_receive
       - role
     RequisitionApprovalSummary:
       type: object

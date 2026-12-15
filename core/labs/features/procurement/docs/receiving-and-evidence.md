@@ -155,6 +155,7 @@ Cairo/Pango system libraries in the image).
 | GRN numbering | Unique `(requisition, sequence)` | `max(sequence)+1` under requisition lock |
 | Accepted ≤ ordered; allocations ≤ accepted | — (aggregate) | Requisition row lock serializes all writers |
 | File type | — | Extension allowlist + magic-byte check, executables rejected, ≤ 25 MB |
+| Who may receive: owner, editors and storekeepers (`procurement.receive`, sent requisitions only) | — | `require_requisition_capability(..., RECEIVE)` before the view and again under the requisition lock in `record_goods_receipt` |
 
 ## 9. Known gaps and follow-ups (not done)
 

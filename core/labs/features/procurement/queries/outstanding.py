@@ -6,22 +6,23 @@ from django.utils import timezone
 
 from core.labs.features.procurement.queries.receiving import with_receiving_progress
 from core.labs.features.procurement.queries.selectors import AWAITING_STATUSES
+from core.labs.features.procurement.queries.visibility import visible_requisitions
 from core.labs.models import RequisitionItem
 
 
 def list_outstanding_lines(
-    *, search: str = "", overdue: bool = False, requisition_id: int | None = None
+    *, actor, search: str = "", overdue: bool = False, requisition_id: int | None = None
 ) -> QuerySet[RequisitionItem]:
     """Lines of sent or ordered requisitions with units still expected, earliest needed-by date first.
 
     ``quantity_outstanding`` = ordered - accepted - closed. ``search`` matches the requisition number, supplier,
     company references or the line description; ``overdue`` keeps lines whose requisition is past its needed-by
-    date.
+    date. Only lines of requisitions ``actor`` may see.
     """
     lines = with_receiving_progress(
-        RequisitionItem.objects.filter(requisition__status__in=AWAITING_STATUSES).select_related(
-            "requisition", "priority"
-        )
+        visible_requisitions(
+            RequisitionItem.objects.filter(requisition__status__in=AWAITING_STATUSES), actor, prefix="requisition__"
+        ).select_related("requisition", "priority")
     ).annotate(
         quantity_outstanding=ExpressionWrapper(
             F("quantity") - F("quantity_closed") - F("quantity_accepted"), output_field=IntegerField()

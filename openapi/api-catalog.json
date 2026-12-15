@@ -104570,7 +104570,7 @@
       "method": "GET",
       "operation_id": "labs_requisitions_retrieve",
       "summary": "Get Requisitions",
-      "description": "List and create requisitions.",
+      "description": "List and create requisitions. Storekeepers and auditors read the register; only requesters create.",
       "tags": [
         "Procurement"
       ],
@@ -104995,7 +104995,7 @@
       "method": "POST",
       "operation_id": "labs_requisitions_create",
       "summary": "Create Requisitions",
-      "description": "List and create requisitions.",
+      "description": "List and create requisitions. Storekeepers and auditors read the register; only requesters create.",
       "tags": [
         "Procurement"
       ],
@@ -105793,7 +105793,7 @@
       "method": "GET",
       "operation_id": "labs_requisitions_retrieve_by_requisition_id",
       "summary": "Get Requisitions by Requisition ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
       "tags": [
         "Procurement"
       ],
@@ -115371,7 +115371,7 @@
       "method": "PATCH",
       "operation_id": "labs_requisitions_draft_partial_update_by_requisition_id",
       "summary": "Update Requisitions Draft by Requisition ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
       "tags": [
         "Procurement"
       ],
@@ -116629,7 +116629,7 @@
       "method": "GET",
       "operation_id": "labs_requisitions_items_draft_retrieve_by_requisition_id",
       "summary": "Get Requisitions Items Draft by Requisition ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
       "tags": [
         "Procurement"
       ],
@@ -116869,7 +116869,7 @@
       "method": "POST",
       "operation_id": "labs_requisitions_items_draft_create_by_requisition_id",
       "summary": "Create Requisitions Items Draft by Requisition ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
       "tags": [
         "Procurement"
       ],
@@ -117359,7 +117359,7 @@
       "method": "GET",
       "operation_id": "labs_requisitions_items_retrieve_by_requisition_id_item_id",
       "summary": "Get Requisitions Items by Requisition ID Item ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
       "tags": [
         "Procurement"
       ],
@@ -117620,7 +117620,7 @@
       "method": "PATCH",
       "operation_id": "labs_requisitions_items_partial_update_by_requisition_id_item_id",
       "summary": "Update Requisitions Items by Requisition ID Item ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
       "tags": [
         "Procurement"
       ],
@@ -118114,7 +118114,7 @@
       "method": "DELETE",
       "operation_id": "labs_requisitions_items_destroy_by_requisition_id_item_id",
       "summary": "Delete Requisitions Items by Requisition ID Item ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
       "tags": [
         "Procurement"
       ],
@@ -119320,7 +119320,7 @@
       "method": "GET",
       "operation_id": "labs_requisitions_receipts_retrieve_by_requisition_id_receipt_id",
       "summary": "Get Requisitions Receipts by Requisition ID Receipt ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
       "tags": [
         "Procurement"
       ],

@@ -33,7 +33,11 @@ from django.utils import timezone
 from core.common.domain.money import check_currency
 from core.labs.features.procurement.application.audit import record_requisition_audit
 from core.labs.features.procurement.application.channels import allowed_transitions, channel_policy
-from core.labs.features.procurement.application.collaboration import require_draft_editor
+from core.labs.features.procurement.application.collaboration import (
+    Capability,
+    require_draft_editor,
+    require_requisition_capability,
+)
 from core.labs.features.procurement.application.commands import (
     _require_match,
     _set_lock_timeout,
@@ -664,6 +668,8 @@ def _check_discrepancy(line: ReceiptLineInput, *, index: int) -> None:
 @transaction.atomic
 def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> GoodsReceipt:
     requisition = _lock_requisition(command.requisition_id)
+    # Checked here as well as in the view: one delivery can name several requisitions in its body.
+    require_requisition_capability(requisition, actor, Capability.RECEIVE)
     _require_match(command.if_match, requisition_etag(requisition))
     policy = channel_policy(requisition.sourcing_channel)
     if requisition.status == RequisitionStatus.DRAFT:

@@ -385,7 +385,8 @@ paths:
   /api/labs/requisitions:
     get:
       operationId: labs_requisitions_retrieve
-      description: List and create requisitions.
+      description: List and create requisitions. Storekeepers and auditors read the
+        register; only requesters create.
       parameters:
       - in: query
         name: ordering
@@ -505,7 +506,8 @@ paths:
       summary: Get Requisitions
     post:
       operationId: labs_requisitions_create
-      description: List and create requisitions.
+      description: List and create requisitions. Storekeepers and auditors read the
+        register; only requesters create.
       tags:
       - Procurement
       requestBody:
@@ -546,7 +548,14 @@ paths:
   /api/labs/requisitions/{requisition_id}:
     get:
       operationId: labs_requisitions_retrieve_by_requisition_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'Requisitions are private: every route that names a requisition
+        (or one of its lines) checks the caller''s
+
+        access to that requisition before the handler runs. Unreadable ones answer
+        404, so their existence does not
+
+        leak; readable ones the caller may not change answer 403. Lists filter on
+        the server the same way.'
       parameters:
       - in: path
         name: requisition_id
@@ -1704,7 +1713,14 @@ paths:
   /api/labs/requisitions/{requisition_id}/draft:
     patch:
       operationId: labs_requisitions_draft_partial_update_by_requisition_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'Requisitions are private: every route that names a requisition
+        (or one of its lines) checks the caller''s
+
+        access to that requisition before the handler runs. Unreadable ones answer
+        404, so their existence does not
+
+        leak; readable ones the caller may not change answer 403. Lists filter on
+        the server the same way.'
       parameters:
       - in: path
         name: requisition_id
@@ -1860,7 +1876,14 @@ paths:
   /api/labs/requisitions/{requisition_id}/items/{item_id}:
     get:
       operationId: labs_requisitions_items_retrieve_by_requisition_id_item_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'Requisitions are private: every route that names a requisition
+        (or one of its lines) checks the caller''s
+
+        access to that requisition before the handler runs. Unreadable ones answer
+        404, so their existence does not
+
+        leak; readable ones the caller may not change answer 403. Lists filter on
+        the server the same way.'
       parameters:
       - in: path
         name: item_id
@@ -1893,7 +1916,14 @@ paths:
       summary: Get Requisitions Items by Requisition ID Item ID
     patch:
       operationId: labs_requisitions_items_partial_update_by_requisition_id_item_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'Requisitions are private: every route that names a requisition
+        (or one of its lines) checks the caller''s
+
+        access to that requisition before the handler runs. Unreadable ones answer
+        404, so their existence does not
+
+        leak; readable ones the caller may not change answer 403. Lists filter on
+        the server the same way.'
       parameters:
       - in: path
         name: item_id
@@ -1955,7 +1985,14 @@ paths:
       summary: Update Requisitions Items by Requisition ID Item ID
     delete:
       operationId: labs_requisitions_items_destroy_by_requisition_id_item_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'Requisitions are private: every route that names a requisition
+        (or one of its lines) checks the caller''s
+
+        access to that requisition before the handler runs. Unreadable ones answer
+        404, so their existence does not
+
+        leak; readable ones the caller may not change answer 403. Lists filter on
+        the server the same way.'
       parameters:
       - in: path
         name: item_id
@@ -2001,7 +2038,14 @@ paths:
   /api/labs/requisitions/{requisition_id}/items/draft:
     get:
       operationId: labs_requisitions_items_draft_retrieve_by_requisition_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'Requisitions are private: every route that names a requisition
+        (or one of its lines) checks the caller''s
+
+        access to that requisition before the handler runs. Unreadable ones answer
+        404, so their existence does not
+
+        leak; readable ones the caller may not change answer 403. Lists filter on
+        the server the same way.'
       parameters:
       - in: path
         name: requisition_id
@@ -2029,7 +2073,14 @@ paths:
       summary: Get Requisitions Items Draft by Requisition ID
     post:
       operationId: labs_requisitions_items_draft_create_by_requisition_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'Requisitions are private: every route that names a requisition
+        (or one of its lines) checks the caller''s
+
+        access to that requisition before the handler runs. Unreadable ones answer
+        404, so their existence does not
+
+        leak; readable ones the caller may not change answer 403. Lists filter on
+        the server the same way.'
       parameters:
       - in: path
         name: requisition_id
@@ -2205,7 +2256,14 @@ paths:
   /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}:
     get:
       operationId: labs_requisitions_receipts_retrieve_by_requisition_id_receipt_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'Requisitions are private: every route that names a requisition
+        (or one of its lines) checks the caller''s
+
+        access to that requisition before the handler runs. Unreadable ones answer
+        404, so their existence does not
+
+        leak; readable ones the caller may not change answer 403. Lists filter on
+        the server the same way.'
       parameters:
       - in: path
         name: receipt_id
@@ -3853,14 +3911,16 @@ components:
       - updated_at
     RequisitionAccess:
       type: object
-      description: What the caller may do with this requisition's draft and its collaborators.
+      description: What the caller may do with this requisition (requisitions are
+        private to the people listed in ``role``).
       properties:
         role:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
-          description: 'owner: created it; editor/viewer: invited; finance: another
-            coordinator or administrator.'
+          description: 'owner: created it; editor/viewer: shared with them; receiver:
+            a storekeeper (sent requisitions); approver: asked to approve it; auditor:
+            reads every requisition; none: no access.'
         can_edit_draft:
           type: boolean
           readOnly: true
@@ -3869,9 +3929,24 @@ components:
         can_manage_collaborators:
           type: boolean
           readOnly: true
+        can_read:
+          type: boolean
+          readOnly: true
+        can_act:
+          type: boolean
+          readOnly: true
+          description: May send it, record references, prices, amendments, closures,
+            allocations and payments.
+        can_receive:
+          type: boolean
+          readOnly: true
+          description: May record goods receipts, delivery evidence and loan returns.
       required:
+      - can_act
       - can_edit_draft
       - can_manage_collaborators
+      - can_read
+      - can_receive
       - role
     RequisitionApprovalSummary:
       type: object

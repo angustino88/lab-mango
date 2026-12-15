@@ -1,4 +1,5 @@
-"""Draft ownership and collaborators: only the creator and invited editors change a requisition draft."""
+"""Ownership and sharing: requisitions are private to their creator and the people it is shared with; only the
+creator and invited editors change a draft. Administrators (auditors) read every requisition, read only."""
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
@@ -62,7 +63,7 @@ def patch_header(client, rid, etag, expected):
     return response
 
 
-def test_creator_owns_the_draft_and_other_coordinators_only_read_it():
+def test_creator_owns_the_draft_other_coordinators_cannot_see_it_and_admins_only_read_it():
     owner, other = person("owner"), person("other", "admin")
     rid = create(api(owner))
 
@@ -72,13 +73,24 @@ def test_creator_owns_the_draft_and_other_coordinators_only_read_it():
         "role": {"value": "owner", "label": "Owner"},
         "can_edit_draft": True,
         "can_manage_collaborators": True,
+        "can_read": True,
+        "can_act": True,
+        "can_receive": True,
     }
+
+    # Another coordinator does not know it exists.
+    stranger = person("stranger")
+    assert api(stranger).get(f"{ROOT}/{rid}").status_code == 404
+    assert api(stranger).get(ROOT).json()["data"] == []
 
     response = detail(api(other), rid)
     assert response.json()["data"]["access"] == {
-        "role": {"value": "finance", "label": "Coordinator"},
+        "role": {"value": "auditor", "label": "Auditor"},
         "can_edit_draft": False,
         "can_manage_collaborators": False,
+        "can_read": True,
+        "can_act": False,
+        "can_receive": False,
     }
     patch_header(api(other), rid, response["ETag"], 403)
     denied = add_line(api(other), rid, 403)
@@ -110,7 +122,8 @@ def test_invited_editor_edits_viewer_reads_and_revocation_takes_effect():
     invite(api(owner), rid, editor, "viewer")
     add_line(api(editor), rid, 403)
     assert api(owner).delete(f"{ROOT}/{rid}/collaborators/{editor.pk}").status_code == 204
-    assert detail(api(editor), rid).json()["data"]["access"]["role"]["value"] == "finance"
+    # Once removed, the requisition is invisible to them again.
+    assert api(editor).get(f"{ROOT}/{rid}").status_code == 404
     # A collaborator may leave on their own.
     assert api(viewer).delete(f"{ROOT}/{rid}/collaborators/{viewer.pk}").status_code == 204
     assert not RequisitionCollaborator.objects.filter(requisition_id=rid).exists()
@@ -153,15 +166,20 @@ def test_repeated_invitation_is_a_no_op():
     assert RequisitionAuditEvent.objects.filter(requisition_id=rid, action="access").count() == 1
 
 
-def test_draft_without_an_active_owner_stays_editable_by_every_coordinator():
-    owner, other = person("leaver"), person("successor")
+def test_a_requisition_whose_creator_left_is_handed_over_by_an_administrator():
+    owner, successor, admin = person("leaver"), person("successor"), person("auditor", "admin")
     rid = create(api(owner))
     owner.is_active = False
     owner.save(update_fields=["is_active"])
 
-    data = detail(api(other), rid).json()["data"]
-    assert data["owner"] is None and data["access"]["can_edit_draft"] is True
-    add_line(api(other), rid)
+    # Nobody else sees it, except administrators, who may share it with a new owner.
+    assert api(successor).get(f"{ROOT}/{rid}").status_code == 404
+    data = detail(api(admin), rid).json()["data"]
+    assert data["owner"] is None
+    assert data["access"]["can_edit_draft"] is False and data["access"]["can_manage_collaborators"] is True
+    add_line(api(admin), rid, 403)
+    invite(api(admin), rid, successor, "editor")
+    add_line(api(successor), rid)
 
 
 def test_sending_a_draft_needs_draft_access_but_later_steps_do_not():
@@ -171,9 +189,9 @@ def test_sending_a_draft_needs_draft_access_but_later_steps_do_not():
         f"{ROOT}/{rid}/actions/change-status",
         {"to_status": "cancelled", "reason": "Not needed any more"},
         format="json",
-        HTTP_IF_MATCH=detail(api(other), rid)["ETag"],
+        HTTP_IF_MATCH=detail(api(owner), rid)["ETag"],
     )
-    assert response.status_code == 403, response.content
+    assert response.status_code == 404, response.content  # not shared with them: it does not exist for them
 
     invite(api(owner), rid, editor, "editor")
     response = api(editor).post(
@@ -210,6 +228,7 @@ def test_draft_line_writes_reject_a_wildcard_and_stale_versions():
 def test_presence_reports_who_has_the_requisition_open():
     owner, editor = person("present-owner"), person("present-editor")
     rid = create(api(owner))
+    invite(api(owner), rid, editor, "viewer")
     first = api(owner).post(f"{ROOT}/{rid}/actions/report-presence").json()["data"]
     assert [row["name"] for row in first["online"]] == ["present-owner"]
     second = api(editor).post(f"{ROOT}/{rid}/actions/report-presence").json()["data"]
@@ -220,14 +239,15 @@ def test_presence_reports_who_has_the_requisition_open():
 
 @pytest.mark.django_db(transaction=True)
 def test_a_waiting_editor_rechecks_access_after_revocation(monkeypatch):
-    from core.labs.features.procurement.application import collaboration
+    from core.labs.features.procurement.application import commands
 
     owner, editor = person("revoker"), person("waiting-editor")
     rid = create(api(owner))
     invite(api(owner), rid, editor, "editor")
     reached = Event()
-    check = collaboration.requisition_access
+    check = commands.require_draft_editor
 
+    # The view's access check reads committed state before the command; the command rechecks under the row lock.
     def access_after_lock(*args, **kwargs):
         reached.set()
         return check(*args, **kwargs)
@@ -241,7 +261,7 @@ def test_a_waiting_editor_rechecks_access_after_revocation(monkeypatch):
     with ThreadPoolExecutor(max_workers=1) as pool:
         with transaction.atomic():
             assert api(owner).delete(f"{ROOT}/{rid}/collaborators/{editor.pk}").status_code == 204
-            monkeypatch.setattr(collaboration, "requisition_access", access_after_lock)
+            monkeypatch.setattr(commands, "require_draft_editor", access_after_lock)
             pending = pool.submit(add)
             # The editor's request blocks on the row lock held by the revocation until it commits.
             assert not reached.wait(timeout=1)

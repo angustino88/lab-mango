@@ -4,10 +4,10 @@ Messages: `requisition.changed` (a change was committed: header, line, status, c
 and `requisition.presence` (who has the requisition open and which cell each person is editing). Writes stay on
 HTTP; this socket only listens. The server sends a heartbeat every 30 s.
 
-Authorization (deny by default, object-scoped; the requisition must exist): active users holding
-`finance.manage`, the same people who may read the requisition over HTTP. Access is checked again with every
-heartbeat, so a deactivated user, a removed permission or a deleted requisition closes the socket (4003) within
-30 s. The socket also closes when the access token expires (4001); the client refreshes and reconnects.
+Authorization (deny by default, object-scoped; the requisition must exist): active users who may read this
+requisition over HTTP (`requisition_access(...).can_read`: owner, people it is shared with, storekeepers once
+it left draft, its approvers, auditors). Access is checked again with every heartbeat, so a deactivated user,
+a removed permission, an unshared requisition or a deleted one closes the socket (4003) within 30 s. The socket also closes when the access token expires (4001); the client refreshes and reconnects.
 """
 
 import asyncio
@@ -34,13 +34,14 @@ def _can_watch(user_id: int, requisition_id: int) -> bool:
     try:
         from django.contrib.auth import get_user_model
 
+        from core.labs.features.procurement.public import requisition_access
         from core.labs.models import Requisition
-        from core.users.public import LabsPermission, has_permission
 
         user = get_user_model().objects.filter(pk=user_id, is_active=True).first()
-        if user is None or not has_permission(user, LabsPermission.FINANCE_MANAGE):
+        requisition = Requisition.objects.select_related("creator").filter(pk=requisition_id).first()
+        if user is None or requisition is None:
             return False
-        return Requisition.objects.filter(pk=requisition_id).exists()
+        return requisition_access(requisition, user).can_read
     except Exception:
         logger.warning("Requisition WS authorization failed", exc_info=True)
         return False

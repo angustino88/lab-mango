@@ -106,9 +106,16 @@ def test_invalid_kind_input_returns_422_without_creating_allocation(api_client, 
         "core.labs.features.procurement.api.views.public.create_requisition_item_resource",
     ) as create_allocation:
         _authorize_coordinator(api_client, user)
+        # Requisitions are private: the line must exist and belong to the caller to reach validation.
+        requisition = Requisition.objects.create(
+            supplier="Supplier", request_date="2026-01-01", total_amount="1.00", creator=user
+        )
+        item = RequisitionItem.objects.create(
+            requisition=requisition, description="Bench", quantity=1, unit_price="1.00", creator=user
+        )
 
         response = api_client.post(
-            "/api/labs/requisition-items/1/resources",
+            f"/api/labs/requisition-items/{item.pk}/resources",
             payload,
             format="json",
         )

@@ -1,9 +1,17 @@
-"""Requisition draft ownership and collaborators.
+"""Requisition ownership, sharing and who may see or act on a requisition.
 
-A draft belongs to its creator. Only the creator and the editors the creator invited may change the draft
-(header, lines) or move it out of draft; other finance users read it. Collaborators must be lab coordinators or
-administrators (they hold ``finance.manage``), so an invitation never widens access to finance data: it only
-decides who may edit this one draft.
+Requisitions are private. A requisition is visible to:
+
+* its creator (the owner) and the people it is shared with (editors and viewers, who hold
+  ``procurement.request``);
+* storekeepers (``procurement.receive``) once it has left draft, so they can receive any delivery;
+* the people asked to approve it;
+* auditors (``procurement.view_all``, Lab Administrators), read only.
+
+Acting on it (sending, references, prices, amendments, closing, allocations, payments) needs the owner or an
+editor. Receiving (goods receipts, delivery evidence, loan returns) also allows storekeepers. Only the owner and
+editors change a draft. Superusers keep a break-glass override, audited like every other change. A requisition
+whose creator left has no owner: auditors may then share it with someone who takes it over.
 
 Race guard: every writer here and every draft writer in ``commands`` locks the requisition row first
 (``SELECT ... FOR UPDATE``) and checks access under that lock, so a revocation and a save cannot interleave.
@@ -12,6 +20,7 @@ Presence is an advisory lease in Redis (one field per person); it never takes th
 
 from dataclasses import dataclass
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from core.labs.features.procurement.application.audit import record_requisition_audit
@@ -24,11 +33,13 @@ from core.labs.features.procurement.exceptions import (
 )
 from core.labs.models import (
     Requisition,
+    RequisitionApproval,
     RequisitionAuditAction,
     RequisitionCollaborator,
     RequisitionCollaboratorRole,
+    RequisitionStatus,
 )
-from core.users.public import LabsPermission, users_with_permission
+from core.users.public import LabsPermission, has_permission, users_with_permission
 from core.websocket import presence
 
 MAX_COLLABORATORS = 50
@@ -36,13 +47,15 @@ PRESENCE_LEASE_SECONDS = 30
 
 
 class AccessRole:
-    """How the acting person relates to one requisition (API-visible values)."""
+    """How the acting person relates to one requisition (API-visible values), strongest first."""
 
     OWNER = "owner"
     EDITOR = RequisitionCollaboratorRole.EDITOR.value
     VIEWER = RequisitionCollaboratorRole.VIEWER.value
-    FINANCE = "finance"  # holds finance.manage but is neither the owner nor invited
-    NONE = "none"  # API key or anonymous
+    RECEIVER = "receiver"  # storekeeper: receives every requisition that left draft
+    APPROVER = "approver"  # asked to approve it
+    AUDITOR = "auditor"  # reads every requisition
+    NONE = "none"  # no access (or an API key)
 
 
 @dataclass(frozen=True)
@@ -50,6 +63,17 @@ class RequisitionAccess:
     role: str
     can_edit_draft: bool
     can_manage_collaborators: bool
+    can_read: bool = False
+    can_act: bool = False  # lifecycle, references, prices, amendments, closing, allocations, payments
+    can_receive: bool = False  # goods receipts, delivery evidence, loan returns
+
+
+class Capability:
+    """What a request needs on one requisition (``require_requisition_capability``)."""
+
+    READ = "read"
+    ACT = "act"
+    RECEIVE = "receive"
 
 
 @dataclass(frozen=True)
@@ -79,27 +103,73 @@ def draft_owner(requisition: Requisition):
     return creator
 
 
+_NO_ACCESS = RequisitionAccess(AccessRole.NONE, can_edit_draft=False, can_manage_collaborators=False)
+
+
+def _is_approver(requisition_id: int, user_id: int) -> bool:
+    return RequisitionApproval.objects.filter(requisition_id=requisition_id, approvers=user_id).exists()
+
+
 def requisition_access(requisition: Requisition, actor, *, collaborator_role: str | None = None) -> RequisitionAccess:
-    """What ``actor`` may do with the draft and its collaborators. Pass ``collaborator_role`` when already known."""
+    """What ``actor`` may do with this requisition. Pass ``collaborator_role`` when already known."""
     if actor is None or not getattr(actor, "pk", None) or not actor.is_active:
-        return RequisitionAccess(AccessRole.NONE, can_edit_draft=False, can_manage_collaborators=False)
+        return _NO_ACCESS
     owner = draft_owner(requisition)
-    if owner is not None and owner.pk == actor.pk:
-        return RequisitionAccess(AccessRole.OWNER, can_edit_draft=True, can_manage_collaborators=True)
-    if collaborator_role is None:
-        collaborator_role = (
-            RequisitionCollaborator.objects.filter(requisition_id=requisition.pk, user_id=actor.pk)
-            .values_list("role", flat=True)
-            .first()
-        )
     # Superusers keep a break-glass override; it is audited like every other change.
     superuser = bool(getattr(actor, "is_superuser", False))
-    if collaborator_role is not None:
-        role = collaborator_role
+    if owner is not None and owner.pk == actor.pk:
+        role = AccessRole.OWNER
     else:
-        role = AccessRole.FINANCE
-    can_edit = owner is None or superuser or role == AccessRole.EDITOR
-    return RequisitionAccess(role, can_edit_draft=can_edit, can_manage_collaborators=superuser)
+        if collaborator_role is None:
+            collaborator_role = (
+                RequisitionCollaborator.objects.filter(requisition_id=requisition.pk, user_id=actor.pk)
+                .values_list("role", flat=True)
+                .first()
+            )
+        role = collaborator_role or _indirect_role(requisition, actor)
+    if role == AccessRole.NONE and not superuser:
+        return _NO_ACCESS
+    acts = superuser or role in (AccessRole.OWNER, AccessRole.EDITOR)
+    receiver = requisition.status != RequisitionStatus.DRAFT and has_permission(
+        actor, LabsPermission.PROCUREMENT_RECEIVE
+    )
+    orphan_auditor = owner is None and has_permission(actor, LabsPermission.PROCUREMENT_VIEW_ALL)
+    return RequisitionAccess(
+        role,
+        can_edit_draft=acts,
+        can_manage_collaborators=superuser or role == AccessRole.OWNER or orphan_auditor,
+        can_read=True,
+        can_act=acts,
+        can_receive=acts or receiver,
+    )
+
+
+def _indirect_role(requisition: Requisition, actor) -> str:
+    if requisition.status != RequisitionStatus.DRAFT and has_permission(actor, LabsPermission.PROCUREMENT_RECEIVE):
+        return AccessRole.RECEIVER
+    if _is_approver(requisition.pk, actor.pk):
+        return AccessRole.APPROVER
+    if has_permission(actor, LabsPermission.PROCUREMENT_VIEW_ALL):
+        return AccessRole.AUDITOR
+    return AccessRole.NONE
+
+
+def require_requisition_capability(requisition: Requisition, actor, capability: str) -> RequisitionAccess:
+    """Raise unless ``actor`` may do ``capability`` on ``requisition``. Unreadable requisitions look missing (404).
+
+    ``actor=None`` is an API key the endpoint's policy already admitted: reads pass, writes are left to the
+    command (machine writes are rejected or allowed there, as before).
+    """
+    if actor is None:
+        return _NO_ACCESS
+    access = requisition_access(requisition, actor)
+    if not access.can_read:
+        raise RequisitionNotFound("Requisition not found.")
+    if capability == Capability.ACT and not access.can_act:
+        raise RequisitionDraftAccessDenied("Only the requisition's owner and its editors can do this.")
+    if capability == Capability.RECEIVE and not access.can_receive:
+        raise RequisitionDraftAccessDenied("Only the requisition's owner, its editors and storekeepers can receive.")
+    return access
 
 
 def require_draft_editor(requisition: Requisition, actor) -> None:
@@ -119,7 +189,7 @@ def _lock(requisition_id: int) -> Requisition:
 
 def _require_manager(requisition: Requisition, actor) -> None:
     if not requisition_access(requisition, actor).can_manage_collaborators:
-        raise RequisitionDraftAccessDenied("Only the requisition's creator can invite or remove collaborators.")
+        raise RequisitionDraftAccessDenied("Only the requisition's creator can share it or remove people from it.")
 
 
 def _audit(requisition, actor, request_id, *, target, before, after) -> None:
@@ -137,16 +207,16 @@ def _audit(requisition, actor, request_id, *, target, before, after) -> None:
 
 @transaction.atomic
 def set_requisition_collaborator(command: SetCollaboratorInput, *, actor) -> RequisitionCollaborator:
-    """Invite a coordinator or administrator, or change their role. Safe to repeat (no-op when unchanged)."""
+    """Share with someone who may raise requisitions, or change their role. Safe to repeat (no-op when unchanged)."""
     if command.role not in RequisitionCollaboratorRole.values:
         raise RequisitionCollaboratorRejected("Select editor or viewer.", details={"role": "Invalid choice."})
     requisition = _lock(command.requisition_id)
     _require_manager(requisition, actor)
-    target = users_with_permission(LabsPermission.FINANCE_MANAGE).filter(pk=command.user_id).first()
+    target = users_with_permission(LabsPermission.PROCUREMENT_REQUEST).filter(pk=command.user_id).first()
     if target is None:
         raise RequisitionCollaboratorRejected(
-            "Collaborators must be active lab coordinators or administrators.",
-            details={"user_id": "Not an active lab coordinator or administrator."},
+            "Requisitions are shared with active people who may raise requisitions (lab coordinators, admins).",
+            details={"user_id": "Not an active person who may raise requisitions."},
         )
     if target.pk == requisition.creator_id:
         raise RequisitionCollaboratorRejected(
@@ -220,11 +290,10 @@ def _forget_presence(requisition_id: int, user_id: int) -> None:
 
 
 def _presence_view(roster: dict[int, dict]) -> dict[str, object]:
+    # Only people who passed the read check join the roster; show the ones still active.
     users = {
         user.pk: user
-        for user in users_with_permission(LabsPermission.FINANCE_MANAGE)
-        .filter(pk__in=list(roster))
-        .order_by("username")
+        for user in get_user_model().objects.filter(pk__in=list(roster), is_active=True).order_by("username")
     }
     editing = [
         {"user": users[user_id], "item_id": entry["item_id"], "field": entry["field"], "typing": entry["typing"]}
@@ -289,6 +358,7 @@ __all__ = [
     "MAX_COLLABORATORS",
     "SHEET_FIELDS",
     "AccessRole",
+    "Capability",
     "PresenceInput",
     "RemoveCollaboratorInput",
     "RequisitionAccess",
@@ -296,6 +366,7 @@ __all__ = [
     "draft_owner",
     "remove_requisition_collaborator",
     "require_draft_editor",
+    "require_requisition_capability",
     "requisition_access",
     "set_requisition_collaborator",
     "touch_requisition_presence",

@@ -80,6 +80,7 @@ COLLABORATION = {
     "DraftLineRemoval",
     "apply_draft_line_changes",
     "AccessRole",
+    "Capability",
     "PresenceInput",
     "SHEET_FIELDS",
     "RemoveCollaboratorInput",
@@ -88,6 +89,7 @@ COLLABORATION = {
     "draft_owner",
     "remove_requisition_collaborator",
     "requisition_access",
+    "require_requisition_capability",
     "set_requisition_collaborator",
     "touch_requisition_presence",
 }
@@ -135,6 +137,8 @@ REGISTER_SELECTORS = {
     "summarize_requisitions",
 }
 REGISTER_QUERIES = REGISTER_SELECTORS | {"list_outstanding_lines"}
+# Private requisitions: who may see which requisition (queries/visibility.py).
+VISIBILITY_QUERIES = {"requisition_for_access", "visible_requisitions"}
 
 
 def test_public_surface_exports_application_queries_and_exception():
@@ -180,6 +184,7 @@ def test_public_surface_exports_application_queries_and_exception():
         | FULFILMENT
         | APPROVAL
         | REGISTER_QUERIES
+        | {"requisition_for_access"}
     )
 
 
@@ -245,7 +250,7 @@ def test_layer_packages_have_explicit_exports():
     assert set(_exports(FEATURE_ROOT / "queries" / "selectors.py")) == selectors
     assert _exports(
         FEATURE_ROOT / "queries" / "__init__.py"
-    ) == selectors | RECEIVING_QUERIES | CELL_HISTORY_QUERIES | {"list_outstanding_lines"} | {
+    ) == selectors | RECEIVING_QUERIES | CELL_HISTORY_QUERIES | {"list_outstanding_lines"} | VISIBILITY_QUERIES | {
         "LineCellChange",
         "ProcurementCashFlowAggregate",
         "aggregate_procurement_cash_flow",

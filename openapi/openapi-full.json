@@ -30014,7 +30014,7 @@
     "/api/labs/requisitions": {
       "get": {
         "operationId": "labs_requisitions_retrieve",
-        "description": "List and create requisitions.",
+        "description": "List and create requisitions. Storekeepers and auditors read the register; only requesters create.",
         "parameters": [
           {
             "in": "query",
@@ -30149,7 +30149,7 @@
       },
       "post": {
         "operationId": "labs_requisitions_create",
-        "description": "List and create requisitions.",
+        "description": "List and create requisitions. Storekeepers and auditors read the register; only requesters create.",
         "tags": [
           "Procurement"
         ],
@@ -30219,7 +30219,7 @@
     "/api/labs/requisitions/{requisition_id}": {
       "get": {
         "operationId": "labs_requisitions_retrieve_by_requisition_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
           {
             "in": "path",
@@ -32156,7 +32156,7 @@
     "/api/labs/requisitions/{requisition_id}/draft": {
       "patch": {
         "operationId": "labs_requisitions_draft_partial_update_by_requisition_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
           {
             "in": "path",
@@ -32420,7 +32420,7 @@
     "/api/labs/requisitions/{requisition_id}/items/{item_id}": {
       "get": {
         "operationId": "labs_requisitions_items_retrieve_by_requisition_id_item_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
           {
             "in": "path",
@@ -32476,7 +32476,7 @@
       },
       "patch": {
         "operationId": "labs_requisitions_items_partial_update_by_requisition_id_item_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
           {
             "in": "path",
@@ -32581,7 +32581,7 @@
       },
       "delete": {
         "operationId": "labs_requisitions_items_destroy_by_requisition_id_item_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
           {
             "in": "path",
@@ -32659,7 +32659,7 @@
     "/api/labs/requisitions/{requisition_id}/items/draft": {
       "get": {
         "operationId": "labs_requisitions_items_draft_retrieve_by_requisition_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
           {
             "in": "path",
@@ -32707,7 +32707,7 @@
       },
       "post": {
         "operationId": "labs_requisitions_items_draft_create_by_requisition_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
           {
             "in": "path",
@@ -33005,7 +33005,7 @@
     "/api/labs/requisitions/{requisition_id}/receipts/{receipt_id}": {
       "get": {
         "operationId": "labs_requisitions_receipts_retrieve_by_requisition_id_receipt_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
           {
             "in": "path",
@@ -80551,7 +80551,7 @@
       },
       "RequisitionAccess": {
         "type": "object",
-        "description": "What the caller may do with this requisition's draft and its collaborators.",
+        "description": "What the caller may do with this requisition (requisitions are private to the people listed in ``role``).",
         "properties": {
           "role": {
             "allOf": [
@@ -80560,7 +80560,7 @@
               }
             ],
             "readOnly": true,
-            "description": "owner: created it; editor/viewer: invited; finance: another coordinator or administrator."
+            "description": "owner: created it; editor/viewer: shared with them; receiver: a storekeeper (sent requisitions); approver: asked to approve it; auditor: reads every requisition; none: no access."
           },
           "can_edit_draft": {
             "type": "boolean",
@@ -80570,11 +80570,28 @@
           "can_manage_collaborators": {
             "type": "boolean",
             "readOnly": true
+          },
+          "can_read": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "can_act": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "May send it, record references, prices, amendments, closures, allocations and payments."
+          },
+          "can_receive": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "May record goods receipts, delivery evidence and loan returns."
           }
         },
         "required": [
+          "can_act",
           "can_edit_draft",
           "can_manage_collaborators",
+          "can_read",
+          "can_receive",
           "role"
         ]
       },

@@ -262,21 +262,34 @@ ACCESS_ROLE_CHOICES = (
     ("owner", "Owner"),
     ("editor", "Editor"),
     ("viewer", "Viewer"),
-    ("finance", "Coordinator"),
+    ("receiver", "Storekeeper"),
+    ("approver", "Approver"),
+    ("auditor", "Auditor"),
     ("none", "No access"),
 )
 
 
 class RequisitionAccessSerializer(serializers.Serializer):
-    """What the caller may do with this requisition's draft and its collaborators."""
+    """What the caller may do with this requisition (requisitions are private to the people listed in ``role``)."""
 
     role = serializers.SerializerMethodField(
-        help_text="owner: created it; editor/viewer: invited; finance: another coordinator or administrator."
+        help_text=(
+            "owner: created it; editor/viewer: shared with them; receiver: a storekeeper (sent requisitions); "
+            "approver: asked to approve it; auditor: reads every requisition; none: no access."
+        )
     )
     can_edit_draft = serializers.BooleanField(
         read_only=True, help_text="May change the header and lines and send or cancel it while it is a draft."
     )
     can_manage_collaborators = serializers.BooleanField(read_only=True)
+    can_read = serializers.BooleanField(read_only=True)
+    can_act = serializers.BooleanField(
+        read_only=True,
+        help_text="May send it, record references, prices, amendments, closures, allocations and payments.",
+    )
+    can_receive = serializers.BooleanField(
+        read_only=True, help_text="May record goods receipts, delivery evidence and loan returns."
+    )
 
     @extend_schema_field(ChoiceSerializer)
     def get_role(self, obj) -> dict[str, str] | None:
@@ -411,22 +424,33 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
     def get_approval(self, obj) -> dict[str, object]:
         return RequisitionApprovalSummarySerializer(approval_payload(obj, self._user())).data
 
+    def _access(self, obj):
+        cached = getattr(obj, "_caller_access", None)
+        if cached is None:
+            cached = public.requisition_access(obj, self._user())
+            obj._caller_access = cached
+        return cached
+
     def get_can_close_remaining(self, obj) -> bool:
         """Some units arrived and others are still expected: the rest can be closed as never coming."""
-        if obj.status not in public.AWAITING_STATUSES:
+        if obj.status not in public.AWAITING_STATUSES or not self._access(obj).can_act:
             return False
         summary = public.get_receiving_summary(obj)
         return summary.accepted_quantity > 0 and summary.outstanding_quantity > 0
 
     def get_can_record_return(self, obj) -> bool:
-        return public.channel_policy(obj.sourcing_channel).is_returnable and obj.status == "received"
+        return (
+            public.channel_policy(obj.sourcing_channel).is_returnable
+            and obj.status == "received"
+            and self._access(obj).can_receive
+        )
 
     def get_can_amend_order(self, obj) -> bool:
-        return obj.status in public.AMENDABLE_STATUSES
+        return obj.status in public.AMENDABLE_STATUSES and self._access(obj).can_act
 
     @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
     def get_owner(self, obj) -> dict[str, int | str] | None:
-        """The creator who owns the draft; null when it has no active owner (any coordinator may edit it)."""
+        """The creator who owns it; null when it has no active owner (an auditor may share it with a new owner)."""
         return person_payload(public.draft_owner(obj))
 
     @extend_schema_field(RequisitionAccessSerializer)
@@ -434,6 +458,7 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         user = getattr(request, "user", None)
         access = public.requisition_access(obj, user if getattr(user, "is_authenticated", False) else None)
+        obj._caller_access = access
         return RequisitionAccessSerializer(access).data
 
     def get_collaborator_count(self, obj) -> int:

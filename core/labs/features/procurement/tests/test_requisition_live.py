@@ -65,13 +65,14 @@ def test_rejected_writes_announce_nothing(published, django_capture_on_commit_ca
     rid = create(api(owner))
     published.clear()
     with django_capture_on_commit_callbacks(execute=True):
-        add_line(api(other), rid, expected=403)
+        add_line(api(other), rid, expected=404)  # not shared with them
     assert published == []
 
 
 def test_presence_shares_which_cell_each_person_edits_and_pushes_only_changes(published):
     owner, editor = person("cell-owner"), person("cell-editor")
     rid = create(api(owner))
+    invite(api(owner), rid, editor, "editor")
     item_id = add_line(api(owner), rid).json()["data"]["id"]
     published.clear()
 
@@ -110,11 +111,15 @@ def test_presence_rejects_unknown_fields():
     assert response.status_code == 422, response.content
 
 
-def test_only_finance_users_may_watch_an_existing_requisition():
+def test_only_people_who_may_read_the_requisition_may_watch_it():
     owner, outsider = person("watch-owner"), person("watch-outsider", role=None)
+    coordinator, viewer = person("watch-coordinator"), person("watch-viewer")
     rid = create(api(owner))
+    invite(api(owner), rid, viewer, "viewer")
     assert async_to_sync(_can_watch)(owner.pk, rid) is True
+    assert async_to_sync(_can_watch)(viewer.pk, rid) is True
     assert async_to_sync(_can_watch)(outsider.pk, rid) is False
+    assert async_to_sync(_can_watch)(coordinator.pk, rid) is False  # a coordinator it is not shared with
     assert async_to_sync(_can_watch)(owner.pk, 999_999) is False
 
 
