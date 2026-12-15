@@ -1,50 +1,71 @@
-# Cabinet and rack key management
+# Key lockers: architecture
 
 ## Scope and decisions
 
-A physical key opens a cabinet, rack, room or other asset. A slot identifies the position where that key belongs. Users reserve a specific key independently of any bench reservation. Confirmation is immediate. The locker continues to authenticate people by card or face. Lab Mango stores neither biometric records nor card credentials.
+A physical key opens a cabinet, rack, room or other asset; a slot is where that key lives. People reserve a
+specific key independently of bench bookings, and reservations are confirmed immediately. The locker still
+authenticates people by card or face; Lab Mango stores neither biometric records nor card credentials.
 
-The initial deployment assumes a shared lab inventory and a configurable locker capacity starting at 20. Confirm physical numbering during commissioning. Coordinators and administrators provision lockers and record manual movements through the existing lab operations permission. Confirm the operator assignment and shared visibility before rollout.
+Decisions:
 
-## Architecture
+- **Access.** A dedicated permission, `key_booking.manage_own` (Lab Member), gates reading and reserving.
+  Everything physical (inventory, custody, audit) needs `lab_operations.manage`. Access policies:
+  `KEY_BOOKING_ACCESS`, `KEY_INVENTORY_ACCESS` (members read, operators write), `KEY_OPERATIONS_ACCESS`. None
+  admits API keys: every write is attributed to a person.
+- **Scope.** Inventory is shared across the lab, like benches: every Labs role sees all lockers and when
+  keys are taken. A locker can be tied to a `Room` (optional, `SET_NULL`). Names of holders and reservation
+  owners are shown only to operators and to the person concerned.
+- **Limits.** Duration, horizon, per-person cap and walk-in length are settings (see [spec](spec.md)), so a
+  single person cannot reserve a key indefinitely or hold every key.
+- **People.** Bookings, loans and events reference users with `SET_NULL` and keep a name snapshot, so user
+  accounts can be deleted without losing history and a renamed user does not rewrite it.
 
-```mermaid
-flowchart LR
-  UI[Beauty /keys] -->|GET snapshot| Q[Django queries]
-  UI -->|POST command and request UUID| C[Authenticated command handler]
-  C -->|transaction and slot lock| P[(PostgreSQL)]
-  Q -->|permission filtered| P
-  Device[Future vendor events] -.-> Inbox[Durable device inbox]
-  Inbox -.-> Match[Identity and slot reconciliation]
-  Match -.-> C
-  Match -.-> Review[Discrepancy review]
+## Layout
+
+```text
+core/labs/models/keys/        locker.py, key.py, booking.py, loan.py, audit.py
+core/labs/features/keys/
+  application/                inventory.py, bookings.py, custody.py, policies.py, audit.py, idempotent_writes.py
+  queries/                    lockers.py (board), bookings.py (reservations, loans, events)
+  api/                        views.py, serializers.py, urls.py
+  contracts.py exceptions.py public.py urls.py
+  tests/                      api/, application/, test_public.py
 ```
 
-The Labs feature owns inventory, bookings and physical loans in one database transaction boundary. React uses the existing authenticated API client. Only the server decides who can perform each action. All readers must have Labs access. Booking ownership comes from the authenticated user. Operators see custody details and the latest 100 events. Other borrowers see busy intervals and their own booking details.
+Cross-owner read: `create_key_locker` loads a `Room` (owned by the locations feature) by id to link it. It
+reads only; there is no write to rooms.
 
-## Storage and invariants
+## Invariants and race guards
 
-| Record | Identity and constraints | Changes |
-|---|---|---|
-| KeyLocker | Unique name and location metadata | Create with 1–500 numbered slots atomically |
-| KeySlot | Unique locker and number | Remains in place throughout collection |
-| LabKey | Unique code, one-to-one home slot | Assign a present key once, enable or disable when idle |
-| KeyBooking | Key, owner, start, end, cancellation flag | Reserve, cancel before collection, expire by time |
-| KeyLoan | Key, optional unique booking, holder, collection, due and return times | Open on collection and close on verified return |
-| KeyEvent | Unique client request UUID, actor, action, slot, timestamp, details | Append on successful commands only |
+| Rule | Guard |
+|---|---|
+| Active reservations of a key never overlap (half-open intervals; back-to-back allowed) | Exclusion constraint `key_booking_no_overlap` (GiST, `btree_gist`) |
+| At most one open checkout per key | Partial unique index `key_loan_one_open` |
+| A reservation is collected at most once | One-to-one `KeyLoan.booking` |
+| Booking vs checkout vs disable vs loss on one key | `SELECT … FOR UPDATE` on the `LabKey` row; lock order is always key row, then booking or loan rows |
+| Per-person reservation cap with parallel requests on different keys | Transaction advisory lock per owner |
+| Stale or repeated return | Loan row lock; a closed loan is a 409 |
+| Locker names, key codes, one key per slot | Unique constraints, translated to `key_inventory_conflict` |
+| Retried POST does not double-write | `KeyWriteReceipt` per (actor, Idempotency-Key), advisory lock, 24 h |
 
-Use timezone-aware timestamps. PostgreSQL excludes overlapping uncancelled time ranges for each key with GiST and btree_gist. The interval includes its start and excludes its end. A partial unique index allows a single open loan per key. Lock the slot before checking any booking or movement. A repeated request UUID with the same actor and payload replays success. Reject changed payloads and roll back failed events.
+Constraint failures are classified by name in `atomic_command`; other integrity errors propagate.
 
-## State and failure handling
+## Reads
 
-For a reservation from 09:00 to 12:00 the slot becomes reserved at 09:00. Recording collection at 09:15 opens a loan due at 12:00. At noon that loan becomes overdue until someone records the return. An early return closes custody while retaining the reserved interval. A later reservation cannot authorize collection while the prior loan remains open.
+The locker board (`get_key_locker_board`) runs a constant number of queries (locker, slots with keys, open
+loans, reservations) and returns reservations only up to `days` ahead (max 31). Lists are paginated (max 100).
+The UI polls the board every 20 seconds.
 
-A walk-in requires an operator, a verified holder and a future due time clear of reservations. Reject an outdated return if its loan ID differs from the current loan. Disable only an idle key. A failed save leaves the previous state intact. Refresh after conflict. A stale screen never overrides database checks.
+## State
 
-## Delivery and verification
+For a reservation from 09:00 to 12:00 the key shows as reserved from 09:00. Collecting it at 09:15 opens a loan
+due at 12:00; after 12:00 the loan is overdue until its return is recorded. While a loan is overdue, no
+reservation may start within `KEY_OVERDUE_HOLD_MINUTES` from now. An early return closes custody but keeps
+the reserved interval.
 
-1. Apply the additive migration to a fresh test database and exercise inventory creation, duplicate codes and occupied slots.
-2. Exercise simultaneous requests, adjacent bookings, cancellations, overdue collection and stale return attempts. Verify member privacy and operator actions.
-3. Deploy the API before the UI. Pilot one empty locker, verify each slot with a coordinator, then enable use. If UI rollout fails, hide the page and preserve all loan and event records.
-4. Validate device capabilities before choosing webhook or polling transport. Deduplicate by device and event ID, store observation and receipt times, map external identities and compare snapshots. Retain unknown removals, wrong-slot returns and out-of-order events for reconciliation. Never infer the holder from a booking alone.
-5. Review access, audit retention and query size before broader deployment. For larger fleets scope reads to a locker and date window. Notifications, device simulation and automatic synchronization remain follow-up work.
+## Rollout
+
+1. Apply `labs.0002_key_management` (additive: new tables only).
+2. Deploy the API, then Beauty. Pilot one empty locker and verify each slot with a coordinator.
+3. If the UI must be rolled back, hide the page; loan and event records remain.
+4. Hardware synchronization is follow-up work: see [locker integration](locker-integration.md).

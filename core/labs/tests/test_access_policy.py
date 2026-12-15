@@ -38,6 +38,17 @@ MEMBER_READ_ROUTES = (
     "api/labs/rooms/<int:room_id>/dcim-topology",
     # Room scene for the 3D view: readers approved by the owner 2026-12-04 (devices hidden from them).
     "api/labs/telemetry/rooms/<int:room_id>/scene",
+    # Key lockers: members see inventory and availability and manage their own reservations
+    # (key_booking.manage_own); lab keys, custody and the audit trail stay with operators.
+    "api/labs/key-lockers",
+    "api/labs/key-lockers/<int:locker_id>",
+    "api/labs/key-bookings",
+    "api/labs/key-bookings/policy",
+    "api/labs/key-bookings/<int:booking_id>",
+)
+MEMBER_WRITE_ROUTES = (
+    "api/labs/key-bookings",
+    "api/labs/key-bookings/<int:booking_id>/actions/cancel",
 )
 _factory = APIRequestFactory()
 _URS_IDS = itertools.count(880000)
@@ -116,7 +127,8 @@ def test_every_labs_route_follows_the_policy():
         for method in writes:
             if _permits(view_class, no_role, method):
                 problems.append(f"{route}: no-role user can {method}")
-            if feature not in MEMBER_WRITE_FEATURES and _permits(view_class, plain, method):
+            member_writes = feature in MEMBER_WRITE_FEATURES or route in MEMBER_WRITE_ROUTES
+            if not member_writes and _permits(view_class, plain, method):
                 problems.append(f"{route}: plain user can {method}")
             if feature in ADMIN_ONLY_FEATURES and _permits(view_class, coordinator, method):
                 problems.append(f"{route}: coordinator can {method} in an admin-only area")

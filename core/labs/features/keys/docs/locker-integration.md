@@ -4,24 +4,31 @@
 
 ## What works today
 
-The browser calls the authenticated Django endpoint `/api/labs/keys`. GET returns lockers, slots, key schedules and open loans, with names restricted by permission. POST records one command. Only a lab operator can record a physical handover. The browser polls the overview every 20 seconds.
+The browser calls the authenticated Django endpoints under `/api/labs/` described in the [spec](spec.md). Only a
+lab operator can record a physical handover. The browser polls the locker board every 20 seconds.
 
-An operator who has verified a collection against an active booking can submit this example in an authenticated session.
+An operator who has verified a collection against an active reservation can submit this request in an
+authenticated session.
 
 ```http
-POST /api/labs/keys
+POST /api/labs/key-loans
 Content-Type: application/json
+Idempotency-Key: 3a84aafb-150a-4efb-b571-08a9207336d2
 
-{"action":"checkout","slot":41,"booking":302,"request_id":"3a84aafb-150a-4efb-b571-08a9207336d2"}
+{"key_id": 41, "booking_id": 302}
 ```
 
-On HTTP 204, GET the overview again. Suppose the slot with database ID 41 has printed number 5 and its key now has loan ID 807. After checking the physical return, send a separate command.
+The 201 response contains the loan, for example `{"data": {"id": 807, ...}}`. After checking the physical
+return, record it:
 
-```json
-{"action":"return","slot":41,"loan":807,"request_id":"55c8229f-a216-4d77-bc21-555b6ec20938"}
+```http
+POST /api/labs/key-loans/807/actions/return
+Idempotency-Key: 55c8229f-a216-4d77-bc21-555b6ec20938
 ```
 
-Use the database slot ID, never the printed position, array index, CSS row or vendor port. Retry an ambiguous network failure with the same request ID and identical body. On 403 verify permissions. On 409 or 422 refresh and review before trying another command. A stale return must never close a later loan.
+Use database IDs, never the printed slot position, array index, CSS row or vendor port. Retry an ambiguous
+network failure with the same Idempotency-Key. On 403 check permissions. On 409 or 422 refresh and review
+before trying another command. A stale return never closes a later loan.
 
 **Do not point a vendor webhook at this endpoint.** Manual commands validate reservations and current custody. Hardware observations must be retained even when a rule was broken.
 

@@ -690,8 +690,30 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1source-units
   /api/labs/requisitions/summary:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1summary
-  /api/labs/keys:
-    $ref: ./labs-keys.yml#/paths/~1api~1labs~1keys
+  /api/labs/key-bookings:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-bookings
+  /api/labs/key-bookings/{booking_id}:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-bookings~1{booking_id}
+  /api/labs/key-bookings/{booking_id}/actions/cancel:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-bookings~1{booking_id}~1actions~1cancel
+  /api/labs/key-bookings/policy:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-bookings~1policy
+  /api/labs/key-events:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-events
+  /api/labs/key-loans:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-loans
+  /api/labs/key-loans/{loan_id}/actions/mark-lost:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-loans~1{loan_id}~1actions~1mark-lost
+  /api/labs/key-loans/{loan_id}/actions/return:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-loans~1{loan_id}~1actions~1return
+  /api/labs/key-lockers:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-lockers
+  /api/labs/key-lockers/{locker_id}:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1key-lockers~1{locker_id}
+  /api/labs/lab-keys:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1lab-keys
+  /api/labs/lab-keys/{key_id}:
+    $ref: ./labs-keys.yml#/paths/~1api~1labs~1lab-keys~1{key_id}
   /api/labs/lab-sessions:
     $ref: ./labs-lab-sessions.yml#/paths/~1api~1labs~1lab-sessions
   /api/labs/license-categories:

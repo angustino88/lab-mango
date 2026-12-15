@@ -68,7 +68,17 @@ from .finance import (
     ExpenseType,
     PaymentTransactionType,
 )
-from .keys import KeyBooking, KeyEvent, KeyLoan, KeyLocker, KeySlot, LabKey
+from .keys import (
+    KeyBooking,
+    KeyEvent,
+    KeyEventAction,
+    KeyLoan,
+    KeyLoanCloseReason,
+    KeyLocker,
+    KeySlot,
+    KeyWriteReceipt,
+    LabKey,
+)
 from .monitoring import (
     DeviceConnection,
     DeviceConnectionState,
@@ -189,9 +199,12 @@ from .visual_models import VisualModelAsset
 __all__ = [
     "KeyBooking",
     "KeyEvent",
+    "KeyEventAction",
     "KeyLoan",
+    "KeyLoanCloseReason",
     "KeyLocker",
     "KeySlot",
+    "KeyWriteReceipt",
     "LabKey",
     "AshraeClass",
     "CablePathway",

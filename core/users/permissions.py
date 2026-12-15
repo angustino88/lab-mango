@@ -35,6 +35,10 @@ class LabsPermission(models.TextChoices):
         "Create, change and cancel one's own bench bookings; read the bench picker and lab projects for booking",
     )
     ORGANIZATION_READ = "organization.read", "Read the organization lookups (departments, groups) other screens use"
+    KEY_BOOKING_MANAGE_OWN = (
+        "key_booking.manage_own",
+        "Read key lockers and availability; reserve keys and cancel one's own key reservations",
+    )
 
     # Lab Coordinator (lab operator)
     LAB_OPERATIONS_MANAGE = (
@@ -97,6 +101,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[LabsPermission]] = {
             _P.LEADERBOARD_READ,
             _P.BENCH_BOOKING_MANAGE_OWN,
             _P.ORGANIZATION_READ,
+            _P.KEY_BOOKING_MANAGE_OWN,
         }
     ),
     LabsRole.COORDINATOR: frozenset(

@@ -25408,9 +25408,51 @@
         "summary": "Get Groups Options"
       }
     },
-    "/api/labs/keys": {
+    "/api/labs/key-bookings": {
       "get": {
-        "operationId": "labs_keys_retrieve",
+        "operationId": "labs_key_bookings_retrieve",
+        "description": "List your key reservations (`scope=all` for operators) or reserve a key for yourself.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_past",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "enum": [
+                "mine",
+                "all"
+              ],
+              "type": "string",
+              "default": "mine",
+              "minLength": 1
+            },
+            "description": "* `mine` - Mine\n* `all` - Everyone (operators)"
+          }
+        ],
         "tags": [
           "Keys"
         ],
@@ -25427,17 +25469,59 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/KeyOverview"
+                  "$ref": "#/components/schemas/KeyBookingListSerializersKeyBookingPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
             "description": ""
           }
         },
-        "summary": "Get Keys"
+        "summary": "Get Key Bookings"
       },
       "post": {
-        "operationId": "labs_keys_create",
+        "operationId": "labs_key_bookings_create",
+        "description": "List your key reservations (`scope=all` for operators) or reserve a key for yourself.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse."
+          }
+        ],
         "tags": [
           "Keys"
         ],
@@ -25445,17 +25529,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KeyCommand"
+                "$ref": "#/components/schemas/KeyBookingCreate"
               }
             },
             "application/x-www-form-urlencoded": {
               "schema": {
-                "$ref": "#/components/schemas/KeyCommand"
+                "$ref": "#/components/schemas/KeyBookingCreate"
               }
             },
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/KeyCommand"
+                "$ref": "#/components/schemas/KeyBookingCreate"
               }
             }
           },
@@ -25470,11 +25554,939 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No response body"
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyBookingCreateSerializersKeyBookingDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
-        "summary": "Create Keys"
+        "summary": "Create Key Bookings"
+      }
+    },
+    "/api/labs/key-bookings/{booking_id}": {
+      "get": {
+        "operationId": "labs_key_bookings_retrieve_by_booking_id",
+        "description": "One reservation; someone else's reservation is 404 unless you operate the lab.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyBookingDetailSerializersKeyBookingDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Key Bookings by Booking ID"
+      }
+    },
+    "/api/labs/key-bookings/{booking_id}/actions/cancel": {
+      "post": {
+        "operationId": "labs_key_bookings_actions_cancel_create_by_booking_id",
+        "description": "Cancel a reservation that is not over and not collected. Repeating it returns the cancelled reservation.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse."
+          },
+          {
+            "in": "path",
+            "name": "booking_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyBookingCancelActionSerializersKeyBookingDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Cancel Key Bookings by Booking ID"
+      }
+    },
+    "/api/labs/key-bookings/policy": {
+      "get": {
+        "operationId": "labs_key_bookings_policy_retrieve",
+        "description": "The reservation and checkout limits in force, and whether the caller manages keys.",
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyBookingPolicySerializersKeyBookingPolicyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Key Bookings Policy"
+      }
+    },
+    "/api/labs/key-events": {
+      "get": {
+        "operationId": "labs_key_events_retrieve",
+        "description": "The key audit trail, newest first (lab operators).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locker_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyEventListSerializersKeyEventPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Key Events"
+      }
+    },
+    "/api/labs/key-loans": {
+      "get": {
+        "operationId": "labs_key_loans_retrieve",
+        "description": "Open key checkouts, or record one (lab operators): against an active reservation, or a walk-in with a holder and return time.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "open_only",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyLoanListSerializersKeyLoanPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Key Loans"
+      },
+      "post": {
+        "operationId": "labs_key_loans_create",
+        "description": "Open key checkouts, or record one (lab operators): against an active reservation, or a walk-in with a holder and return time.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse."
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyLoanCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyLoanCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyLoanCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyLoanCreateSerializersKeyLoanDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Key Loans"
+      }
+    },
+    "/api/labs/key-loans/{loan_id}/actions/mark-lost": {
+      "post": {
+        "operationId": "labs_key_loans_actions_mark_lost_create_by_loan_id",
+        "description": "Close the checkout as lost: the key is disabled and its upcoming reservations are cancelled.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loan_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyLoanMarkLostActionSerializersKeyLoanDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Mark Lost Key Loans by Loan ID"
+      }
+    },
+    "/api/labs/key-loans/{loan_id}/actions/return": {
+      "post": {
+        "operationId": "labs_key_loans_actions_return_create_by_loan_id",
+        "description": "Record the key back in its slot. A repeat without the same Idempotency-Key returns 409.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loan_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyLoanReturnActionSerializersKeyLoanDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Return Key Loans by Loan ID"
+      }
+    },
+    "/api/labs/key-lockers": {
+      "get": {
+        "operationId": "labs_key_lockers_retrieve",
+        "description": "List key lockers (Labs roles) or add one with its numbered slots (lab operators).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyLockerListSerializersKeyLockerPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Key Lockers"
+      },
+      "post": {
+        "operationId": "labs_key_lockers_create",
+        "description": "List key lockers (Labs roles) or add one with its numbered slots (lab operators).",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse."
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyLockerCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyLockerCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyLockerCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyLockerCreateSerializersKeyLockerDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Key Lockers"
+      }
+    },
+    "/api/labs/key-lockers/{locker_id}": {
+      "get": {
+        "operationId": "labs_key_lockers_retrieve_by_locker_id",
+        "description": "One locker's slots, keys, open checkouts and reservations up to `days` ahead. Names of holders and owners are shown only to operators and the person concerned.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "type": "integer",
+              "maximum": 31,
+              "minimum": 1,
+              "default": 14
+            },
+            "description": "Reservation window in days."
+          },
+          {
+            "in": "path",
+            "name": "locker_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyLockerBoardSerializersKeyLockerBoardDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Key Lockers by Locker ID"
       }
     },
     "/api/labs/lab-dashboard": {
@@ -25515,6 +26527,284 @@
           }
         },
         "summary": "Get Lab Dashboard"
+      }
+    },
+    "/api/labs/lab-keys": {
+      "post": {
+        "operationId": "labs_lab_keys_create",
+        "description": "Assign a key to an empty slot (lab operators). The code is stored upper case and must be unique.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse."
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabKeyCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/LabKeyCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/LabKeyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabKeyCreateSerializersLabKeyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Lab Keys"
+      }
+    },
+    "/api/labs/lab-keys/{key_id}": {
+      "get": {
+        "operationId": "labs_lab_keys_retrieve_by_key_id",
+        "description": "Read or change a key (lab operators). Disabling a key with upcoming reservations needs `cancel_bookings: true`.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabKeyDetailSerializersLabKeyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Lab Keys by Key ID"
+      },
+      "patch": {
+        "operationId": "labs_lab_keys_partial_update_by_key_id",
+        "description": "Read or change a key (lab operators). Disabling a key with upcoming reservations needs `cancel_bookings: true`.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Keys"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedLabKeyUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedLabKeyUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedLabKeyUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabKeyUpdateSerializersLabKeyDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Lab Keys by Key ID"
       }
     },
     "/api/labs/lab-projects": {
@@ -75455,7 +76745,397 @@
         ],
         "x-embedded-resource": true
       },
-      "KeyActivity": {
+      "KeyBoardBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "is_mine": {
+            "type": "boolean"
+          },
+          "owner_name": {
+            "type": "string",
+            "description": "Empty unless the viewer owns it or operates the lab."
+          },
+          "is_collected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ends_at",
+          "id",
+          "is_collected",
+          "is_mine",
+          "owner_name",
+          "starts_at"
+        ],
+        "x-embedded-resource": true
+      },
+      "KeyBoardKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "is_enabled": {
+            "type": "boolean"
+          },
+          "loan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyBoardLoan"
+              }
+            ],
+            "nullable": true
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyBoardBooking"
+            }
+          }
+        },
+        "required": [
+          "bookings",
+          "category",
+          "code",
+          "id",
+          "is_enabled",
+          "loan",
+          "name"
+        ],
+        "x-embedded-resource": true
+      },
+      "KeyBoardLoan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "checked_out_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "is_overdue": {
+            "type": "boolean"
+          },
+          "is_mine": {
+            "type": "boolean"
+          },
+          "holder_name": {
+            "type": "string",
+            "description": "Empty unless the viewer holds it or operates the lab."
+          },
+          "booking_id": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "booking_id",
+          "checked_out_at",
+          "due_at",
+          "holder_name",
+          "id",
+          "is_mine",
+          "is_overdue"
+        ],
+        "x-embedded-resource": true
+      },
+      "KeyBoardSlot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "key": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyBoardKey"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "number"
+        ],
+        "x-embedded-resource": true
+      },
+      "KeyBooking": {
+        "type": "object",
+        "description": "Which key, and where it lives. Subclasses declare ``id`` first and list these after it.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "key": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyRelation"
+              }
+            ],
+            "readOnly": true
+          },
+          "key_code": {
+            "type": "string"
+          },
+          "locker": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyRelation"
+              }
+            ],
+            "readOnly": true
+          },
+          "slot_number": {
+            "type": "integer"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelled_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "is_mine": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "owner_name": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Empty unless the viewer owns it or operates the lab."
+          },
+          "is_collected": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "cancelled_at",
+          "created_at",
+          "ends_at",
+          "id",
+          "is_collected",
+          "is_mine",
+          "key",
+          "key_code",
+          "locker",
+          "owner_name",
+          "slot_number",
+          "starts_at"
+        ]
+      },
+      "KeyBookingCancelActionSerializersKeyBookingDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyBooking"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyBookingCreate": {
+        "type": "object",
+        "properties": {
+          "key_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "ends_at",
+          "key_id",
+          "starts_at"
+        ]
+      },
+      "KeyBookingCreateSerializersKeyBookingDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyBooking"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyBookingDetailSerializersKeyBookingDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyBooking"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyBookingListSerializersKeyBookingPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/KeyBookingListSerializersKeyBookingPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyBooking"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "KeyBookingListSerializersKeyBookingPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "KeyBookingListSerializersKeyBookingPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/KeyBookingListSerializersKeyBookingPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "KeyBookingPolicy": {
+        "type": "object",
+        "properties": {
+          "min_duration_minutes": {
+            "type": "integer"
+          },
+          "max_duration_minutes": {
+            "type": "integer"
+          },
+          "max_horizon_days": {
+            "type": "integer"
+          },
+          "max_active_bookings": {
+            "type": "integer"
+          },
+          "max_walk_in_minutes": {
+            "type": "integer"
+          },
+          "early_pickup_minutes": {
+            "type": "integer"
+          },
+          "overdue_hold_minutes": {
+            "type": "integer"
+          },
+          "can_manage": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "can_manage",
+          "early_pickup_minutes",
+          "max_active_bookings",
+          "max_duration_minutes",
+          "max_horizon_days",
+          "max_walk_in_minutes",
+          "min_duration_minutes",
+          "overdue_hold_minutes"
+        ]
+      },
+      "KeyBookingPolicySerializersKeyBookingPolicyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyBookingPolicy"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyEvent": {
         "type": "object",
         "properties": {
           "id": {
@@ -75465,160 +77145,544 @@
             "type": "string",
             "format": "date-time"
           },
-          "actor": {
+          "actor_name": {
             "type": "string"
           },
           "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "locker_id": {
+            "type": "integer"
+          },
+          "locker_name": {
             "type": "string"
           },
-          "place": {
+          "slot_number": {
+            "type": "integer",
+            "nullable": true
+          },
+          "holder_name": {
             "type": "string"
           },
-          "holder": {
-            "type": "string"
+          "details": {
+            "type": "object",
+            "additionalProperties": {}
           }
         },
         "required": [
           "action",
-          "actor",
+          "actor_name",
           "created_at",
-          "holder",
+          "details",
+          "holder_name",
           "id",
-          "place"
-        ],
-        "x-embedded-resource": true
+          "locker_id",
+          "locker_name"
+        ]
       },
-      "KeyCommand": {
+      "KeyEventListSerializersKeyEventPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/KeyEventListSerializersKeyEventPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyEvent"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "KeyEventListSerializersKeyEventPagination": {
         "type": "object",
         "properties": {
-          "action": {
-            "type": "string",
-            "description": "locker, assign, book, cancel, checkout, return, toggle"
+          "count": {
+            "type": "integer",
+            "minimum": 0
           },
-          "request_id": {
-            "type": "string",
-            "format": "uuid"
+          "page": {
+            "type": "integer",
+            "minimum": 1
           },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "KeyEventListSerializersKeyEventPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/KeyEventListSerializersKeyEventPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "KeyLoan": {
+        "type": "object",
+        "description": "Which key, and where it lives. Subclasses declare ``id`` first and list these after it.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "key": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyRelation"
+              }
+            ],
+            "readOnly": true
+          },
+          "key_code": {
+            "type": "string"
+          },
+          "locker": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyRelation"
+              }
+            ],
+            "readOnly": true
+          },
+          "slot_number": {
+            "type": "integer"
+          },
+          "booking_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "holder_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "holder_name": {
+            "type": "string"
+          },
+          "checked_out_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "close_reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "booking_id",
+          "checked_out_at",
+          "close_reason",
+          "closed_at",
+          "due_at",
+          "holder_id",
+          "holder_name",
+          "id",
+          "is_overdue",
+          "key",
+          "key_code",
+          "locker",
+          "slot_number"
+        ]
+      },
+      "KeyLoanCreate": {
+        "type": "object",
+        "description": "Either ``booking_id`` (collection against a reservation) or ``due_at`` with ``holder_id`` or ``holder_name``.",
+        "properties": {
+          "key_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "booking_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "holder_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "holder_name": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "required": [
+          "key_id"
+        ]
+      },
+      "KeyLoanCreateSerializersKeyLoanDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyLoan"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyLoanListSerializersKeyLoanPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/KeyLoanListSerializersKeyLoanPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyLoan"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "KeyLoanListSerializersKeyLoanPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "KeyLoanListSerializersKeyLoanPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/KeyLoanListSerializersKeyLoanPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "KeyLoanMarkLostActionSerializersKeyLoanDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyLoan"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyLoanReturnActionSerializersKeyLoanDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyLoan"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyLocker": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "room": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyLockerRoom"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "slot_count": {
+            "type": "integer"
+          },
+          "key_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "key_count",
+          "location",
+          "name",
+          "room",
+          "slot_count"
+        ]
+      },
+      "KeyLockerBoard": {
+        "type": "object",
+        "description": "One locker's slots with keys, open checkouts and the reservations up to ``window_ends_at``.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "room": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KeyLockerRoom"
+              }
+            ],
+            "nullable": true
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "window_ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyBoardSlot"
+            }
+          }
+        },
+        "required": [
+          "generated_at",
+          "id",
+          "location",
+          "name",
+          "room",
+          "slots",
+          "window_ends_at"
+        ]
+      },
+      "KeyLockerBoardSerializersKeyLockerBoardDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/KeyLockerBoard"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyLockerCreate": {
+        "type": "object",
+        "properties": {
           "name": {
             "type": "string",
             "maxLength": 100
           },
           "location": {
             "type": "string",
+            "default": "",
             "maxLength": 120
           },
-          "count": {
+          "room_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "slot_count": {
             "type": "integer",
             "maximum": 500,
-            "minimum": 1
-          },
-          "slot": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "code": {
-            "type": "string",
-            "maxLength": 50
-          },
-          "category": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "start": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "end": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "due": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "booking": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "loan": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "holder": {
-            "type": "string",
-            "maxLength": 150
-          },
-          "enabled": {
-            "type": "boolean"
+            "minimum": 1,
+            "default": 20
           }
         },
         "required": [
-          "action",
-          "request_id"
+          "name"
         ]
       },
-      "KeyDetails": {
+      "KeyLockerCreateSerializersKeyLockerDetailResponse": {
         "type": "object",
+        "description": "Base serializer for successful API responses.",
         "properties": {
-          "name": {
-            "type": "string"
+          "data": {
+            "$ref": "#/components/schemas/KeyLocker"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "KeyLockerListSerializersKeyLockerPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/KeyLockerListSerializersKeyLockerPaginationMeta"
           },
-          "code": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string"
-          },
-          "is_enabled": {
-            "type": "boolean"
-          },
-          "bookings": {
+          "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Reservation"
+              "$ref": "#/components/schemas/KeyLocker"
             }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "KeyLockerListSerializersKeyLockerPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
           },
-          "loan": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/OpenLoan"
-              }
-            ],
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
             "nullable": true
           }
         },
         "required": [
-          "bookings",
-          "category",
-          "code",
-          "is_enabled",
-          "loan",
-          "name"
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
         ]
       },
-      "KeyOverview": {
+      "KeyLockerListSerializersKeyLockerPaginationMeta": {
         "type": "object",
         "properties": {
-          "is_manager": {
-            "type": "boolean"
-          },
-          "lockers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LockerSummary"
-            }
-          },
-          "history": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KeyActivity"
-            }
+          "pagination": {
+            "$ref": "#/components/schemas/KeyLockerListSerializersKeyLockerPagination"
           }
         },
         "required": [
-          "history",
-          "is_manager",
-          "lockers"
+          "pagination"
+        ]
+      },
+      "KeyLockerRoom": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "KeyRelation": {
+        "type": "object",
+        "description": "REL-3 relation to a key or locker.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ]
       },
       "KeyStorageEnum": {
@@ -75715,6 +77779,101 @@
             "items": {
               "$ref": "#/components/schemas/LabEfficiency"
             }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "LabKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "slot_id": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "is_enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "code",
+          "id",
+          "is_enabled",
+          "name",
+          "slot_id"
+        ]
+      },
+      "LabKeyCreate": {
+        "type": "object",
+        "properties": {
+          "slot_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^\\s*\\S.*$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "category": {
+            "type": "string",
+            "default": "",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "slot_id"
+        ]
+      },
+      "LabKeyCreateSerializersLabKeyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LabKey"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "LabKeyDetailSerializersLabKeyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LabKey"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "LabKeyUpdateSerializersLabKeyDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LabKey"
           }
         },
         "required": [
@@ -79882,58 +82041,6 @@
           "returned_at"
         ]
       },
-      "LockerSlot": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "number": {
-            "type": "integer"
-          },
-          "key": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/KeyDetails"
-              }
-            ],
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "key",
-          "number"
-        ],
-        "x-embedded-resource": true
-      },
-      "LockerSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "location": {
-            "type": "string"
-          },
-          "slots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LockerSlot"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "location",
-          "name",
-          "slots"
-        ],
-        "x-embedded-resource": true
-      },
       "Login": {
         "type": "object",
         "properties": {
@@ -81658,27 +83765,6 @@
         "type": "string",
         "description": "* `upsert` - upsert\n* `delete` - delete"
       },
-      "OpenLoan": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "due_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "holder": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "due_at",
-          "holder",
-          "id"
-        ],
-        "x-embedded-resource": true
-      },
       "OrganisationUnitRef": {
         "type": "object",
         "description": "REL-3 relation to a labs department or group.",
@@ -82882,6 +84968,27 @@
             "type": "integer",
             "maximum": 3600,
             "minimum": 1
+          }
+        }
+      },
+      "PatchedLabKeyUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "is_enabled": {
+            "type": "boolean"
+          },
+          "cancel_bookings": {
+            "type": "boolean",
+            "default": false,
+            "description": "When disabling, also cancel the key's upcoming reservations. Without it they block disabling."
           }
         }
       },
@@ -87780,40 +89887,6 @@
           "document_ids",
           "reason"
         ]
-      },
-      "Reservation": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "starts_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "ends_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "is_mine": {
-            "type": "boolean"
-          },
-          "owner": {
-            "type": "string"
-          },
-          "is_collected": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "ends_at",
-          "id",
-          "is_collected",
-          "is_mine",
-          "owner",
-          "starts_at"
-        ],
-        "x-embedded-resource": true
       },
       "ResolutionCodeEnum": {
         "enum": [
