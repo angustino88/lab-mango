@@ -3,6 +3,8 @@
 One repository, one backend per department. You change code or configuration, push to `main`, and
 every department server redeploys itself once CI passes. Nobody edits files on the servers.
 
+Running one backend with the frontend and no router? Follow [single mode](single-mode.md) end to end.
+
 ```text
 Developer ── git push ──► GitHub: ci ──► deploy workflow
                                            ├─ job dept-a ─► runner on dept-a server ─► decrypt with its key ─► docker compose up

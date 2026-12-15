@@ -33,7 +33,7 @@
 
 ## 1. Purpose, scope and non-goals
 
-The Router routes authenticated Entra users and enrolled agents to the department backend that owns them. To do that it needs to know which backend owns which identity. Each backend publishes a **claim** for every identity it owns, and the Router pulls those claims over a read-only API and combines them into one routing table.
+The Router routes authenticated Entra users and enrolled agents to the workspace backend that owns them. To do that it needs to know which backend owns which identity. Each backend publishes a **claim** for every identity it owns, and the Router pulls those claims over a read-only API and combines them into one routing table.
 
 | In scope | Out of scope |
 |---|---|
@@ -56,7 +56,7 @@ Router ──── GET only (pull) ──▶ Backend /internal/*   routing sync
 |---|---|---|
 | Router (Nginx + router service) | `labmango-router` | Owns `{entity, key} -> backend_id`, public prefix routing, backend registry, user and agent resolve |
 | Gateway | `gateway` | App-agnostic control plane for agents: resolve, signed config, updates, agent auth |
-| Backend (one per department) | `labmango-backend` | Business data, read-only sync API, agent enrollment and tokens, telemetry, bookings |
+| Backend (one per workspace; a workspace can hold several departments) | `labmango-backend` | Business data, read-only sync API, agent enrollment and tokens, telemetry, bookings |
 | Agent | `agent` | Runs on equipment; pushes data to its backend; fetches config and updates |
 
 **Dependency rules (never violate)**
@@ -70,7 +70,7 @@ Router ──── GET only (pull) ──▶ Backend /internal/*   routing sync
 
 | Term | Meaning |
 |---|---|
-| `backend_id` | Immutable logical name of a department backend (`dept_a`). Never a hostname |
+| `backend_id` | Immutable logical name of a workspace backend (`dept_a`). Never a hostname |
 | Prefix | Public path of a backend, for example `/api/dept_a/`. Nginx strips it before the backend sees the request |
 | `user_key` | `entra:<lowercase-tenant-uuid>:<lowercase-object-uuid>`. Derived from the persisted Entra identity. Never a local ID, username or display name |
 | `agent_uid` | Server-generated, globally unique UUIDv4 of one enrolled agent. Distinct from equipment `uid`. An identity locator, **not** a credential |
@@ -101,7 +101,7 @@ Agent-platform terms (grants, assertions, booking codes, sessions) are defined i
 
 | ID | Decision |
 |---|---|
-| C1 | One backend per department behind one shared frontend; `backend_id` is immutable |
+| C1 | One backend per workspace (a workspace can hold several departments) behind one shared frontend; `backend_id` is immutable |
 | C2 | Entity names are `users` and `agents`. No equipment stream |
 | C3 | User routing key is `user_key` from the persisted `EntraIdentity` tenant/object UUID pair. Only active local users with an Entra binding are eligible. The Router validates the Entra ID token and derives the key from trusted `tid` and `oid`; it never routes by username |
 | C4 | Agent routing key is `agent_uid`. Only an active `AgentIdentity` is eligible |
@@ -405,7 +405,7 @@ Appendix E holds test vectors that both sides MUST pass.
 | 404 | `entity_not_supported` | Entity not enabled or not ready |
 | 404 | `not_found` | Unknown path, or optional digest not implemented |
 | 405 | `method_not_allowed` | Any method other than GET. `Allow: GET` |
-| 429 | `rate_limited` | Per-credential rate or concurrency limit. `Retry-After` |
+| 429 | `rate_limited` | Per-credential rate or concurrency limit, or the per-address failed-authentication budget (AUTH-9) is used up. `Retry-After` |
 | 500 | `internal_error` | Unexpected failure |
 | 503 | `unavailable` | Temporarily unavailable or draining. `Retry-After` when known |
 
@@ -443,7 +443,7 @@ The Router is specified in its own repository. The backend relies on these behav
 | CNS-3 | On first contact, epoch change, history loss or a `reset`: run a snapshot scan (SNAP-3), stage validated pages, drain `changes` from the watermark, and apply everything **atomically** with the cursor `(epoch, version)` for that backend and stream |
 | CNS-4 | Otherwise pull `changes` from the stored version and long-poll. Apply upserts and deletes idempotently with per-key versions, and commit the cursor in the same transaction. Use backoff with jitter after errors |
 | CNS-5 | Schema-validate every response (backend id, entity, epoch, key format, state, ordering) before writing anything |
-| CNS-6 | Build the effective view from live claims: one owner resolves through its configured prefix, zero owners is unknown, **more than one owner is a conflict and resolves to nothing**. Alert on conflicts. Never silently choose one. A `delete` removes only that backend's claim. A user must not exist in two departments; operators fix the source |
+| CNS-6 | Build the effective view from live claims: one owner resolves through its configured prefix, zero owners is unknown, **more than one owner is a conflict and resolves to nothing**. Alert on conflicts. Never silently choose one. A `delete` removes only that backend's claim. A user must not exist in two workspaces; operators fix the source. **Router option (proposed revision of X6, needs approval to enable):** with `ROUTING_USER_BACKEND_CHOICE=true` the Router still never chooses, but lets a **user** with several owners choose one (`POST /routing/resolve/user/choices`); the chosen backend authenticates and authorizes the user itself (P1). Off by default; agents never choose |
 | CNS-7 | Never purge a backend's claims because it is unreachable. Keep last-known claims, expose staleness as a metric, and apply the O-R8 policy |
 | CNS-8 | Compare `digest` periodically when supported; a mismatch triggers a resync. A periodic full resync is a backstop |
 | CNS-9 | Only one Router instance pulls at a time (leader election); other instances serve routes from the shared store |
@@ -456,7 +456,7 @@ The Router is specified in its own repository. The backend relies on these behav
 
 | Asset | Sensitivity |
 |---|---|
-| Stream contents: `user_key` (tenant + object ID) for every active user of a department, and every active `agent_uid` | Pseudonymous but linkable identity directory. **Confidentiality matters** |
+| Stream contents: `user_key` (tenant + object ID) for every active user of a workspace, and every active `agent_uid` | Pseudonymous but linkable identity directory. **Confidentiality matters** |
 | Routing integrity: which backend a key maps to | Misrouting is a denial of service and can leak a user's login attempt to the wrong backend; it does not grant access (P1) |
 | Sync credential | Lets the holder read the directory of the backend it was issued for |
 
@@ -513,12 +513,12 @@ The Router is specified in its own repository. The backend relies on these behav
 | AUTH-6 | `/internal/*` is served only on a dedicated private listener or vhost, blocked at the public Nginx, and reachable only from the platform's internal network segment through platform network policy. Segmentation is defense in depth and does not replace AUTH-1 |
 | AUTH-7 | Secrets are files, Docker secrets or systemd secrets (mode 0400), never in the URL, image, repository or process arguments |
 | AUTH-8 | Rotation: Method B tokens at least every 90 days and on any suspicion, with overlap and no downtime (section 11); Method A client secret or certificate per the platform's credential policy. Rotations and failures are audited |
-| AUTH-9 | Failed authentication is rate-limited per source address. Logs record `request_id`, source and outcome, never the credential |
+| AUTH-9 | Failed authentication is rate-limited per source address. Logs record `request_id`, source and outcome, never the credential. **Implemented:** `core/routing/api/auth_failures.py` counts `401`/`403` per address (`THROTTLE_ROUTING_SYNC_AUTH_FAILURE`, default `20/min`); past it a failing request answers `429` and cannot trigger a signing-key fetch. A valid credential is never refused, because the source address can be forwarded (see [private listener proposal](../proposals/routing-sync-private-listener.md)) |
 | AUTH-10 | Credential separation of C10 holds: provisioning needs no `AgentIdentity` or Lab Mango entity |
 | AUTH-11 | The backend does not know the Router (section 10.2) |
 | AUTH-12 | **Method A validation.** Verify the RS256 signature against the tenant's signing keys; `iss` equals `https://login.microsoftonline.com/<tenant>/v2.0` for a configured tenant; `aud` equals this backend's own audience; `exp` and `nbf` with at most 60 s skew; `roles` contains the required role; the token is **application-only** (`idtyp` is `app` where the claim is emitted, and no `scp` claim is present). Do **not** compare `azp`, `appid` or `oid` against a configured Router value (AUTH-11) |
 | AUTH-13 | **Per-backend audience.** Each backend accepts only tokens whose `aud` is its own, so a token received by one backend is useless at another |
-| AUTH-14 | **Key caching.** Cache the tenant's signing keys and refresh them on an unknown `kid` at most once per minute. If Entra is unreachable keep validating with cached keys. A cold backend with no keys and no Entra access returns `503 unavailable`, not `401` |
+| AUTH-14 | **Key caching.** Cache the tenant's signing keys and refresh them on an unknown `kid` at most once per minute. If Entra is unreachable keep validating with cached keys. A cold backend with no keys and no Entra access returns `503 unavailable`, not `401`. **Implemented:** `SigningKeyStore` in `core/routing/api/authentication.py` (5 s fetch timeout, hourly re-read that drops withdrawn keys, cold retry every 10 s) |
 | AUTH-15 | **Role isolation.** The sync role is used for nothing else. A user token, an agent credential or a token with another role never satisfies it |
 | AUTH-16 | **Revocation.** Removing the role assignment or disabling the app stops new tokens immediately; issued tokens expire within one hour. The data is read-only and minimal, so this window is accepted. Method B revocation is immediate (remove the digest) |
 

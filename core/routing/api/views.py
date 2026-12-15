@@ -22,6 +22,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.common.api.correlation import REQUEST_ID_HEADER, get_request_id
+from core.routing.api import auth_failures as sync_auth_failures
 from core.routing.api.authentication import (
     IsRoutingSyncAuthenticated,
     RoutingSyncAuthentication,
@@ -106,20 +107,36 @@ class BaseSyncAPIView(APIView):
                 message=str(getattr(exc, "detail", "A request body was sent.")),
                 request_id=req_id,
             )
-        if isinstance(exc, (SyncAuthError, NotAuthenticated, AuthenticationFailed)):
+        if isinstance(
+            exc, (SyncAuthError, NotAuthenticated, AuthenticationFailed, SyncForbiddenError, PermissionDenied)
+        ):
+            forbidden = isinstance(exc, (SyncForbiddenError, PermissionDenied))
+            status_code = status.HTTP_403_FORBIDDEN if forbidden else status.HTTP_401_UNAUTHORIZED
+            reason = getattr(exc, "reason", None) or ("forbidden" if forbidden else "missing_credential")
+            retry_after = sync_auth_failures.record(
+                self.request, status_code=status_code, reason=reason, request_id=req_id
+            )
+            if retry_after is not None:
+                return self.error_response(
+                    status.HTTP_429_TOO_MANY_REQUESTS,
+                    code="rate_limited",
+                    message="Too many failed authentication attempts.",
+                    request_id=req_id,
+                    headers={"Retry-After": str(retry_after)},
+                )
+            if forbidden:
+                return self.error_response(
+                    status.HTTP_403_FORBIDDEN,
+                    code="forbidden",
+                    message=SyncForbiddenError.default_detail,
+                    request_id=req_id,
+                )
             return self.error_response(
                 status.HTTP_401_UNAUTHORIZED,
                 code="unauthorized",
-                message=str(getattr(exc, "detail", "Missing or invalid bearer token.")),
+                message=SyncAuthError.default_detail,
                 request_id=req_id,
                 headers={"WWW-Authenticate": "Bearer"},
-            )
-        if isinstance(exc, (SyncForbiddenError, PermissionDenied)):
-            return self.error_response(
-                status.HTTP_403_FORBIDDEN,
-                code="forbidden",
-                message=str(getattr(exc, "detail", "Authenticated caller lacks the sync-read scope.")),
-                request_id=req_id,
             )
         if isinstance(exc, SyncUnavailableError):
             return self.error_response(
@@ -227,11 +244,16 @@ class SyncInfoView(BaseSyncAPIView):
         operation_id="get_internal_info",
         summary="Discover backend identity, streams, versions and limits",
         responses={
-            200: OpenApiResponse(response=SyncInfoResponseSerializer, description="Backend sync metadata and available streams"),
+            200: OpenApiResponse(
+                response=SyncInfoResponseSerializer, description="Backend sync metadata and available streams"
+            ),
             400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Invalid query or body sent"),
             401: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unauthorized"),
             403: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Forbidden"),
             405: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Method not allowed"),
+            429: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Too many failed authentication attempts"
+            ),
             503: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Service unavailable"),
         },
         tags=["Routing Sync"],
@@ -262,7 +284,9 @@ class SyncSnapshotView(BaseSyncAPIView):
         parameters=[
             OpenApiParameter("entity", str, OpenApiParameter.PATH, description="Stream entity type (users, agents)"),
             OpenApiParameter("limit", int, OpenApiParameter.QUERY, required=False, description="Page limit (1..5000)"),
-            OpenApiParameter("after", str, OpenApiParameter.QUERY, required=False, description="Keyset pagination cursor"),
+            OpenApiParameter(
+                "after", str, OpenApiParameter.QUERY, required=False, description="Keyset pagination cursor"
+            ),
         ],
         responses={
             200: OpenApiResponse(response=SnapshotResponseSerializer, description="Snapshot page of live claims"),
@@ -271,6 +295,9 @@ class SyncSnapshotView(BaseSyncAPIView):
             403: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Forbidden"),
             404: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Entity not supported"),
             405: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Method not allowed"),
+            429: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Too many failed authentication attempts"
+            ),
             503: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Service unavailable"),
         },
         tags=["Routing Sync"],
@@ -372,10 +399,16 @@ class SyncChangesView(BaseSyncAPIView):
         summary="Compact change log delta with optional long-poll",
         parameters=[
             OpenApiParameter("entity", str, OpenApiParameter.PATH, description="Stream entity type (users, agents)"),
-            OpenApiParameter("since", int, OpenApiParameter.QUERY, required=True, description="Last seen version cursor"),
+            OpenApiParameter(
+                "since", int, OpenApiParameter.QUERY, required=True, description="Last seen version cursor"
+            ),
             OpenApiParameter("epoch", uuid.UUID, OpenApiParameter.QUERY, required=True, description="Held epoch UUID"),
-            OpenApiParameter("limit", int, OpenApiParameter.QUERY, required=False, description="Max winners per page (1..2000)"),
-            OpenApiParameter("wait", int, OpenApiParameter.QUERY, required=False, description="Long-poll timeout in seconds (0..30)"),
+            OpenApiParameter(
+                "limit", int, OpenApiParameter.QUERY, required=False, description="Max winners per page (1..2000)"
+            ),
+            OpenApiParameter(
+                "wait", int, OpenApiParameter.QUERY, required=False, description="Long-poll timeout in seconds (0..30)"
+            ),
         ],
         responses={
             200: OpenApiResponse(response=ChangesResponseSerializer, description="Change delta or reset signal"),
@@ -384,6 +417,9 @@ class SyncChangesView(BaseSyncAPIView):
             403: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Forbidden"),
             404: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Entity not supported"),
             405: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Method not allowed"),
+            429: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Too many failed authentication attempts"
+            ),
             503: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Service unavailable"),
         },
         tags=["Routing Sync"],
@@ -431,7 +467,7 @@ class SyncChangesView(BaseSyncAPIView):
             )
         try:
             req_epoch = uuid.UUID(epoch_raw)
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             return self.error_response(
                 status.HTTP_400_BAD_REQUEST,
                 code="invalid_query",
@@ -526,6 +562,9 @@ class SyncDigestView(BaseSyncAPIView):
             403: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Forbidden"),
             404: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Entity not supported"),
             405: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Method not allowed"),
+            429: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Too many failed authentication attempts"
+            ),
             503: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Service unavailable"),
         },
         tags=["Routing Sync"],

@@ -317,7 +317,8 @@ representative-volume query plans are not verified.
 
 - D1 is fixed first and independently (OD10): coordinator role for all equipment and catalog writes, deny
   by default. This stage uses the existing global role (`IsLabCoordinator`, `core/users/access.py:95`).
-- Department scope (OD9) is a second stage, because the link it needs does not exist yet. **Evidence:**
+- Department scope (OD9) is not adopted: the owner decided (2026-12-14) that access follows role permissions
+  only, across the workspace ([department scope within a workspace](department-scope-within-a-workspace.md), rejected). **Evidence:**
   Labs roles are global, granted through a URS group (`core/users/models/urs_group.py:17`), and
   `User.department` is free text (`core/users/models/user.py:41`), not a reference to `labs.Department`.
   **Proposed:** an explicit coordinator-to-department assignment table (many-to-many, written by

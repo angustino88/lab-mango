@@ -95,3 +95,5 @@ Accepted constraints are recorded in [ADR 004](architecture/decisions/004-agent-
 | [Equipment booking](proposals/equipment-booking.md) | Draft; `equipment_bookings` feature not created |
 | [All-feature faceted filtering](proposals/faceted-filtering.md) | Proposed; Equipment facets pilot implemented |
 | [API error details audit](proposals/api-error-details-audit.md) | Not started |
+| [Routing sync private listener](proposals/routing-sync-private-listener.md) | Proposed; needs Security and Operations approval |
+| [Department scope within a workspace](proposals/department-scope-within-a-workspace.md) | Rejected: access follows role permissions only, not departments |
