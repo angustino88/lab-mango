@@ -6,6 +6,23 @@ POSTGRES_DB=labmango
 POSTGRES_USER=replace-with-db-user
 POSTGRES_PASSWORD=replace-with-db-password
 
-DATABASE_URL=postgresql://replace-with-db-user:replace-with-db-password@127.0.0.1:5432/labmango
+# pg-nexus: connect to PgBouncer (port 6432), never to PostgreSQL 5432 directly. Use an IP address, not
+# "localhost" (an IPv6 ::1 attempt first costs a failed connect).
+DATABASE_URL=postgresql://replace-with-db-user:replace-with-db-password@127.0.0.1:6432/labmango
+# PgBouncer runs pool_mode=transaction: disables server-side cursors (QuerySet.iterator()). Set False only
+# when DATABASE_URL points straight at PostgreSQL or at a session-mode pooler.
+DB_PGBOUNCER_TRANSACTION_POOLING=True
+
+# Connection pool per process (config/settings/database.py). Production default: on. Without it every
+# request and Celery task opens a new connection. CONN_MAX_AGE is ignored while the pool is on.
+DB_POOL_ENABLED=True
+DB_POOL_MIN_SIZE=2
+# >= API_MAX_CONCURRENT_SYNC_HANDLERS (16) + 1 per Uvicorn worker. Budget:
+# (WEB_CONCURRENCY + Celery worker processes + 1 beat) x DB_POOL_MAX_SIZE <= PgBouncer max_client_conn.
+DB_POOL_MAX_SIZE=20
+DB_POOL_TIMEOUT=10
+DB_POOL_MAX_IDLE=300
+DB_POOL_MAX_LIFETIME=1800
+DB_CONNECT_TIMEOUT=5
+# Only used when DB_POOL_ENABLED=False.
 CONN_MAX_AGE=0
-DB_POOL_ENABLED=False

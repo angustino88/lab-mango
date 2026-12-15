@@ -16,8 +16,7 @@ import asyncio
 import json
 import logging
 
-from asgiref.sync import sync_to_async
-
+from core.common.db.connections import db_sync_to_async
 from core.websocket import pubsub
 from core.websocket.publish_service import TELEMETRY_TARGET_TYPES, telemetry_channel
 from core.websocket.router import register_route
@@ -33,7 +32,7 @@ READER_TARGET_TYPES = ("room", "station")
 READER_MESSAGE_TYPES = frozenset({"telemetry.latest", "telemetry.status_changed"})
 
 
-@sync_to_async
+@db_sync_to_async
 def _access(user_id: int, target_type: str, resource_id: int) -> str | None:
     """`operator`, `reader` or None (denied)."""
     try:
