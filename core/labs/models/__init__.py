@@ -66,6 +66,8 @@ from .monitoring import (
     MonitoringEventAction,
 )
 from .procurement import (
+    COMPANY_ORDER_EVIDENCE_TYPES,
+    CORRECTION_EVIDENCE_TYPES,
     ORDER_CHANGE_EVIDENCE_TYPES,
     RECEIPT_EVIDENCE_TYPES,
     REJECT_ONLY_DISCREPANCIES,
@@ -287,6 +289,8 @@ __all__ = [
     "GoodsReceiptLine",
     "LineCloseReason",
     "RequisitionStatus",
+    "COMPANY_ORDER_EVIDENCE_TYPES",
+    "CORRECTION_EVIDENCE_TYPES",
     "ORDER_CHANGE_EVIDENCE_TYPES",
     "RECEIPT_EVIDENCE_TYPES",
     "REJECT_ONLY_DISCREPANCIES",

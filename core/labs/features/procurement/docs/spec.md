@@ -18,6 +18,11 @@ and the automatic `ordered` step are derived from goods receipts; nobody sets th
 - `supplier`, `purchase_order_number`, `company_request_number` (company references; may arrive after sending).
 - `sourcing_channel`: `company_procurement` (default), `direct_purchase`, `donation`, `internal_transfer`, `loan`.
   Each channel has its own commitment step and required evidence (`application/channels.py`).
+- `source_department` (FK labs `Department`, PROTECT) and `source_group` (FK labs `Group`, PROTECT): internal
+  transfers only (check `requisition_source_only_for_transfers`); a group needs its department
+  (`requisition_source_group_has_department`) and must belong to it. The department is required before the transfer
+  is approved; `supplier` holds the unit's name. Storekeepers (`procurement.receive` without `procurement.request`)
+  may raise internal transfers only, and those always need an approval.
 - `request_date`, `needed_by_date` (drives the overdue flag), `submitted_at`, `loan_return_date` (loans).
 - `currency`, `total_amount` (≥ 0; 0 means "to be quoted").
 - `status`: `draft`, `submitted` (sent to company), `ordered`, `received`, `cancelled`, `returned` (loan returned
@@ -43,6 +48,10 @@ and the automatic `ordered` step are derived from goods receipts; nobody sets th
 - `GoodsReceipt` / `GoodsReceiptLine` (GRN, immutable lines, void with reason) and `RequisitionDocument`
   (sha256-fingerprinted files; never deleted, only voided). Document types include `order_amendment` and
   `return_record`. Database triggers keep evidence and audit events append-only.
+- Every step that commits, changes or reverses an order cites a document (`document_ids`): the company's PO
+  (`purchase_order`, `order_confirmation`, `contract`) when it ordered; a correction record, supplier notice or change
+  order to cancel or return a sent request, void a GRN or a document (never the voided one itself) or remove a
+  resource link; see `receiving-and-evidence.md` §5.
 
 ### 2.4 `RequisitionApproval`
 - One row per approval request: `version` (the requisition version that was approved), `requested_by`,
@@ -51,7 +60,8 @@ and the automatic `ordered` step are derived from goods receipts; nobody sets th
 - At most one pending request per requisition (`rqn_approval_one_pending`). Asking again while a request is
   pending (other approvers, or a changed draft) withdraws the pending one. An approval is valid only for the version
   it was given for; any later draft edit makes it stale.
-- Required before sending only when `PROCUREMENT_APPROVAL_REQUIRED=true` (default off). Approvers hold the
+- Required before sending when `PROCUREMENT_APPROVAL_REQUIRED=true` (default off), and always for a request raised
+  by a storekeeper. Approvers hold the
   `requisition.approve` permission (admin role) and may not be the requester, the owner or a draft editor.
 
 ### 2.5 `RequisitionTransaction`

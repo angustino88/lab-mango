@@ -47,6 +47,12 @@ class RequisitionDraftAccessDenied(Forbidden):
     code = "requisition_draft_access_denied"
 
 
+class RequisitionChannelForbidden(Forbidden):
+    """The actor may raise only internal transfers (a storekeeper without the right to request purchases)."""
+
+    code = "requisition_channel_forbidden"
+
+
 class RequisitionCollaboratorRejected(ValidationFailed):
     """The invited person cannot collaborate (not an active coordinator or administrator, the creator, or limit)."""
 
@@ -131,6 +137,7 @@ __all__ = [
     "GoodsReceiptConflict",
     "RequisitionTransitionNotAllowed",
     "RequisitionAllocationConflict",
+    "RequisitionChannelForbidden",
     "RequisitionCollaboratorRejected",
     "RequisitionDraftAccessDenied",
     "RequisitionDraftConflict",

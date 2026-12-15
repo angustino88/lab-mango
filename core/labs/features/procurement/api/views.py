@@ -51,6 +51,7 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionCollaboratorInputSerializer,
     RequisitionCollaboratorListSerializer,
     RequisitionCollaboratorSerializer,
+    RequisitionCorrectionInputSerializer,
     RequisitionDetailSerializer,
     RequisitionDocumentSerializer,
     RequisitionDocumentUploadSerializer,
@@ -67,7 +68,6 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionPriceRevisionInputSerializer,
     RequisitionPriorityOptionSerializer,
     RequisitionPriorityQuerySerializer,
-    RequisitionReasonInputSerializer,
     RequisitionReferencesInputSerializer,
     RequisitionRegisterScopeQuerySerializer,
     RequisitionRegisterSummarySerializer,
@@ -76,6 +76,7 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionTransactionSerializer,
     RequisitionTransactionWriteSerializer,
     RequisitionVoidInputSerializer,
+    SourceUnitOptionSerializer,
     person_payload,
     register_summary_payload,
 )
@@ -164,6 +165,20 @@ class RequisitionPriorityOptionsAPIView(FeatureAPIView):
                 public.list_requisition_priorities(include_inactive=include_inactive), many=True
             ).data
         )
+
+
+class RequisitionSourceUnitOptionsAPIView(FeatureAPIView):
+    """Active departments with their active groups: where an internal transfer can come from."""
+
+    schema_tags = ("Procurement",)
+    permission_classes = PROCUREMENT_ACCESS
+    get_contract = OperationContract(
+        success=ResponseContract.success("RequisitionSourceUnitOptions", SourceUnitOptionSerializer, many=True),
+        forbidden=ResponseContract.forbidden(),
+    )
+
+    def handle_get(self, request, *args, **kwargs):
+        return self.respond(public.list_source_units())
 
 
 class RequisitionDetailAPIView(ProcurementAPIView):
@@ -393,6 +408,8 @@ class RequisitionListCreateAPIView(ProcurementAPIView):
                 search=filters.get("q", ""),
                 overdue=filters.get("overdue") == "true",
                 ordering=filters.get("ordering", "-request_date"),
+                source_department=filters.get("source_department"),
+                source_group=filters.get("source_group"),
             )
         )
 
@@ -721,6 +738,7 @@ class RequisitionDocumentVoidAPIView(_RequisitionEvidenceAPIView):
             requisition_id=requisition_id,
             document_id=document_id,
             reason=serializer.validated_data["reason"],
+            document_ids=tuple(serializer.validated_data["document_ids"]),
             request_id=get_request_id(request),
         )
         return self._execute(
@@ -931,6 +949,7 @@ class GoodsReceiptVoidAPIView(_RequisitionEvidenceAPIView):
             receipt_id=receipt_id,
             if_match=if_match,
             reason=serializer.validated_data["reason"],
+            document_ids=tuple(serializer.validated_data["document_ids"]),
             request_id=get_request_id(request),
         )
         return self._execute(
@@ -1301,7 +1320,11 @@ class RequisitionRegisterSummaryAPIView(ProcurementAPIView):
             return self.respond(register_summary_payload(empty))
         return self._execute(
             lambda: public.summarize_requisitions(
-                actor=self.acting_user, shared_with=self.acting_user if shared else None, search=filters.get("q", "")
+                actor=self.acting_user,
+                shared_with=self.acting_user if shared else None,
+                search=filters.get("q", ""),
+                source_department=filters.get("source_department"),
+                source_group=filters.get("source_group"),
             ),
             project=lambda summary: self.respond(register_summary_payload(summary)),
         )
@@ -1437,7 +1460,7 @@ class RequisitionItemResourceReleaseAPIView(_RequisitionEvidenceAPIView):
 
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
-        request=RequisitionReasonInputSerializer,
+        request=RequisitionCorrectionInputSerializer,
         success=ResponseContract.empty("RequisitionItemResourceReleased", status_code=204),
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(422),
@@ -1447,13 +1470,14 @@ class RequisitionItemResourceReleaseAPIView(_RequisitionEvidenceAPIView):
 
     def handle_post(self, request, requisition_item_id: int, allocation_id: int, *args, **kwargs):
         self._require_user_write()
-        serializer, error = self.validate_request(serializer_class=RequisitionReasonInputSerializer)
+        serializer, error = self.validate_request(serializer_class=RequisitionCorrectionInputSerializer)
         if error is not None:
             return error
         command = ReleaseAllocationInput(
             requisition_item_id=requisition_item_id,
             allocation_id=allocation_id,
             reason=serializer.validated_data["reason"],
+            document_ids=tuple(serializer.validated_data["document_ids"]),
             request_id=get_request_id(request),
         )
         return self._execute(

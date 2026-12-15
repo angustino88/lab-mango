@@ -18756,6 +18756,19 @@ components:
       description: '* `upsert` - upsert
 
         * `delete` - delete'
+    OrganisationUnitRef:
+      type: object
+      description: REL-3 relation to a labs department or group.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     OutstandingLine:
       type: object
       description: A requisition line still expecting units, with what the receive
@@ -19753,6 +19766,18 @@ components:
         supplier:
           type: string
           maxLength: 255
+        source_department_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: 'Internal transfer only: the department the goods come from
+            (an active one from requisitions/source-units).'
+        source_group_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: 'Internal transfer only: the group (of that department) the
+            goods come from (an active one from requisitions/source-units).'
         needed_by_date:
           type: string
           format: date
@@ -21112,8 +21137,8 @@ components:
       - status
     Requisition:
       type: object
-      description: Base model serializer that automatically exposes created_at and
-        updated_at from TimeStampedModel.
+      description: The department and group an internal transfer comes from (null
+        for other channels).
       properties:
         id:
           type: integer
@@ -21168,6 +21193,30 @@ components:
           format: date
           nullable: true
           description: 'Loan channel: date the equipment must be returned to the lender.'
+        source_department_id:
+          type: integer
+          minimum: 1
+          writeOnly: true
+          nullable: true
+          description: 'Internal transfer only: the department the goods come from
+            (an active one from requisitions/source-units).'
+        source_group_id:
+          type: integer
+          minimum: 1
+          writeOnly: true
+          nullable: true
+          description: 'Internal transfer only: the group (of that department) the
+            goods come from (an active one from requisitions/source-units).'
+        source_department:
+          allOf:
+          - $ref: '#/components/schemas/OrganisationUnitRef'
+          nullable: true
+          readOnly: true
+        source_group:
+          allOf:
+          - $ref: '#/components/schemas/OrganisationUnitRef'
+          nullable: true
+          readOnly: true
         status:
           type: object
           additionalProperties:
@@ -21226,6 +21275,8 @@ components:
       - purchase_order_number
       - request_date
       - requisition_number
+      - source_department
+      - source_group
       - status
       - updated_at
     RequisitionAccess:
@@ -21594,8 +21645,30 @@ components:
           $ref: '#/components/schemas/RequisitionCollaborator'
       required:
       - data
+    RequisitionCorrectionInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 5
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: The correction / cancellation record, or the supplier's or
+            company's notice, uploaded to this requisition beforehand (not linked
+            to a receipt); at least one.
+          maxItems: 20
+          minItems: 1
+      required:
+      - document_ids
+      - reason
     RequisitionDetail:
       type: object
+      description: The department and group an internal transfer comes from (null
+        for other channels).
       properties:
         id:
           type: integer
@@ -21701,6 +21774,16 @@ components:
           readOnly: true
           nullable: true
           description: 'Loan channel: date the equipment must be returned to the lender.'
+        source_department:
+          allOf:
+          - $ref: '#/components/schemas/OrganisationUnitRef'
+          nullable: true
+          readOnly: true
+        source_group:
+          allOf:
+          - $ref: '#/components/schemas/OrganisationUnitRef'
+          nullable: true
+          readOnly: true
         owner:
           allOf:
           - $ref: '#/components/schemas/RequisitionPerson'
@@ -21790,6 +21873,8 @@ components:
       - request_date
       - requisition_number
       - returned_at
+      - source_department
+      - source_group
       - status
       - submitted_at
       - supplier
@@ -22031,6 +22116,8 @@ components:
         * `other` - Other'
     RequisitionDraftHeaderOutput:
       type: object
+      description: The department and group an internal transfer comes from (null
+        for other channels).
       properties:
         id:
           type: integer
@@ -22080,6 +22167,16 @@ components:
           readOnly: true
           nullable: true
           description: 'Loan channel: date the equipment must be returned to the lender.'
+        source_department:
+          allOf:
+          - $ref: '#/components/schemas/OrganisationUnitRef'
+          nullable: true
+          readOnly: true
+        source_group:
+          allOf:
+          - $ref: '#/components/schemas/OrganisationUnitRef'
+          nullable: true
+          readOnly: true
         notes:
           type: string
           readOnly: true
@@ -22096,6 +22193,8 @@ components:
       - purchase_order_number
       - request_date
       - requisition_number
+      - source_department
+      - source_group
       - status
       - supplier
       - total
@@ -22853,15 +22952,6 @@ components:
             $ref: '#/components/schemas/RequisitionPriorityOption'
       required:
       - data
-    RequisitionReasonInput:
-      type: object
-      properties:
-        reason:
-          type: string
-          maxLength: 2000
-          minLength: 5
-      required:
-      - reason
     RequisitionReferencesInput:
       type: object
       properties:
@@ -23067,6 +23157,16 @@ components:
       - unit_price
       - version
       x-embedded-resource: true
+    RequisitionSourceUnitOptionsSerializersSourceUnitOptionListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceUnitOption'
+      required:
+      - data
     RequisitionStatusCount:
       type: object
       properties:
@@ -23090,6 +23190,16 @@ components:
           default: ''
           description: Required to return a request to draft or to cancel it.
           maxLength: 2000
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Documents uploaded to this requisition beforehand. Required
+            when the company ordered (its purchase order, order confirmation or contract)
+            and to return or cancel a sent request (a correction / cancellation record
+            or the supplier's or company's notice).
+          maxItems: 20
         company_request_number:
           type: string
           description: Request / ticket number in the company system.
@@ -23233,7 +23343,18 @@ components:
           type: string
           maxLength: 2000
           minLength: 5
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: The correction / cancellation record, or the supplier's or
+            company's notice, uploaded to this requisition beforehand (not linked
+            to a receipt); at least one.
+          maxItems: 20
+          minItems: 1
       required:
+      - document_ids
       - reason
     ResolutionCodeEnum:
       enum:
@@ -25647,6 +25768,26 @@ components:
         * `walk_in` - Walk In
 
         * `api` - Api'
+    SourceUnitOption:
+      type: object
+      description: An active department an internal transfer can come from, with its
+        active groups.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganisationUnitRef'
+          readOnly: true
+      required:
+      - groups
+      - id
+      - name
     SourcingChannelEnum:
       enum:
       - company_procurement

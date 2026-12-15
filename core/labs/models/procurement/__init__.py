@@ -1,6 +1,8 @@
 from .approval import RequisitionApproval, RequisitionApprovalDecision
 from .collaboration import RequisitionCollaborator, RequisitionCollaboratorRole
 from .receiving import (
+    COMPANY_ORDER_EVIDENCE_TYPES,
+    CORRECTION_EVIDENCE_TYPES,
     ORDER_CHANGE_EVIDENCE_TYPES,
     RECEIPT_EVIDENCE_TYPES,
     REJECT_ONLY_DISCREPANCIES,
@@ -25,6 +27,8 @@ from .requisition import (
 )
 
 __all__ = [
+    "COMPANY_ORDER_EVIDENCE_TYPES",
+    "CORRECTION_EVIDENCE_TYPES",
     "ORDER_CHANGE_EVIDENCE_TYPES",
     "RECEIPT_EVIDENCE_TYPES",
     "REJECT_ONLY_DISCREPANCIES",

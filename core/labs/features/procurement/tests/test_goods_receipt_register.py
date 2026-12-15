@@ -7,6 +7,7 @@ from rest_framework.test import APIClient
 from core.labs.features.procurement.tests.test_receiving_workflow import (
     BASE,
     PDF,
+    _correction,
     _etag,
     _ordered_with_evidence,
     _receive,
@@ -72,7 +73,7 @@ def test_register_filters_by_state(client):
     voided_requisition_id, voided = _received(client)
     response = client.post(
         f"{BASE}/{voided_requisition_id}/receipts/{voided['id']}/actions/void",
-        {"reason": "Counted twice"},
+        {"reason": "Counted twice", "document_ids": [_correction(client, voided_requisition_id)]},
         format="json",
         HTTP_IF_MATCH=_etag(client, voided_requisition_id)[0],
     )

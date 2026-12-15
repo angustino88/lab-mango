@@ -173,8 +173,20 @@ class RequisitionPriorityQuerySerializer(serializers.Serializer):
     include_inactive = serializers.ChoiceField(choices=("true", "false"), required=False, default="false")
 
 
+def _source_unit_id_field(what: str, **kwargs):
+    return serializers.IntegerField(
+        **kwargs,
+        min_value=1,
+        required=False,
+        allow_null=True,
+        help_text=f"Internal transfer only: the {what} the goods come from (an active one from requisitions/source-units).",
+    )
+
+
 class RequisitionDraftHeaderInputSerializer(serializers.Serializer):
     supplier = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    source_department_id = _source_unit_id_field("department")
+    source_group_id = _source_unit_id_field("group (of that department)")
     needed_by_date = serializers.DateField(required=False, allow_null=True)
     sourcing_channel = serializers.ChoiceField(choices=SourcingChannel.choices, required=False)
     loan_return_date = serializers.DateField(required=False, allow_null=True)
@@ -366,7 +378,45 @@ def approval_payload(requisition, user) -> dict[str, object]:
     }
 
 
-class RequisitionDetailSerializer(serializers.ModelSerializer):
+class OrganisationUnitRefSerializer(serializers.Serializer):
+    """REL-3 relation to a labs department or group."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+
+
+class SourceUnitOptionSerializer(serializers.Serializer):
+    """An active department an internal transfer can come from, with its active groups."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    groups = serializers.SerializerMethodField()
+
+    @extend_schema_field(OrganisationUnitRefSerializer(many=True))
+    def get_groups(self, obj) -> list[dict[str, object]]:
+        return [{"id": pk, "name": name} for pk, name in obj.groups]
+
+
+def unit_ref(unit) -> dict[str, object] | None:
+    return {"id": unit.pk, "name": unit.name} if unit is not None else None
+
+
+class SourceUnitFieldsMixin(serializers.Serializer):
+    """The department and group an internal transfer comes from (null for other channels)."""
+
+    source_department = serializers.SerializerMethodField()
+    source_group = serializers.SerializerMethodField()
+
+    @extend_schema_field(OrganisationUnitRefSerializer(allow_null=True))
+    def get_source_department(self, obj) -> dict[str, object] | None:
+        return unit_ref(obj.source_department)
+
+    @extend_schema_field(OrganisationUnitRefSerializer(allow_null=True))
+    def get_source_group(self, obj) -> dict[str, object] | None:
+        return unit_ref(obj.source_group)
+
+
+class RequisitionDetailSerializer(SourceUnitFieldsMixin, serializers.ModelSerializer):
     requisition_number = serializers.CharField(read_only=True)
     lines_total = serializers.SerializerMethodField()
     unpriced_line_count = serializers.SerializerMethodField()
@@ -416,6 +466,8 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
             "counterparty_label",
             "commit_evidence",
             "loan_return_date",
+            "source_department",
+            "source_group",
             "owner",
             "access",
             "collaborator_count",
@@ -544,7 +596,7 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
         return [to_choice(value, policy.action_labels.items()) for value in order if value in allowed]
 
 
-class RequisitionDraftHeaderOutputSerializer(serializers.ModelSerializer):
+class RequisitionDraftHeaderOutputSerializer(SourceUnitFieldsMixin, serializers.ModelSerializer):
     requisition_number = serializers.CharField(read_only=True)
     total = MoneyField(amount="total_amount", currency="currency", read_only=True)
     status = serializers.SerializerMethodField()
@@ -572,6 +624,8 @@ class RequisitionDraftHeaderOutputSerializer(serializers.ModelSerializer):
             "status",
             "channel",
             "loan_return_date",
+            "source_department",
+            "source_group",
             "notes",
             "version",
         )
@@ -586,7 +640,7 @@ class RequisitionItemDetailSerializer(RequisitionItemReadSerializer):
         read_only_fields = fields
 
 
-class RequisitionSerializer(AppModelSerializer):
+class RequisitionSerializer(SourceUnitFieldsMixin, AppModelSerializer):
     requisition_number = serializers.CharField(read_only=True)
     items = RequisitionItemSerializer(
         many=True,
@@ -601,6 +655,8 @@ class RequisitionSerializer(AppModelSerializer):
         help_text="How the goods reach the lab (default company_procurement); read back as `channel`.",
     )
     channel = serializers.SerializerMethodField(read_only=True)
+    source_department_id = _source_unit_id_field("department", write_only=True)
+    source_group_id = _source_unit_id_field("group (of that department)", write_only=True)
     lines_total = serializers.SerializerMethodField(read_only=True)
     total = MoneyField(
         amount="total_amount",
@@ -625,6 +681,10 @@ class RequisitionSerializer(AppModelSerializer):
             "sourcing_channel",
             "channel",
             "loan_return_date",
+            "source_department_id",
+            "source_group_id",
+            "source_department",
+            "source_group",
             "status",
             "total",
             "item_count",
@@ -822,6 +882,15 @@ class RequisitionStatusTransitionInputSerializer(serializers.Serializer):
         default="",
         help_text="Required to return a request to draft or to cancel it.",
     )
+    document_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        default=list,
+        max_length=20,
+        help_text="Documents uploaded to this requisition beforehand. Required when the company ordered (its "
+        "purchase order, order confirmation or contract) and to return or cancel a sent request (a correction / "
+        "cancellation record or the supplier's or company's notice).",
+    )
     company_request_number = serializers.CharField(
         max_length=100, required=False, allow_blank=True, help_text="Request / ticket number in the company system."
     )
@@ -846,8 +915,24 @@ class RequisitionReferencesInputSerializer(serializers.Serializer):
     )
 
 
+def _correction_evidence_field() -> serializers.ListField:
+    return serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        min_length=1,
+        max_length=20,
+        help_text="The correction / cancellation record, or the supplier's or company's notice, uploaded to this "
+        "requisition beforehand (not linked to a receipt); at least one.",
+    )
+
+
 class RequisitionVoidInputSerializer(serializers.Serializer):
     reason = serializers.CharField(min_length=5, max_length=2_000)
+    document_ids = _correction_evidence_field()
+
+
+class RequisitionCorrectionInputSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=5, max_length=2_000)
+    document_ids = _correction_evidence_field()
 
 
 class RequisitionDocumentUploadSerializer(serializers.Serializer):
@@ -1140,6 +1225,12 @@ class RequisitionRegisterScopeQuerySerializer(serializers.Serializer):
         allow_blank=True,
         max_length=100,
         help_text="Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
+    )
+    source_department = serializers.IntegerField(
+        min_value=1, required=False, help_text="Only internal transfers from this department."
+    )
+    source_group = serializers.IntegerField(
+        min_value=1, required=False, help_text="Only internal transfers from this group."
     )
 
 

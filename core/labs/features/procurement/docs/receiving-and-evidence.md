@@ -52,14 +52,28 @@ evidence, voids, price revisions, allocation and the audit chain are shared. The
 | `company_procurement` (default; all existing data) | draft → submitted → ordered → received | — (company PO recorded later) |
 | `direct_purchase` | draft → ordered ("Ordered by lab") → received | quotation, purchase order, order confirmation or contract |
 | `donation` | draft → ordered ("Donation accepted") → received | donation agreement or contract |
-| `internal_transfer` | draft → ordered ("Transfer approved") → received | internal transfer record |
+| `internal_transfer` | draft → ordered ("Transfer approved") → received | internal transfer record, and the source department |
 | `loan` | draft → ordered ("Loan agreed") → received | loan agreement or contract, and `loan_return_date` |
 
 Every channel requires a purpose on each line before leaving draft. The API returns the channel (`channel`),
 channel-specific status and action labels, the lifecycle stages, the counterparty wording (vendor, donor, source
 unit, lender) and the commitment evidence, so the UI follows the policy. The printed request form and goods-receipt
 record use the channel's title and signature blocks. The company request number applies to company procurement only.
-Not yet implemented: returning loaned equipment (a return record and status) and an approval step before commitment.
+
+**Internal transfers.** The source unit is picked from the organisation's labs `Department` and `Group` lists
+(`source_department_id`, optional `source_group_id` on create and on the draft header; the choices come from
+`GET requisitions/source-units`, active units only). A group must belong to the department (a group alone names its
+department); only a transfer names a source unit, and leaving the channel drops it (database checks
+`requisition_source_only_for_transfers`, `requisition_source_group_has_department`). The unit's name is kept in
+`supplier`, so every screen shows it as the counterparty, and it cannot be retyped through the references. A transfer
+cannot be approved without its department. The register and its summary filter by `source_department` /
+`source_group`.
+
+**Storekeepers raise transfers.** Someone with `procurement.receive` but not `procurement.request` may create (or
+duplicate) an internal transfer and nothing else (`requisition_channel_forbidden`, 403), and cannot switch the
+draft to another channel. Because the same person will receive the goods, such a transfer always needs an approval
+by a `requisition.approve` holder who did not edit the draft before it is committed (segregation of duties),
+whether or not `PROCUREMENT_APPROVAL_REQUIRED` is on.
 
 ## 4. Lifecycle
 
@@ -67,12 +81,12 @@ Not yet implemented: returning loaned equipment (a return record and status) and
 stateDiagram-v2
   [*] --> draft
   draft --> submitted: send to company (≥ 1 line, every line has a purpose)
-  submitted --> draft: returned by company + reason
-  submitted --> ordered: company placed the PO (PO number, vendor)
+  submitted --> draft: returned by company + reason + notice
+  submitted --> ordered: company placed the PO (PO number, vendor, the PO document)
   submitted --> ordered: first accepted delivery (automatic)
   draft --> cancelled: + reason
-  submitted --> cancelled: rejected by company + reason
-  ordered --> cancelled: + reason, no active GRN, no allocations
+  submitted --> cancelled: rejected by company + reason + notice
+  ordered --> cancelled: + reason + notice, no active GRN, no allocations
   ordered --> received: GRNs accept every requested unit (automatic)
   ordered --> received: close remaining units + reason
   received --> ordered: void a GRN or amend the order upwards + reason (automatic)
@@ -123,9 +137,24 @@ with the counterparty's document (upload it first, type `supplier_notice` or ano
 6. Print the goods-receipt record, have it signed, upload the scan and send it to company procurement.
 7. Upload the invoice and, if needed, **revise prices** with the invoice reference as reason.
 
-Mistakes are corrected by voiding (`…/documents/{id}/actions/void`, `…/receipts/{id}/actions/void`) with a reason.
-A GRN cannot be voided while its units are registered as resources; the sole proof of delivery of an active GRN
-cannot be voided.
+Mistakes are corrected by voiding (`…/documents/{id}/actions/void`, `…/receipts/{id}/actions/void`) with a reason
+and the record behind the correction (`document_ids`: a correction / cancellation record, or the supplier's or
+company's notice; never the document being voided). A GRN cannot be voided while its units are registered as
+resources; the sole proof of delivery of an active GRN cannot be voided.
+
+**Proof for every step.** Every step that commits, changes or reverses the order cites a document on the requisition:
+
+| Step | Documents accepted (`document_ids`) |
+| --- | --- |
+| The company ordered (`submitted → ordered`) | purchase order, order confirmation or contract |
+| Other channels' commitment (`draft → ordered`) | the channel's evidence (table in §3a), already attached |
+| Receive goods | delivery note, signed receipt, photo … (linked to the GRN) |
+| Close lines, replace a line, amend, revise prices | supplier / company notice, change order, confirmation, quotation, invoice, contract, correction |
+| Return a sent request to draft; cancel a sent request | correction / cancellation record, supplier notice or change order |
+| Void a GRN or a document; remove a resource link | correction / cancellation record, supplier notice or change order |
+| Record a loan return | the return record |
+
+Only cancelling a draft (never sent) needs no document, just the reason. The documents are listed in the audit event.
 
 ## 6. Goods that differ from the order
 
@@ -177,6 +206,9 @@ Cairo/Pango system libraries in the image).
 | File type | — | Extension allowlist + magic-byte check, executables rejected, ≤ 25 MB |
 | One delivery for several requisitions: all or nothing, evidence included | Transaction | The proof is sent once and filed on each requisition inside the delivery's transaction, after that requisition's access and version checks; stored files of a rolled-back delivery are deleted |
 | Order changes cite the counterparty's document (close, replace, amend, reprice) | — | `require_change_evidence`: ≥ 1 active, non-receipt document of an order-change type on this requisition |
+| The company's order cites its PO; steps back (cancel or return a sent request, void, remove a link) cite a correction record | — | `require_change_evidence` with `COMPANY_ORDER_EVIDENCE_TYPES`; `require_correction_evidence` (`CORRECTION_EVIDENCE_TYPES`, never the voided document) |
+| A transfer's source unit is a department (and its group) | Checks `requisition_source_only_for_transfers`, `requisition_source_group_has_department`; PROTECT foreign keys | `resolve_source_unit`: active units, group of the department; required before approval |
+| Storekeepers raise internal transfers only, always approved by someone else | — | `require_channel_allowed` on create, duplicate and channel change; `approval_required(requisition)` |
 | A closed line has a reason; a line never replaces itself | Checks `requisition_item_closed_has_reason`, `requisition_item_not_self_replacing` | Reason code validated; the replaced line is locked and must belong to the requisition |
 | At most 500 lines per requisition | — | `require_line_capacity` on every path that adds lines |
 | Who may receive: owner, editors and storekeepers (`procurement.receive`, sent requisitions only) | — | `require_requisition_capability(..., RECEIVE)` before the view and again under the requisition lock in `record_goods_receipt` |
@@ -189,7 +221,7 @@ Cairo/Pango system libraries in the image).
 * A PostgreSQL superuser can bypass triggers; the hash chain then still detects the change. For stronger
   guarantees, periodically anchor `head_hash` outside the database (e.g. signed export, RFC 3161 timestamp).
 * Approval with segregation of duties (requester ≠ approver, editors cannot approve) is implemented and optional
-  (`PROCUREMENT_APPROVAL_REQUIRED`). Budget checks remain out of scope.
+  (`PROCUREMENT_APPROVAL_REQUIRED`); it is always required for a storekeeper's own transfer. Budget checks remain out of scope.
 * No integration with the company procurement system: requests and signed records are exchanged as PDFs and the
   references are typed in. An API integration (push request, receive PO/status webhooks) needs the company system's
   interface.

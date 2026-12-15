@@ -56,6 +56,8 @@ from core.labs.features.procurement.exceptions import (
     RequisitionTransitionNotAllowed,
 )
 from core.labs.models import (
+    COMPANY_ORDER_EVIDENCE_TYPES,
+    CORRECTION_EVIDENCE_TYPES,
     ORDER_CHANGE_EVIDENCE_TYPES,
     RECEIPT_EVIDENCE_TYPES,
     REJECT_ONLY_DISCREPANCIES,
@@ -69,6 +71,7 @@ from core.labs.models import (
     RequisitionItem,
     RequisitionItemResource,
     RequisitionStatus,
+    SourcingChannel,
 )
 
 MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
@@ -114,6 +117,10 @@ class TransitionRequisitionStatusInput:
     company_request_number: str | None = None
     purchase_order_number: str | None = None
     supplier: str | None = None
+    # The document behind the step: the company's PO when it ordered; a correction record or notice to cancel or
+    # return a sent request. Not needed for sending, for a channel's own commitment (its evidence is checked on the
+    # requisition) or for cancelling a draft.
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
@@ -149,6 +156,8 @@ class VoidRequisitionDocumentInput:
     requisition_id: int
     document_id: int
     reason: str
+    # The correction record behind the void (never the voided document itself).
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
@@ -183,6 +192,8 @@ class VoidGoodsReceiptInput:
     receipt_id: int
     if_match: str | None
     reason: str
+    # The correction record or the supplier's notice behind the void.
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
@@ -227,8 +238,30 @@ def _require_reason(reason: str, *, what: str) -> str:
 MAX_CHANGE_DOCUMENTS = 20
 
 
+_CHANGE_KINDS = (
+    "a supplier or company notice, change order, confirmation, quotation, invoice, contract or correction record"
+)
+_CORRECTION_KINDS = "a correction / cancellation record, or the supplier's or company's notice"
+_COMPANY_ORDER_KINDS = "the company's purchase order, order confirmation or contract"
+
+
+def require_correction_evidence(
+    requisition: Requisition, document_ids: tuple[int, ...], *, what: str, exclude: int | None = None
+) -> list[RequisitionDocument]:
+    """The record behind a correction or a step back (cancel, return, void, remove a resource link)."""
+    return require_change_evidence(
+        requisition, document_ids, what=what, types=CORRECTION_EVIDENCE_TYPES, kinds=_CORRECTION_KINDS, exclude=exclude
+    )
+
+
 def require_change_evidence(
-    requisition: Requisition, document_ids: tuple[int, ...], *, what: str
+    requisition: Requisition,
+    document_ids: tuple[int, ...],
+    *,
+    what: str,
+    types: frozenset = ORDER_CHANGE_EVIDENCE_TYPES,
+    kinds: str = _CHANGE_KINDS,
+    exclude: int | None = None,
 ) -> list[RequisitionDocument]:
     """The supplier's or company's document behind a change to a committed order; at least one is required.
 
@@ -240,8 +273,7 @@ def require_change_evidence(
     wanted = set(document_ids)
     if not wanted:
         raise RequisitionEvidenceRequired(
-            f"Attach the supplier's or company's document to {what} (a notice, change order, confirmation, "
-            "quotation, invoice, contract or correction record).",
+            f"Attach the document to {what}: {kinds}.",
             details={"document_ids": "At least one document is required."},
         )
     if len(wanted) > MAX_CHANGE_DOCUMENTS:
@@ -257,12 +289,11 @@ def require_change_evidence(
             details={"document_ids": "Unknown or voided documents."},
         )
     unsuitable = sorted(
-        d.pk for d in documents if d.document_type not in ORDER_CHANGE_EVIDENCE_TYPES or d.receipt_id is not None
+        d.pk for d in documents if d.document_type not in types or d.receipt_id is not None or d.pk == exclude
     )
     if unsuitable:
         raise RequisitionEvidenceRequired(
-            f"Document {unsuitable[0]} does not support an order change: use a supplier or company notice, change "
-            "order, confirmation, quotation, invoice, contract or correction record.",
+            f"Document {unsuitable[0]} cannot support this: to {what}, use {kinds}.",
             details={"document_ids": "Unsuitable document type."},
         )
     return documents
@@ -337,6 +368,11 @@ def _apply_references(
         if raw is None:
             continue
         value = raw.strip()
+        if name == "supplier" and requisition.source_department_id is not None and value != requisition.supplier:
+            raise RequisitionDraftValidationFailed(
+                "A transfer's source unit is chosen from the departments; change it on the draft.",
+                details={"supplier": "Set by the source department and group."},
+            )
         if len(value) > _REFERENCE_LIMITS[name]:
             raise RequisitionDraftValidationFailed(
                 f"{name} is too long.", details={name: f"At most {_REFERENCE_LIMITS[name]} characters."}
@@ -364,6 +400,11 @@ def _check_commitment(requisition: Requisition, policy) -> None:
         raise RequisitionEvidenceRequired(
             "Record the date the equipment must be returned to the lender.",
             details={"loan_return_date": "Required for a loan."},
+        )
+    if policy.channel == SourcingChannel.INTERNAL_TRANSFER and requisition.source_department_id is None:
+        raise RequisitionEvidenceRequired(
+            "Choose the department (and group) the goods are transferred from.",
+            details={"source_department_id": "Required for an internal transfer."},
         )
     if (
         policy.commit_evidence
@@ -404,10 +445,31 @@ def transition_requisition_status(command: TransitionRequisitionStatusInput, *, 
         _approval().require_commit_approval(requisition)
     if current == RequisitionStatus.DRAFT:
         _approval().close_pending_approval(requisition, reason=_approval().LEFT_DRAFT_REASON)
+    documents: list[RequisitionDocument] = []
+    if (
+        current == RequisitionStatus.SUBMITTED
+        and target == RequisitionStatus.ORDERED
+        and policy.uses_company_references
+    ):
+        documents = require_change_evidence(
+            requisition,
+            tuple(command.document_ids),
+            what="record that the company ordered",
+            types=COMPANY_ORDER_EVIDENCE_TYPES,
+            kinds=_COMPANY_ORDER_KINDS,
+        )
     if target == RequisitionStatus.DRAFT:
         reason = _require_reason(reason, what="return the request to draft")
+        documents = require_correction_evidence(
+            requisition, tuple(command.document_ids), what="return the request to draft"
+        )
     if target == RequisitionStatus.CANCELLED:
         reason = _require_reason(reason, what="cancel a requisition")
+        if current != RequisitionStatus.DRAFT:
+            # A draft was never sent: its owner may drop it with a reason. A sent request needs the record.
+            documents = require_correction_evidence(
+                requisition, tuple(command.document_ids), what="cancel a sent requisition"
+            )
         if requisition.receipts.filter(voided_at__isnull=True).exists():
             raise RequisitionTransitionNotAllowed("Void the active goods receipts before cancelling the requisition.")
         if RequisitionItemResource.objects.filter(requisition_item__requisition=requisition).exists():
@@ -448,7 +510,11 @@ def transition_requisition_status(command: TransitionRequisitionStatusInput, *, 
         request_id=command.request_id,
         reason=reason,
         before={"status": current, **before_refs},
-        after={"status": target, **after_refs},
+        after={
+            "status": target,
+            **after_refs,
+            **({"documents": evidence_snapshot(documents)} if documents else {}),
+        },
     )
     if target in (RequisitionStatus.DRAFT, RequisitionStatus.CANCELLED) and current != RequisitionStatus.DRAFT:
         verb = "returned to draft" if target == RequisitionStatus.DRAFT else "cancelled"
@@ -645,6 +711,9 @@ def void_requisition_document(command: VoidRequisitionDocumentInput, *, actor) -
         raise RequisitionNotFound("Document not found.")
     if document.voided_at is not None:
         raise RequisitionDocumentConflict("The document is already voided.")
+    evidence = require_correction_evidence(
+        requisition, tuple(command.document_ids), what="void a document", exclude=document.pk
+    )
     if document.receipt_id is not None and document.document_type in RECEIPT_EVIDENCE_TYPES:
         receipt = document.receipt
         if receipt is not None and receipt.voided_at is None:
@@ -672,7 +741,11 @@ def void_requisition_document(command: VoidRequisitionDocumentInput, *, actor) -
         request_id=command.request_id,
         reason=reason,
         before=before,
-        after={"voided": True, "voided_at": document.voided_at.isoformat()},
+        after={
+            "voided": True,
+            "voided_at": document.voided_at.isoformat(),
+            "documents": evidence_snapshot(evidence),
+        },
     )
     return document
 
@@ -901,6 +974,7 @@ def void_goods_receipt(command: VoidGoodsReceiptInput, *, actor) -> GoodsReceipt
         raise GoodsReceiptConflict("The goods receipt is already voided.")
     if requisition.status == RequisitionStatus.RETURNED:
         raise GoodsReceiptConflict("The equipment was returned to the lender; its receipts are closed.")
+    evidence = require_correction_evidence(requisition, tuple(command.document_ids), what="void a goods receipt")
     accepted = accepted_quantities(requisition.pk)
     lines = list(receipt.lines.select_related("requisition_item"))
     for line in lines:
@@ -928,7 +1002,12 @@ def void_goods_receipt(command: VoidGoodsReceiptInput, *, actor) -> GoodsReceipt
         request_id=command.request_id,
         reason=reason,
         before={"status": previous_status, "receipt_number": receipt.receipt_number, "voided": False},
-        after={"status": requisition.status, "voided": True, "voided_at": receipt.voided_at.isoformat()},
+        after={
+            "status": requisition.status,
+            "voided": True,
+            "voided_at": receipt.voided_at.isoformat(),
+            "documents": evidence_snapshot(evidence),
+        },
     )
     return receipt
 
@@ -1032,6 +1111,7 @@ __all__ = [
     "accepted_quantities",
     "evidence_snapshot",
     "require_change_evidence",
+    "require_correction_evidence",
     "record_goods_receipt",
     "revise_requisition_pricing",
     "transition_requisition_status",

@@ -42,6 +42,7 @@ from core.labs.features.procurement.application.receiving import (
     outstanding_quantity,
     record_goods_receipt,
     require_change_evidence,
+    require_correction_evidence,
     settle_receiving_status,
     upload_requisition_document,
 )
@@ -191,6 +192,8 @@ class ReleaseAllocationInput:
     requisition_item_id: int
     allocation_id: int
     reason: str
+    # The correction record behind removing the link.
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
@@ -213,6 +216,9 @@ def release_requisition_allocation(command: ReleaseAllocationInput, *, actor) ->
     )
     if allocation is None:
         raise RequisitionNotFound("Resource allocation not found.")
+    evidence = require_correction_evidence(
+        requisition, tuple(command.document_ids), what="remove a resource allocation"
+    )
     snapshot = {
         "resource_kind": allocation.resource_type.model,
         "resource_id": allocation.resource_id,
@@ -230,7 +236,7 @@ def release_requisition_allocation(command: ReleaseAllocationInput, *, actor) ->
         request_id=command.request_id,
         reason=reason,
         before=snapshot,
-        after=None,
+        after={"removed": True, "documents": evidence_snapshot(evidence)},
     )
 
 

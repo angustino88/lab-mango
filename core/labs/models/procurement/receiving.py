@@ -83,6 +83,25 @@ ORDER_CHANGE_EVIDENCE_TYPES = frozenset(
     }
 )
 
+# The company's own document that it placed the order (company procurement: submitted -> ordered).
+COMPANY_ORDER_EVIDENCE_TYPES = frozenset(
+    {
+        RequisitionDocumentType.PURCHASE_ORDER,
+        RequisitionDocumentType.ORDER_CONFIRMATION,
+        RequisitionDocumentType.CONTRACT,
+    }
+)
+
+# Documents behind a correction or a step back: cancelling or returning a sent request, voiding a receipt or a
+# document, removing a resource link. A correction / cancellation record, or the supplier's or company's notice.
+CORRECTION_EVIDENCE_TYPES = frozenset(
+    {
+        RequisitionDocumentType.CORRECTION,
+        RequisitionDocumentType.SUPPLIER_NOTICE,
+        RequisitionDocumentType.ORDER_AMENDMENT,
+    }
+)
+
 _VOID_CONSISTENT = Q(voided_at__isnull=True, voided_by__isnull=True, void_reason="") | (
     Q(voided_at__isnull=False) & ~Q(void_reason="")
 )

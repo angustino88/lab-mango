@@ -37,6 +37,10 @@ folded in the same way (choices in place, fields and constraints after `quantity
 is clean afterwards. Rollback: restore this file from git history and recreate the database (none is deployed).
 2026-12-15: `RequisitionApproval.approvers` (the chosen approvers, a many-to-many table) is added after the
 approval's foreign keys, as `makemigrations` produced it; `makemigrations --check` is clean afterwards.
+2026-12-15 (source unit): `Requisition.source_department` and `source_group` (foreign keys to the labs Department
+and Group an internal transfer comes from, PROTECT) with two check constraints (only transfers name a source; a
+group needs its department) are appended last, as `makemigrations` produced them; `makemigrations --check` is
+clean afterwards. Rollback: restore this file from git history and recreate the database (none is deployed).
 """
 
 import uuid
@@ -13629,6 +13633,55 @@ class Migration(migrations.Migration):
                     _connector="OR",
                 ),
                 name="rqn_approval_decision_consistent",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="source_department",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="Internal transfer: the department the goods come from (required before the transfer is approved).",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="+",
+                to="labs.department",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="source_group",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="Internal transfer: the group of the source department the goods come from (optional).",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="+",
+                to="labs.group",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisition",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("sourcing_channel", "internal_transfer"),
+                    models.Q(
+                        ("source_department__isnull", True),
+                        ("source_group__isnull", True),
+                    ),
+                    _connector="OR",
+                ),
+                name="requisition_source_only_for_transfers",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisition",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("source_group__isnull", True),
+                    ("source_department__isnull", False),
+                    _connector="OR",
+                ),
+                name="requisition_source_group_has_department",
             ),
         ),
     ]

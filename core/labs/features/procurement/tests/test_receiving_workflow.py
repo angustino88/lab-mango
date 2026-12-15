@@ -80,7 +80,16 @@ def _order(client, requisition_id):
     """Lab sends the request to the company; the company confirms it placed the PO with the vendor."""
     submitted = _change(client, requisition_id, "submitted", company_request_number="PR-2026-0042")
     assert submitted.status_code == 200, submitted.content
-    response = _change(client, requisition_id, "ordered", purchase_order_number="PO-77", supplier="Acme Instruments")
+    po = _upload(client, requisition_id, name="po-77.pdf", document_type="purchase_order", content=PDF + b"PO-77\n")
+    assert po.status_code == 201, po.content
+    response = _change(
+        client,
+        requisition_id,
+        "ordered",
+        purchase_order_number="PO-77",
+        supplier="Acme Instruments",
+        document_ids=[po.json()["data"]["id"]],
+    )
     assert response.status_code == 200, response.content
     return response
 
@@ -91,6 +100,22 @@ def _upload(client, requisition_id, *, content=PDF, name="delivery-note.pdf", do
         {"file": SimpleUploadedFile(name, content, content_type="application/pdf"), "document_type": document_type},
         format="multipart",
     )
+
+
+_CORRECTIONS = iter(range(1, 10_000))
+
+
+def _correction(client, requisition_id):
+    """Upload a correction record: reversals (void, cancel, return to draft) must cite one."""
+    response = _upload(
+        client,
+        requisition_id,
+        name="correction.pdf",
+        document_type="correction",
+        content=PDF + f"correction {next(_CORRECTIONS)}\n".encode(),
+    )
+    assert response.status_code == 201, response.content
+    return response.json()["data"]["id"]
 
 
 def _items(client, requisition_id):
@@ -271,25 +296,43 @@ def test_void_document_requires_reason_and_protects_sole_receipt_evidence(client
         == 201
     )
 
+    correction = _correction(client, requisition_id)
     no_reason = client.post(
-        f"{BASE}/{requisition_id}/documents/{document_id}/actions/void", {"reason": ""}, format="json"
+        f"{BASE}/{requisition_id}/documents/{document_id}/actions/void",
+        {"reason": "", "document_ids": [correction]},
+        format="json",
     )
     assert no_reason.status_code in (400, 422)
     sole = client.post(
         f"{BASE}/{requisition_id}/documents/{document_id}/actions/void",
-        {"reason": "Wrong scan uploaded"},
+        {"reason": "Wrong scan uploaded", "document_ids": [correction]},
         format="json",
     )
     assert sole.status_code == 409, sole.content
 
     spare = _upload(client, requisition_id, content=PNG, name="extra.png", document_type="photo").json()["data"]["id"]
-    voided = client.post(
+    unproven = client.post(
         f"{BASE}/{requisition_id}/documents/{spare}/actions/void", {"reason": "Uploaded by mistake"}, format="json"
+    )
+    assert unproven.status_code == 422, unproven.content
+    spare_note = _upload(
+        client, requisition_id, name="spare-correction.pdf", document_type="correction", content=PDF + b"self\n"
+    ).json()["data"]["id"]
+    self_cited = client.post(
+        f"{BASE}/{requisition_id}/documents/{spare_note}/actions/void",
+        {"reason": "Uploaded by mistake", "document_ids": [spare_note]},
+        format="json",
+    )
+    assert self_cited.status_code == 422, self_cited.content  # a document cannot prove its own removal
+    voided = client.post(
+        f"{BASE}/{requisition_id}/documents/{spare}/actions/void",
+        {"reason": "Uploaded by mistake", "document_ids": [correction]},
+        format="json",
     )
     assert voided.status_code == 200, voided.content
     assert voided.json()["data"]["is_voided"] is True
     listed = client.get(f"{BASE}/{requisition_id}/documents").json()["data"]
-    assert {row["id"] for row in listed} == {document_id, spare}  # voided evidence stays visible
+    assert {document_id, spare, correction, spare_note} <= {row["id"] for row in listed}  # voided ones stay visible
 
 
 def test_void_receipt_reverts_status_and_is_blocked_by_allocated_resources(client, admin):
@@ -317,7 +360,7 @@ def test_void_receipt_reverts_status_and_is_blocked_by_allocated_resources(clien
     etag, _ = _etag(client, requisition_id)
     blocked = client.post(
         f"{BASE}/{requisition_id}/receipts/{receipt['id']}/actions/void",
-        {"reason": "Counted twice"},
+        {"reason": "Counted twice", "document_ids": [_correction(client, requisition_id)]},
         format="json",
         HTTP_IF_MATCH=etag,
     )
@@ -336,7 +379,7 @@ def test_void_receipt_without_allocations(client):
     etag, _ = _etag(client, requisition_id)
     voided = client.post(
         f"{BASE}/{requisition_id}/receipts/{receipt['id']}/actions/void",
-        {"reason": "Delivered to wrong lab"},
+        {"reason": "Delivered to wrong lab", "document_ids": [_correction(client, requisition_id)]},
         format="json",
         HTTP_IF_MATCH=etag,
     )
@@ -382,6 +425,28 @@ def test_cancel_requires_reason_and_no_active_receipts(client):
     )
     assert cancelled.status_code == 200, cancelled.content
     assert cancelled.json()["data"]["allowed_transitions"] == []
+
+
+def test_cancelling_a_sent_request_needs_a_correction_record(client):
+    requisition_id = _create_requisition(client)
+    _order(client, requisition_id)
+
+    unproven = _change(client, requisition_id, "cancelled", reason="Vendor discontinued the model")
+    assert unproven.status_code == 422, unproven.content
+    (po,) = client.get(f"{BASE}/{requisition_id}/documents").json()["data"]
+    wrong_kind = _change(
+        client, requisition_id, "cancelled", reason="Vendor discontinued the model", document_ids=[po["id"]]
+    )
+    assert wrong_kind.status_code == 422, wrong_kind.content  # the order itself does not prove its cancellation
+    correction = _correction(client, requisition_id)
+    cancelled = _change(
+        client, requisition_id, "cancelled", reason="Vendor discontinued the model", document_ids=[correction]
+    )
+    assert cancelled.status_code == 200, cancelled.content
+    event = (
+        RequisitionAuditEvent.objects.filter(requisition_id=requisition_id, action="transition").order_by("id").last()
+    )
+    assert [row["id"] for row in event.after["documents"]] == [correction]
 
 
 def test_price_revision_after_receipt_is_audited(client):
@@ -453,7 +518,8 @@ def test_audit_chain_is_complete_and_detects_tampering(client):
     assert [event["action"]["value"] for event in events] == [
         "create",
         "transition",
-        "transition",
+        "attach",  # the company's purchase order ...
+        "transition",  # ... behind the ordered step
         "attach",
         "receive",
     ]
@@ -673,7 +739,7 @@ def test_documents_cannot_be_attached_to_a_voided_receipt(client):
     assert (
         client.post(
             f"{BASE}/{requisition_id}/receipts/{receipt['id']}/actions/void",
-            {"reason": "Wrong delivery"},
+            {"reason": "Wrong delivery", "document_ids": [_correction(client, requisition_id)]},
             format="json",
             HTTP_IF_MATCH=etag,
         ).status_code
@@ -727,7 +793,30 @@ def test_request_without_supplier_is_sent_to_company_then_ordered_with_its_refer
         == 409
     )
 
-    ordered = _change(client, requisition_id, "ordered", purchase_order_number="PO-501", supplier="ThermoVendor")
+    unproven = _change(client, requisition_id, "ordered", purchase_order_number="PO-501", supplier="ThermoVendor")
+    assert unproven.status_code == 422, unproven.content
+    assert unproven.json()["error"]["code"] == "requisition_evidence_required"
+    note = _upload(client, requisition_id, name="dn.pdf", content=PDF + b"not a PO\n").json()["data"]["id"]
+    wrong_kind = _change(
+        client,
+        requisition_id,
+        "ordered",
+        purchase_order_number="PO-501",
+        supplier="ThermoVendor",
+        document_ids=[note],
+    )
+    assert wrong_kind.status_code == 422, wrong_kind.content  # a delivery note does not prove an order
+    po = _upload(
+        client, requisition_id, name="po-501.pdf", document_type="purchase_order", content=PDF + b"PO-501\n"
+    ).json()["data"]["id"]
+    ordered = _change(
+        client,
+        requisition_id,
+        "ordered",
+        purchase_order_number="PO-501",
+        supplier="ThermoVendor",
+        document_ids=[po],
+    )
     assert ordered.status_code == 200, ordered.content
     assert (ordered.json()["data"]["purchase_order_number"], ordered.json()["data"]["supplier"]) == (
         "PO-501",
@@ -736,11 +825,10 @@ def test_request_without_supplier_is_sent_to_company_then_ordered_with_its_refer
     event = (
         RequisitionAuditEvent.objects.filter(requisition_id=requisition_id, action="transition").order_by("id").last()
     )
-    assert event is not None and event.after == {
-        "status": "ordered",
-        "purchase_order_number": "PO-501",
-        "supplier": "ThermoVendor",
-    }
+    assert event is not None
+    documents = event.after.pop("documents")
+    assert [row["id"] for row in documents] == [po]
+    assert event.after == {"status": "ordered", "purchase_order_number": "PO-501", "supplier": "ThermoVendor"}
 
 
 def test_submit_requires_a_purpose_on_every_line(client):
@@ -762,7 +850,15 @@ def test_company_can_return_a_request_to_draft_with_a_reason(client):
     assert _change(client, requisition_id, "submitted").status_code == 200
 
     assert _change(client, requisition_id, "draft").status_code == 422
-    returned = _change(client, requisition_id, "draft", reason="Company asks for a second quotation")
+    unproven = _change(client, requisition_id, "draft", reason="Company asks for a second quotation")
+    assert unproven.status_code == 422, unproven.content
+    returned = _change(
+        client,
+        requisition_id,
+        "draft",
+        reason="Company asks for a second quotation",
+        document_ids=[_correction(client, requisition_id)],
+    )
     assert returned.status_code == 200, returned.content
     assert returned.json()["data"]["submitted_at"] is None
     etag, _ = _etag(client, requisition_id)

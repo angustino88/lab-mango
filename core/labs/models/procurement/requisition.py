@@ -101,6 +101,24 @@ class Requisition(TimeStampedModel, UserStampedModel):
     loan_return_date = models.DateField(
         null=True, blank=True, help_text=_("Loan channel: date the equipment must be returned to the lender.")
     )
+    source_department = models.ForeignKey(
+        "labs.Department",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_(
+            "Internal transfer: the department the goods come from (required before the transfer is approved)."
+        ),
+    )
+    source_group = models.ForeignKey(
+        "labs.Group",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_("Internal transfer: the group of the source department the goods come from (optional)."),
+    )
     needed_by_date = models.DateField(null=True, blank=True, help_text=_("Date the lab needs the goods."))
     submitted_at = models.DateTimeField(
         null=True, blank=True, help_text=_("When the request was sent to the company.")
@@ -148,12 +166,23 @@ class Requisition(TimeStampedModel, UserStampedModel):
     class Meta:
         app_label = "labs"
         ordering = ("-request_date", "-id")
+        constraints = [
+            models.CheckConstraint(condition=Q(total_amount__gte=0), name="requisition_total_nonnegative"),
+            # Only an internal transfer names a source unit; a group is always of the named department (checked by
+            # the commands, which also keep ``supplier`` as its display name).
+            models.CheckConstraint(
+                condition=Q(sourcing_channel="internal_transfer")
+                | (Q(source_department__isnull=True) & Q(source_group__isnull=True)),
+                name="requisition_source_only_for_transfers",
+            ),
+            models.CheckConstraint(
+                condition=Q(source_group__isnull=True) | Q(source_department__isnull=False),
+                name="requisition_source_group_has_department",
+            ),
+        ]
         indexes = [
             models.Index(fields=("request_date",), name="request_date_idx"),
             models.Index(fields=("status", "request_date"), name="requisition_status_date_idx"),
-        ]
-        constraints = [
-            models.CheckConstraint(condition=Q(total_amount__gte=0), name="requisition_total_nonnegative"),
         ]
 
 

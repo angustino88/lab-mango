@@ -17,6 +17,7 @@ from core.labs.features.procurement.application.collaboration import (
 )
 from core.labs.features.procurement.exceptions import (
     RequisitionAllocationConflict,
+    RequisitionChannelForbidden,
     RequisitionDraftConflict,
     RequisitionDraftValidationFailed,
     RequisitionETagRequired,
@@ -25,7 +26,9 @@ from core.labs.features.procurement.exceptions import (
     RequisitionPreconditionFailed,
 )
 from core.labs.models import (
+    Department,
     GoodsReceiptLine,
+    Group,
     Requisition,
     RequisitionAuditAction,
     RequisitionItem,
@@ -34,6 +37,7 @@ from core.labs.models import (
     RequisitionTransaction,
 )
 from core.labs.models.procurement.requisition import REQUISITION_RESOURCE_MODELS, RequisitionStatus, SourcingChannel
+from core.users.public import LabsPermission, has_permission
 
 
 def _save_actor_stamped(instance, actor):
@@ -80,6 +84,9 @@ class CreateRequisitionInput:
     sourcing_channel: str = "company_procurement"
     loan_return_date: date | None = None
     request_id: str = ""
+    # Internal transfer: the department (and optionally its group) the goods come from.
+    source_department_id: int | None = None
+    source_group_id: int | None = None
     # Set by ``duplicate_requisition``: the requisition this draft was copied from (recorded in the audit trail).
     duplicated_from: int | None = None
 
@@ -270,6 +277,77 @@ def _validate_draft_line(
     return priority
 
 
+def _unit_ref(unit) -> dict[str, object] | None:
+    return {"id": unit.pk, "name": unit.name} if unit is not None else None
+
+
+def source_unit_name(department, group) -> str:
+    """How a transfer's source unit reads wherever the counterparty is shown ("EDS · EDS1")."""
+    if department is None:
+        return ""
+    return f"{department.name} · {group.name}" if group is not None else department.name
+
+
+def require_channel_allowed(channel: str, actor) -> None:
+    """Who may request what: requesters any channel; someone who only receives goods only internal transfers.
+
+    API keys (no actor) are admitted by the view's policy as before.
+    """
+    if actor is None or channel == SourcingChannel.INTERNAL_TRANSFER:
+        return
+    if not has_permission(actor, LabsPermission.PROCUREMENT_REQUEST):
+        raise RequisitionChannelForbidden(
+            "You may raise internal transfers only; purchases, donations and loans are requested by the lab's "
+            "requesters.",
+            details={"sourcing_channel": "Only internal_transfer."},
+        )
+
+
+def resolve_source_unit(
+    channel: str, department_id: int | None, group_id: int | None, *, current: Requisition | None = None
+) -> tuple[Department | None, Group | None]:
+    """The department and group an internal transfer comes from, from the organisation's own lists.
+
+    Only an internal transfer names a source unit. The department must be active (one already on the requisition
+    stays valid if it was deactivated later); a group must be active and belong to that department. A group alone
+    names its department.
+    """
+    if department_id is None and group_id is None:
+        return None, None
+    if channel != SourcingChannel.INTERNAL_TRANSFER:
+        raise RequisitionDraftValidationFailed(
+            "Only an internal transfer names a source department or group.",
+            details={"source_department_id": "Only for internal transfers."},
+        )
+    kept_department = current.source_department_id if current is not None else None
+    kept_group = current.source_group_id if current is not None else None
+    group = None
+    if group_id is not None:
+        group = Group.objects.select_related("department").filter(pk=group_id).first()
+        if group is None or (not group.active and group.pk != kept_group):
+            raise RequisitionDraftValidationFailed(
+                "Select an active group.", details={"source_group_id": "Unknown or inactive group."}
+            )
+        if group.department_id is None:
+            raise RequisitionDraftValidationFailed(
+                "The group belongs to no department; choose the department instead.",
+                details={"source_group_id": "Group without a department."},
+            )
+        if department_id is None:
+            department_id = group.department_id
+        elif group.department_id != department_id:
+            raise RequisitionDraftValidationFailed(
+                f"{group.name} is not a group of the selected department.",
+                details={"source_group_id": "Not a group of the selected department."},
+            )
+    department = Department.objects.filter(pk=department_id).first()
+    if department is None or (not department.active and department.pk != kept_department):
+        raise RequisitionDraftValidationFailed(
+            "Select an active department.", details={"source_department_id": "Unknown or inactive department."}
+        )
+    return department, group
+
+
 def _audit_snapshot(requisition: Requisition, item: RequisitionItem | None = None) -> dict[str, object]:
     result: dict[str, object] = {
         "supplier": requisition.supplier,
@@ -282,6 +360,8 @@ def _audit_snapshot(requisition: Requisition, item: RequisitionItem | None = Non
         "company_request_number": requisition.company_request_number,
         "sourcing_channel": requisition.sourcing_channel,
         "loan_return_date": requisition.loan_return_date.isoformat() if requisition.loan_return_date else None,
+        "source_department": _unit_ref(requisition.source_department),
+        "source_group": _unit_ref(requisition.source_group),
     }
     if item is not None:
         result.update(
@@ -339,6 +419,39 @@ def _locked_draft(requisition_id: int, actor) -> Requisition:
     return requisition
 
 
+def _apply_source_unit(requisition: Requisition, changes: dict[str, object]) -> None:
+    """Resolve a draft's source unit after a change of channel or unit, in place in ``changes``.
+
+    A new department without a group clears the group; leaving the transfer channel drops the unit. While a
+    transfer names a unit, ``supplier`` (the counterparty shown everywhere) is the unit's name.
+    """
+    has_department = "source_department_id" in changes
+    has_group = "source_group_id" in changes
+    channel = changes.get("sourcing_channel", requisition.sourcing_channel)
+    department_id = changes.pop("source_department_id", requisition.source_department_id)
+    if has_group:
+        group_id = changes.pop("source_group_id")
+    else:
+        group_id = None if has_department else requisition.source_group_id
+    if channel != SourcingChannel.INTERNAL_TRANSFER and not (has_department or has_group):
+        department_id = group_id = None
+    if (
+        not (has_department or has_group)
+        and department_id == requisition.source_department_id
+        and (group_id == requisition.source_group_id)
+    ):
+        if department_id is not None and "supplier" in changes:
+            changes["supplier"] = requisition.supplier  # the unit's name stays the counterparty
+        return
+    department, group = resolve_source_unit(channel, department_id, group_id, current=requisition)
+    changes["source_department"] = department
+    changes["source_group"] = group
+    if department is not None:
+        changes["supplier"] = source_unit_name(department, group)
+    elif requisition.source_department_id is not None:
+        changes["supplier"] = ""
+
+
 @transaction.atomic
 def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> Requisition:
     requisition = _locked_draft(command.requisition_id, actor)
@@ -353,10 +466,15 @@ def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> 
         "needed_by_date",
         "sourcing_channel",
         "loan_return_date",
+        "source_department_id",
+        "source_group_id",
     }
     if set(command.changes) - allowed:
         raise RequisitionDraftValidationFailed("Unsupported requisition fields.")
     before = _audit_snapshot(requisition)
+    if "sourcing_channel" in command.changes:
+        require_channel_allowed(str(command.changes["sourcing_channel"]), actor)
+    _apply_source_unit(requisition, command.changes)
     if "currency" in command.changes:
         if not isinstance(command.changes["currency"], str):
             raise RequisitionDraftValidationFailed(
@@ -585,8 +703,14 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
         # A request is sent to the company, ordered by the company and received with evidence through the
         # lifecycle commands; creating it directly in a later state would bypass those records.
         raise ValidationError({"status": "A requisition starts as a draft; send it to the company when ready."})
+    require_channel_allowed(command.sourcing_channel, actor)
+    source_department, source_group = resolve_source_unit(
+        command.sourcing_channel, command.source_department_id, command.source_group_id
+    )
     requisition = Requisition(
-        supplier=command.supplier.strip(),
+        supplier=source_unit_name(source_department, source_group) or command.supplier.strip(),
+        source_department=source_department,
+        source_group=source_group,
         needed_by_date=command.needed_by_date,
         sourcing_channel=command.sourcing_channel,
         loan_return_date=command.loan_return_date,
@@ -686,6 +810,13 @@ def duplicate_requisition(command: DuplicateRequisitionInput, *, actor) -> Requi
             notes=source.notes,
             items=tuple(lines),
             sourcing_channel=source.sourcing_channel,
+            # The source unit is copied while it is still in use; otherwise the new draft asks for one again.
+            source_department_id=source.source_department_id
+            if source.source_department and source.source_department.active
+            else None,
+            source_group_id=source.source_group_id
+            if source.source_group and source.source_group.active and source.source_department.active
+            else None,
             request_id=command.request_id,
             duplicated_from=source.pk,
         ),

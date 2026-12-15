@@ -89,7 +89,8 @@ def _change(client, requisition_id, to_status, **extra):
 
 def _order(client, requisition_id):
     assert _change(client, requisition_id, "submitted").status_code == 200
-    response = _change(client, requisition_id, "ordered", purchase_order_number="PO-1")
+    po = _upload(client, requisition_id, document_type="purchase_order", name="po.pdf")
+    response = _change(client, requisition_id, "ordered", purchase_order_number="PO-1", document_ids=[po])
     assert response.status_code == 200, response.content
 
 
@@ -127,11 +128,17 @@ def _receive(client, requisition_id, quantities: dict[int, int], *, document_id=
     )
 
 
+def _correction(client, requisition_id) -> int:
+    """A correction record: every reversal (void, release, cancel, return) must cite one."""
+    return _upload(client, requisition_id, document_type="correction", name="correction.pdf")
+
+
 def _void(client, requisition_id, receipt_id, reason):
+    document_id = _correction(client, requisition_id)
     etag = _detail(client, requisition_id)[0]
     return client.post(
         f"{BASE}/{requisition_id}/receipts/{receipt_id}/actions/void",
-        {"reason": reason},
+        {"reason": reason, "document_ids": [document_id]},
         format="json",
         HTTP_IF_MATCH=etag,
     )
@@ -340,12 +347,27 @@ def test_released_allocation_is_audited_and_unblocks_the_void(client, admin):
     allocation_id = allocation.json()["data"]["id"]
     release_url = f"/api/labs/requisition-items/{item_id}/resources/{allocation_id}/actions/release"
 
-    assert client.post(release_url, {"reason": "no"}, format="json").status_code in (400, 422)
-    released = client.post(release_url, {"reason": "Registered against the wrong line"}, format="json")
+    correction = _correction(client, requisition_id)
+    assert client.post(release_url, {"reason": "no", "document_ids": [correction]}, format="json").status_code in (
+        400,
+        422,
+    )
+    unproven = client.post(release_url, {"reason": "Registered against the wrong line"}, format="json")
+    assert unproven.status_code == 422, unproven.content
+    delivery_note = _upload(client, requisition_id, name="wrong-kind.pdf")
+    wrong_kind = client.post(
+        release_url, {"reason": "Registered against the wrong line", "document_ids": [delivery_note]}, format="json"
+    )
+    assert wrong_kind.status_code == 422, wrong_kind.content
+    released = client.post(
+        release_url, {"reason": "Registered against the wrong line", "document_ids": [correction]}, format="json"
+    )
     assert released.status_code == 204, released.content
     event = RequisitionAuditEvent.objects.get(requisition_id=requisition_id, action="release")
-    assert event.before["resource_id"] == bench.pk and event.after is None
-    assert client.post(release_url, {"reason": "Registered twice"}, format="json").status_code == 404
+    assert event.before["resource_id"] == bench.pk
+    assert event.after["removed"] is True and [row["id"] for row in event.after["documents"]] == [correction]
+    again = client.post(release_url, {"reason": "Registered twice", "document_ids": [correction]}, format="json")
+    assert again.status_code == 404
 
     voided = _void(client, requisition_id, receipt["id"], "Wrong receipt")
     assert voided.status_code == 200, voided.content
@@ -396,7 +418,11 @@ def test_one_delivery_records_a_receipt_on_each_requisition_atomically(client, t
     assert f"RQN-{second:06d}" in stale.json()["error"]["message"]
     # All or nothing, evidence included: no receipt, no document and no stored file is left behind.
     assert not GoodsReceipt.objects.filter(requisition_id__in=[first, second]).exists()
-    assert not RequisitionDocument.objects.filter(requisition_id__in=[first, second]).exists()
+    assert (
+        not RequisitionDocument.objects.filter(requisition_id__in=[first, second])
+        .exclude(document_type="purchase_order")
+        .exists()
+    )
     assert _stored_files(tmp_path) == files_before
 
     recorded = _deliver(client, [_delivery_part(client, first, 2), _delivery_part(client, second, 3)])
@@ -409,7 +435,9 @@ def test_one_delivery_records_a_receipt_on_each_requisition_atomically(client, t
     assert _detail(client, second)[1]["receiving"]["outstanding_quantity"] == 2
     # The proof was sent once and filed on each requisition, linked to that requisition's receipt.
     for requisition_id, receipt in zip((first, second), receipts, strict=True):
-        (proof,) = RequisitionDocument.objects.filter(requisition_id=requisition_id)
+        (proof,) = RequisitionDocument.objects.filter(requisition_id=requisition_id).exclude(
+            document_type="purchase_order"
+        )
         assert proof.receipt_id == receipt["id"]
         assert proof.document_type == "delivery_note" and proof.reference_number == "DN-900"
 
@@ -425,9 +453,10 @@ def test_a_delivery_reuses_a_proof_left_by_an_earlier_attempt_and_checks_its_inp
 
     recorded = _deliver(client, [_delivery_part(client, requisition_id, 1)], proof=proof)
     assert recorded.status_code == 201, recorded.content
-    assert list(RequisitionDocument.objects.filter(requisition_id=requisition_id).values_list("pk", flat=True)) == [
-        left
-    ]
+    delivered = RequisitionDocument.objects.filter(requisition_id=requisition_id).exclude(
+        document_type="purchase_order"
+    )
+    assert list(delivered.values_list("pk", flat=True)) == [left]
 
     # A file already used by a receipt is a second delivery with the same note: refused, as an upload would be.
     again = _deliver(client, [_delivery_part(client, requisition_id, 1)], proof=proof)
@@ -475,7 +504,7 @@ def test_loan_return_needs_the_return_record_and_no_registered_resources(client,
 
     client.post(
         f"/api/labs/requisition-items/{item_id}/resources/{allocation['id']}/actions/release",
-        {"reason": "Equipment goes back to the lender"},
+        {"reason": "Equipment goes back to the lender", "document_ids": [_correction(client, requisition_id)]},
         format="json",
     )
     no_record = _post(client, requisition_id, "record-return", payload)
@@ -706,7 +735,13 @@ def test_followers_hear_about_deliveries_and_returns_but_not_their_own_actions(c
     cancel_from = _create(owner_client)
     _share(owner_client, cancel_from, admin, "editor")
     assert _change(owner_client, cancel_from, "submitted").status_code == 200
-    returned = _change(client, cancel_from, "draft", reason="Please add the vendor quotation")
+    returned = _change(
+        client,
+        cancel_from,
+        "draft",
+        reason="Please add the vendor quotation",
+        document_ids=[_correction(client, cancel_from)],
+    )
     assert returned.status_code == 200, returned.content
     assert Notification.objects.filter(target_user=owner, message__contains="returned to draft").exists()
     assert Notification.objects.get(target_user=owner, message__contains="returned to draft").expiry_date > (

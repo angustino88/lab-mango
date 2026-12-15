@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 628,
+  "total_endpoints": 629,
   "generated_at": "2026-12-15",
   "endpoints": [
     {
@@ -103828,14 +103828,28 @@
               "type": "string",
               "maxLength": 2000,
               "minLength": 5
+            },
+            "document_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "The correction / cancellation record, or the supplier's or company's notice, uploaded to this requisition beforehand (not linked to a receipt); at least one.",
+              "maxItems": 20,
+              "minItems": 1
             }
           },
           "required": [
+            "document_ids",
             "reason"
           ]
         },
         "example_payload": {
-          "reason": "string"
+          "reason": "string",
+          "document_ids": [
+            1
+          ]
         }
       },
       "responses": {
@@ -104649,6 +104663,26 @@
           }
         },
         {
+          "name": "source_department",
+          "in": "query",
+          "required": false,
+          "description": "Only internal transfers from this department.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "source_group",
+          "in": "query",
+          "required": false,
+          "description": "Only internal transfers from this group.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
           "name": "status",
           "in": "query",
           "required": false,
@@ -104699,7 +104733,7 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                  "description": "The department and group an internal transfer comes from (null for other channels).",
                   "properties": {
                     "id": {
                       "type": "integer",
@@ -104758,6 +104792,40 @@
                       "format": "date",
                       "nullable": true,
                       "description": "Loan channel: date the equipment must be returned to the lender."
+                    },
+                    "source_department_id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "writeOnly": true,
+                      "nullable": true,
+                      "description": "Internal transfer only: the department the goods come from (an active one from requisitions/source-units)."
+                    },
+                    "source_group_id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "writeOnly": true,
+                      "nullable": true,
+                      "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
+                    },
+                    "source_department": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
+                    },
+                    "source_group": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     },
                     "status": {
                       "type": "object",
@@ -104831,6 +104899,8 @@
                     "purchase_order_number",
                     "request_date",
                     "requisition_number",
+                    "source_department",
+                    "source_group",
                     "status",
                     "updated_at"
                   ]
@@ -104861,6 +104931,10 @@
                 "sourcing_channel": {},
                 "channel": {},
                 "loan_return_date": "2026-10-20",
+                "source_department_id": 1,
+                "source_group_id": 1,
+                "source_department": {},
+                "source_group": {},
                 "status": {},
                 "total": {},
                 "item_count": 1,
@@ -105008,7 +105082,7 @@
         "description": "",
         "schema": {
           "type": "object",
-          "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+          "description": "The department and group an internal transfer comes from (null for other channels).",
           "properties": {
             "id": {
               "type": "integer",
@@ -105103,6 +105177,98 @@
               "format": "date",
               "nullable": true,
               "description": "Loan channel: date the equipment must be returned to the lender."
+            },
+            "source_department_id": {
+              "type": "integer",
+              "minimum": 1,
+              "writeOnly": true,
+              "nullable": true,
+              "description": "Internal transfer only: the department the goods come from (an active one from requisitions/source-units)."
+            },
+            "source_group_id": {
+              "type": "integer",
+              "minimum": 1,
+              "writeOnly": true,
+              "nullable": true,
+              "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
+            },
+            "source_department": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "REL-3 relation to a labs department or group.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "nullable": true,
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "source_group": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "REL-3 relation to a labs department or group.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "nullable": true,
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
             },
             "status": {
               "type": "object",
@@ -105267,6 +105433,8 @@
             "purchase_order_number",
             "request_date",
             "requisition_number",
+            "source_department",
+            "source_group",
             "status",
             "updated_at"
           ]
@@ -105285,6 +105453,16 @@
             "label": "string"
           },
           "loan_return_date": "2026-10-20",
+          "source_department_id": 1,
+          "source_group_id": 1,
+          "source_department": {
+            "id": 1,
+            "name": "string"
+          },
+          "source_group": {
+            "id": 1,
+            "name": "string"
+          },
           "status": {},
           "total": {
             "amount": "string",
@@ -105324,7 +105502,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -105383,6 +105561,40 @@
                     "format": "date",
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
+                  "source_department_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "writeOnly": true,
+                    "nullable": true,
+                    "description": "Internal transfer only: the department the goods come from (an active one from requisitions/source-units)."
+                  },
+                  "source_group_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "writeOnly": true,
+                    "nullable": true,
+                    "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
+                  },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "status": {
                     "type": "object",
@@ -105467,6 +105679,8 @@
                   "purchase_order_number",
                   "request_date",
                   "requisition_number",
+                  "source_department",
+                  "source_group",
                   "status",
                   "updated_at"
                 ]
@@ -105488,6 +105702,10 @@
               "sourcing_channel": {},
               "channel": {},
               "loan_return_date": "2026-10-20",
+              "source_department_id": 1,
+              "source_group_id": 1,
+              "source_department": {},
+              "source_group": {},
               "status": {},
               "total": {},
               "item_count": 1,
@@ -105614,6 +105832,127 @@
       }
     },
     {
+      "endpoint": "/api/labs/requisitions/source-units",
+      "method": "GET",
+      "operation_id": "labs_requisitions_source_units_retrieve",
+      "summary": "Get Requisitions Source Units",
+      "description": "Active departments with their active groups: where an internal transfer can come from.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "An active department an internal transfer can come from, with its active groups.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "groups",
+                    "id",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": [
+              {
+                "id": 1,
+                "name": "string",
+                "groups": [
+                  {}
+                ]
+              }
+            ]
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/requisitions/summary",
       "method": "GET",
       "operation_id": "labs_requisitions_summary_retrieve",
@@ -105645,6 +105984,26 @@
             ],
             "type": "string",
             "minLength": 1
+          }
+        },
+        {
+          "name": "source_department",
+          "in": "query",
+          "required": false,
+          "description": "Only internal transfers from this department.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "source_group",
+          "in": "query",
+          "required": false,
+          "description": "Only internal transfers from this group.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       ],
@@ -105816,6 +106175,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -105972,6 +106332,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -106079,6 +106459,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -106126,6 +106508,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -106350,6 +106734,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -106506,6 +106891,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -106613,6 +107018,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -106660,6 +107067,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -107417,6 +107826,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -107573,6 +107983,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -107680,6 +108110,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -107727,6 +108159,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -108005,6 +108439,15 @@
               "description": "Required to return a request to draft or to cancel it.",
               "maxLength": 2000
             },
+            "document_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "Documents uploaded to this requisition beforehand. Required when the company ordered (its purchase order, order confirmation or contract) and to return or cancel a sent request (a correction / cancellation record or the supplier's or company's notice).",
+              "maxItems": 20
+            },
             "company_request_number": {
               "type": "string",
               "description": "Request / ticket number in the company system.",
@@ -108028,6 +108471,9 @@
         "example_payload": {
           "to_status": "submitted",
           "reason": "",
+          "document_ids": [
+            1
+          ],
           "company_request_number": "string",
           "purchase_order_number": "string",
           "supplier": "string"
@@ -108043,6 +108489,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -108199,6 +108646,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -108306,6 +108773,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -108353,6 +108822,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -108685,6 +109156,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -108841,6 +109313,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -108948,6 +109440,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -108995,6 +109489,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -109278,7 +109774,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -109337,6 +109833,40 @@
                     "format": "date",
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
+                  "source_department_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "writeOnly": true,
+                    "nullable": true,
+                    "description": "Internal transfer only: the department the goods come from (an active one from requisitions/source-units)."
+                  },
+                  "source_group_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "writeOnly": true,
+                    "nullable": true,
+                    "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
+                  },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "status": {
                     "type": "object",
@@ -109421,6 +109951,8 @@
                   "purchase_order_number",
                   "request_date",
                   "requisition_number",
+                  "source_department",
+                  "source_group",
                   "status",
                   "updated_at"
                 ]
@@ -109442,6 +109974,10 @@
               "sourcing_channel": {},
               "channel": {},
               "loan_return_date": "2026-10-20",
+              "source_department_id": 1,
+              "source_group_id": 1,
+              "source_department": {},
+              "source_group": {},
               "status": {},
               "total": {},
               "item_count": 1,
@@ -109695,6 +110231,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -109851,6 +110388,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -109958,6 +110515,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -110005,6 +110564,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -110289,6 +110850,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -110445,6 +111007,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -110552,6 +111134,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -110599,6 +111183,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -111198,6 +111784,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -111354,6 +111941,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -111461,6 +112068,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -111508,6 +112117,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -111858,6 +112469,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -112014,6 +112626,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -112121,6 +112753,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -112168,6 +112802,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -112467,6 +113103,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -112623,6 +113260,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -112730,6 +113387,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -112777,6 +113436,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -115191,14 +115852,28 @@
               "type": "string",
               "maxLength": 2000,
               "minLength": 5
+            },
+            "document_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "The correction / cancellation record, or the supplier's or company's notice, uploaded to this requisition beforehand (not linked to a receipt); at least one.",
+              "maxItems": 20,
+              "minItems": 1
             }
           },
           "required": [
+            "document_ids",
             "reason"
           ]
         },
         "example_payload": {
-          "reason": "string"
+          "reason": "string",
+          "document_ids": [
+            1
+          ]
         }
       },
       "responses": {
@@ -115915,6 +116590,18 @@
               "type": "string",
               "maxLength": 255
             },
+            "source_department_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "Internal transfer only: the department the goods come from (an active one from requisitions/source-units)."
+            },
+            "source_group_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units)."
+            },
             "needed_by_date": {
               "type": "string",
               "format": "date",
@@ -115972,6 +116659,8 @@
         },
         "example_payload": {
           "supplier": "string",
+          "source_department_id": 1,
+          "source_group_id": 1,
           "needed_by_date": "2026-10-20",
           "sourcing_channel": "company_procurement",
           "loan_return_date": "2026-10-20",
@@ -115994,6 +116683,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -116064,6 +116754,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "notes": {
                     "type": "string",
                     "readOnly": true
@@ -116083,6 +116793,8 @@
                   "purchase_order_number",
                   "request_date",
                   "requisition_number",
+                  "source_department",
+                  "source_group",
                   "status",
                   "supplier",
                   "total",
@@ -116107,6 +116819,8 @@
               "status": {},
               "channel": {},
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "notes": "string",
               "version": 1
             }
@@ -119193,6 +119907,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "The department and group an internal transfer comes from (null for other channels).",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -119349,6 +120064,26 @@
                     "nullable": true,
                     "description": "Loan channel: date the equipment must be returned to the lender."
                   },
+                  "source_department": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "source_group": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
                   "owner": {
                     "allOf": [
                       {
@@ -119456,6 +120191,8 @@
                   "request_date",
                   "requisition_number",
                   "returned_at",
+                  "source_department",
+                  "source_group",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -119503,6 +120240,8 @@
                 {}
               ],
               "loan_return_date": "2026-10-20",
+              "source_department": {},
+              "source_group": {},
               "owner": {},
               "access": {},
               "collaborator_count": 1,
@@ -121062,14 +121801,28 @@
               "type": "string",
               "maxLength": 2000,
               "minLength": 5
+            },
+            "document_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "The correction / cancellation record, or the supplier's or company's notice, uploaded to this requisition beforehand (not linked to a receipt); at least one.",
+              "maxItems": 20,
+              "minItems": 1
             }
           },
           "required": [
+            "document_ids",
             "reason"
           ]
         },
         "example_payload": {
-          "reason": "string"
+          "reason": "string",
+          "document_ids": [
+            1
+          ]
         }
       },
       "responses": {

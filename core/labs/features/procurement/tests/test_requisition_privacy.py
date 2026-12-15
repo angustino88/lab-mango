@@ -87,7 +87,7 @@ def test_a_storekeeper_sees_sent_requisitions_and_receives_but_does_not_act(owne
     )
     assert cancelled.status_code == 403, cancelled.content
     assert _post(keeper, ordered, "close-remaining", {"reason": "Short"}).status_code == 403
-    # Not a requester: a storekeeper cannot raise requisitions of their own.
+    # Not a requester: a storekeeper raises internal transfers only (test_internal_transfers.py), not purchases.
     assert keeper.post(BASE, {"supplier": "Acme", "request_date": "2026-12-01"}, format="json").status_code == 403
 
 

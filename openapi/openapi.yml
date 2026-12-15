@@ -664,6 +664,8 @@ paths:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1request-form
   /api/labs/requisitions/{requisition_id}/transactions:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1{requisition_id}~1transactions
+  /api/labs/requisitions/source-units:
+    $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1source-units
   /api/labs/requisitions/summary:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1requisitions~1summary
   /api/labs/lab-sessions:

@@ -139,6 +139,8 @@ REGISTER_SELECTORS = {
     "is_requisition_overdue",
     "overdue_q",
     "summarize_requisitions",
+    "SourceUnit",
+    "list_source_units",
 }
 REGISTER_QUERIES = REGISTER_SELECTORS | {"list_outstanding_lines"}
 # Private requisitions: who may see which requisition (queries/visibility.py).
@@ -278,6 +280,7 @@ def test_exception_contract_is_stable_and_implementation_free():
     exceptions = FEATURE_ROOT / "exceptions.py"
     assert _exports(exceptions) == {
         "RequisitionAllocationConflict",
+        "RequisitionChannelForbidden",
         "RequisitionCollaboratorRejected",
         "RequisitionDraftAccessDenied",
         "RequisitionDraftConflict",

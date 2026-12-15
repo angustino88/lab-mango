@@ -13,7 +13,8 @@ base views or sets one of the policies below. ``core/labs/tests/test_access_poli
 * ``PROCUREMENT_ACCESS``: requisitions and receiving. Anyone who raises requisitions, receives deliveries or
   audits them reaches the endpoints; each requisition then admits only the people it belongs to or is shared
   with (``core/labs/features/procurement/application/collaboration.py``).
-* ``REQUISITION_CREATE_ACCESS``: the requisition register; everyone above reads it, only requesters create.
+* ``REQUISITION_CREATE_ACCESS``: the requisition register; everyone above reads it, requesters create, and
+  storekeepers create internal transfers only (the channel rule is the procurement command's).
 * ``ORGANIZATION_ACCESS``: departments and groups lookups every Labs role reads.
 * ``WORKBOOK_IMPORT_ACCESS``: the data workbook import (Lab Administrators).
 
@@ -64,7 +65,10 @@ PROCUREMENT_ACCESS: PermissionClasses = [
 REQUISITION_CREATE_ACCESS: PermissionClasses = [
     HasAPIKeyAccess
     | LabsAccessPolicy.of("ProcurementRequestAccess", read=_P.PROCUREMENT_REQUEST, write=_P.PROCUREMENT_REQUEST)
-    | LabsAccessPolicy.of("RequisitionRegisterReceiveAccess", read=_P.PROCUREMENT_RECEIVE, write=None)
+    # Storekeepers may raise internal transfers (checked per channel by ``create_requisition``).
+    | LabsAccessPolicy.of(
+        "RequisitionRegisterReceiveAccess", read=_P.PROCUREMENT_RECEIVE, write=_P.PROCUREMENT_RECEIVE
+    )
     | LabsAccessPolicy.of("ProcurementAuditAccess", read=_P.PROCUREMENT_VIEW_ALL, write=None)
 ]
 ORGANIZATION_ACCESS: PermissionClasses = [

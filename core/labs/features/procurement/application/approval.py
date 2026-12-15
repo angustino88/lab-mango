@@ -89,8 +89,21 @@ class DecideApprovalInput:
     request_id: str = ""
 
 
-def approval_required() -> bool:
-    return bool(getattr(settings, "PROCUREMENT_APPROVAL_REQUIRED", False))
+def raised_by_storekeeper(requisition: Requisition) -> bool:
+    """The request was raised by someone who receives goods but may not request them (a storekeeper's transfer)."""
+    creator = requisition.creator
+    return creator is not None and not has_permission(creator, LabsPermission.PROCUREMENT_REQUEST)
+
+
+def approval_required(requisition: Requisition | None = None) -> bool:
+    """Whether committing needs an approval: always when the setting is on, and for a storekeeper's own request.
+
+    Segregation of duties: a storekeeper may raise an internal transfer and later receives it, so someone who may
+    approve requisitions (and did not edit the draft) confirms the transfer before it is committed.
+    """
+    if getattr(settings, "PROCUREMENT_APPROVAL_REQUIRED", False):
+        return True
+    return requisition is not None and raised_by_storekeeper(requisition)
 
 
 def _latest(requisition: Requisition) -> RequisitionApproval | None:
@@ -113,7 +126,7 @@ def approval_state(requisition: Requisition) -> ApprovalState:
         status = ApprovalStatus.PENDING
     else:
         status = latest.decision
-    return ApprovalState(status=status, is_required=approval_required(), latest=latest)
+    return ApprovalState(status=status, is_required=approval_required(requisition), latest=latest)
 
 
 def _editor_ids(requisition: Requisition) -> set[int]:
@@ -194,7 +207,7 @@ def _chosen_approvers(requisition: Requisition, approver_ids: tuple[int, ...], *
 
 def require_commit_approval(requisition: Requisition) -> None:
     """Raise unless the draft's current version is approved (only when approval is required)."""
-    if not approval_required():
+    if not approval_required(requisition):
         return
     latest = _latest(requisition)
     if latest is None or latest.decision != RequisitionApprovalDecision.APPROVED:

@@ -26,6 +26,8 @@ from django.utils import timezone
 from core.labs.features.procurement.queries.receiving import with_receiving_progress
 from core.labs.features.procurement.queries.visibility import visible_requisitions
 from core.labs.models import (
+    Department,
+    Group,
     Requisition,
     RequisitionCollaborator,
     RequisitionItem,
@@ -105,8 +107,19 @@ def _search_q(term: str) -> Q:
     return matches
 
 
-def _scoped_requisitions(*, actor, shared_with=None, search: str = "") -> QuerySet[Requisition]:
+def _scoped_requisitions(
+    *,
+    actor,
+    shared_with=None,
+    search: str = "",
+    source_department: int | None = None,
+    source_group: int | None = None,
+) -> QuerySet[Requisition]:
     requisitions = visible_requisitions(Requisition.objects.all(), actor)
+    if source_department is not None:
+        requisitions = requisitions.filter(source_department_id=source_department)
+    if source_group is not None:
+        requisitions = requisitions.filter(source_group_id=source_group)
     if shared_with is not None:
         requisitions = requisitions.filter(collaborators__user=shared_with)
     if search.strip():
@@ -122,14 +135,23 @@ def list_requisitions(
     search: str = "",
     overdue: bool = False,
     ordering: str = "-request_date",
+    source_department: int | None = None,
+    source_group: int | None = None,
 ) -> QuerySet[Requisition]:
     """The requisition register, filtered on the server so the page count, tabs and totals agree.
 
     Only what ``actor`` may see (``visible_requisitions``; ``None`` for an admitted API key). ``shared_with``
     keeps only requisitions the person was invited to collaborate on; ``overdue`` keeps late ones (see
-    ``overdue_q``). Each row carries ``item_count`` and ``is_overdue``.
+    ``overdue_q``); ``source_department`` / ``source_group`` keep internal transfers from that unit. Each row
+    carries ``item_count`` and ``is_overdue``.
     """
-    requisitions = _scoped_requisitions(actor=actor, shared_with=shared_with, search=search)
+    requisitions = _scoped_requisitions(
+        actor=actor,
+        shared_with=shared_with,
+        search=search,
+        source_department=source_department,
+        source_group=source_group,
+    )
     if status:
         requisitions = requisitions.filter(status=status)
     late = overdue_q()
@@ -140,6 +162,7 @@ def list_requisitions(
             item_count=Count("items", distinct=True),
             is_overdue=ExpressionWrapper(late, output_field=BooleanField()),
         )
+        .select_related("source_department", "source_group")
         .prefetch_related("items")
         .order_by(*REQUISITION_ORDERINGS.get(ordering, REQUISITION_ORDERINGS["-request_date"]))
     )
@@ -159,8 +182,21 @@ class RequisitionRegisterSummary:
     estimated_totals: dict[str, Decimal]
 
 
-def summarize_requisitions(*, actor, shared_with=None, search: str = "") -> RequisitionRegisterSummary:
-    requisitions = _scoped_requisitions(actor=actor, shared_with=shared_with, search=search)
+def summarize_requisitions(
+    *,
+    actor,
+    shared_with=None,
+    search: str = "",
+    source_department: int | None = None,
+    source_group: int | None = None,
+) -> RequisitionRegisterSummary:
+    requisitions = _scoped_requisitions(
+        actor=actor,
+        shared_with=shared_with,
+        search=search,
+        source_department=source_department,
+        source_group=source_group,
+    )
     status_counts = {
         row["status"]: row["count"]
         for row in requisitions.order_by().values("status").annotate(count=Count("pk", distinct=True))
@@ -257,6 +293,8 @@ def list_requisition_transactions(*, requisition_id: int) -> QuerySet[Requisitio
 
 
 __all__ = [
+    "SourceUnit",
+    "list_source_units",
     "AWAITING_STATUSES",
     "REQUISITION_ORDERINGS",
     "RequisitionRegisterSummary",
@@ -273,3 +311,27 @@ __all__ = [
     "list_requisition_transactions",
     "list_requisitions",
 ]
+
+
+@dataclass(frozen=True)
+class SourceUnit:
+    """An active department an internal transfer can come from, with its active groups."""
+
+    id: int
+    name: str
+    groups: tuple[tuple[int, str], ...]
+
+
+def list_source_units() -> list[SourceUnit]:
+    """Active departments with their active groups, by name: the choices for a transfer's source unit."""
+    groups: dict[int, list[tuple[int, str]]] = {}
+    for group_id, name, department_id in (
+        Group.objects.filter(active=True, department__isnull=False)
+        .order_by("name", "pk")
+        .values_list("pk", "name", "department_id")
+    ):
+        groups.setdefault(department_id, []).append((group_id, name))
+    return [
+        SourceUnit(id=pk, name=name, groups=tuple(groups.get(pk, ())))
+        for pk, name in Department.objects.filter(active=True).order_by("name", "pk").values_list("pk", "name")
+    ]
