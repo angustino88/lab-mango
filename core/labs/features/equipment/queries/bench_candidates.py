@@ -16,7 +16,6 @@ from typing import Literal
 
 from django.db.models import (
     Case,
-    Exists,
     IntegerField,
     Min,
     OuterRef,
@@ -83,15 +82,22 @@ def list_bench_equipment_candidates(
     ``has_problem`` (0 or 1), ``resting_station_id``/``_name``, ``resting_room_id``/``_name``, ``resting_note`` and ``proximity``. A fixed number of queries
     for the page: one for the rows, plus the related rows selected with them.
     """
-    open_loan = EquipmentLoan.objects.filter(equipment_id=OuterRef("pk"), returned_at__isnull=True)
-    on_bench = EquipmentAssignment.objects.filter(equipment_id=OuterRef("pk"), unassigned_at__isnull=True)
+    # NOT IN over the (non-null) equipment ids, not NOT EXISTS: Postgres hashes the subquery once. With NOT EXISTS
+    # it underestimates the rows left by the status filters and picks a nested-loop anti join that compares every
+    # candidate with every open assignment (about 2 million comparisons, 150+ ms, for 3,000 units).
+    open_loan = EquipmentLoan.objects.filter(returned_at__isnull=True).values("equipment_id")
+    on_bench = EquipmentAssignment.objects.filter(unassigned_at__isnull=True).values("equipment_id")
     resting = _resting_placement()
 
-    queryset = Equipment.objects.filter(
-        deleted_at__isnull=True,
-        lifecycle_state=EquipmentLifecycleState.IN_SERVICE,
-        kind__category__placeable_on_bench=True,
-    ).filter(~Exists(open_loan), ~Exists(on_bench))
+    queryset = (
+        Equipment.objects.filter(
+            deleted_at__isnull=True,
+            lifecycle_state=EquipmentLifecycleState.IN_SERVICE,
+            kind__category__placeable_on_bench=True,
+        )
+        .exclude(pk__in=open_loan)
+        .exclude(pk__in=on_bench)
+    )
 
     if q:
         queryset = queryset.filter(text_search_q(q, EQUIPMENT_SEARCH_FIELDS))
