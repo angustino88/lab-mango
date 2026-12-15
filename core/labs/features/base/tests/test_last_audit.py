@@ -54,7 +54,8 @@ class TestLastAudit:
         last_audit = _row(operator.get(url), sku)["last_audit"]
 
         assert last_audit["result"] == {"value": "PASS", "label": "Pass"}
-        assert last_audit["audited_at"].startswith((now - timedelta(days=1)).date().isoformat())
+        # The API speaks the server time zone; compare against that day, not the UTC one.
+        assert last_audit["audited_at"].startswith(timezone.localtime(now - timedelta(days=1)).date().isoformat())
 
     def test_never_audited_is_null(self, operator, resources):
         assert _row(operator.get("/api/labs/rooms"), "LA-RM-1")["last_audit"] is None
