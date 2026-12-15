@@ -4,12 +4,14 @@ import hashlib
 from dataclasses import dataclass
 from typing import IO, Any
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Q, QuerySet, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
 from core.common.queries.text_search import text_search_q
 from core.labs.features.procurement.exceptions import RequisitionDocumentIntegrityFailed, RequisitionNotFound
 from core.labs.features.procurement.queries.audit import canonical_json
+from core.labs.features.procurement.queries.visibility import visible_requisitions, with_receive_access
 from core.labs.models import (
     GoodsReceipt,
     GoodsReceiptLine,
@@ -33,7 +35,7 @@ def _item_sum(field: str) -> Coalesce:
 
 
 def with_receiving_progress(items: QuerySet[RequisitionItem]) -> QuerySet[RequisitionItem]:
-    """Annotate accepted, rejected and allocated unit counts without multiplying joins (one subquery each)."""
+    """Annotate accepted, rejected and allocated unit counts and the replacing lines' ids (one subquery each)."""
     allocated = (
         RequisitionItemResource.objects.filter(requisition_item=OuterRef("pk"))
         .order_by()
@@ -45,6 +47,9 @@ def with_receiving_progress(items: QuerySet[RequisitionItem]) -> QuerySet[Requis
         quantity_accepted=_item_sum("quantity_accepted"),
         quantity_rejected=_item_sum("quantity_rejected"),
         allocated_count=Coalesce(Subquery(allocated, output_field=IntegerField()), Value(0)),
+        replaced_by_ids=ArraySubquery(
+            RequisitionItem.objects.filter(replaces=OuterRef("pk")).order_by("pk").values("pk")
+        ),
     )
 
 
@@ -52,6 +57,7 @@ def with_receiving_progress(items: QuerySet[RequisitionItem]) -> QuerySet[Requis
 class ReceivingSummary:
     ordered_quantity: int
     accepted_quantity: int
+    closed_quantity: int
     rejected_quantity: int
     allocated_quantity: int
     active_receipt_count: int
@@ -59,6 +65,10 @@ class ReceivingSummary:
     active_document_count: int
     unpriced_line_count: int
     line_count: int
+
+    @property
+    def outstanding_quantity(self) -> int:
+        return max(self.ordered_quantity - self.accepted_quantity - self.closed_quantity, 0)
 
     @property
     def pricing_status(self) -> str:
@@ -71,13 +81,14 @@ def get_receiving_summary(requisition: Requisition) -> ReceivingSummary:
     items: list[dict[str, Any]] = [
         {
             "quantity": item.quantity,
+            "quantity_closed": item.quantity_closed,
             "unit_price": item.unit_price,
             "quantity_accepted": getattr(item, "quantity_accepted", 0),
             "quantity_rejected": getattr(item, "quantity_rejected", 0),
             "allocated_count": getattr(item, "allocated_count", 0),
         }
         for item in with_receiving_progress(
-            RequisitionItem.objects.filter(requisition=requisition).only("quantity", "unit_price")
+            RequisitionItem.objects.filter(requisition=requisition).only("quantity", "quantity_closed", "unit_price")
         )
     ]
     receipts = requisition.receipts.aggregate(
@@ -86,6 +97,7 @@ def get_receiving_summary(requisition: Requisition) -> ReceivingSummary:
     return ReceivingSummary(
         ordered_quantity=sum(row["quantity"] for row in items),
         accepted_quantity=sum(row["quantity_accepted"] for row in items),
+        closed_quantity=sum(row["quantity_closed"] for row in items),
         rejected_quantity=sum(row["quantity_rejected"] for row in items),
         allocated_quantity=sum(row["allocated_count"] for row in items),
         active_receipt_count=receipts["active"],
@@ -120,13 +132,23 @@ def list_goods_receipts(*, requisition_id: int) -> QuerySet[GoodsReceipt]:
 RECEIPT_STATES = ("active", "voided", "awaiting_signature")
 
 
-def list_all_goods_receipts(*, state: str | None = None, search: str = "") -> QuerySet[GoodsReceipt]:
-    """Goods receipts across every requisition, newest delivery first (Receiving Management).
+def list_all_goods_receipts(
+    *, actor, state: str | None = None, search: str = "", receivable: bool = False
+) -> QuerySet[GoodsReceipt]:
+    """Goods receipts across the requisitions ``actor`` may see, newest delivery first (Receiving Management).
 
     ``state``: ``active``, ``voided`` or ``awaiting_signature`` (active, no signed record uploaded yet).
     ``search`` matches the requisition or receipt number digits, the supplier, delivery note and carrier.
+    Each row says whether ``actor`` may receive on its requisition (``can_receive``: upload the signed copy,
+    void); ``receivable`` keeps only those.
     """
-    receipts = GoodsReceipt.objects.select_related("recorded_by", "voided_by", "requisition").prefetch_related(
+    receipts = with_receive_access(
+        visible_requisitions(GoodsReceipt.objects.all(), actor, prefix="requisition__"),
+        actor,
+        prefix="requisition__",
+        only_receivable=receivable,
+    )
+    receipts = receipts.select_related("recorded_by", "voided_by", "requisition").prefetch_related(
         Prefetch("lines", queryset=GoodsReceiptLine.objects.select_related("requisition_item").order_by("id")),
         Prefetch("documents", queryset=RequisitionDocument.objects.order_by("id")),
     )

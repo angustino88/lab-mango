@@ -322,3 +322,13 @@ def telemetry_channel(target_type: str, resource_id: int) -> str:
 def publish_telemetry(target_type: str, resource_id: int, message_type: str, data: dict) -> None:
     """Publish one telemetry message (`telemetry.latest`, `telemetry.status_changed`, `telemetry.connectivity`)."""
     _publish(telemetry_channel(target_type, resource_id), {"type": message_type, "data": data})
+
+
+def requisition_channel(requisition_id: int) -> str:
+    """Redis channel behind ws/requisitions/{requisition_id}."""
+    return f"ws:requisitions:{requisition_id}"
+
+
+def publish_requisition_event(requisition_id: int, data: dict) -> None:
+    """Publish one requisition message (`requisition.changed`, `requisition.presence`)."""
+    _publish(requisition_channel(requisition_id), data)

@@ -36,6 +36,8 @@ class RequisitionStatus(models.TextChoices):
     ORDERED = "ordered", _("Ordered by company")
     RECEIVED = "received", _("Received")
     CANCELLED = "cancelled", _("Cancelled")
+    # Loan channel only: the borrowed equipment went back to the lender (terminal).
+    RETURNED = "returned", _("Returned to lender")
 
 
 class SourcingChannel(models.TextChoices):
@@ -99,6 +101,38 @@ class Requisition(TimeStampedModel, UserStampedModel):
     loan_return_date = models.DateField(
         null=True, blank=True, help_text=_("Loan channel: date the equipment must be returned to the lender.")
     )
+    source_department = models.ForeignKey(
+        "labs.Department",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_(
+            "Internal transfer: the department the goods come from (required before the transfer is approved)."
+        ),
+    )
+    source_group = models.ForeignKey(
+        "labs.Group",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_("Internal transfer: the group of the source department the goods come from (optional)."),
+    )
+    source_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_("Internal transfer: the Lab Mango user the goods come from."),
+    )
+    source_name = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("Internal transfer: a team or person outside Lab Mango the goods come from (typed in)."),
+    )
     needed_by_date = models.DateField(null=True, blank=True, help_text=_("Date the lab needs the goods."))
     submitted_at = models.DateTimeField(
         null=True, blank=True, help_text=_("When the request was sent to the company.")
@@ -119,6 +153,12 @@ class Requisition(TimeStampedModel, UserStampedModel):
     status = models.CharField(max_length=20, choices=RequisitionStatus.choices, default=RequisitionStatus.DRAFT)
     notes = models.TextField(blank=True, default="")
     version = models.PositiveIntegerField(default=1)
+    amendment_number = models.PositiveIntegerField(
+        default=0, help_text=_("How many times the order was amended after it was committed (0: never).")
+    )
+    returned_at = models.DateTimeField(
+        null=True, blank=True, help_text=_("Loan channel: when the equipment was handed back to the lender.")
+    )
 
     @property
     def requisition_number(self) -> str:
@@ -140,13 +180,47 @@ class Requisition(TimeStampedModel, UserStampedModel):
     class Meta:
         app_label = "labs"
         ordering = ("-request_date", "-id")
+        constraints = [
+            models.CheckConstraint(condition=Q(total_amount__gte=0), name="requisition_total_nonnegative"),
+            # Only an internal transfer names a source: a department (and group), a user, or a typed-in name; a group
+            # is always of the named department (checked by the commands, which keep ``supplier`` as its label).
+            models.CheckConstraint(
+                condition=Q(sourcing_channel="internal_transfer")
+                | (
+                    Q(source_department__isnull=True)
+                    & Q(source_group__isnull=True)
+                    & Q(source_user__isnull=True)
+                    & Q(source_name="")
+                ),
+                name="requisition_source_only_for_transfers",
+            ),
+            models.CheckConstraint(
+                condition=(Q(source_department__isnull=True) & Q(source_user__isnull=True))
+                | (Q(source_department__isnull=True) & Q(source_name=""))
+                | (Q(source_user__isnull=True) & Q(source_name="")),
+                name="requisition_source_single_kind",
+            ),
+            models.CheckConstraint(
+                condition=Q(source_group__isnull=True) | Q(source_department__isnull=False),
+                name="requisition_source_group_has_department",
+            ),
+        ]
         indexes = [
             models.Index(fields=("request_date",), name="request_date_idx"),
             models.Index(fields=("status", "request_date"), name="requisition_status_date_idx"),
         ]
-        constraints = [
-            models.CheckConstraint(condition=Q(total_amount__gte=0), name="requisition_total_nonnegative"),
-        ]
+
+
+class LineCloseReason(models.TextChoices):
+    """Why the outstanding units of a line will never arrive (recorded with the supplier's or company's notice)."""
+
+    OUT_OF_STOCK = "out_of_stock", _("Out of stock")
+    NO_VENDOR = "no_vendor", _("No vendor can supply it")
+    DISCONTINUED = "discontinued", _("Discontinued")
+    SHORT_DELIVERY = "short_delivery", _("Short delivery accepted")
+    SUPPLIER_CANCELLED = "supplier_cancelled", _("Cancelled by the supplier or company")
+    NOT_NEEDED = "not_needed", _("No longer needed")
+    OTHER = "other", _("Other")
 
 
 class RequisitionItem(TimeStampedModel, UserStampedModel):
@@ -169,6 +243,27 @@ class RequisitionItem(TimeStampedModel, UserStampedModel):
     )
     unit = models.CharField(max_length=32, null=True, blank=True)
     version = models.PositiveIntegerField(default=1)
+    quantity_closed = models.PositiveIntegerField(
+        default=0,
+        help_text=_(
+            "Units that will not be delivered (closed short with a reason); they no longer count as outstanding."
+        ),
+    )
+    close_reason = models.CharField(
+        max_length=32,
+        choices=LineCloseReason.choices,
+        blank=True,
+        default="",
+        help_text=_("Why the closed units will not arrive (the latest closure); empty while nothing is closed."),
+    )
+    replaces = models.ForeignKey(
+        "self",
+        related_name="replacements",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        help_text=_("The line of the same requisition this line replaces (out of stock, no vendor, discontinued)."),
+    )
 
     class Meta:
         app_label = "labs"
@@ -179,6 +274,13 @@ class RequisitionItem(TimeStampedModel, UserStampedModel):
         constraints = [
             models.CheckConstraint(condition=Q(quantity__gte=1), name="requisition_item_quantity_positive"),
             models.CheckConstraint(condition=Q(unit_price__gte=0), name="requisition_item_price_nonnegative"),
+            models.CheckConstraint(
+                condition=Q(quantity_closed__lte=models.F("quantity")), name="requisition_item_closed_within_quantity"
+            ),
+            models.CheckConstraint(
+                condition=Q(quantity_closed=0) | ~Q(close_reason=""), name="requisition_item_closed_has_reason"
+            ),
+            models.CheckConstraint(condition=~Q(replaces=models.F("id")), name="requisition_item_not_self_replacing"),
         ]
 
 
@@ -335,6 +437,13 @@ class RequisitionAuditAction(models.TextChoices):
     REPRICE = "reprice", _("Price revision")
     ALLOCATE = "allocate", _("Resource allocated")
     TRANSACTION = "transaction", _("Payment or refund")
+    ACCESS = "access", _("Collaborator access changed")
+    CLOSE = "close", _("Outstanding quantity closed")
+    RELEASE = "release", _("Resource allocation removed")
+    APPROVAL = "approval", _("Approval requested or decided")
+    LOAN_RETURN = "loan_return", _("Returned to lender")
+    AMEND = "amend", _("Order amended")
+    REPLACE = "replace", _("Line replaced")
 
 
 class RequisitionAuditEvent(models.Model):

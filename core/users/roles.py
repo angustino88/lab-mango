@@ -10,6 +10,8 @@ Stored values are persisted and must not change; labels are the names people see
   configuration, imports, device profile approval.
 * Lab Coordinator (``coord``): runs daily lab operations: resources, downtime, everyone's bookings and
   their approval, monitoring, procurement, expenses and finance reports, service desk requests.
+* Storekeeper (``store``): receives deliveries: sees every requisition sent to the company and records goods
+  receipts, delivery evidence and loan returns for them. Usually combined with another role.
 * Lab Member (``member``): uses the lab: dashboard, leaderboard and own bench bookings.
 
 *Lab operator* is the umbrella term for a person whose role grants lab operations authority
@@ -26,14 +28,17 @@ class LabsRole(models.TextChoices):
 
     ADMIN = "admin", "Lab Administrator"
     COORDINATOR = "coord", "Lab Coordinator"
+    STOREKEEPER = "store", "Storekeeper"
     MEMBER = "member", "Lab Member"
 
 
 # Higher roles imply lower ones: a Lab Administrator also holds everything a Lab Coordinator holds.
+# Storekeeper is a side role: it implies Lab Member only, and no other role implies it.
 LABS_ROLE_HIERARCHY = RoleHierarchy(
     grants={
         LabsRole.ADMIN: (LabsRole.COORDINATOR, LabsRole.MEMBER),
         LabsRole.COORDINATOR: (LabsRole.MEMBER,),
+        LabsRole.STOREKEEPER: (LabsRole.MEMBER,),
         LabsRole.MEMBER: (),
     }
 )

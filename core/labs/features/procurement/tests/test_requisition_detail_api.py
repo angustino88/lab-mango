@@ -45,8 +45,9 @@ def test_requisition_detail_returns_status_as_a_choice_and_an_etag(client, requi
 
 
 def test_draft_header_patch_returns_the_updated_requisition(client, requisition_id):
+    etag = client.get(f"{LIST_URL}/{requisition_id}")["ETag"]
     response = client.patch(
-        f"{LIST_URL}/{requisition_id}/draft", {"supplier": "Renamed supplier"}, format="json", HTTP_IF_MATCH="*"
+        f"{LIST_URL}/{requisition_id}/draft", {"supplier": "Renamed supplier"}, format="json", HTTP_IF_MATCH=etag
     )
 
     assert response.status_code == 200, response.content

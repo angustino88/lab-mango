@@ -35,6 +35,9 @@ class RequisitionDocumentType(models.TextChoices):
     TRANSFER_RECORD = "transfer_record", _("Internal transfer record")
     LOAN_AGREEMENT = "loan_agreement", _("Loan / rental agreement")
     CORRECTION = "correction", _("Correction / cancellation record")
+    ORDER_AMENDMENT = "order_amendment", _("Order amendment / change order")
+    SUPPLIER_NOTICE = "supplier_notice", _("Supplier / company notice (out of stock, discontinued, no vendor)")
+    RETURN_RECORD = "return_record", _("Return / handback record")
     OTHER = "other", _("Other")
 
 
@@ -62,6 +65,40 @@ RECEIPT_EVIDENCE_TYPES = frozenset(
         RequisitionDocumentType.HANDOVER_RECORD,
         RequisitionDocumentType.INSPECTION_REPORT,
         RequisitionDocumentType.PHOTO,
+    }
+)
+
+# Document types that prove a change to a committed order: closing lines, replacing a line, amending quantities
+# or revising prices. The supplier's or the company's own word, never a note typed by the lab.
+ORDER_CHANGE_EVIDENCE_TYPES = frozenset(
+    {
+        RequisitionDocumentType.SUPPLIER_NOTICE,
+        RequisitionDocumentType.ORDER_AMENDMENT,
+        RequisitionDocumentType.ORDER_CONFIRMATION,
+        RequisitionDocumentType.PURCHASE_ORDER,
+        RequisitionDocumentType.QUOTATION,
+        RequisitionDocumentType.INVOICE,
+        RequisitionDocumentType.CONTRACT,
+        RequisitionDocumentType.CORRECTION,
+    }
+)
+
+# The company's own document that it placed the order (company procurement: submitted -> ordered).
+COMPANY_ORDER_EVIDENCE_TYPES = frozenset(
+    {
+        RequisitionDocumentType.PURCHASE_ORDER,
+        RequisitionDocumentType.ORDER_CONFIRMATION,
+        RequisitionDocumentType.CONTRACT,
+    }
+)
+
+# Documents behind a correction or a step back: cancelling or returning a sent request, voiding a receipt or a
+# document, removing a resource link. A correction / cancellation record, or the supplier's or company's notice.
+CORRECTION_EVIDENCE_TYPES = frozenset(
+    {
+        RequisitionDocumentType.CORRECTION,
+        RequisitionDocumentType.SUPPLIER_NOTICE,
+        RequisitionDocumentType.ORDER_AMENDMENT,
     }
 )
 

@@ -42,7 +42,11 @@ class LabsPermission(models.TextChoices):
         "Read and manage lab resources and operations: rooms, stations, benches, equipment, licenses, downtime, "
         "monitoring, telemetry, resource mappings, resource audit, lab sessions and analytics",
     )
-    FINANCE_MANAGE = "finance.manage", "Read and manage procurement, expenses and finance reports"
+    FINANCE_MANAGE = "finance.manage", "Read and manage expenses and finance reports"
+    PROCUREMENT_REQUEST = (
+        "procurement.request",
+        "Raise requisitions and be shared on them; see and act on one's own requisitions and those shared with one",
+    )
     BENCH_BOOKING_MANAGE_ANY = "bench_booking.manage_any", "Read and change everyone's bench bookings"
     BENCH_BOOKING_APPROVE = "bench_booking.approve", "Approve or reject bench bookings that need approval"
     BENCH_BOOKING_BOOK_DURING_DOWNTIME = (
@@ -57,6 +61,12 @@ class LabsPermission(models.TextChoices):
     AGENT_MANAGE = "agent.manage", "Read, register, grant, revoke and decommission agents"
     SERVICE_DESK_HANDLE = "service_desk.handle", "Handle service desk tickets as an agent"
 
+    # Storekeeper
+    PROCUREMENT_RECEIVE = (
+        "procurement.receive",
+        "See every requisition sent to the company and record its deliveries, delivery evidence and loan returns",
+    )
+
     # Lab Administrator
     EQUIPMENT_REFERENCE_MANAGE = (
         "equipment_reference.manage",
@@ -67,6 +77,15 @@ class LabsPermission(models.TextChoices):
     TELEMETRY_PROFILE_APPROVE = "telemetry_profile.approve", "Approve telemetry device profiles after their bench test"
     SERVICE_DESK_ADMINISTER = "service_desk.administer", "Administer the service desk"
     DIRECTORY_READ = "directory.read", "Read user groups and their members"
+    REQUISITION_APPROVE = (
+        "requisition.approve",
+        "Approve or reject requisitions before they are committed (not one's own or one being edited)",
+    )
+    PROCUREMENT_VIEW_ALL = (
+        "procurement.view_all",
+        "Read every requisition (audit); acting on one still needs it to be shared, except reassigning one whose "
+        "creator left",
+    )
 
 
 _P = LabsPermission
@@ -84,6 +103,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[LabsPermission]] = {
         {
             _P.LAB_OPERATIONS_MANAGE,
             _P.FINANCE_MANAGE,
+            _P.PROCUREMENT_REQUEST,
             _P.BENCH_BOOKING_MANAGE_ANY,
             _P.BENCH_BOOKING_APPROVE,
             _P.BENCH_BOOKING_BOOK_DURING_DOWNTIME,
@@ -101,8 +121,11 @@ ROLE_PERMISSIONS: dict[str, frozenset[LabsPermission]] = {
             _P.TELEMETRY_PROFILE_APPROVE,
             _P.SERVICE_DESK_ADMINISTER,
             _P.DIRECTORY_READ,
+            _P.REQUISITION_APPROVE,
+            _P.PROCUREMENT_VIEW_ALL,
         }
     ),
+    LabsRole.STOREKEEPER: frozenset({_P.PROCUREMENT_RECEIVE}),
 }
 
 ALL_PERMISSIONS: frozenset[str] = frozenset(LabsPermission.values)
@@ -126,7 +149,7 @@ ACCESS_MATRIX_PATH = "docs/architecture/access-matrix.md"
 
 def render_access_matrix() -> str:
     """The access matrix document generated from this registry (``manage.py access_matrix``)."""
-    roles = (LabsRole.MEMBER, LabsRole.COORDINATOR, LabsRole.ADMIN)
+    roles = (LabsRole.MEMBER, LabsRole.STOREKEEPER, LabsRole.COORDINATOR, LabsRole.ADMIN)
     lines = [
         "# Labs access matrix",
         "",
