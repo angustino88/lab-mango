@@ -73,8 +73,11 @@ stateDiagram-v2
   submitted --> cancelled: rejected by company + reason
   ordered --> cancelled: + reason, no active GRN, no allocations
   ordered --> received: GRNs accept every requested unit (automatic)
-  received --> ordered: void a GRN + reason (automatic)
+  ordered --> received: close remaining units + reason
+  received --> ordered: void a GRN or amend the order upwards + reason (automatic)
+  received --> returned: loan only, return record attached
   cancelled --> [*]
+  returned --> [*]
 ```
 
 * A request is created as a draft only; `received` cannot be requested at all.
@@ -155,17 +158,20 @@ Cairo/Pango system libraries in the image).
 
 ## 9. Known gaps and follow-ups (not done)
 
-* No endpoint to remove a resource allocation, so a GRN with registered resources cannot be voided until such a
-  correction command exists (it must itself be audited).
+* ~~No endpoint to remove a resource allocation~~: done, `actions/release` (reason, audited).
 * Antivirus scanning is not wired (the service-desk scanner lives in another app); integrity is re-verified on
   download. Recommended: ClamAV / object-store malware scanning and S3 Object Lock (WORM) for the documents bucket.
 * A PostgreSQL superuser can bypass triggers; the hash chain then still detects the change. For stronger
   guarantees, periodically anchor `head_hash` outside the database (e.g. signed export, RFC 3161 timestamp).
-* Approval workflow (requester ≠ approver ≠ receiver, segregation of duties) and budget checks are out of scope.
+* Approval with segregation of duties (requester ≠ approver, editors cannot approve) is implemented and optional
+  (`PROCUREMENT_APPROVAL_REQUIRED`). Budget checks remain out of scope.
 * No integration with the company procurement system: requests and signed records are exchanged as PDFs and the
   references are typed in. An API integration (push request, receive PO/status webhooks) needs the company system's
   interface.
 * No electronic signature: confirmation is a signed paper/scan matched by fingerprint. A qualified e-signature
   (e.g. PAdES via a Vietnamese CA, under Law on E-Transactions 2023) would remove the scan step.
-* PO amendment (change order) after ordering is not implemented; deviations are recorded on receipts instead.
+* ~~PO amendment~~: done, `actions/amend-order` (quantities and new lines, reason, optional amendment document,
+  `amendment_number` increments). Price-only changes still use `actions/revise-prices`.
 * Existing allocations on drafts (created before this change) are kept; new allocations require received units.
+* Also done: close remaining quantity, one delivery covering several requisitions (`record-delivery`), the
+  awaiting-delivery list with overdue flags, loan returns, and notifications to collaborators.

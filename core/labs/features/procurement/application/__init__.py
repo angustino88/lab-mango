@@ -1,5 +1,16 @@
 """Procurement application command facade."""
 
+from .approval import (
+    ApprovalState,
+    ApprovalStatus,
+    DecideApprovalInput,
+    RequestApprovalInput,
+    approval_required,
+    approval_state,
+    can_decide_approval,
+    decide_requisition_approval,
+    request_requisition_approval,
+)
 from .channels import POLICIES, ChannelPolicy, allowed_transitions, channel_policy
 from .collaboration import (
     SHEET_FIELDS,
@@ -36,6 +47,22 @@ from .commands import (
     update_draft_line,
     update_requisition_draft,
 )
+from .fulfilment import (
+    AMENDABLE_STATUSES,
+    MAX_DELIVERY_PARTS,
+    AmendLineInput,
+    AmendOrderInput,
+    CloseRemainingInput,
+    DeliveryPartInput,
+    RecordDeliveryInput,
+    RecordLoanReturnInput,
+    ReleaseAllocationInput,
+    amend_requisition_order,
+    close_remaining_quantity,
+    record_delivery,
+    record_loan_return,
+    release_requisition_allocation,
+)
 from .receiving import (
     LinePriceInput,
     ReceiptLineInput,
@@ -66,6 +93,29 @@ from .sheet import (
 )
 
 __all__ = [
+    "AMENDABLE_STATUSES",
+    "MAX_DELIVERY_PARTS",
+    "ApprovalState",
+    "ApprovalStatus",
+    "DecideApprovalInput",
+    "RequestApprovalInput",
+    "approval_required",
+    "approval_state",
+    "can_decide_approval",
+    "decide_requisition_approval",
+    "request_requisition_approval",
+    "AmendLineInput",
+    "AmendOrderInput",
+    "CloseRemainingInput",
+    "DeliveryPartInput",
+    "RecordDeliveryInput",
+    "RecordLoanReturnInput",
+    "ReleaseAllocationInput",
+    "amend_requisition_order",
+    "close_remaining_quantity",
+    "record_delivery",
+    "record_loan_return",
+    "release_requisition_allocation",
     "MAX_LINE_CHANGES",
     "ApplyDraftLineChangesInput",
     "ConflictReason",

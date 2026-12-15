@@ -16,12 +16,13 @@ from dataclasses import dataclass
 
 from core.labs.models import RequisitionDocumentType, RequisitionStatus, SourcingChannel
 
-_D, _S, _O, _R, _C = (
+_D, _S, _O, _R, _C, _RET = (
     RequisitionStatus.DRAFT,
     RequisitionStatus.SUBMITTED,
     RequisitionStatus.ORDERED,
     RequisitionStatus.RECEIVED,
     RequisitionStatus.CANCELLED,
+    RequisitionStatus.RETURNED,
 )
 
 
@@ -46,6 +47,8 @@ class ChannelPolicy:
     request_title: tuple[str, str]
     requires_return_date: bool = False
     uses_company_references: bool = False
+    # Loans end by handing the equipment back (``record_loan_return``); the status becomes ``returned``.
+    is_returnable: bool = False
 
 
 _RECEIVER = ("ĐẠI DIỆN BÊN NHẬN (LAB)", "Receiving party (lab)")
@@ -144,17 +147,24 @@ POLICIES: dict[str, ChannelPolicy] = {
     SourcingChannel.LOAN: ChannelPolicy(
         channel=SourcingChannel.LOAN,
         label="Loan / rental",
-        transitions={_D: frozenset({_O, _C}), _O: frozenset({_C}), _R: frozenset(), _C: frozenset()},
+        transitions={
+            _D: frozenset({_O, _C}),
+            _O: frozenset({_C}),
+            _R: frozenset(),
+            _C: frozenset(),
+            _RET: frozenset(),
+        },
         receivable=frozenset({_O}),
         commit_status=_O,
         commit_evidence=frozenset({RequisitionDocumentType.LOAN_AGREEMENT, RequisitionDocumentType.CONTRACT}),
-        status_labels={**_COMMON_STATUS, _O: "Loan agreed"},
+        status_labels={**_COMMON_STATUS, _O: "Loan agreed", _RET: "Returned to lender"},
         action_labels={_O: "Confirm loan", _C: "Cancel"},
         counterparty_label="Lender",
         request_signatures=(_REQUESTER, _LAB_MANAGER, ("ĐẠI DIỆN BÊN CHO MƯỢN", "Lender representative")),
         receipt_signatures=(("ĐẠI DIỆN BÊN CHO MƯỢN", "Lender representative"), _RECEIVER, _INSPECTOR),
         request_title=("PHIẾU ĐỀ NGHỊ MƯỢN / THUÊ THIẾT BỊ", "LOAN / RENTAL REQUEST"),
         requires_return_date=True,
+        is_returnable=True,
     ),
 }
 

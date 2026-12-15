@@ -51,6 +51,7 @@ def with_receiving_progress(items: QuerySet[RequisitionItem]) -> QuerySet[Requis
 class ReceivingSummary:
     ordered_quantity: int
     accepted_quantity: int
+    closed_quantity: int
     rejected_quantity: int
     allocated_quantity: int
     active_receipt_count: int
@@ -58,6 +59,10 @@ class ReceivingSummary:
     active_document_count: int
     unpriced_line_count: int
     line_count: int
+
+    @property
+    def outstanding_quantity(self) -> int:
+        return max(self.ordered_quantity - self.accepted_quantity - self.closed_quantity, 0)
 
     @property
     def pricing_status(self) -> str:
@@ -70,13 +75,14 @@ def get_receiving_summary(requisition: Requisition) -> ReceivingSummary:
     items: list[dict[str, Any]] = [
         {
             "quantity": item.quantity,
+            "quantity_closed": item.quantity_closed,
             "unit_price": item.unit_price,
             "quantity_accepted": getattr(item, "quantity_accepted", 0),
             "quantity_rejected": getattr(item, "quantity_rejected", 0),
             "allocated_count": getattr(item, "allocated_count", 0),
         }
         for item in with_receiving_progress(
-            RequisitionItem.objects.filter(requisition=requisition).only("quantity", "unit_price")
+            RequisitionItem.objects.filter(requisition=requisition).only("quantity", "quantity_closed", "unit_price")
         )
     ]
     receipts = requisition.receipts.aggregate(
@@ -85,6 +91,7 @@ def get_receiving_summary(requisition: Requisition) -> ReceivingSummary:
     return ReceivingSummary(
         ordered_quantity=sum(row["quantity"] for row in items),
         accepted_quantity=sum(row["quantity_accepted"] for row in items),
+        closed_quantity=sum(row["quantity_closed"] for row in items),
         rejected_quantity=sum(row["quantity_rejected"] for row in items),
         allocated_quantity=sum(row["allocated_count"] for row in items),
         active_receipt_count=receipts["active"],

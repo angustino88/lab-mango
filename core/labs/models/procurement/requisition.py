@@ -36,6 +36,8 @@ class RequisitionStatus(models.TextChoices):
     ORDERED = "ordered", _("Ordered by company")
     RECEIVED = "received", _("Received")
     CANCELLED = "cancelled", _("Cancelled")
+    # Loan channel only: the borrowed equipment went back to the lender (terminal).
+    RETURNED = "returned", _("Returned to lender")
 
 
 class SourcingChannel(models.TextChoices):
@@ -119,6 +121,12 @@ class Requisition(TimeStampedModel, UserStampedModel):
     status = models.CharField(max_length=20, choices=RequisitionStatus.choices, default=RequisitionStatus.DRAFT)
     notes = models.TextField(blank=True, default="")
     version = models.PositiveIntegerField(default=1)
+    amendment_number = models.PositiveIntegerField(
+        default=0, help_text=_("How many times the order was amended after it was committed (0: never).")
+    )
+    returned_at = models.DateTimeField(
+        null=True, blank=True, help_text=_("Loan channel: when the equipment was handed back to the lender.")
+    )
 
     @property
     def requisition_number(self) -> str:
@@ -169,6 +177,12 @@ class RequisitionItem(TimeStampedModel, UserStampedModel):
     )
     unit = models.CharField(max_length=32, null=True, blank=True)
     version = models.PositiveIntegerField(default=1)
+    quantity_closed = models.PositiveIntegerField(
+        default=0,
+        help_text=_(
+            "Units that will not be delivered (closed short with a reason); they no longer count as outstanding."
+        ),
+    )
 
     class Meta:
         app_label = "labs"
@@ -179,6 +193,9 @@ class RequisitionItem(TimeStampedModel, UserStampedModel):
         constraints = [
             models.CheckConstraint(condition=Q(quantity__gte=1), name="requisition_item_quantity_positive"),
             models.CheckConstraint(condition=Q(unit_price__gte=0), name="requisition_item_price_nonnegative"),
+            models.CheckConstraint(
+                condition=Q(quantity_closed__lte=models.F("quantity")), name="requisition_item_closed_within_quantity"
+            ),
         ]
 
 
@@ -336,6 +353,11 @@ class RequisitionAuditAction(models.TextChoices):
     ALLOCATE = "allocate", _("Resource allocated")
     TRANSACTION = "transaction", _("Payment or refund")
     ACCESS = "access", _("Collaborator access changed")
+    CLOSE = "close", _("Outstanding quantity closed")
+    RELEASE = "release", _("Resource allocation removed")
+    APPROVAL = "approval", _("Approval requested or decided")
+    LOAN_RETURN = "loan_return", _("Returned to lender")
+    AMEND = "amend", _("Order amended")
 
 
 class RequisitionAuditEvent(models.Model):

@@ -16,6 +16,7 @@ from django.db import transaction
 
 from core.labs.features.procurement.application.audit import record_requisition_audit
 from core.labs.features.procurement.application.live import SHEET_FIELDS, announce_requisition_presence
+from core.labs.features.procurement.application.notifications import actor_name, notify_users, requisition_path
 from core.labs.features.procurement.exceptions import (
     RequisitionCollaboratorRejected,
     RequisitionDraftAccessDenied,
@@ -159,6 +160,7 @@ def set_requisition_collaborator(command: SetCollaboratorInput, *, actor) -> Req
         existing.role = command.role
         existing.save(update_fields=["role", "updated_at"])
         _audit(requisition, actor, command.request_id, target=target, before=before, after=command.role)
+        _notify_invited(requisition, actor, target, command.role, changed=True)
         return existing
     if RequisitionCollaborator.objects.filter(requisition=requisition).count() >= MAX_COLLABORATORS:
         raise RequisitionCollaboratorRejected(
@@ -169,7 +171,19 @@ def set_requisition_collaborator(command: SetCollaboratorInput, *, actor) -> Req
         requisition=requisition, user=target, role=command.role, invited_by=actor
     )
     _audit(requisition, actor, command.request_id, target=target, before=None, after=command.role)
+    _notify_invited(requisition, actor, target, command.role, changed=False)
     return collaborator
+
+
+def _notify_invited(requisition: Requisition, actor, target, role: str, *, changed: bool) -> None:
+    label = RequisitionCollaboratorRole(role).label.lower()
+    notify_users(
+        [target.pk],
+        actor=actor,
+        message=f"{requisition.requisition_number}: {'role changed to' if changed else 'invited as'} {label}",
+        details=f"{actor_name(actor)} shared this requisition with you as {label}.",
+        action_path=requisition_path(requisition.pk),
+    )
 
 
 @transaction.atomic

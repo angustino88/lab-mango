@@ -28,3 +28,4 @@ marked below (higher roles hold everything lower roles hold). Superusers hold ev
 | `telemetry_profile.approve` | Approve telemetry device profiles after their bench test |  |  | yes |
 | `service_desk.administer` | Administer the service desk |  |  | yes |
 | `directory.read` | Read user groups and their members |  |  | yes |
+| `requisition.approve` | Approve or reject requisitions before they are committed (not one's own or one being edited) |  |  | yes |

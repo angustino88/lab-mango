@@ -3,6 +3,7 @@
 from .audit import AuditChainVerification, list_requisition_audit_events, verify_requisition_audit_chain
 from .cash_flow import ProcurementCashFlowAggregate, aggregate_procurement_cash_flow
 from .cell_history import LineCellChange, list_line_cell_changes
+from .outstanding import list_outstanding_lines
 from .receiving import (
     RECEIPT_STATES,
     ReceivingSummary,
@@ -19,8 +20,12 @@ from .receiving import (
     signed_record_count,
 )
 from .selectors import (
+    AWAITING_STATUSES,
+    REQUISITION_ORDERINGS,
+    RequisitionRegisterSummary,
     get_requisition,
     get_requisition_item,
+    is_requisition_overdue,
     list_collaborator_candidates,
     list_requisition_collaborators,
     list_requisition_item_resources,
@@ -28,9 +33,18 @@ from .selectors import (
     list_requisition_priorities,
     list_requisition_transactions,
     list_requisitions,
+    overdue_q,
+    summarize_requisitions,
 )
 
 __all__ = [
+    "AWAITING_STATUSES",
+    "REQUISITION_ORDERINGS",
+    "RequisitionRegisterSummary",
+    "is_requisition_overdue",
+    "list_outstanding_lines",
+    "overdue_q",
+    "summarize_requisitions",
     "LineCellChange",
     "list_line_cell_changes",
     "list_collaborator_candidates",

@@ -101,7 +101,21 @@ class RequisitionDocumentIntegrityFailed(Conflict):
     code = "requisition_document_integrity_failed"
 
 
+class RequisitionApprovalConflict(Conflict):
+    """Approval cannot be requested or decided in the requisition's current state."""
+
+    code = "requisition_approval_conflict"
+
+
+class RequisitionApprovalDenied(Forbidden):
+    """The actor may not decide this approval (no approval permission, or owns, edits or requested it)."""
+
+    code = "requisition_approval_denied"
+
+
 __all__ = [
+    "RequisitionApprovalConflict",
+    "RequisitionApprovalDenied",
     "RequisitionDocumentConflict",
     "RequisitionDocumentIntegrityFailed",
     "RequisitionDocumentRejected",

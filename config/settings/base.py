@@ -218,6 +218,13 @@ STATICFILES_FINDERS = [
 # end of every `migrate`. `provision_reference_data` remains available for an explicit run.
 REFERENCE_DATA_AUTO_PROVISION = env.bool("REFERENCE_DATA_AUTO_PROVISION", default=True)
 
+# PROCUREMENT
+# ------------------------------------------------------------------------------
+# When true, a requisition is committed (sent to the company, or ordered by the lab) only after a person holding
+# `requisition.approve` who neither owns nor edits it approved its current version. Off by default so a lab with
+# a single administrator is never stranded; approval can still be requested and is recorded either way.
+PROCUREMENT_APPROVAL_REQUIRED = env.bool("PROCUREMENT_APPROVAL_REQUIRED", default=False)
+
 # MEDIA
 # ------------------------------------------------------------------------------
 MEDIA_ROOT = str(APPS_DIR / "media")

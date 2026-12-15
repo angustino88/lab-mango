@@ -19,6 +19,10 @@ from core.labs.features.procurement.api.pdf_records import (
     request_number,
 )
 from core.labs.features.procurement.api.serializers import (
+    AmendOrderInputSerializer,
+    ApprovalDecisionInputSerializer,
+    CloseRemainingInputSerializer,
+    DeliveryInputSerializer,
     DraftLineChangesInputSerializer,
     DraftLineChangesResultSerializer,
     DraftLineInputSerializer,
@@ -28,6 +32,10 @@ from core.labs.features.procurement.api.serializers import (
     GoodsReceiptRegisterSerializer,
     GoodsReceiptSerializer,
     LineCellChangeSerializer,
+    LoanReturnInputSerializer,
+    OutstandingLineQuerySerializer,
+    OutstandingLineSerializer,
+    RequestApprovalInputSerializer,
     RequisitionAuditEventSerializer,
     RequisitionAuditIntegritySerializer,
     RequisitionCollaboratorCandidateQuerySerializer,
@@ -51,27 +59,40 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionPriceRevisionInputSerializer,
     RequisitionPriorityOptionSerializer,
     RequisitionPriorityQuerySerializer,
+    RequisitionReasonInputSerializer,
     RequisitionReferencesInputSerializer,
+    RequisitionRegisterScopeQuerySerializer,
+    RequisitionRegisterSummarySerializer,
     RequisitionSerializer,
     RequisitionStatusTransitionInputSerializer,
     RequisitionTransactionSerializer,
     RequisitionTransactionWriteSerializer,
     RequisitionVoidInputSerializer,
     person_payload,
+    register_summary_payload,
 )
 from core.labs.features.procurement.exceptions import RequisitionETagRequired, RequisitionMachineWriteForbidden
 from core.labs.features.procurement.public import (
+    AmendLineInput,
+    AmendOrderInput,
+    CloseRemainingInput,
     CreateDraftLineInput,
     CreateRequisitionInput,
     CreateRequisitionItemInput,
     CreateRequisitionItemResourceInput,
     CreateRequisitionTransactionInput,
+    DecideApprovalInput,
     DeleteDraftLineInput,
+    DeliveryPartInput,
     DraftLineInput,
     LinePriceInput,
     ReceiptLineInput,
+    RecordDeliveryInput,
     RecordGoodsReceiptInput,
+    RecordLoanReturnInput,
+    ReleaseAllocationInput,
     RemoveCollaboratorInput,
+    RequestApprovalInput,
     RequisitionLineInput,
     ReviseRequisitionPricingInput,
     SetCollaboratorInput,
@@ -315,11 +336,20 @@ class RequisitionListCreateAPIView(ProcurementAPIView):
         query, error = self.validate_query()
         if error is not None:
             return error
-        shared_with = self.acting_user if (query or {}).get("shared_with_me") == "true" else None
-        if shared_with is None and (query or {}).get("shared_with_me") == "true":
+        filters = query or {}
+        shared_with = self.acting_user if filters.get("shared_with_me") == "true" else None
+        if shared_with is None and filters.get("shared_with_me") == "true":
             # API keys have no identity to share with.
             return self._execute(lambda: public.list_requisitions().none())
-        return self._execute(lambda: public.list_requisitions(shared_with=shared_with))
+        return self._execute(
+            lambda: public.list_requisitions(
+                shared_with=shared_with,
+                status=filters.get("status"),
+                search=filters.get("q", ""),
+                overdue=filters.get("overdue") == "true",
+                ordering=filters.get("ordering", "-request_date"),
+            )
+        )
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
         serializer, error = self.validate_request(serializer_class=RequisitionSerializer)
@@ -701,18 +731,7 @@ class GoodsReceiptListCreateAPIView(_RequisitionEvidenceAPIView):
             requisition_id=requisition_id,
             if_match=if_match,
             received_at=values["received_at"],
-            lines=tuple(
-                ReceiptLineInput(
-                    item_id=line["item_id"],
-                    quantity_accepted=line["quantity_accepted"],
-                    quantity_rejected=line.get("quantity_rejected", 0),
-                    serial_numbers=tuple(line.get("serial_numbers", ())),
-                    condition_notes=line.get("condition_notes", ""),
-                    discrepancy=line.get("discrepancy", "none"),
-                    received_description=line.get("received_description", ""),
-                )
-                for line in values["lines"]
-            ),
+            lines=_receipt_lines(values["lines"]),
             document_ids=tuple(values["document_ids"]),
             received_by_name=values.get("received_by_name", ""),
             carrier=values.get("carrier", ""),
@@ -730,6 +749,21 @@ class GoodsReceiptListCreateAPIView(_RequisitionEvidenceAPIView):
         response = self.respond(fresh)
         response["ETag"] = public.requisition_etag(receipt.requisition)
         return response
+
+
+def _receipt_lines(lines) -> tuple[ReceiptLineInput, ...]:
+    return tuple(
+        ReceiptLineInput(
+            item_id=line["item_id"],
+            quantity_accepted=line["quantity_accepted"],
+            quantity_rejected=line.get("quantity_rejected", 0),
+            serial_numbers=tuple(line.get("serial_numbers", ())),
+            condition_notes=line.get("condition_notes", ""),
+            discrepancy=line.get("discrepancy", "none"),
+            received_description=line.get("received_description", ""),
+        )
+        for line in lines
+    )
 
 
 class GoodsReceiptDetailAPIView(ProcurementAPIView):
@@ -1137,3 +1171,291 @@ class RequisitionDraftLineChangesAPIView(ProcurementAPIView):
                 for conflict in result.conflicts
             ],
         }
+
+
+# --- Register summary, awaiting delivery, finishing orders and approval ----------------------------------------
+
+
+class RequisitionRegisterSummaryAPIView(ProcurementAPIView):
+    """Counts and totals over every requisition in scope, so the register tabs and KPIs are not page-bound."""
+
+    schema_tags = ("Procurement",)
+    get_contract = OperationContract(
+        query=RequisitionRegisterScopeQuerySerializer,
+        success=ResponseContract.success("RequisitionRegisterSummary", RequisitionRegisterSummarySerializer),
+        bad_request=ResponseContract.bad_request(),
+    )
+
+    def handle_get(self, request: Request, *args, **kwargs) -> Response:
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        filters = query or {}
+        shared = filters.get("shared_with_me") == "true"
+        if shared and self.acting_user is None:
+            # API keys have no identity to share with.
+            empty = public.RequisitionRegisterSummary(0, {}, 0, 0, 0, 0, {})
+            return self.respond(register_summary_payload(empty))
+        return self._execute(
+            lambda: public.summarize_requisitions(
+                shared_with=self.acting_user if shared else None, search=filters.get("q", "")
+            ),
+            project=lambda summary: self.respond(register_summary_payload(summary)),
+        )
+
+
+class OutstandingLineListAPIView(ProcurementAPIView):
+    """Lines still expecting units across sent and ordered requisitions, earliest needed-by first."""
+
+    schema_tags = ("Procurement",)
+    get_contract = OperationContract(
+        query=with_page_query(OutstandingLineQuerySerializer),
+        success=ResponseContract.paginated("OutstandingLineList", OutstandingLineSerializer),
+        bad_request=ResponseContract.bad_request(),
+    )
+
+    def handle_get(self, request: Request, *args, **kwargs) -> Response:
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        filters = query or {}
+        return self._execute(
+            lambda: public.list_outstanding_lines(
+                search=filters.get("q", ""),
+                overdue=filters.get("overdue") == "true",
+                requisition_id=filters.get("requisition_id"),
+            )
+        )
+
+
+def _detail_contract(request_serializer):
+    return OperationContract(
+        request=request_serializer,
+        success=ResponseContract.success("RequisitionDetail", RequisitionDetailSerializer),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+    )
+
+
+class RequisitionCloseRemainingAPIView(_RequisitionEvidenceAPIView):
+    """Close the units that will never arrive (short delivery accepted, back-order cancelled); reason required."""
+
+    schema_tags = ("Procurement",)
+    post_contract = _detail_contract(CloseRemainingInputSerializer)
+
+    def handle_post(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user_write()
+        if_match = self._require_if_match(request)
+        serializer, error = self.validate_request(serializer_class=CloseRemainingInputSerializer)
+        if error is not None:
+            return error
+        values = serializer.validated_data
+        command = CloseRemainingInput(
+            requisition_id=requisition_id,
+            if_match=if_match,
+            reason=values["reason"],
+            item_ids=tuple(values["item_ids"]),
+            request_id=get_request_id(request),
+        )
+        return self._execute(
+            lambda: public.close_remaining_quantity(command, actor=self.acting_user),
+            project=self._requisition_response,
+        )
+
+
+class RequisitionItemResourceReleaseAPIView(_RequisitionEvidenceAPIView):
+    """Remove a resource registered against a requisition line by mistake; the audit trail keeps it."""
+
+    schema_tags = ("Procurement",)
+    post_contract = OperationContract(
+        request=RequisitionReasonInputSerializer,
+        success=ResponseContract.empty("RequisitionItemResourceReleased", status_code=204),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+    )
+
+    def handle_post(self, request, requisition_item_id: int, allocation_id: int, *args, **kwargs):
+        self._require_user_write()
+        serializer, error = self.validate_request(serializer_class=RequisitionReasonInputSerializer)
+        if error is not None:
+            return error
+        command = ReleaseAllocationInput(
+            requisition_item_id=requisition_item_id,
+            allocation_id=allocation_id,
+            reason=serializer.validated_data["reason"],
+            request_id=get_request_id(request),
+        )
+        return self._execute(
+            lambda: public.release_requisition_allocation(command, actor=self.acting_user), delete=True
+        )
+
+
+class GoodsDeliveryRecordAPIView(_RequisitionEvidenceAPIView):
+    """Record one delivery covering several requisitions: one goods receipt each, all or nothing."""
+
+    schema_tags = ("Procurement",)
+    post_contract = OperationContract(
+        request=DeliveryInputSerializer,
+        success=ResponseContract.success(
+            "GoodsDeliveryReceipts", GoodsReceiptRegisterSerializer, many=True, status_code=201
+        ),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+    )
+
+    def handle_post(self, request, *args, **kwargs):
+        self._require_user_write()
+        serializer, error = self.validate_request(serializer_class=DeliveryInputSerializer)
+        if error is not None:
+            return error
+        values = serializer.validated_data
+        command = RecordDeliveryInput(
+            received_at=values["received_at"],
+            received_by_name=values.get("received_by_name", ""),
+            carrier=values.get("carrier", ""),
+            delivery_note_number=values.get("delivery_note_number", ""),
+            notes=values.get("notes", ""),
+            parts=tuple(
+                DeliveryPartInput(
+                    requisition_id=part["requisition_id"],
+                    if_match=part["if_match"],
+                    lines=_receipt_lines(part["lines"]),
+                    document_ids=tuple(part["document_ids"]),
+                )
+                for part in values["parts"]
+            ),
+            request_id=get_request_id(request),
+        )
+        return self._execute(lambda: public.record_delivery(command, actor=self.acting_user), project=self._project)
+
+    def _project(self, receipts):
+        fresh = [
+            public.get_goods_receipt(requisition_id=receipt.requisition_id, receipt_id=receipt.pk)
+            for receipt in receipts
+        ]
+        response = self.respond(fresh)
+        response.status_code = status.HTTP_201_CREATED
+        return response
+
+
+class RequisitionLoanReturnAPIView(_RequisitionEvidenceAPIView):
+    """Record that loaned equipment went back to the lender (signed return record required)."""
+
+    schema_tags = ("Procurement",)
+    post_contract = _detail_contract(LoanReturnInputSerializer)
+
+    def handle_post(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user_write()
+        if_match = self._require_if_match(request)
+        serializer, error = self.validate_request(serializer_class=LoanReturnInputSerializer)
+        if error is not None:
+            return error
+        values = serializer.validated_data
+        command = RecordLoanReturnInput(
+            requisition_id=requisition_id,
+            if_match=if_match,
+            returned_at=values["returned_at"],
+            document_ids=tuple(values["document_ids"]),
+            notes=values.get("notes", ""),
+            request_id=get_request_id(request),
+        )
+        return self._execute(
+            lambda: public.record_loan_return(command, actor=self.acting_user),
+            project=self._requisition_response,
+        )
+
+
+class RequisitionAmendOrderAPIView(_RequisitionEvidenceAPIView):
+    """Change a committed order (quantities, extra lines); a reason is mandatory and the amendment is numbered."""
+
+    schema_tags = ("Procurement",)
+    post_contract = _detail_contract(AmendOrderInputSerializer)
+
+    def handle_post(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user_write()
+        if_match = self._require_if_match(request)
+        serializer, error = self.validate_request(serializer_class=AmendOrderInputSerializer)
+        if error is not None:
+            return error
+        values = serializer.validated_data
+        command = AmendOrderInput(
+            requisition_id=requisition_id,
+            if_match=if_match,
+            reason=values["reason"],
+            lines=tuple(
+                AmendLineInput(item_id=line["item_id"], quantity=line["quantity"]) for line in values["lines"]
+            ),
+            new_lines=tuple(DraftLineInput(**line) for line in values["new_lines"]),
+            document_ids=tuple(values["document_ids"]),
+            request_id=get_request_id(request),
+        )
+        return self._execute(
+            lambda: public.amend_requisition_order(command, actor=self.acting_user),
+            project=self._requisition_response,
+        )
+
+
+class RequisitionRequestApprovalAPIView(_RequisitionEvidenceAPIView):
+    """Ask for approval of the draft as it stands now (owner or editor)."""
+
+    schema_tags = ("Procurement",)
+    post_contract = _detail_contract(RequestApprovalInputSerializer)
+
+    def handle_post(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user_write()
+        if_match = self._require_if_match(request)
+        serializer, error = self.validate_request(serializer_class=RequestApprovalInputSerializer)
+        if error is not None:
+            return error
+        command = RequestApprovalInput(
+            requisition_id=requisition_id,
+            if_match=if_match,
+            note=serializer.validated_data.get("note", ""),
+            request_id=get_request_id(request),
+        )
+        return self._execute(
+            lambda: public.request_requisition_approval(command, actor=self.acting_user),
+            project=lambda approval: self._requisition_response(approval.requisition),
+        )
+
+
+class _ApprovalDecisionAPIView(_RequisitionEvidenceAPIView):
+    decision = ""
+    schema_tags = ("Procurement",)
+    post_contract = _detail_contract(ApprovalDecisionInputSerializer)
+
+    def handle_post(self, request, requisition_id: int, *args, **kwargs):
+        self._require_user_write()
+        if_match = self._require_if_match(request)
+        serializer, error = self.validate_request(serializer_class=ApprovalDecisionInputSerializer)
+        if error is not None:
+            return error
+        command = DecideApprovalInput(
+            requisition_id=requisition_id,
+            if_match=if_match,
+            decision=self.decision,
+            reason=serializer.validated_data.get("reason", ""),
+            request_id=get_request_id(request),
+        )
+        return self._execute(
+            lambda: public.decide_requisition_approval(command, actor=self.acting_user),
+            project=lambda approval: self._requisition_response(approval.requisition),
+        )
+
+
+class RequisitionApproveAPIView(_ApprovalDecisionAPIView):
+    """Approve the pending request (not one's own, nor a requisition one owns or edits)."""
+
+    decision = "approved"
+
+
+class RequisitionRejectAPIView(_ApprovalDecisionAPIView):
+    """Reject the pending request with a reason."""
+
+    decision = "rejected"

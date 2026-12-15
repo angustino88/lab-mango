@@ -1,43 +1,114 @@
 # Feature Specification: Procurement Management (`core/labs/features/procurement`)
 
 ## 1. Domain Overview & Purpose
-The Procurement feature tracks commercial purchasing workflows, supplier relationships, requisitions, line-item allocations to lab resources, and acquisition cash-flow events.
+The lab requests equipment and consumables, the company (or another sourcing channel) provides them, and the lab
+receives them with evidence. Lab Mango does not buy: it records the request, the company's references, every
+delivery (goods receipt, GRN), the documents that prove it, allocations of received units to lab resources, and
+payments. Every change is written to a hash-chained audit trail. The receiving rules and their rationale are in
+[`receiving-and-evidence.md`](receiving-and-evidence.md).
+
+Lifecycle: `draft → submitted → ordered → received`, plus `cancelled` and, for loans only, `returned`. `received`
+and the automatic `ordered` step are derived from goods receipts; nobody sets them by hand.
 
 ---
 
 ## 2. Data Models & Database Invariants
 
 ### 2.1 `core.labs.models.Requisition`
-- **Fields:**
-  - `supplier` (CharField(255)).
-  - `purchase_order_number` (CharField(100), default="").
-  - `request_date` (DateField).
-  - `currency` (CharField(3), default="EUR").
-  - `total_amount` (DecimalField, min 0.00).
-  - `status`: Enum (`draft`, `ordered`, `received`, `cancelled`). Default `draft`.
-  - `notes` (TextField).
+- `supplier`, `purchase_order_number`, `company_request_number` (company references; may arrive after sending).
+- `sourcing_channel`: `company_procurement` (default), `direct_purchase`, `donation`, `internal_transfer`, `loan`.
+  Each channel has its own commitment step and required evidence (`application/channels.py`).
+- `request_date`, `needed_by_date` (drives the overdue flag), `submitted_at`, `loan_return_date` (loans).
+- `currency`, `total_amount` (≥ 0; 0 means "to be quoted").
+- `status`: `draft`, `submitted` (sent to company), `ordered`, `received`, `cancelled`, `returned` (loan returned
+  to the lender, terminal).
+- `version` (optimistic lock; strong ETag `"requisition-{id}-v{version}"`, required as `If-Match` on every write).
+- `amendment_number` (0 = original order; +1 per order amendment), `returned_at` (loans).
+- **Overdue** (computed, not stored): `submitted`/`ordered` with `needed_by_date` before today, or a received loan
+  kept past `loan_return_date`.
 
-### 2.2 `core.labs.models.RequisitionItem` & `RequisitionItemResource`
-- **`RequisitionItem`**: `requisition` (FK `Requisition`, CASCADE), `description`, `quantity` (PositiveIntegerField), `unit_price` (DecimalField), `total_price` (DecimalField).
-- **`RequisitionItemResource`**: Polymorphic generic relation linking line items to lab resources:
-  - Restricted to: `("labs", "bench")`, `("labs", "equipment")`, `("labs", "license")`, `("labs", "station")`.
-  - Allocation `POST` accepts stable `resource_kind` values `bench`, `equipment`, `license`, or `station`; legacy `resource_type_id` remains supported. At least one is required, and both supplied values must agree. Reads return `resource_kind`. There is no kind-discovery endpoint; the enum is published in OpenAPI.
+### 2.2 `RequisitionItem` & `RequisitionItemResource`
+- **`RequisitionItem`**: `requisition` (FK, PROTECT), `description`, `quantity` (≥ 1), `unit_price` (0 = unknown),
+  `unit`, `purpose` (required before sending), `priority`, `version`, `quantity_closed`.
+  - `quantity_closed` (check `requisition_item_closed_within_quantity`): units the lab no longer expects. Set by
+    *close remaining*; a line counts as fully received when `accepted + closed ≥ quantity`.
+- **`RequisitionItemResource`**: generic link of received units to a `bench`, `equipment`, `license` or `station`
+  with an `acquisition_price`. Allocations need accepted units; they can be released (audited, reason required).
 
-### 2.3 `core.labs.models.RequisitionTransaction`
-- Financial ledger entries: `requisition` (FK `Requisition`), `transaction_type` (`payment`, `refund`), `amount`, `transaction_date`.
+### 2.3 Receiving and evidence
+- `GoodsReceipt` / `GoodsReceiptLine` (GRN, immutable lines, void with reason) and `RequisitionDocument`
+  (sha256-fingerprinted files; never deleted, only voided). Document types include `order_amendment` and
+  `return_record`. Database triggers keep evidence and audit events append-only.
+
+### 2.4 `RequisitionApproval`
+- One row per approval request: `version` (the requisition version that was approved), `requested_by`, `note`,
+  `decision` (`""` pending, `approved`, `rejected`, `withdrawn`), `decided_by`, `decided_at`, `reason`.
+- At most one pending request per requisition (`rqn_approval_one_pending`). An approval is valid only for the
+  version it was given for; any later draft edit makes it stale.
+- Required before sending only when `PROCUREMENT_APPROVAL_REQUIRED=true` (default off). Approvers hold the
+  `requisition.approve` permission (admin role) and may not be the requester, the owner or a draft editor.
+
+### 2.5 `RequisitionTransaction`
+- Payments and refunds: `transaction_type` (`payment`, `refund`), `amount`, `settled_at`, `reference`.
 
 ---
 
 ## 3. API Endpoints & Transport Contracts
 
-| Method & Path | View Class | Purpose & Contract |
-|---|---|---|
-| `GET /api/labs/procurement/requisitions` | `RequisitionListCreateAPIView` | Filtered list of requisitions. |
-| `POST /api/labs/procurement/requisitions` | `RequisitionListCreateAPIView` | Create a requisition. |
-| `GET /api/labs/procurement/requisitions/{id}` | `RequisitionDetailAPIView` | PO detail with line items and transactions. |
-| `PATCH /api/labs/procurement/requisitions/{id}` | `RequisitionDetailAPIView` | Update a requisition. |
-| `POST /api/labs/procurement/requisitions/{id}/items` | `RequisitionItemListCreateAPIView` | Add line items and resource allocations. |
-| `POST /api/labs/procurement/requisitions/{id}/transactions` | `RequisitionTransactionListCreateAPIView` | Record payment/refund. |
+All paths are under `/api/labs/`. Writes to a requisition require `If-Match` with its current ETag (412 when stale,
+428 when missing). Actions that need a reason take `{"reason": "..."}` (≥ 5 characters). The OpenAPI files under
+`openapi/` are the authoritative contract.
+
+### Register and queries
+| Method & Path | Purpose |
+|---|---|
+| `GET requisitions` | Paginated register. Filters: `status`, `q` (number, vendor, PO, notes, line text), `overdue`, `shared_with_me`, `ordering`. Rows carry `is_overdue`. |
+| `POST requisitions` | Create a draft. |
+| `GET requisitions/summary` | Totals for the whole filtered register (`shared_with_me`, `q`): per-status counts, overdue, awaiting delivery, vendors, lines, estimated totals per currency (cancelled excluded). |
+| `GET requisition-lines/outstanding` | Ordered lines not yet fully received, across requisitions (`q`, `overdue`, `requisition_id`), with `days_late` and the requisition ETag. |
+| `GET goods-receipts` | Goods receipt register across requisitions (`state`, `q`). |
+| `GET requisitions/{id}` | Detail with `access`, `receiving` summary, `approval`, `is_overdue` and the `can_*` flags the UI uses. |
+
+### Drafting and collaboration
+| Method & Path | Purpose |
+|---|---|
+| `PATCH requisitions/{id}/draft` | Edit the draft header. |
+| `GET/POST requisitions/{id}/items`, `…/items/draft`, `PATCH/DELETE …/items/{item_id}` | Lines. |
+| `POST requisitions/{id}/actions/apply-line-changes` | Batch of live-sheet cell changes. |
+| `GET requisitions/{id}/line-cell-changes` | Per-cell change history. |
+| `GET/PUT/DELETE requisitions/{id}/collaborators[/{user_id}]`, `GET …/collaborator-candidates` | Sharing (section 4). |
+| `POST requisitions/{id}/actions/report-presence` | Live presence. |
+
+### Approval (optional)
+| Method & Path | Purpose |
+|---|---|
+| `POST requisitions/{id}/actions/request-approval` | Draft editor asks for approval of the current version (`note`). Notifies approvers. |
+| `POST requisitions/{id}/actions/approve` | Approver approves (segregation of duties enforced; 403 otherwise). |
+| `POST requisitions/{id}/actions/reject` | Approver rejects with a reason. |
+
+### Lifecycle, receiving and corrections
+| Method & Path | Purpose |
+|---|---|
+| `POST requisitions/{id}/actions/change-status` | Send, return to draft, record the order, cancel. Sending requires a valid approval when approval is required. |
+| `POST requisitions/{id}/actions/update-references` | Company references (PO, request number, vendor). |
+| `GET/POST requisitions/{id}/documents`, `…/download`, `…/actions/void` | Evidence documents. |
+| `GET/POST requisitions/{id}/receipts`, `GET …/receipts/{rid}`, `…/record`, `…/actions/void` | Goods receipts (GRN). |
+| `POST goods-receipts/actions/record-delivery` | One physical delivery for up to 20 requisitions: one GRN each, all or nothing. Each part carries its own `if_match` and document ids. |
+| `POST requisitions/{id}/actions/close-remaining` | Stop expecting the outstanding units (reason); the requisition becomes received if nothing else is open. |
+| `POST requisitions/{id}/actions/amend-order` | Change order (submitted, ordered, received): new quantities, new lines, reason, optional `order_amendment` documents. Cannot go below received + closed units or the allocated quantity and value. |
+| `POST requisitions/{id}/actions/revise-prices` | Prices that arrive later (reason). |
+| `POST requisitions/{id}/actions/record-return` | Loans only: borrowed goods returned to the lender, with a `return_record` document; requires no allocations. |
+| `GET/POST requisition-items/{id}/resources` | Allocate received units to lab resources. |
+| `POST requisition-items/{id}/resources/{allocation_id}/actions/release` | Remove an allocation (reason, audited). |
+| `GET/POST requisitions/{id}/transactions` | Payments and refunds. |
+| `GET requisitions/{id}/audit-events`, `…/audit-integrity` | Audit trail and hash-chain check. |
+| `GET requisitions/{id}/request-form` | Printable request form. |
+
+### Notifications
+Users get an in-app notification (linking to `/requisitions?open={id}`) when they are invited or their role
+changes, when an approval is requested or decided, when goods are received, when remaining units are closed, when
+the order is amended, and when a sent requisition is returned to draft or cancelled. The actor is never notified of
+their own change.
 
 ---
 

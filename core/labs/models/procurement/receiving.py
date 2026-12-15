@@ -35,6 +35,8 @@ class RequisitionDocumentType(models.TextChoices):
     TRANSFER_RECORD = "transfer_record", _("Internal transfer record")
     LOAN_AGREEMENT = "loan_agreement", _("Loan / rental agreement")
     CORRECTION = "correction", _("Correction / cancellation record")
+    ORDER_AMENDMENT = "order_amendment", _("Order amendment / change order")
+    RETURN_RECORD = "return_record", _("Return / handback record")
     OTHER = "other", _("Other")
 
 

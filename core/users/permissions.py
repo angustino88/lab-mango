@@ -67,6 +67,10 @@ class LabsPermission(models.TextChoices):
     TELEMETRY_PROFILE_APPROVE = "telemetry_profile.approve", "Approve telemetry device profiles after their bench test"
     SERVICE_DESK_ADMINISTER = "service_desk.administer", "Administer the service desk"
     DIRECTORY_READ = "directory.read", "Read user groups and their members"
+    REQUISITION_APPROVE = (
+        "requisition.approve",
+        "Approve or reject requisitions before they are committed (not one's own or one being edited)",
+    )
 
 
 _P = LabsPermission
@@ -101,6 +105,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[LabsPermission]] = {
             _P.TELEMETRY_PROFILE_APPROVE,
             _P.SERVICE_DESK_ADMINISTER,
             _P.DIRECTORY_READ,
+            _P.REQUISITION_APPROVE,
         }
     ),
 }

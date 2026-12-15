@@ -65,6 +65,60 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
       summary: Get Goods Receipts
+  /api/labs/goods-receipts/actions/record-delivery:
+    post:
+      operationId: labs_goods_receipts_actions_record_delivery_create
+      description: 'Record one delivery covering several requisitions: one goods receipt
+        each, all or nothing.'
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeliveryInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeliveryInput'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsDeliveryReceiptsSerializersGoodsReceiptRegisterListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Record Delivery Goods Receipts
   /api/labs/requisition-items/{requisition_item_id}/resources:
     get:
       operationId: labs_requisition_items_resources_retrieve_by_requisition_item_id
@@ -163,6 +217,135 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Create Requisition Items Resources by Requisition Item ID
+  /api/labs/requisition-items/{requisition_item_id}/resources/{allocation_id}/actions/release:
+    post:
+      operationId: labs_requisition_items_resources_actions_release_create_by_requisition_item_id_allocation_id
+      description: Remove a resource registered against a requisition line by mistake;
+        the audit trail keeps it.
+      parameters:
+      - in: path
+        name: allocation_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: requisition_item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequisitionReasonInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RequisitionReasonInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequisitionReasonInput'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionItemResourceReleasedEmptyResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Release Requisition Items Resources by Requisition Item ID Allocation
+        ID
+  /api/labs/requisition-lines/outstanding:
+    get:
+      operationId: labs_requisition_lines_outstanding_retrieve
+      description: Lines still expecting units across sent and ordered requisitions,
+        earliest needed-by first.
+      parameters:
+      - in: query
+        name: overdue
+        schema:
+          enum:
+          - 'true'
+          - 'false'
+          type: string
+          minLength: 1
+        description: '* `true` - true
+
+          * `false` - false'
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: requisition_id
+        schema:
+          type: integer
+          minimum: 1
+      tags:
+      - Procurement
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutstandingLineListSerializersOutstandingLinePaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The requested page does not exist (page beyond the last page).
+      summary: Get Requisition Lines Outstanding
   /api/labs/requisition-priorities:
     get:
       operationId: labs_requisition_priorities_retrieve
@@ -205,6 +388,41 @@ paths:
       description: List and create requisitions.
       parameters:
       - in: query
+        name: ordering
+        schema:
+          enum:
+          - -request_date
+          - request_date
+          - needed_by_date
+          - -needed_by_date
+          - -updated
+          type: string
+          minLength: 1
+        description: '* `-request_date` - -request_date
+
+          * `request_date` - request_date
+
+          * `needed_by_date` - needed_by_date
+
+          * `-needed_by_date` - -needed_by_date
+
+          * `-updated` - -updated'
+      - in: query
+        name: overdue
+        schema:
+          enum:
+          - 'true'
+          - 'false'
+          type: string
+          minLength: 1
+        description: 'true: only late requisitions (past needed-by while awaiting
+          goods, or a loan past its return).
+
+
+          * `true` - true
+
+          * `false` - false'
+      - in: query
         name: page
         schema:
           type: integer
@@ -215,6 +433,13 @@ paths:
           type: integer
           maximum: 100
           minimum: 1
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+        description: Number (RQN-000042), supplier, company request or PO number,
+          notes or a line description.
       - in: query
         name: shared_with_me
         schema:
@@ -230,6 +455,29 @@ paths:
           * `true` - true
 
           * `false` - false'
+      - in: query
+        name: status
+        schema:
+          enum:
+          - draft
+          - submitted
+          - ordered
+          - received
+          - cancelled
+          - returned
+          type: string
+          minLength: 1
+        description: '* `draft` - Draft
+
+          * `submitted` - Sent to company
+
+          * `ordered` - Ordered by company
+
+          * `received` - Received
+
+          * `cancelled` - Cancelled
+
+          * `returned` - Returned to lender'
       tags:
       - Procurement
       security:
@@ -324,6 +572,66 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Get Requisitions by Requisition ID
+  /api/labs/requisitions/{requisition_id}/actions/amend-order:
+    post:
+      operationId: labs_requisitions_actions_amend_order_create_by_requisition_id
+      description: Change a committed order (quantities, extra lines); a reason is
+        mandatory and the amendment is numbered.
+      parameters:
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AmendOrderInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AmendOrderInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AmendOrderInput'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetailSerializersRequisitionDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Amend Order Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/apply-line-changes:
     post:
       operationId: labs_requisitions_actions_apply_line_changes_create_by_requisition_id
@@ -383,6 +691,65 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Apply Line Changes Requisitions by Requisition ID
+  /api/labs/requisitions/{requisition_id}/actions/approve:
+    post:
+      operationId: labs_requisitions_actions_approve_create_by_requisition_id
+      description: Approve the pending request (not one's own, nor a requisition one
+        owns or edits).
+      parameters:
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionInput'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetailSerializersRequisitionDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Approve Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/change-status:
     post:
       operationId: labs_requisitions_actions_change_status_create_by_requisition_id
@@ -443,6 +810,184 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Change Status Requisitions by Requisition ID
+  /api/labs/requisitions/{requisition_id}/actions/close-remaining:
+    post:
+      operationId: labs_requisitions_actions_close_remaining_create_by_requisition_id
+      description: Close the units that will never arrive (short delivery accepted,
+        back-order cancelled); reason required.
+      parameters:
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseRemainingInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CloseRemainingInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CloseRemainingInput'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetailSerializersRequisitionDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Close Remaining Requisitions by Requisition ID
+  /api/labs/requisitions/{requisition_id}/actions/record-return:
+    post:
+      operationId: labs_requisitions_actions_record_return_create_by_requisition_id
+      description: Record that loaned equipment went back to the lender (signed return
+        record required).
+      parameters:
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanReturnInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoanReturnInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoanReturnInput'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetailSerializersRequisitionDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Record Return Requisitions by Requisition ID
+  /api/labs/requisitions/{requisition_id}/actions/reject:
+    post:
+      operationId: labs_requisitions_actions_reject_create_by_requisition_id
+      description: Reject the pending request with a reason.
+      parameters:
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionInput'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetailSerializersRequisitionDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Reject Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/report-presence:
     post:
       operationId: labs_requisitions_actions_report_presence_create_by_requisition_id
@@ -496,6 +1041,64 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Report Presence Requisitions by Requisition ID
+  /api/labs/requisitions/{requisition_id}/actions/request-approval:
+    post:
+      operationId: labs_requisitions_actions_request_approval_create_by_requisition_id
+      description: Ask for approval of the draft as it stands now (owner or editor).
+      parameters:
+      - in: path
+        name: requisition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Procurement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestApprovalInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RequestApprovalInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequestApprovalInput'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetailSerializersRequisitionDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Request Approval Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/revise-prices:
     post:
       operationId: labs_requisitions_actions_revise_prices_create_by_requisition_id
@@ -1845,8 +2448,101 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Create Requisitions Transactions by Requisition ID
+  /api/labs/requisitions/summary:
+    get:
+      operationId: labs_requisitions_summary_retrieve
+      description: Counts and totals over every requisition in scope, so the register
+        tabs and KPIs are not page-bound.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+        description: Number (RQN-000042), supplier, company request or PO number,
+          notes or a line description.
+      - in: query
+        name: shared_with_me
+        schema:
+          enum:
+          - 'true'
+          - 'false'
+          type: string
+          minLength: 1
+        description: 'true: only requisitions the caller was invited to collaborate
+          on.
+
+
+          * `true` - true
+
+          * `false` - false'
+      tags:
+      - Procurement
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionRegisterSummarySerializersRequisitionRegisterSummaryDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Requisitions Summary
 components:
   schemas:
+    AmendLineInput:
+      type: object
+      properties:
+        item_id:
+          type: integer
+          minimum: 1
+        quantity:
+          type: integer
+          maximum: 1000000
+          minimum: 1
+      required:
+      - item_id
+      - quantity
+    AmendOrderInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 5
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmendLineInput'
+        new_lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftLineInput'
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Optional change-order evidence uploaded to the requisition
+            beforehand.
+          maxItems: 50
+      required:
+      - reason
+    ApprovalDecisionInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          description: Required to reject.
+          maxLength: 2000
     Choice:
       type: object
       description: ENU-1 ``{value, label}``.
@@ -1860,6 +2556,91 @@ components:
       required:
       - label
       - value
+    CloseRemainingInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 5
+        item_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Lines to close; empty closes every line that still expects
+            units.
+          maxItems: 500
+      required:
+      - reason
+    CurrencyAmount:
+      type: object
+      properties:
+        amount:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+      required:
+      - amount
+      - currency
+    DeliveryInput:
+      type: object
+      properties:
+        received_at:
+          type: string
+          format: date-time
+        received_by_name:
+          type: string
+          default: ''
+          maxLength: 255
+        carrier:
+          type: string
+          default: ''
+          maxLength: 255
+        delivery_note_number:
+          type: string
+          default: ''
+          maxLength: 100
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryPartInput'
+      required:
+      - parts
+      - received_at
+    DeliveryPartInput:
+      type: object
+      properties:
+        requisition_id:
+          type: integer
+          minimum: 1
+        if_match:
+          type: string
+          description: The requisition's ETag, as If-Match would carry it.
+          maxLength: 100
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptLineInput'
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Proof of delivery uploaded to this requisition beforehand.
+          maxItems: 50
+          minItems: 1
+      required:
+      - document_ids
+      - if_match
+      - lines
+      - requisition_id
     DiscrepancyEnum:
       enum:
       - none
@@ -1903,6 +2684,8 @@ components:
       - transfer_record
       - loan_agreement
       - correction
+      - order_amendment
+      - return_record
       - other
       type: string
       description: '* `quotation` - Quotation
@@ -1940,6 +2723,10 @@ components:
         * `loan_agreement` - Loan / rental agreement
 
         * `correction` - Correction / cancellation record
+
+        * `order_amendment` - Order amendment / change order
+
+        * `return_record` - Return / handback record
 
         * `other` - Other'
     DraftLineChangeInput:
@@ -2110,6 +2897,16 @@ components:
         * `priority_id` - Priority
 
         * `notes` - Notes'
+    GoodsDeliveryReceiptsSerializersGoodsReceiptRegisterListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptRegister'
+      required:
+      - data
     GoodsReceipt:
       type: object
       properties:
@@ -2590,6 +3387,28 @@ components:
             $ref: '#/components/schemas/LineCellChange'
       required:
       - data
+    LoanReturnInput:
+      type: object
+      properties:
+        returned_at:
+          type: string
+          format: date-time
+        document_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Documents uploaded beforehand; one must be the signed return
+            record.
+          maxItems: 50
+          minItems: 1
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - document_ids
+      - returned_at
     Money:
       type: object
       description: 'FMT-2 money: ``amount`` is a decimal string, ``currency`` is ISO
@@ -2609,6 +3428,123 @@ components:
     NullEnum:
       enum:
       - null
+    OutstandingLine:
+      type: object
+      description: A requisition line still expecting units, with what the receive
+        dialog needs (requisition ETag).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requisition:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionRelation'
+          readOnly: true
+        requisition_etag:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        supplier:
+          type: string
+          readOnly: true
+        needed_by_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        description:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+          nullable: true
+        quantity:
+          type: integer
+          readOnly: true
+        quantity_accepted:
+          type: integer
+          readOnly: true
+        quantity_closed:
+          type: integer
+          readOnly: true
+          description: Units that will not be delivered (closed short with a reason);
+            they no longer count as outstanding.
+        quantity_outstanding:
+          type: integer
+          readOnly: true
+        days_late:
+          type: integer
+          nullable: true
+          description: Days past the requisition's needed-by date; null when not late
+            or no date.
+          readOnly: true
+      required:
+      - channel
+      - days_late
+      - description
+      - id
+      - needed_by_date
+      - quantity
+      - quantity_accepted
+      - quantity_closed
+      - quantity_outstanding
+      - requisition
+      - requisition_etag
+      - status
+      - supplier
+      - unit
+    OutstandingLineListSerializersOutstandingLinePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/OutstandingLineListSerializersOutstandingLinePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutstandingLine'
+      required:
+      - data
+      - meta
+    OutstandingLineListSerializersOutstandingLinePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    OutstandingLineListSerializersOutstandingLinePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/OutstandingLineListSerializersOutstandingLinePagination'
+      required:
+      - pagination
     PatchedDraftLinePatchInput:
       type: object
       properties:
@@ -2702,6 +3638,10 @@ components:
         rejected_quantity:
           type: integer
           readOnly: true
+        closed_quantity:
+          type: integer
+          readOnly: true
+          description: Units closed as never coming.
         outstanding_quantity:
           type: integer
           readOnly: true
@@ -2726,11 +3666,19 @@ components:
       - active_document_count
       - active_receipt_count
       - allocated_quantity
+      - closed_quantity
       - ordered_quantity
       - outstanding_quantity
       - pricing_status
       - rejected_quantity
       - voided_receipt_count
+    RequestApprovalInput:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+          maxLength: 2000
     Requisition:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -2816,6 +3764,11 @@ components:
           - currency
           additionalProperties: false
           readOnly: true
+        is_overdue:
+          type: boolean
+          description: Still awaiting goods after the needed-by date, or a loan kept
+            past its return date.
+          readOnly: true
         notes:
           type: string
         created_at:
@@ -2836,6 +3789,7 @@ components:
       - company_request_number
       - created_at
       - id
+      - is_overdue
       - item_count
       - lines_total
       - purchase_order_number
@@ -2865,6 +3819,62 @@ components:
       - can_edit_draft
       - can_manage_collaborators
       - role
+    RequisitionApprovalSummary:
+      type: object
+      description: Approval of the requisition before it is committed (segregation
+        of duties).
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_required:
+          type: boolean
+          readOnly: true
+          description: Committing needs an approved current version.
+        can_request:
+          type: boolean
+          readOnly: true
+        can_decide:
+          type: boolean
+          readOnly: true
+        requested_by:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionPerson'
+          readOnly: true
+          nullable: true
+        requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        note:
+          type: string
+          readOnly: true
+        decided_by:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionPerson'
+          readOnly: true
+          nullable: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        reason:
+          type: string
+          readOnly: true
+      required:
+      - can_decide
+      - can_request
+      - decided_at
+      - decided_by
+      - is_required
+      - note
+      - reason
+      - requested_at
+      - requested_by
+      - status
     RequisitionAuditEvent:
       type: object
       properties:
@@ -3221,6 +4231,37 @@ components:
         collaborator_count:
           type: integer
           readOnly: true
+        is_overdue:
+          type: boolean
+          description: Still awaiting goods after the needed-by date, or a loan kept
+            past its return date.
+          readOnly: true
+        amendment_number:
+          type: integer
+          readOnly: true
+          description: 'How many times the order was amended after it was committed
+            (0: never).'
+        returned_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: 'Loan channel: when the equipment was handed back to the lender.'
+        approval:
+          allOf:
+          - $ref: '#/components/schemas/RequisitionApprovalSummary'
+          readOnly: true
+        can_close_remaining:
+          type: boolean
+          description: 'Some units arrived and others are still expected: the rest
+            can be closed as never coming.'
+          readOnly: true
+        can_record_return:
+          type: boolean
+          readOnly: true
+        can_amend_order:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -3232,6 +4273,11 @@ components:
       required:
       - access
       - allowed_transitions
+      - amendment_number
+      - approval
+      - can_amend_order
+      - can_close_remaining
+      - can_record_return
       - channel
       - collaborator_count
       - commit_evidence
@@ -3239,6 +4285,7 @@ components:
       - counterparty_label
       - created_at
       - id
+      - is_overdue
       - item_count
       - lifecycle
       - lines_total
@@ -3250,6 +4297,7 @@ components:
       - receiving
       - request_date
       - requisition_number
+      - returned_at
       - status
       - submitted_at
       - supplier
@@ -3661,6 +4709,14 @@ components:
         quantity_rejected:
           type: integer
           readOnly: true
+        quantity_closed:
+          type: integer
+          readOnly: true
+          description: Units closed as never coming.
+        quantity_outstanding:
+          type: integer
+          description: 'Units still expected: ordered, less accepted, less closed.'
+          readOnly: true
         allocated_count:
           type: integer
           readOnly: true
@@ -3682,6 +4738,8 @@ components:
       - purpose
       - quantity
       - quantity_accepted
+      - quantity_closed
+      - quantity_outstanding
       - quantity_rejected
       - requisition
       - unit
@@ -3792,6 +4850,14 @@ components:
         quantity_rejected:
           type: integer
           readOnly: true
+        quantity_closed:
+          type: integer
+          readOnly: true
+          description: Units closed as never coming.
+        quantity_outstanding:
+          type: integer
+          description: 'Units still expected: ordered, less accepted, less closed.'
+          readOnly: true
         allocated_count:
           type: integer
           readOnly: true
@@ -3813,6 +4879,8 @@ components:
       - purpose
       - quantity
       - quantity_accepted
+      - quantity_closed
+      - quantity_outstanding
       - quantity_rejected
       - requisition
       - unit
@@ -3958,6 +5026,16 @@ components:
           $ref: '#/components/schemas/RequisitionItemResourceListSerializersRequisitionItemResourcePagination'
       required:
       - pagination
+    RequisitionItemResourceReleasedEmptyResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - data
     RequisitionItemResourceSerializersRequisitionItemResourceDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -4152,6 +5230,15 @@ components:
             $ref: '#/components/schemas/RequisitionPriorityOption'
       required:
       - data
+    RequisitionReasonInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 5
+      required:
+      - reason
     RequisitionReferencesInput:
       type: object
       properties:
@@ -4169,6 +5256,53 @@ components:
           default: ''
           description: Required when an already recorded reference is corrected.
           maxLength: 2000
+    RequisitionRegisterSummary:
+      type: object
+      description: 'Figures over every requisition in scope (not one page): tab counts
+        and register KPIs.'
+      properties:
+        total_count:
+          type: integer
+          readOnly: true
+        status_counts:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionStatusCount'
+          readOnly: true
+        overdue_count:
+          type: integer
+          readOnly: true
+        awaiting_delivery_count:
+          type: integer
+          readOnly: true
+        supplier_count:
+          type: integer
+          readOnly: true
+        line_count:
+          type: integer
+          readOnly: true
+        estimated_totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrencyAmount'
+          readOnly: true
+          description: Agreed total, else the sum of the lines; cancelled excluded.
+      required:
+      - awaiting_delivery_count
+      - estimated_totals
+      - line_count
+      - overdue_count
+      - status_counts
+      - supplier_count
+      - total_count
+    RequisitionRegisterSummarySerializersRequisitionRegisterSummaryDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RequisitionRegisterSummary'
+      required:
+      - data
     RequisitionRelation:
       type: object
       description: "REL-3 relation to a requisition; ``name`` is its number and supplier\
@@ -4252,6 +5386,14 @@ components:
         quantity_rejected:
           type: integer
           readOnly: true
+        quantity_closed:
+          type: integer
+          readOnly: true
+          description: Units closed as never coming.
+        quantity_outstanding:
+          type: integer
+          description: 'Units still expected: ordered, less accepted, less closed.'
+          readOnly: true
         allocated_count:
           type: integer
           readOnly: true
@@ -4273,12 +5415,27 @@ components:
       - purpose
       - quantity
       - quantity_accepted
+      - quantity_closed
+      - quantity_outstanding
       - quantity_rejected
       - requisition
       - unit
       - unit_price
       - version
       x-embedded-resource: true
+    RequisitionStatusCount:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        count:
+          type: integer
+          readOnly: true
+      required:
+      - count
+      - status
     RequisitionStatusTransitionInput:
       type: object
       properties:

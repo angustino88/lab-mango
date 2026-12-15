@@ -1,8 +1,8 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 615,
-  "generated_at": "2026-12-14",
+  "total_endpoints": 625,
+  "generated_at": "2026-12-15",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -82810,6 +82810,532 @@
       }
     },
     {
+      "endpoint": "/api/labs/goods-receipts/actions/record-delivery",
+      "method": "POST",
+      "operation_id": "labs_goods_receipts_actions_record_delivery_create",
+      "summary": "Record Delivery Goods Receipts",
+      "description": "Record one delivery covering several requisitions: one goods receipt each, all or nothing.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "received_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "received_by_name": {
+              "type": "string",
+              "default": "",
+              "maxLength": 255
+            },
+            "carrier": {
+              "type": "string",
+              "default": "",
+              "maxLength": 255
+            },
+            "delivery_note_number": {
+              "type": "string",
+              "default": "",
+              "maxLength": 100
+            },
+            "notes": {
+              "type": "string",
+              "default": "",
+              "maxLength": 2000
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "requisition_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "if_match": {
+                    "type": "string",
+                    "description": "The requisition's ETag, as If-Match would carry it.",
+                    "maxLength": 100
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "document_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "description": "Proof of delivery uploaded to this requisition beforehand.",
+                    "maxItems": 50,
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "document_ids",
+                  "if_match",
+                  "lines",
+                  "requisition_id"
+                ]
+              }
+            }
+          },
+          "required": [
+            "parts",
+            "received_at"
+          ]
+        },
+        "example_payload": {
+          "received_at": "2026-10-20T12:00:00Z",
+          "received_by_name": "",
+          "carrier": "",
+          "delivery_note_number": "",
+          "notes": "",
+          "parts": [
+            {
+              "requisition_id": 1,
+              "if_match": "string",
+              "lines": [
+                {}
+              ],
+              "document_ids": [
+                {}
+              ]
+            }
+          ]
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "A goods receipt in the cross-requisition register, with the requisition it belongs to.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "receipt_number": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "sequence": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Receipt number within the requisition (1, 2, ...)."
+                    },
+                    "received_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "description": "When the goods physically arrived."
+                    },
+                    "received_by_name": {
+                      "type": "string",
+                      "readOnly": true,
+                      "description": "Person who physically took delivery, if not the recording user."
+                    },
+                    "carrier": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "delivery_note_number": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "notes": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "recorded_by": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "required": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "recorded_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "is_voided": {
+                      "type": "boolean",
+                      "readOnly": true
+                    },
+                    "voided_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "voided_by": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "required": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "void_reason": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "document_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "record_fingerprint": {
+                      "type": "string",
+                      "description": "SHA-256 of the printed receipt record; printed on every page of the PDF.",
+                      "readOnly": true
+                    },
+                    "signed_record_count": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "record_url": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "requisition": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "carrier",
+                    "delivery_note_number",
+                    "document_ids",
+                    "id",
+                    "is_voided",
+                    "lines",
+                    "notes",
+                    "receipt_number",
+                    "received_at",
+                    "received_by_name",
+                    "record_fingerprint",
+                    "record_url",
+                    "recorded_at",
+                    "recorded_by",
+                    "requisition",
+                    "sequence",
+                    "signed_record_count",
+                    "void_reason",
+                    "voided_at",
+                    "voided_by"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": [
+              {
+                "id": 1,
+                "receipt_number": "string",
+                "sequence": 1,
+                "received_at": "2026-10-20T12:00:00Z",
+                "received_by_name": "string",
+                "carrier": "string",
+                "delivery_note_number": "string",
+                "notes": "string",
+                "recorded_by": {
+                  "type": null,
+                  "description": null
+                },
+                "recorded_at": "2026-10-20T12:00:00Z",
+                "is_voided": true,
+                "voided_at": "2026-10-20T12:00:00Z",
+                "voided_by": {
+                  "type": null,
+                  "description": null
+                },
+                "void_reason": "string",
+                "lines": [
+                  {}
+                ],
+                "document_ids": [
+                  {}
+                ],
+                "record_fingerprint": "string",
+                "signed_record_count": 1,
+                "record_url": "string",
+                "requisition": {}
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/groups",
       "method": "GET",
       "operation_id": "labs_groups_retrieve",
@@ -103282,6 +103808,634 @@
       }
     },
     {
+      "endpoint": "/api/labs/requisition-items/{requisition_item_id}/resources/{allocation_id}/actions/release",
+      "method": "POST",
+      "operation_id": "labs_requisition_items_resources_actions_release_create_by_requisition_item_id_allocation_id",
+      "summary": "Release Requisition Items Resources by Requisition Item ID Allocation ID",
+      "description": "Remove a resource registered against a requisition line by mistake; the audit trail keeps it.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "allocation_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "requisition_item_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "maxLength": 2000,
+              "minLength": 5
+            }
+          },
+          "required": [
+            "reason"
+          ]
+        },
+        "example_payload": {
+          "reason": "string"
+        }
+      },
+      "responses": {
+        "204": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "additionalProperties": {},
+                "readOnly": true
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {}
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/requisition-lines/outstanding",
+      "method": "GET",
+      "operation_id": "labs_requisition_lines_outstanding_retrieve",
+      "summary": "Get Requisition Lines Outstanding",
+      "description": "Lines still expecting units across sent and ordered requisitions, earliest needed-by first.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "overdue",
+          "in": "query",
+          "required": false,
+          "description": "* `true` - true\n* `false` - false",
+          "schema": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        {
+          "name": "requisition_id",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "A requisition line still expecting units, with what the receive dialog needs (requisition ETag).",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "requisition": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "requisition_etag": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "channel": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "supplier": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "needed_by_date": {
+                      "type": "string",
+                      "format": "date",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "description": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "unit": {
+                      "type": "string",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "quantity_accepted": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "quantity_closed": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Units that will not be delivered (closed short with a reason); they no longer count as outstanding."
+                    },
+                    "quantity_outstanding": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "days_late": {
+                      "type": "integer",
+                      "nullable": true,
+                      "description": "Days past the requisition's needed-by date; null when not late or no date.",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "channel",
+                    "days_late",
+                    "description",
+                    "id",
+                    "needed_by_date",
+                    "quantity",
+                    "quantity_accepted",
+                    "quantity_closed",
+                    "quantity_outstanding",
+                    "requisition",
+                    "requisition_etag",
+                    "status",
+                    "supplier",
+                    "unit"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "requisition": {},
+                "requisition_etag": "string",
+                "status": {},
+                "channel": {},
+                "supplier": "string",
+                "needed_by_date": "2026-10-20",
+                "description": "string",
+                "unit": "string",
+                "quantity": 1,
+                "quantity_accepted": 1,
+                "quantity_closed": 1,
+                "quantity_outstanding": 1,
+                "days_late": 1
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "The requested page does not exist (page beyond the last page).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/requisition-priorities",
       "method": "GET",
       "operation_id": "labs_requisition_priorities_retrieve",
@@ -103422,6 +104576,37 @@
       ],
       "parameters": [
         {
+          "name": "ordering",
+          "in": "query",
+          "required": false,
+          "description": "* `-request_date` - -request_date\n* `request_date` - request_date\n* `needed_by_date` - needed_by_date\n* `-needed_by_date` - -needed_by_date\n* `-updated` - -updated",
+          "schema": {
+            "enum": [
+              "-request_date",
+              "request_date",
+              "needed_by_date",
+              "-needed_by_date",
+              "-updated"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "overdue",
+          "in": "query",
+          "required": false,
+          "description": "true: only late requisitions (past needed-by while awaiting goods, or a loan past its return).\n\n* `true` - true\n* `false` - false",
+          "schema": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
           "name": "page",
           "in": "query",
           "required": false,
@@ -103443,6 +104628,16 @@
           }
         },
         {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        {
           "name": "shared_with_me",
           "in": "query",
           "required": false,
@@ -103451,6 +104646,24 @@
             "enum": [
               "true",
               "false"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "description": "* `draft` - Draft\n* `submitted` - Sent to company\n* `ordered` - Ordered by company\n* `received` - Received\n* `cancelled` - Cancelled\n* `returned` - Returned to lender",
+          "schema": {
+            "enum": [
+              "draft",
+              "submitted",
+              "ordered",
+              "received",
+              "cancelled",
+              "returned"
             ],
             "type": "string",
             "minLength": 1
@@ -103583,6 +104796,11 @@
                       "additionalProperties": false,
                       "readOnly": true
                     },
+                    "is_overdue": {
+                      "type": "boolean",
+                      "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                      "readOnly": true
+                    },
                     "notes": {
                       "type": "string"
                     },
@@ -103610,6 +104828,7 @@
                     "company_request_number",
                     "created_at",
                     "id",
+                    "is_overdue",
                     "item_count",
                     "lines_total",
                     "purchase_order_number",
@@ -103652,6 +104871,7 @@
                   "type": null,
                   "description": null
                 },
+                "is_overdue": true,
                 "notes": "string",
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z",
@@ -103959,6 +105179,11 @@
               "additionalProperties": false,
               "readOnly": true
             },
+            "is_overdue": {
+              "type": "boolean",
+              "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+              "readOnly": true
+            },
             "notes": {
               "type": "string"
             },
@@ -104039,6 +105264,7 @@
             "company_request_number",
             "created_at",
             "id",
+            "is_overdue",
             "item_count",
             "lines_total",
             "purchase_order_number",
@@ -104072,6 +105298,7 @@
             "amount": "string",
             "currency": "string"
           },
+          "is_overdue": true,
           "notes": "string",
           "created_at": "2026-10-20T12:00:00Z",
           "updated_at": "2026-10-20T12:00:00Z",
@@ -104205,6 +105432,11 @@
                     "additionalProperties": false,
                     "readOnly": true
                   },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
                   "notes": {
                     "type": "string"
                   },
@@ -104232,6 +105464,7 @@
                   "company_request_number",
                   "created_at",
                   "id",
+                  "is_overdue",
                   "item_count",
                   "lines_total",
                   "purchase_order_number",
@@ -104265,6 +105498,7 @@
                 "amount": {},
                 "currency": {}
               },
+              "is_overdue": true,
               "notes": "string",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
@@ -104328,6 +105562,178 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/requisitions/summary",
+      "method": "GET",
+      "operation_id": "labs_requisitions_summary_retrieve",
+      "summary": "Get Requisitions Summary",
+      "description": "Counts and totals over every requisition in scope, so the register tabs and KPIs are not page-bound.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        {
+          "name": "shared_with_me",
+          "in": "query",
+          "required": false,
+          "description": "true: only requisitions the caller was invited to collaborate on.\n\n* `true` - true\n* `false` - false",
+          "schema": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "Figures over every requisition in scope (not one page): tab counts and register KPIs.",
+                "properties": {
+                  "total_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "status_counts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "overdue_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "awaiting_delivery_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "supplier_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "line_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "estimated_totals": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Agreed total, else the sum of the lines; cancelled excluded."
+                  }
+                },
+                "required": [
+                  "awaiting_delivery_count",
+                  "estimated_totals",
+                  "line_count",
+                  "overdue_count",
+                  "status_counts",
+                  "supplier_count",
+                  "total_count"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "total_count": 1,
+              "status_counts": [
+                {}
+              ],
+              "overdue_count": 1,
+              "awaiting_delivery_count": 1,
+              "supplier_count": 1,
+              "line_count": 1,
+              "estimated_totals": [
+                {}
+              ]
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -104592,6 +105998,45 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -104606,6 +106051,11 @@
                 "required": [
                   "access",
                   "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
                   "channel",
                   "collaborator_count",
                   "commit_evidence",
@@ -104613,6 +106063,7 @@
                   "counterparty_label",
                   "created_at",
                   "id",
+                  "is_overdue",
                   "item_count",
                   "lifecycle",
                   "lines_total",
@@ -104624,6 +106075,7 @@
                   "receiving",
                   "request_date",
                   "requisition_number",
+                  "returned_at",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -104674,12 +106126,703 @@
               "owner": {},
               "access": {},
               "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/amend-order",
+      "method": "POST",
+      "operation_id": "labs_requisitions_actions_amend_order_create_by_requisition_id",
+      "summary": "Amend Order Requisitions by Requisition ID",
+      "description": "Change a committed order (quantities, extra lines); a reason is mandatory and the amendment is numbered.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "requisition_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "maxLength": 2000,
+              "minLength": 5
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "item_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "maximum": 1000000,
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "item_id",
+                  "quantity"
+                ]
+              }
+            },
+            "new_lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "maximum": 1000000,
+                    "minimum": 1
+                  },
+                  "unit_price": {
+                    "type": "object",
+                    "description": "(max nesting depth reached)"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 2000
+                  },
+                  "priority_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "nullable": true
+                  },
+                  "unit": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "description",
+                  "quantity",
+                  "unit_price"
+                ]
+              }
+            },
+            "document_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "Optional change-order evidence uploaded to the requisition beforehand.",
+              "maxItems": 50
+            }
+          },
+          "required": [
+            "reason"
+          ]
+        },
+        "example_payload": {
+          "reason": "string",
+          "lines": [
+            {
+              "item_id": 1,
+              "quantity": 1
+            }
+          ],
+          "new_lines": [
+            {
+              "description": "string",
+              "quantity": 1,
+              "unit_price": {},
+              "notes": "string",
+              "purpose": "string",
+              "priority_id": 1,
+              "unit": "string"
+            }
+          ],
+          "document_ids": [
+            1
+          ]
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "supplier": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
+                  },
+                  "purchase_order_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
+                  },
+                  "request_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
+                  },
+                  "total": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "item_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "lines_total": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "currency": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    },
+                    "required": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "additionalProperties": false,
+                    "readOnly": true
+                  },
+                  "unpriced_line_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "receiving": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "allowed_transitions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
+                  "owner": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "access": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "collaborator_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "access",
+                  "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
+                  "channel",
+                  "collaborator_count",
+                  "commit_evidence",
+                  "company_request_number",
+                  "counterparty_label",
+                  "created_at",
+                  "id",
+                  "is_overdue",
+                  "item_count",
+                  "lifecycle",
+                  "lines_total",
+                  "loan_return_date",
+                  "needed_by_date",
+                  "notes",
+                  "owner",
+                  "purchase_order_number",
+                  "receiving",
+                  "request_date",
+                  "requisition_number",
+                  "returned_at",
+                  "status",
+                  "submitted_at",
+                  "supplier",
+                  "total",
+                  "unpriced_line_count",
+                  "updated_at",
+                  "version"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "requisition_number": "string",
+              "supplier": "string",
+              "purchase_order_number": "string",
+              "company_request_number": "string",
+              "request_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
+              "total": {},
+              "status": {},
+              "notes": "string",
+              "version": 1,
+              "item_count": 1,
+              "lines_total": {
+                "amount": {},
+                "currency": {}
+              },
+              "unpriced_line_count": 1,
+              "receiving": {},
+              "allowed_transitions": [
+                {}
+              ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
+              "owner": {},
+              "access": {},
+              "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -105208,6 +107351,593 @@
       }
     },
     {
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/approve",
+      "method": "POST",
+      "operation_id": "labs_requisitions_actions_approve_create_by_requisition_id",
+      "summary": "Approve Requisitions by Requisition ID",
+      "description": "Approve the pending request (not one's own, nor a requisition one owns or edits).",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "requisition_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": false,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "default": "",
+              "description": "Required to reject.",
+              "maxLength": 2000
+            }
+          }
+        },
+        "example_payload": {
+          "reason": ""
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "supplier": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
+                  },
+                  "purchase_order_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
+                  },
+                  "request_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
+                  },
+                  "total": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "item_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "lines_total": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "currency": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    },
+                    "required": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "additionalProperties": false,
+                    "readOnly": true
+                  },
+                  "unpriced_line_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "receiving": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "allowed_transitions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
+                  "owner": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "access": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "collaborator_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "access",
+                  "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
+                  "channel",
+                  "collaborator_count",
+                  "commit_evidence",
+                  "company_request_number",
+                  "counterparty_label",
+                  "created_at",
+                  "id",
+                  "is_overdue",
+                  "item_count",
+                  "lifecycle",
+                  "lines_total",
+                  "loan_return_date",
+                  "needed_by_date",
+                  "notes",
+                  "owner",
+                  "purchase_order_number",
+                  "receiving",
+                  "request_date",
+                  "requisition_number",
+                  "returned_at",
+                  "status",
+                  "submitted_at",
+                  "supplier",
+                  "total",
+                  "unpriced_line_count",
+                  "updated_at",
+                  "version"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "requisition_number": "string",
+              "supplier": "string",
+              "purchase_order_number": "string",
+              "company_request_number": "string",
+              "request_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
+              "total": {},
+              "status": {},
+              "notes": "string",
+              "version": 1,
+              "item_count": 1,
+              "lines_total": {
+                "amount": {},
+                "currency": {}
+              },
+              "unpriced_line_count": 1,
+              "receiving": {},
+              "allowed_transitions": [
+                {}
+              ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
+              "owner": {},
+              "access": {},
+              "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/requisitions/{requisition_id}/actions/change-status",
       "method": "POST",
       "operation_id": "labs_requisitions_actions_change_status_create_by_requisition_id",
@@ -105472,6 +108202,45 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -105486,6 +108255,11 @@
                 "required": [
                   "access",
                   "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
                   "channel",
                   "collaborator_count",
                   "commit_evidence",
@@ -105493,6 +108267,7 @@
                   "counterparty_label",
                   "created_at",
                   "id",
+                  "is_overdue",
                   "item_count",
                   "lifecycle",
                   "lines_total",
@@ -105504,6 +108279,7 @@
                   "receiving",
                   "request_date",
                   "requisition_number",
+                  "returned_at",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -105554,6 +108330,1809 @@
               "owner": {},
               "access": {},
               "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/close-remaining",
+      "method": "POST",
+      "operation_id": "labs_requisitions_actions_close_remaining_create_by_requisition_id",
+      "summary": "Close Remaining Requisitions by Requisition ID",
+      "description": "Close the units that will never arrive (short delivery accepted, back-order cancelled); reason required.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "requisition_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "maxLength": 2000,
+              "minLength": 5
+            },
+            "item_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "Lines to close; empty closes every line that still expects units.",
+              "maxItems": 500
+            }
+          },
+          "required": [
+            "reason"
+          ]
+        },
+        "example_payload": {
+          "reason": "string",
+          "item_ids": [
+            1
+          ]
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "supplier": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
+                  },
+                  "purchase_order_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
+                  },
+                  "request_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
+                  },
+                  "total": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "item_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "lines_total": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "currency": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    },
+                    "required": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "additionalProperties": false,
+                    "readOnly": true
+                  },
+                  "unpriced_line_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "receiving": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "allowed_transitions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
+                  "owner": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "access": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "collaborator_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "access",
+                  "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
+                  "channel",
+                  "collaborator_count",
+                  "commit_evidence",
+                  "company_request_number",
+                  "counterparty_label",
+                  "created_at",
+                  "id",
+                  "is_overdue",
+                  "item_count",
+                  "lifecycle",
+                  "lines_total",
+                  "loan_return_date",
+                  "needed_by_date",
+                  "notes",
+                  "owner",
+                  "purchase_order_number",
+                  "receiving",
+                  "request_date",
+                  "requisition_number",
+                  "returned_at",
+                  "status",
+                  "submitted_at",
+                  "supplier",
+                  "total",
+                  "unpriced_line_count",
+                  "updated_at",
+                  "version"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "requisition_number": "string",
+              "supplier": "string",
+              "purchase_order_number": "string",
+              "company_request_number": "string",
+              "request_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
+              "total": {},
+              "status": {},
+              "notes": "string",
+              "version": 1,
+              "item_count": 1,
+              "lines_total": {
+                "amount": {},
+                "currency": {}
+              },
+              "unpriced_line_count": 1,
+              "receiving": {},
+              "allowed_transitions": [
+                {}
+              ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
+              "owner": {},
+              "access": {},
+              "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/record-return",
+      "method": "POST",
+      "operation_id": "labs_requisitions_actions_record_return_create_by_requisition_id",
+      "summary": "Record Return Requisitions by Requisition ID",
+      "description": "Record that loaned equipment went back to the lender (signed return record required).",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "requisition_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "returned_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "document_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "Documents uploaded beforehand; one must be the signed return record.",
+              "maxItems": 50,
+              "minItems": 1
+            },
+            "notes": {
+              "type": "string",
+              "default": "",
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "document_ids",
+            "returned_at"
+          ]
+        },
+        "example_payload": {
+          "returned_at": "2026-10-20T12:00:00Z",
+          "document_ids": [
+            1
+          ],
+          "notes": ""
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "supplier": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
+                  },
+                  "purchase_order_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
+                  },
+                  "request_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
+                  },
+                  "total": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "item_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "lines_total": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "currency": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    },
+                    "required": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "additionalProperties": false,
+                    "readOnly": true
+                  },
+                  "unpriced_line_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "receiving": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "allowed_transitions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
+                  "owner": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "access": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "collaborator_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "access",
+                  "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
+                  "channel",
+                  "collaborator_count",
+                  "commit_evidence",
+                  "company_request_number",
+                  "counterparty_label",
+                  "created_at",
+                  "id",
+                  "is_overdue",
+                  "item_count",
+                  "lifecycle",
+                  "lines_total",
+                  "loan_return_date",
+                  "needed_by_date",
+                  "notes",
+                  "owner",
+                  "purchase_order_number",
+                  "receiving",
+                  "request_date",
+                  "requisition_number",
+                  "returned_at",
+                  "status",
+                  "submitted_at",
+                  "supplier",
+                  "total",
+                  "unpriced_line_count",
+                  "updated_at",
+                  "version"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "requisition_number": "string",
+              "supplier": "string",
+              "purchase_order_number": "string",
+              "company_request_number": "string",
+              "request_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
+              "total": {},
+              "status": {},
+              "notes": "string",
+              "version": 1,
+              "item_count": 1,
+              "lines_total": {
+                "amount": {},
+                "currency": {}
+              },
+              "unpriced_line_count": 1,
+              "receiving": {},
+              "allowed_transitions": [
+                {}
+              ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
+              "owner": {},
+              "access": {},
+              "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/reject",
+      "method": "POST",
+      "operation_id": "labs_requisitions_actions_reject_create_by_requisition_id",
+      "summary": "Reject Requisitions by Requisition ID",
+      "description": "Reject the pending request with a reason.",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "requisition_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": false,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "default": "",
+              "description": "Required to reject.",
+              "maxLength": 2000
+            }
+          }
+        },
+        "example_payload": {
+          "reason": ""
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "supplier": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
+                  },
+                  "purchase_order_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
+                  },
+                  "request_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
+                  },
+                  "total": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "item_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "lines_total": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "currency": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    },
+                    "required": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "additionalProperties": false,
+                    "readOnly": true
+                  },
+                  "unpriced_line_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "receiving": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "allowed_transitions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
+                  "owner": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "access": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "collaborator_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "access",
+                  "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
+                  "channel",
+                  "collaborator_count",
+                  "commit_evidence",
+                  "company_request_number",
+                  "counterparty_label",
+                  "created_at",
+                  "id",
+                  "is_overdue",
+                  "item_count",
+                  "lifecycle",
+                  "lines_total",
+                  "loan_return_date",
+                  "needed_by_date",
+                  "notes",
+                  "owner",
+                  "purchase_order_number",
+                  "receiving",
+                  "request_date",
+                  "requisition_number",
+                  "returned_at",
+                  "status",
+                  "submitted_at",
+                  "supplier",
+                  "total",
+                  "unpriced_line_count",
+                  "updated_at",
+                  "version"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "requisition_number": "string",
+              "supplier": "string",
+              "purchase_order_number": "string",
+              "company_request_number": "string",
+              "request_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
+              "total": {},
+              "status": {},
+              "notes": "string",
+              "version": 1,
+              "item_count": 1,
+              "lines_total": {
+                "amount": {},
+                "currency": {}
+              },
+              "unpriced_line_count": 1,
+              "receiving": {},
+              "allowed_transitions": [
+                {}
+              ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
+              "owner": {},
+              "access": {},
+              "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -106074,6 +110653,592 @@
       }
     },
     {
+      "endpoint": "/api/labs/requisitions/{requisition_id}/actions/request-approval",
+      "method": "POST",
+      "operation_id": "labs_requisitions_actions_request_approval_create_by_requisition_id",
+      "summary": "Request Approval Requisitions by Requisition ID",
+      "description": "Ask for approval of the draft as it stands now (owner or editor).",
+      "tags": [
+        "Procurement"
+      ],
+      "parameters": [
+        {
+          "name": "requisition_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": false,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "note": {
+              "type": "string",
+              "default": "",
+              "maxLength": 2000
+            }
+          }
+        },
+        "example_payload": {
+          "note": ""
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "requisition_number": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "supplier": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Suggested supplier in the request; the vendor the company bought from once known."
+                  },
+                  "purchase_order_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "PO number issued by the company to the vendor."
+                  },
+                  "company_request_number": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Reference of this request in the company procurement system (PR / ticket number)."
+                  },
+                  "request_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "needed_by_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Date the lab needs the goods."
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "When the request was sent to the company."
+                  },
+                  "total": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "item_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "lines_total": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "currency": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    },
+                    "required": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "additionalProperties": false,
+                    "readOnly": true
+                  },
+                  "unpriced_line_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "receiving": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "allowed_transitions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "channel": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "lifecycle": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "counterparty_label": {
+                    "type": "string",
+                    "description": "What ``supplier`` means in this channel: vendor, donor, source unit or lender.",
+                    "readOnly": true
+                  },
+                  "commit_evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "loan_return_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: date the equipment must be returned to the lender."
+                  },
+                  "owner": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  },
+                  "access": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "collaborator_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "access",
+                  "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
+                  "channel",
+                  "collaborator_count",
+                  "commit_evidence",
+                  "company_request_number",
+                  "counterparty_label",
+                  "created_at",
+                  "id",
+                  "is_overdue",
+                  "item_count",
+                  "lifecycle",
+                  "lines_total",
+                  "loan_return_date",
+                  "needed_by_date",
+                  "notes",
+                  "owner",
+                  "purchase_order_number",
+                  "receiving",
+                  "request_date",
+                  "requisition_number",
+                  "returned_at",
+                  "status",
+                  "submitted_at",
+                  "supplier",
+                  "total",
+                  "unpriced_line_count",
+                  "updated_at",
+                  "version"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "requisition_number": "string",
+              "supplier": "string",
+              "purchase_order_number": "string",
+              "company_request_number": "string",
+              "request_date": "2026-10-20",
+              "needed_by_date": "2026-10-20",
+              "submitted_at": "2026-10-20T12:00:00Z",
+              "total": {},
+              "status": {},
+              "notes": "string",
+              "version": 1,
+              "item_count": 1,
+              "lines_total": {
+                "amount": {},
+                "currency": {}
+              },
+              "unpriced_line_count": 1,
+              "receiving": {},
+              "allowed_transitions": [
+                {}
+              ],
+              "channel": {},
+              "lifecycle": [
+                {}
+              ],
+              "counterparty_label": "string",
+              "commit_evidence": [
+                {}
+              ],
+              "loan_return_date": "2026-10-20",
+              "owner": {},
+              "access": {},
+              "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/requisitions/{requisition_id}/actions/revise-prices",
       "method": "POST",
       "operation_id": "labs_requisitions_actions_revise_prices_create_by_requisition_id",
@@ -106358,6 +111523,45 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -106372,6 +111576,11 @@
                 "required": [
                   "access",
                   "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
                   "channel",
                   "collaborator_count",
                   "commit_evidence",
@@ -106379,6 +111588,7 @@
                   "counterparty_label",
                   "created_at",
                   "id",
+                  "is_overdue",
                   "item_count",
                   "lifecycle",
                   "lines_total",
@@ -106390,6 +111600,7 @@
                   "receiving",
                   "request_date",
                   "requisition_number",
+                  "returned_at",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -106440,6 +111651,13 @@
               "owner": {},
               "access": {},
               "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -106907,6 +112125,45 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "is_overdue": {
+                    "type": "boolean",
+                    "description": "Still awaiting goods after the needed-by date, or a loan kept past its return date.",
+                    "readOnly": true
+                  },
+                  "amendment_number": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "How many times the order was amended after it was committed (0: never)."
+                  },
+                  "returned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Loan channel: when the equipment was handed back to the lender."
+                  },
+                  "approval": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "can_close_remaining": {
+                    "type": "boolean",
+                    "description": "Some units arrived and others are still expected: the rest can be closed as never coming.",
+                    "readOnly": true
+                  },
+                  "can_record_return": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "can_amend_order": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -106921,6 +112178,11 @@
                 "required": [
                   "access",
                   "allowed_transitions",
+                  "amendment_number",
+                  "approval",
+                  "can_amend_order",
+                  "can_close_remaining",
+                  "can_record_return",
                   "channel",
                   "collaborator_count",
                   "commit_evidence",
@@ -106928,6 +112190,7 @@
                   "counterparty_label",
                   "created_at",
                   "id",
+                  "is_overdue",
                   "item_count",
                   "lifecycle",
                   "lines_total",
@@ -106939,6 +112202,7 @@
                   "receiving",
                   "request_date",
                   "requisition_number",
+                  "returned_at",
                   "status",
                   "submitted_at",
                   "supplier",
@@ -106989,6 +112253,13 @@
               "owner": {},
               "access": {},
               "collaborator_count": 1,
+              "is_overdue": true,
+              "amendment_number": 1,
+              "returned_at": "2026-10-20T12:00:00Z",
+              "approval": {},
+              "can_close_remaining": true,
+              "can_record_return": true,
+              "can_amend_order": true,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -108691,10 +113962,12 @@
                 "transfer_record",
                 "loan_agreement",
                 "correction",
+                "order_amendment",
+                "return_record",
                 "other"
               ],
               "type": "string",
-              "description": "* `quotation` - Quotation\n* `purchase_order` - Purchase order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `other` - Other"
+              "description": "* `quotation` - Quotation\n* `purchase_order` - Purchase order\n* `order_confirmation` - Order confirmation\n* `contract` - Contract\n* `packing_list` - Packing list\n* `delivery_note` - Delivery note\n* `goods_receipt` - Signed goods receipt\n* `handover_record` - Handover record\n* `inspection_report` - Inspection / acceptance report\n* `photo` - Photo of received goods\n* `invoice` - Invoice\n* `payment_proof` - Payment proof\n* `warranty` - Warranty certificate\n* `certificate` - Certificate (CO/CQ, calibration)\n* `donation_agreement` - Donation / sponsorship agreement\n* `transfer_record` - Internal transfer record\n* `loan_agreement` - Loan / rental agreement\n* `correction` - Correction / cancellation record\n* `order_amendment` - Order amendment / change order\n* `return_record` - Return / handback record\n* `other` - Other"
             },
             "reference_number": {
               "type": "string",
@@ -110484,6 +115757,16 @@
                       "type": "integer",
                       "readOnly": true
                     },
+                    "quantity_closed": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Units closed as never coming."
+                    },
+                    "quantity_outstanding": {
+                      "type": "integer",
+                      "description": "Units still expected: ordered, less accepted, less closed.",
+                      "readOnly": true
+                    },
                     "allocated_count": {
                       "type": "integer",
                       "readOnly": true
@@ -110509,6 +115792,8 @@
                     "purpose",
                     "quantity",
                     "quantity_accepted",
+                    "quantity_closed",
+                    "quantity_outstanding",
                     "quantity_rejected",
                     "requisition",
                     "unit",
@@ -110547,6 +115832,8 @@
                 "notes": "string",
                 "quantity_accepted": 1,
                 "quantity_rejected": 1,
+                "quantity_closed": 1,
+                "quantity_outstanding": 1,
                 "allocated_count": 1,
                 "version": 1,
                 "created_at": "2026-10-20T12:00:00Z"
@@ -110898,6 +116185,16 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "quantity_closed": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "Units closed as never coming."
+                  },
+                  "quantity_outstanding": {
+                    "type": "integer",
+                    "description": "Units still expected: ordered, less accepted, less closed.",
+                    "readOnly": true
+                  },
                   "allocated_count": {
                     "type": "integer",
                     "readOnly": true
@@ -110923,6 +116220,8 @@
                   "purpose",
                   "quantity",
                   "quantity_accepted",
+                  "quantity_closed",
+                  "quantity_outstanding",
                   "quantity_rejected",
                   "requisition",
                   "unit",
@@ -110952,6 +116251,8 @@
               "notes": "string",
               "quantity_accepted": 1,
               "quantity_rejected": 1,
+              "quantity_closed": 1,
+              "quantity_outstanding": 1,
               "allocated_count": 1,
               "version": 1,
               "created_at": "2026-10-20T12:00:00Z"
@@ -111227,6 +116528,16 @@
                       "type": "integer",
                       "readOnly": true
                     },
+                    "quantity_closed": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Units closed as never coming."
+                    },
+                    "quantity_outstanding": {
+                      "type": "integer",
+                      "description": "Units still expected: ordered, less accepted, less closed.",
+                      "readOnly": true
+                    },
                     "allocated_count": {
                       "type": "integer",
                       "readOnly": true
@@ -111252,6 +116563,8 @@
                     "purpose",
                     "quantity",
                     "quantity_accepted",
+                    "quantity_closed",
+                    "quantity_outstanding",
                     "quantity_rejected",
                     "requisition",
                     "unit",
@@ -111283,6 +116596,8 @@
                 "notes": "string",
                 "quantity_accepted": 1,
                 "quantity_rejected": 1,
+                "quantity_closed": 1,
+                "quantity_outstanding": 1,
                 "allocated_count": 1,
                 "version": 1,
                 "created_at": "2026-10-20T12:00:00Z"
@@ -111547,6 +116862,16 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "quantity_closed": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "Units closed as never coming."
+                  },
+                  "quantity_outstanding": {
+                    "type": "integer",
+                    "description": "Units still expected: ordered, less accepted, less closed.",
+                    "readOnly": true
+                  },
                   "allocated_count": {
                     "type": "integer",
                     "readOnly": true
@@ -111572,6 +116897,8 @@
                   "purpose",
                   "quantity",
                   "quantity_accepted",
+                  "quantity_closed",
+                  "quantity_outstanding",
                   "quantity_rejected",
                   "requisition",
                   "unit",
@@ -111601,6 +116928,8 @@
               "notes": "string",
               "quantity_accepted": 1,
               "quantity_rejected": 1,
+              "quantity_closed": 1,
+              "quantity_outstanding": 1,
               "allocated_count": 1,
               "version": 1,
               "created_at": "2026-10-20T12:00:00Z"
@@ -111953,6 +117282,16 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "quantity_closed": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "Units closed as never coming."
+                  },
+                  "quantity_outstanding": {
+                    "type": "integer",
+                    "description": "Units still expected: ordered, less accepted, less closed.",
+                    "readOnly": true
+                  },
                   "allocated_count": {
                     "type": "integer",
                     "readOnly": true
@@ -111978,6 +117317,8 @@
                   "purpose",
                   "quantity",
                   "quantity_accepted",
+                  "quantity_closed",
+                  "quantity_outstanding",
                   "quantity_rejected",
                   "requisition",
                   "unit",
@@ -112007,6 +117348,8 @@
               "notes": "string",
               "quantity_accepted": 1,
               "quantity_rejected": 1,
+              "quantity_closed": 1,
+              "quantity_outstanding": 1,
               "allocated_count": 1,
               "version": 1,
               "created_at": "2026-10-20T12:00:00Z"
@@ -112274,6 +117617,16 @@
                     "type": "integer",
                     "readOnly": true
                   },
+                  "quantity_closed": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "Units closed as never coming."
+                  },
+                  "quantity_outstanding": {
+                    "type": "integer",
+                    "description": "Units still expected: ordered, less accepted, less closed.",
+                    "readOnly": true
+                  },
                   "allocated_count": {
                     "type": "integer",
                     "readOnly": true
@@ -112299,6 +117652,8 @@
                   "purpose",
                   "quantity",
                   "quantity_accepted",
+                  "quantity_closed",
+                  "quantity_outstanding",
                   "quantity_rejected",
                   "requisition",
                   "unit",
@@ -112328,6 +117683,8 @@
               "notes": "string",
               "quantity_accepted": 1,
               "quantity_rejected": 1,
+              "quantity_closed": 1,
+              "quantity_outstanding": 1,
               "allocated_count": 1,
               "version": 1,
               "created_at": "2026-10-20T12:00:00Z"

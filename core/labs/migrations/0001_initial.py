@@ -25,6 +25,12 @@ deployed database): the `access` audit action is added to `RequisitionAuditEvent
 and after the fold, and comparing `pg_dump --schema-only`: identical. A local database that already applied
 0002 only needs its `django_migrations` row deleted (the schema is the same). Rollback: restore 0002 from git
 history.
+
+Written plan (AGENTS.md rule 6), 2026-12-14 (second fold): the receiving follow-ups are folded in the same way.
+New choices are added in place (requisition status `returned`, five audit actions, two document types); the
+`RequisitionApproval` table, `Requisition.amendment_number` and `returned_at`, `RequisitionItem.quantity_closed`
+and their constraints are appended last, in the order `makemigrations` produced them. Verified by migrating two
+fresh databases, before and after the fold, and comparing `pg_dump --schema-only`: identical.
 """
 
 import uuid
@@ -6153,6 +6159,7 @@ class Migration(migrations.Migration):
                             ("ordered", "Ordered by company"),
                             ("received", "Received"),
                             ("cancelled", "Cancelled"),
+                            ("returned", "Returned to lender"),
                         ],
                         default="draft",
                         max_length=20,
@@ -6287,6 +6294,11 @@ class Migration(migrations.Migration):
                             ("allocate", "Resource allocated"),
                             ("transaction", "Payment or refund"),
                             ("access", "Collaborator access changed"),
+                            ("close", "Outstanding quantity closed"),
+                            ("release", "Resource allocation removed"),
+                            ("approval", "Approval requested or decided"),
+                            ("loan_return", "Returned to lender"),
+                            ("amend", "Order amended"),
                         ],
                         max_length=16,
                     ),
@@ -6376,6 +6388,8 @@ class Migration(migrations.Migration):
                             ("transfer_record", "Internal transfer record"),
                             ("loan_agreement", "Loan / rental agreement"),
                             ("correction", "Correction / cancellation record"),
+                            ("order_amendment", "Order amendment / change order"),
+                            ("return_record", "Return / handback record"),
                             ("other", "Other"),
                         ],
                         max_length=32,
@@ -13435,5 +13449,123 @@ class Migration(migrations.Migration):
                     ),
                 ],
             },
+        ),
+        migrations.CreateModel(
+            name="RequisitionApproval",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "version",
+                    models.PositiveIntegerField(help_text="Requisition version the request was made for."),
+                ),
+                ("requested_at", models.DateTimeField(auto_now_add=True)),
+                ("note", models.TextField(blank=True, default="")),
+                (
+                    "decision",
+                    models.CharField(
+                        blank=True,
+                        choices=[("approved", "Approved"), ("rejected", "Rejected"), ("withdrawn", "Withdrawn")],
+                        default="",
+                        max_length=10,
+                    ),
+                ),
+                ("decided_at", models.DateTimeField(blank=True, null=True)),
+                ("reason", models.TextField(blank=True, default="")),
+            ],
+            options={
+                "ordering": ("id",),
+            },
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="amendment_number",
+            field=models.PositiveIntegerField(
+                default=0,
+                help_text="How many times the order was amended after it was committed (0: never).",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="returned_at",
+            field=models.DateTimeField(
+                blank=True,
+                help_text="Loan channel: when the equipment was handed back to the lender.",
+                null=True,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionitem",
+            name="quantity_closed",
+            field=models.PositiveIntegerField(
+                default=0,
+                help_text="Units that will not be delivered (closed short with a reason); they no longer count as outstanding.",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("quantity_closed__lte", models.F("quantity"))),
+                name="requisition_item_closed_within_quantity",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionapproval",
+            name="decided_by",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="+",
+                to=settings.AUTH_USER_MODEL,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionapproval",
+            name="requested_by",
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="+",
+                to=settings.AUTH_USER_MODEL,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionapproval",
+            name="requisition",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="approvals",
+                to="labs.requisition",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionapproval",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("decision", "")),
+                fields=("requisition",),
+                name="rqn_approval_one_pending",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionapproval",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("decided_at__isnull", True), ("decision", "")),
+                    models.Q(
+                        ("decision__in", ["approved", "rejected", "withdrawn"]),
+                        ("decided_at__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="rqn_approval_decision_consistent",
+            ),
         ),
     ]

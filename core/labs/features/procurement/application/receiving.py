@@ -39,6 +39,7 @@ from core.labs.features.procurement.application.commands import (
     _set_lock_timeout,
     requisition_etag,
 )
+from core.labs.features.procurement.application.notifications import actor_name, notify_followers
 from core.labs.features.procurement.exceptions import (
     GoodsReceiptConflict,
     RequisitionDocumentConflict,
@@ -233,8 +234,24 @@ def accepted_quantities(requisition_id: int) -> dict[int, int]:
 
 
 def _fully_received(requisition: Requisition, accepted: dict[int, int]) -> bool:
-    items = list(requisition.items.values_list("pk", "quantity"))
-    return bool(items) and all(accepted.get(pk, 0) >= quantity for pk, quantity in items)
+    """Every line is settled: its accepted units plus the quantity closed as never coming cover the order."""
+    items = list(requisition.items.values_list("pk", "quantity", "quantity_closed"))
+    return bool(items) and all(accepted.get(pk, 0) + closed >= quantity for pk, quantity, closed in items)
+
+
+def outstanding_quantity(item: RequisitionItem, accepted: int) -> int:
+    """Units still expected on a line: ordered, less accepted, less closed as never coming."""
+    return max(item.quantity - item.quantity_closed - accepted, 0)
+
+
+def settle_receiving_status(requisition: Requisition, accepted: dict[int, int]) -> None:
+    """Recompute received/ordered after receipts, voids, closures or amendments (the caller saves)."""
+    if requisition.status not in (RequisitionStatus.SUBMITTED, RequisitionStatus.ORDERED, RequisitionStatus.RECEIVED):
+        return
+    if _fully_received(requisition, accepted):
+        requisition.status = RequisitionStatus.RECEIVED
+    elif requisition.status == RequisitionStatus.RECEIVED:
+        requisition.status = RequisitionStatus.ORDERED
 
 
 def _document_snapshot(document: RequisitionDocument) -> dict[str, Any]:
@@ -329,6 +346,9 @@ def transition_requisition_status(command: TransitionRequisitionStatusInput, *, 
     reason = (command.reason or "").strip()
     if current == RequisitionStatus.DRAFT and target == policy.commit_status:
         _check_commitment(requisition, policy)
+        _approval().require_commit_approval(requisition)
+    if current == RequisitionStatus.DRAFT:
+        _approval().close_pending_approval(requisition, reason=_approval().LEFT_DRAFT_REASON)
     if target == RequisitionStatus.DRAFT:
         reason = _require_reason(reason, what="return the request to draft")
     if target == RequisitionStatus.CANCELLED:
@@ -375,7 +395,23 @@ def transition_requisition_status(command: TransitionRequisitionStatusInput, *, 
         before={"status": current, **before_refs},
         after={"status": target, **after_refs},
     )
+    if target in (RequisitionStatus.DRAFT, RequisitionStatus.CANCELLED) and current != RequisitionStatus.DRAFT:
+        verb = "returned to draft" if target == RequisitionStatus.DRAFT else "cancelled"
+        notify_followers(
+            requisition,
+            actor=actor,
+            message=verb,
+            details=f"{actor_name(actor)}: {reason}",
+            message_type="warning",
+        )
     return requisition
+
+
+def _approval():
+    # Deferred: the approval module builds on this one (row lock, reasons).
+    from core.labs.features.procurement.application import approval
+
+    return approval
 
 
 @transaction.atomic
@@ -674,7 +710,7 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> GoodsRec
             raise RequisitionDraftValidationFailed(
                 "Receive at least one unit per line.", details={f"lines[{index}]": "Empty line."}
             )
-        outstanding = item.quantity - accepted.get(item.pk, 0)
+        outstanding = outstanding_quantity(item, accepted.get(item.pk, 0))
         if line.quantity_accepted > outstanding:
             raise GoodsReceiptConflict(
                 f"Line '{item.description}' has {outstanding} unit(s) outstanding; {line.quantity_accepted} cannot be accepted.",
@@ -784,6 +820,15 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> GoodsRec
             "documents": [{"id": d.pk, "sha256": d.sha256, "document_type": d.document_type} for d in documents],
         },
     )
+    units = sum(line.quantity_accepted for _item, line, _serials in prepared)
+    notify_followers(
+        requisition,
+        actor=actor,
+        message=f"goods received ({receipt.receipt_number})",
+        details=f"{actor_name(actor)} recorded {units} accepted unit(s)"
+        + (" — fully received." if requisition.status == RequisitionStatus.RECEIVED else "."),
+        message_type="success",
+    )
     return receipt
 
 
@@ -797,6 +842,8 @@ def void_goods_receipt(command: VoidGoodsReceiptInput, *, actor) -> GoodsReceipt
         raise RequisitionNotFound("Goods receipt not found.")
     if receipt.voided_at is not None:
         raise GoodsReceiptConflict("The goods receipt is already voided.")
+    if requisition.status == RequisitionStatus.RETURNED:
+        raise GoodsReceiptConflict("The equipment was returned to the lender; its receipts are closed.")
     accepted = accepted_quantities(requisition.pk)
     lines = list(receipt.lines.select_related("requisition_item"))
     for line in lines:
@@ -812,8 +859,7 @@ def void_goods_receipt(command: VoidGoodsReceiptInput, *, actor) -> GoodsReceipt
     receipt.void_reason = reason
     receipt.save(update_fields=["voided_at", "voided_by", "void_reason"])
     previous_status = requisition.status
-    if requisition.status == RequisitionStatus.RECEIVED:
-        requisition.status = RequisitionStatus.ORDERED
+    settle_receiving_status(requisition, accepted_quantities(requisition.pk))
     requisition.last_modified_by = actor
     _bump(requisition, actor)
     record_requisition_audit(
