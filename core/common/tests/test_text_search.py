@@ -51,11 +51,13 @@ def test_tokens_are_combined_with_and_fields_with_or():
 @pytest.mark.parametrize(
     "token,numbers,pattern",
     [
-        ("EQ-FRN-01", "whole", "EQ-FRN-01([^0-9]|$)"),
+        ("EQ-FRN-01", "whole", None),
         ("01", "whole", "(^|[^0-9])01([^0-9]|$)"),
         ("2x", "whole", "(^|[^0-9])2x"),
         ("10.0.0.1", "whole", r"(^|[^0-9])10\.0\.0\.1([^0-9]|$)"),
-        ("a+b(1", "whole", r"a\+b\(1([^0-9]|$)"),
+        ("a+b(1", "whole", None),
+        ("1.5", "whole", r"(^|[^0-9])1\.5([^0-9]|$)"),
+        ("10:00", "whole", r"(^|[^0-9])10:00([^0-9]|$)"),
         ("a+b(1)", "whole", None),
         ("EQ-FRN-01", "prefix", None),
         ("01", "prefix", "(^|[^0-9])01"),

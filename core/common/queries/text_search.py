@@ -4,14 +4,19 @@ A search term is split into tokens; a row matches when **every** token matches
 **at least one** of the owner's declared fields (AND across tokens, OR across fields).
 ``"double quotes"`` keep a phrase together as one token.
 
-Numbers are matched whole: a token that starts or ends with a digit does not match
-inside a longer digit run. ``EQ-FRN-01`` therefore finds ``EQ-FRN-01`` but not
-``EQ-FRN-010`` … ``EQ-FRN-019``, and ``Desk 2`` does not find ``Desk 12``. Letters are
-still matched as substrings, so ``furn`` finds ``Furniture`` and ``EQ-FRN`` finds every
-``EQ-FRN-…`` code.
+A number never starts matching in the middle of a longer number: ``2`` does not find
+``Desk 12`` and ``001`` does not find ``SN-0010``. How it may end depends on the token:
 
-Type-ahead pickers pass ``numbers="prefix"``: a number must still start a digit run (``2``
-does not find ``Desk 12``) but may continue, so typing ``Room 1`` keeps ``Room 12`` in view.
+* a bare number (``001``, ``2``) must match whole, so ``001`` finds ``EQ-CMP-001`` but not
+  ``EQ-CMP-010`` or a serial ``SN-0010``;
+* a code that contains letters (``EQ-FRN-01``) may continue, so it lists ``EQ-FRN-01`` and
+  ``EQ-FRN-010`` … ``EQ-FRN-019``.
+
+Letters are matched as substrings, so ``furn`` finds ``Furniture`` and ``EQ-FRN`` finds
+every ``EQ-FRN-…`` code.
+
+Type-ahead pickers pass ``numbers="prefix"``: bare numbers may continue too, so typing
+``Room 1`` keeps ``Room 12`` in view.
 
 The module is technical: it builds a ``Q`` from caller-owned ORM paths and selects no model.
 """
@@ -58,7 +63,8 @@ def search_tokens(term: str | None) -> list[str]:
 def _token_lookup(token: str, numbers: NumberMatch) -> tuple[str, str]:
     """Return the lookup name and value matching ``token`` with number-boundary edges."""
     leading_digit = token[0].isdigit()
-    trailing_digit = numbers == "whole" and token[-1].isdigit()
+    bare_number = not any(char.isalpha() for char in token)
+    trailing_digit = numbers == "whole" and bare_number and token[-1].isdigit()
     if not (leading_digit or trailing_digit):
         return "icontains", token
     pattern = _REGEX_META_RE.sub(r"\\\1", token)

@@ -44,16 +44,16 @@ def _skus(response):
 @pytest.mark.parametrize(
     "q,expected",
     [
-        # The reported case: a code must not also match codes that only extend its last number.
-        ("EQ-FRN-01", ["EQ-FRN-01"]),
+        # A code may continue into longer numbers, but never starts mid-number.
+        ("EQ-FRN-01", ["EQ-FRN-01", "EQ-FRN-010", "EQ-FRN-011", "EQ-FRN-019"]),
         ("eq-frn-010", ["EQ-FRN-010"]),
-        ("EQ-FRN-10", []),
+        ("EQ-FRN-10", ["EQ-FRN-100", "EQ-FRN-101"]),
         # Letters still match as substrings, so a code prefix lists the family.
         ("EQ-FRN", ["EQ-FRN-001", "EQ-FRN-01", "EQ-FRN-010", "EQ-FRN-011", "EQ-FRN-019", "EQ-FRN-100", "EQ-FRN-101"]),
         # Every word must match some field, in any order.
         ("unit 011 furniture", ["EQ-FRN-011"]),
         ("workbench 100", ["EQ-FRN-100"]),
-        ('"Unit 10"', []),
+        ('"Unit 10"', ["EQ-FRN-100", "EQ-FRN-101"]),
         ("treston 101", ["EQ-FRN-101"]),
         ("nothing-like-this", []),
         # A number never matches inside a longer number in any searched field (SKU, serial, label, ...).
@@ -73,9 +73,14 @@ def test_facets_use_the_same_search(furniture):
     client, category = furniture
     facets = client.get(f"{BASE}/facets", {"dimension": "category", "category": category.pk, "q": "EQ-FRN-01"})
     assert facets.status_code == 200, facets.content
-    assert [bucket["equipment_count"] for bucket in facets.data["data"]] == [1]
+    assert [bucket["equipment_count"] for bucket in facets.data["data"]] == [4]
 
 
 def test_selector_search_uses_the_same_rules(furniture):
-    assert list(list_equipment(search="EQ-FRN-01").values_list("sku", flat=True)) == ["EQ-FRN-01"]
+    assert list(list_equipment(search="EQ-FRN-01").values_list("sku", flat=True)) == [
+        "EQ-FRN-01",
+        "EQ-FRN-010",
+        "EQ-FRN-011",
+        "EQ-FRN-019",
+    ]
     assert sorted(list_equipment(search="furniture 019").values_list("sku", flat=True)) == ["EQ-FRN-019"]
