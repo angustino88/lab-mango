@@ -4,6 +4,7 @@ Every requisition mutation appends one ``RequisitionAuditEvent`` in the same tra
 stores ``event_hash = sha256(prev_hash || canonical_json(payload))`` where ``prev_hash`` is the previous
 event of the same requisition. Callers hold the requisition row lock (``SELECT ... FOR UPDATE``), which serializes
 appends per requisition so the chain cannot fork. A PostgreSQL trigger rejects updates and deletes.
+Each event is also announced to people who have the requisition open, after commit (``live``).
 """
 
 import json
@@ -11,6 +12,7 @@ from typing import Any
 
 from django.utils import timezone
 
+from core.labs.features.procurement.application.live import announce_requisition_change
 from core.labs.features.procurement.queries.audit import canonical_json, compute_event_hash, event_payload
 from core.labs.models import Requisition, RequisitionAuditEvent
 
@@ -65,6 +67,7 @@ def record_requisition_audit(
     )
     event.event_hash = compute_event_hash(event.prev_hash, event_payload(event))
     event.save()
+    announce_requisition_change(requisition_id=requisition.pk, action=action, actor=actor, item_id=item_id)
     return event
 
 

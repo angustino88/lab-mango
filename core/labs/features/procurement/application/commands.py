@@ -4,14 +4,21 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 
 from core.common.domain.money import check_currency
 from core.labs.features.procurement.application.audit import record_requisition_audit
+from core.labs.features.procurement.application.collaboration import (
+    Capability,
+    require_draft_editor,
+    require_requisition_capability,
+)
 from core.labs.features.procurement.exceptions import (
     RequisitionAllocationConflict,
+    RequisitionChannelForbidden,
     RequisitionDraftConflict,
     RequisitionDraftValidationFailed,
     RequisitionETagRequired,
@@ -20,7 +27,9 @@ from core.labs.features.procurement.exceptions import (
     RequisitionPreconditionFailed,
 )
 from core.labs.models import (
+    Department,
     GoodsReceiptLine,
+    Group,
     Requisition,
     RequisitionAuditAction,
     RequisitionItem,
@@ -29,6 +38,7 @@ from core.labs.models import (
     RequisitionTransaction,
 )
 from core.labs.models.procurement.requisition import REQUISITION_RESOURCE_MODELS, RequisitionStatus, SourcingChannel
+from core.users.public import LabsPermission, has_permission
 
 
 def _save_actor_stamped(instance, actor):
@@ -74,6 +84,21 @@ class CreateRequisitionInput:
     needed_by_date: date | None = None
     sourcing_channel: str = "company_procurement"
     loan_return_date: date | None = None
+    request_id: str = ""
+    # Internal transfer: the department (and optionally its group) the goods come from.
+    source_department_id: int | None = None
+    source_group_id: int | None = None
+    # ... or a Lab Mango user, or a typed-in team or person outside Lab Mango (one kind only).
+    source_user_id: int | None = None
+    source_name: str = ""
+    # Set by ``duplicate_requisition``: the requisition this draft was copied from (recorded in the audit trail).
+    duplicated_from: int | None = None
+
+
+@dataclass(frozen=True)
+class DuplicateRequisitionInput:
+    requisition_id: int
+    request_date: date
     request_id: str = ""
 
 
@@ -152,11 +177,14 @@ def item_etag(item: RequisitionItem) -> str:
     return f'"item-{item.pk}-v{item.version}"'
 
 
-def _require_match(if_match: str | None, current: str) -> None:
+def _require_match(if_match: str | None, current: str, *, allow_wildcard: bool = True) -> None:
     if if_match is None:
         raise RequisitionETagRequired("If-Match is required for this operation.")
     tags = _parse_if_match(if_match)
     if tags == "*":
+        if not allow_wildcard:
+            # Draft edits are collaborative: a wildcard would silently overwrite another person's save.
+            raise RequisitionETagRequired("If-Match must name the version you edited; '*' is not accepted.")
         return
     if current in tags:
         return
@@ -192,10 +220,9 @@ def _parse_if_match(value: str) -> list[str] | str:
         if index == length:
             raise RequisitionDraftValidationFailed("If-Match contains an unterminated entity tag.")
         index += 1
-        tag = value[start:index]
-        if tag.startswith("W/"):
-            raise RequisitionPreconditionFailed("The requisition draft has changed; reload and retry.")
-        tags.append(tag)
+        # Our tags name a record version, not response bytes. GZipMiddleware marks them weak (`W/"…"`) on
+        # compressed responses, so a client that echoes the header it received must still match.
+        tags.append(value[start:index].removeprefix("W/"))
         while index < length and value[index] in " \t":
             index += 1
         if index < length:
@@ -254,6 +281,144 @@ def _validate_draft_line(
     return priority
 
 
+def _unit_ref(unit) -> dict[str, object] | None:
+    return {"id": unit.pk, "name": unit.name} if unit is not None else None
+
+
+def _person_name(user) -> str:
+    return getattr(user, "display_name", "") or user.get_full_name() or user.get_username()
+
+
+@dataclass(frozen=True)
+class TransferSource:
+    """Where an internal transfer comes from: a department (and group), a Lab Mango user, or a typed-in name."""
+
+    department: Department | None = None
+    group: Group | None = None
+    user: object | None = None
+    name: str = ""
+
+    @property
+    def is_set(self) -> bool:
+        return self.department is not None or self.user is not None or bool(self.name)
+
+    @property
+    def label(self) -> str:
+        """How the source reads wherever the counterparty is shown ("EDS · EDS1", "Nam Tran", "Partner lab")."""
+        if self.department is not None:
+            return f"{self.department.name} · {self.group.name}" if self.group is not None else self.department.name
+        if self.user is not None:
+            return _person_name(self.user)
+        return self.name
+
+    def as_fields(self) -> dict[str, object]:
+        return {
+            "source_department": self.department,
+            "source_group": self.group,
+            "source_user": self.user,
+            "source_name": self.name,
+        }
+
+
+MAX_SOURCE_NAME_LENGTH = 255
+SOURCE_FIELDS = ("source_department_id", "source_group_id", "source_user_id", "source_name")
+
+
+def require_channel_allowed(channel: str, actor) -> None:
+    """Who may request what: requesters any channel; someone who only receives goods only internal transfers.
+
+    API keys (no actor) are admitted by the view's policy as before.
+    """
+    if actor is None or channel == SourcingChannel.INTERNAL_TRANSFER:
+        return
+    if not has_permission(actor, LabsPermission.PROCUREMENT_REQUEST):
+        raise RequisitionChannelForbidden(
+            "You may raise internal transfers only; purchases, donations and loans are requested by the lab's "
+            "requesters.",
+            details={"sourcing_channel": "Only internal_transfer."},
+        )
+
+
+def has_transfer_source(requisition: Requisition) -> bool:
+    return bool(requisition.source_department_id or requisition.source_user_id or requisition.source_name)
+
+
+def resolve_transfer_source(
+    channel: str,
+    *,
+    department_id: int | None = None,
+    group_id: int | None = None,
+    user_id: int | None = None,
+    name: str | None = None,
+    current: Requisition | None = None,
+) -> TransferSource:
+    """Where an internal transfer comes from, as one of three kinds (at most one):
+
+    * a department from the organisation's list, optionally one of its groups (a group alone names its
+      department);
+    * a Lab Mango user;
+    * a typed-in name, for a team or a person outside Lab Mango.
+
+    Only an internal transfer names a source. Departments, groups and users must be active (one already on the
+    requisition stays valid if it was deactivated later).
+    """
+    name = (name or "").strip()
+    if department_id is None and group_id is None and user_id is None and not name:
+        return TransferSource()
+    if channel != SourcingChannel.INTERNAL_TRANSFER:
+        raise RequisitionDraftValidationFailed(
+            "Only an internal transfer names where the goods come from.",
+            details={"source": "Only for internal transfers."},
+        )
+    kinds = sum((department_id is not None or group_id is not None, user_id is not None, bool(name)))
+    if kinds > 1:
+        raise RequisitionDraftValidationFailed(
+            "Name one source: a department or group, a user, or a typed-in name.",
+            details={"source": "One kind of source only."},
+        )
+    if len(name) > MAX_SOURCE_NAME_LENGTH:
+        raise RequisitionDraftValidationFailed(
+            "The source name is too long.", details={"source_name": f"At most {MAX_SOURCE_NAME_LENGTH} characters."}
+        )
+    if name:
+        return TransferSource(name=name)
+    if user_id is not None:
+        user = get_user_model().objects.filter(pk=user_id).first()
+        kept = current.source_user_id if current is not None else None
+        if user is None or (not user.is_active and user.pk != kept):
+            raise RequisitionDraftValidationFailed(
+                "Select an active user.", details={"source_user_id": "Unknown or inactive user."}
+            )
+        return TransferSource(user=user)
+    kept_department = current.source_department_id if current is not None else None
+    kept_group = current.source_group_id if current is not None else None
+    group = None
+    if group_id is not None:
+        group = Group.objects.select_related("department").filter(pk=group_id).first()
+        if group is None or (not group.active and group.pk != kept_group):
+            raise RequisitionDraftValidationFailed(
+                "Select an active group.", details={"source_group_id": "Unknown or inactive group."}
+            )
+        if group.department_id is None:
+            raise RequisitionDraftValidationFailed(
+                "The group belongs to no department; choose the department instead.",
+                details={"source_group_id": "Group without a department."},
+            )
+        if department_id is None:
+            department_id = group.department_id
+        elif group.department_id != department_id:
+            raise RequisitionDraftValidationFailed(
+                f"{group.name} is not a group of the selected department.",
+                details={"source_group_id": "Not a group of the selected department."},
+            )
+    department = Department.objects.filter(pk=department_id).first()
+    if department is None or (not department.active and department.pk != kept_department):
+        raise RequisitionDraftValidationFailed(
+            "Select an active department.", details={"source_department_id": "Unknown or inactive department."}
+        )
+    return TransferSource(department=department, group=group)
+
+
 def _audit_snapshot(requisition: Requisition, item: RequisitionItem | None = None) -> dict[str, object]:
     result: dict[str, object] = {
         "supplier": requisition.supplier,
@@ -266,6 +431,14 @@ def _audit_snapshot(requisition: Requisition, item: RequisitionItem | None = Non
         "company_request_number": requisition.company_request_number,
         "sourcing_channel": requisition.sourcing_channel,
         "loan_return_date": requisition.loan_return_date.isoformat() if requisition.loan_return_date else None,
+        "source_department": _unit_ref(requisition.source_department),
+        "source_group": _unit_ref(requisition.source_group),
+        "source_user": (
+            {"id": requisition.source_user_id, "name": _person_name(requisition.source_user)}
+            if requisition.source_user_id
+            else None
+        ),
+        "source_name": requisition.source_name,
     }
     if item is not None:
         result.update(
@@ -307,7 +480,7 @@ def _record_audit(
     )
 
 
-def _locked_draft(requisition_id: int) -> Requisition:
+def _locked_draft(requisition_id: int, actor) -> Requisition:
     _set_lock_timeout()
     try:
         requisition = Requisition.objects.select_for_update().filter(pk=requisition_id).first()
@@ -319,13 +492,45 @@ def _locked_draft(requisition_id: int) -> Requisition:
         raise RequisitionNotFound("Requisition not found.")
     if requisition.status != RequisitionStatus.DRAFT:
         raise RequisitionDraftConflict("Only draft requisitions can be edited.")
+    require_draft_editor(requisition, actor)
     return requisition
+
+
+def _apply_transfer_source(requisition: Requisition, changes: dict[str, object]) -> None:
+    """Resolve a draft's source after a change of channel or source, in place in ``changes``.
+
+    Any source field in the change replaces the whole source with the fields sent (a new department without a
+    group clears the group); leaving the transfer channel drops it. While a transfer names a source, ``supplier``
+    (the counterparty shown everywhere) is its label.
+    """
+    sent = {key: changes.pop(key) for key in SOURCE_FIELDS if key in changes}
+    channel = changes.get("sourcing_channel", requisition.sourcing_channel)
+    if not sent:
+        if channel == SourcingChannel.INTERNAL_TRANSFER:
+            if has_transfer_source(requisition) and "supplier" in changes:
+                changes["supplier"] = requisition.supplier  # the source's label stays the counterparty
+            return
+        if not has_transfer_source(requisition):
+            return
+    source = resolve_transfer_source(
+        channel,
+        department_id=sent.get("source_department_id"),
+        group_id=sent.get("source_group_id"),
+        user_id=sent.get("source_user_id"),
+        name=sent.get("source_name"),
+        current=requisition,
+    )
+    changes.update(source.as_fields())
+    if source.is_set:
+        changes["supplier"] = source.label
+    elif has_transfer_source(requisition):
+        changes["supplier"] = ""
 
 
 @transaction.atomic
 def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> Requisition:
-    requisition = _locked_draft(command.requisition_id)
-    _require_match(command.if_match, requisition_etag(requisition))
+    requisition = _locked_draft(command.requisition_id, actor)
+    _require_match(command.if_match, requisition_etag(requisition), allow_wildcard=False)
     allowed = {
         "supplier",
         "request_date",
@@ -336,10 +541,14 @@ def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> 
         "needed_by_date",
         "sourcing_channel",
         "loan_return_date",
+        *SOURCE_FIELDS,
     }
     if set(command.changes) - allowed:
         raise RequisitionDraftValidationFailed("Unsupported requisition fields.")
     before = _audit_snapshot(requisition)
+    if "sourcing_channel" in command.changes:
+        require_channel_allowed(str(command.changes["sourcing_channel"]), actor)
+    _apply_transfer_source(requisition, command.changes)
     if "currency" in command.changes:
         if not isinstance(command.changes["currency"], str):
             raise RequisitionDraftValidationFailed(
@@ -408,14 +617,26 @@ def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> 
     return requisition
 
 
+# Lines per requisition. Every path that adds lines enforces it, so the unpaginated line list (the sheet, the
+# Excel export) always holds every line; a bigger request is split into several requisitions.
+MAX_REQUISITION_LINES = 500
+
+
+def require_line_capacity(requisition: Requisition, *, adding: int = 1, existing: int | None = None) -> None:
+    count = requisition.items.count() if existing is None else existing
+    if count + adding > MAX_REQUISITION_LINES:
+        raise RequisitionDraftValidationFailed(
+            f"A requisition holds at most {MAX_REQUISITION_LINES} lines (it has {count}); split the request into "
+            "another requisition.",
+            details={"items": "Line limit exceeded."},
+        )
+
+
 @transaction.atomic
 def create_draft_line(command: CreateDraftLineInput, *, actor) -> RequisitionItem:
-    requisition = _locked_draft(command.requisition_id)
+    requisition = _locked_draft(command.requisition_id, actor)
     check_currency(command.line.currency, requisition.currency, field="unit_price")
-    if requisition.items.count() >= 500:
-        raise RequisitionDraftValidationFailed(
-            "A requisition cannot have more than 500 lines.", details={"items": "Line limit exceeded."}
-        )
+    require_line_capacity(requisition)
     priority = _validate_draft_line(command.line)
     item = RequisitionItem(
         requisition=requisition,
@@ -448,7 +669,7 @@ def create_draft_line(command: CreateDraftLineInput, *, actor) -> RequisitionIte
 
 @transaction.atomic
 def update_draft_line(command: UpdateDraftLineInput, *, actor) -> RequisitionItem:
-    requisition = _locked_draft(command.requisition_id)
+    requisition = _locked_draft(command.requisition_id, actor)
     changes = dict(command.changes)
     check_currency(changes.pop("currency", None), requisition.currency, field="unit_price")
     command = replace(command, changes=changes)
@@ -457,7 +678,7 @@ def update_draft_line(command: UpdateDraftLineInput, *, actor) -> RequisitionIte
     )
     if item is None:
         raise RequisitionNotFound("Requisition line not found.")
-    _require_match(command.if_match, item_etag(item))
+    _require_match(command.if_match, item_etag(item), allow_wildcard=False)
     if item.resource_allocations.exists():
         raise RequisitionDraftConflict("Allocated requisition lines cannot be edited.")
     allowed = {"description", "quantity", "unit_price", "notes", "purpose", "priority_id", "unit"}
@@ -515,13 +736,13 @@ def update_draft_line(command: UpdateDraftLineInput, *, actor) -> RequisitionIte
 
 @transaction.atomic
 def delete_draft_line(command: DeleteDraftLineInput, *, actor) -> None:
-    requisition = _locked_draft(command.requisition_id)
+    requisition = _locked_draft(command.requisition_id, actor)
     item = (
         RequisitionItem.objects.select_for_update().filter(pk=command.item_id, requisition_id=requisition.pk).first()
     )
     if item is None:
         raise RequisitionNotFound("Requisition line not found.")
-    _require_match(command.if_match, item_etag(item))
+    _require_match(command.if_match, item_etag(item), allow_wildcard=False)
     if item.resource_allocations.exists():
         raise RequisitionDraftConflict("Allocated requisition lines cannot be removed.")
     before = _audit_snapshot(requisition, item)
@@ -556,8 +777,17 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
         # A request is sent to the company, ordered by the company and received with evidence through the
         # lifecycle commands; creating it directly in a later state would bypass those records.
         raise ValidationError({"status": "A requisition starts as a draft; send it to the company when ready."})
+    require_channel_allowed(command.sourcing_channel, actor)
+    source = resolve_transfer_source(
+        command.sourcing_channel,
+        department_id=command.source_department_id,
+        group_id=command.source_group_id,
+        user_id=command.source_user_id,
+        name=command.source_name,
+    )
     requisition = Requisition(
-        supplier=command.supplier.strip(),
+        supplier=source.label or command.supplier.strip(),
+        **source.as_fields(),
         needed_by_date=command.needed_by_date,
         sourcing_channel=command.sourcing_channel,
         loan_return_date=command.loan_return_date,
@@ -571,6 +801,7 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
         last_modified_by=actor,
     )
     _save_actor_stamped(requisition, actor)
+    require_line_capacity(requisition, adding=len(command.items), existing=0)
     for item_input in command.items:
         if not item_input.description.strip() or item_input.quantity < 1 or item_input.unit_price < 0:
             raise ValidationError({"items": "Requisition item descriptions, quantities, and prices are invalid."})
@@ -608,6 +839,7 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
         after={
             **_audit_snapshot(requisition),
             "status": requisition.status,
+            **({"duplicated_from": command.duplicated_from} if command.duplicated_from else {}),
             "lines": [
                 {
                     "description": line.description,
@@ -623,6 +855,55 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
 
 
 @transaction.atomic
+def duplicate_requisition(command: DuplicateRequisitionInput, *, actor) -> Requisition:
+    """Start a new draft from an existing requisition: a repeat order without retyping it.
+
+    The new draft belongs to the caller and copies the header (supplier, channel, currency, notes) and every line
+    as it stands now (description, quantity, unit, price, purpose, priority, notes). A line that was replaced is
+    left out (its replacement is copied); dates, references, receipts, documents, collaborators and approvals are
+    not copied. The caller must be able to read the source; the view also requires the right to create requests.
+    """
+    source = Requisition.objects.filter(pk=command.requisition_id).first()
+    if source is None:
+        raise RequisitionNotFound("Requisition not found.")
+    require_requisition_capability(source, actor, Capability.READ)
+    lines = [
+        RequisitionLineInput(
+            description=item.description,
+            quantity=item.quantity,
+            unit_price=item.unit_price,
+            notes=item.notes,
+            purpose=item.purpose,
+            priority_id=item.priority_id,
+            unit=item.unit,
+        )
+        for item in source.items.filter(replacements__isnull=True).order_by("pk")
+    ]
+    return create_requisition(
+        CreateRequisitionInput(
+            request_date=command.request_date,
+            supplier=source.supplier,
+            currency=source.currency,
+            notes=source.notes,
+            items=tuple(lines),
+            sourcing_channel=source.sourcing_channel,
+            # The source is copied while it is still in use; otherwise the new draft asks for one again.
+            source_department_id=source.source_department_id
+            if source.source_department and source.source_department.active
+            else None,
+            source_group_id=source.source_group_id
+            if source.source_group and source.source_group.active and source.source_department.active
+            else None,
+            source_user_id=source.source_user_id if source.source_user and source.source_user.is_active else None,
+            source_name=source.source_name,
+            request_id=command.request_id,
+            duplicated_from=source.pk,
+        ),
+        actor=actor,
+    )
+
+
+@transaction.atomic
 def create_requisition_item(command: CreateRequisitionItemInput, *, actor) -> RequisitionItem:
     requisition = Requisition.objects.select_for_update().get(pk=command.requisition_id)
     check_currency(command.currency, requisition.currency, field="unit_price")
@@ -630,6 +911,8 @@ def create_requisition_item(command: CreateRequisitionItemInput, *, actor) -> Re
         raise RequisitionLocked(
             "Lines can only be added to a draft requisition; an ordered requisition is a commitment."
         )
+    require_draft_editor(requisition, actor)
+    require_line_capacity(requisition)
     if not command.description.strip() or command.quantity < 1 or command.unit_price < 0:
         raise ValidationError({"items": "Requisition item descriptions, quantities, and prices are invalid."})
     # The route's serializer accepts the draft metadata; validate it with the same rules as draft lines.
@@ -779,6 +1062,9 @@ def create_requisition_transaction(
 
 
 __all__ = [
+    "MAX_REQUISITION_LINES",
+    "DuplicateRequisitionInput",
+    "duplicate_requisition",
     "CreateDraftLineInput",
     "CreateRequisitionInput",
     "CreateRequisitionItemInput",

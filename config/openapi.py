@@ -13,6 +13,7 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     "AuditSessionItemStatusEnum": "core.labs.models.auditing.audit_session.AuditSessionItemStatus",
     "AuditSessionStatusEnum": "core.labs.models.auditing.audit_session.AuditSessionStatus",
     "BookingStatusEnum": "core.labs.models.BookingStatus",
+    "RequisitionCollaboratorRoleEnum": "core.labs.models.RequisitionCollaboratorRole",
     "ComputingActivityStatusEnum": "core.labs.models.ComputingActivityStatus",
     "DcimLinkTypeEnum": "core.labs.models.DcimLinkType",
     "DcimNodeKindEnum": "core.labs.models.DcimNodeKind",

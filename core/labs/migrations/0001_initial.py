@@ -19,11 +19,40 @@ the schema is the same). The two telemetry un-seed steps now run deferred FK che
 `remove_metrics` does: without it the reverse failed ("pending trigger events"), before the fold as well.
 Rollback: `migrate labs zero` (checked), or restore the two files from git history.
 
+Written plan (AGENTS.md rule 6), 2026-12-14: `0002_requisition_collaborators` is folded in the same way (no
+deployed database): the `access` audit action is added to `RequisitionAuditEvent.action`'s choices, and the
+`RequisitionCollaborator` table is created last, as 0002 did. Verified by migrating two fresh databases, before
+and after the fold, and comparing `pg_dump --schema-only`: identical. A local database that already applied
+0002 only needs its `django_migrations` row deleted (the schema is the same). Rollback: restore 0002 from git
+history.
+
+Written plan (AGENTS.md rule 6), 2026-12-14 (second fold): the receiving follow-ups are folded in the same way.
+New choices are added in place (requisition status `returned`, five audit actions, two document types); the
+`RequisitionApproval` table, `Requisition.amendment_number` and `returned_at`, `RequisitionItem.quantity_closed`
+and their constraints are appended last, in the order `makemigrations` produced them. Verified by migrating two
+fresh databases, before and after the fold, and comparing `pg_dump --schema-only`: identical.
+2026-12-15 (order changes): `RequisitionItem.close_reason` and `replaces` (a replacement line points at the line it
+replaces) with two check constraints, the `replace` audit action and the `supplier_notice` document type are
+folded in the same way (choices in place, fields and constraints after `quantity_closed`); `makemigrations --check`
+is clean afterwards. Rollback: restore this file from git history and recreate the database (none is deployed).
+2026-12-15: `RequisitionApproval.approvers` (the chosen approvers, a many-to-many table) is added after the
+approval's foreign keys, as `makemigrations` produced it; `makemigrations --check` is clean afterwards.
+2026-12-15 (source unit): `Requisition.source_department` and `source_group` (foreign keys to the labs Department
+and Group an internal transfer comes from, PROTECT) with two check constraints (only transfers name a source; a
+group needs its department) are appended last, as `makemigrations` produced them; `makemigrations --check` is
+clean afterwards. Rollback: restore this file from git history and recreate the database (none is deployed).
+2026-12-15 (flexible source): `Requisition.source_user` (FK to the user, PROTECT) and `source_name` (typed-in team or
+person outside Lab Mango) follow `source_group`; `requisition_source_only_for_transfers` covers them and
+`requisition_source_single_kind` (one kind of source at most) is appended last; `makemigrations --check` is clean.
+
 Written plan (AGENTS.md rule 6), 2026-12-15: `0002_audit_sessions_and_scoped_reconciliation` and
 `0002_interactive_3d_storage` (two parallel 0002 leaves from separate branches) are folded in at the end, in
 that order, operations unchanged, under ADR 005 (one initial migration per app; no deployed database; the
 database is fresh). Verified by migrating two fresh databases, before and after the fold, and comparing
 `pg_dump --schema-only`: identical. Rollback: restore the two files from git history.
+2026-12-15 (merge of main into the requisitions branch): the requisition operations above and the audit-session
+and 3D-storage operations from main touch separate tables, so both are kept, main's appended after this branch's;
+`makemigrations --check` is clean and a fresh database migrates.
 
 Written plan (AGENTS.md rule 6), 2026-12-15: `0003_bench_setup_templates` (additive: the BenchSetupTemplate and
 BenchSetupTemplateItem tables, core/labs/features/benches/docs/bench-setup-templates.md) is folded in at the
@@ -6157,6 +6186,7 @@ class Migration(migrations.Migration):
                             ("ordered", "Ordered by company"),
                             ("received", "Received"),
                             ("cancelled", "Cancelled"),
+                            ("returned", "Returned to lender"),
                         ],
                         default="draft",
                         max_length=20,
@@ -6290,6 +6320,13 @@ class Migration(migrations.Migration):
                             ("reprice", "Price revision"),
                             ("allocate", "Resource allocated"),
                             ("transaction", "Payment or refund"),
+                            ("access", "Collaborator access changed"),
+                            ("close", "Outstanding quantity closed"),
+                            ("release", "Resource allocation removed"),
+                            ("approval", "Approval requested or decided"),
+                            ("loan_return", "Returned to lender"),
+                            ("amend", "Order amended"),
+                            ("replace", "Line replaced"),
                         ],
                         max_length=16,
                     ),
@@ -6379,6 +6416,9 @@ class Migration(migrations.Migration):
                             ("transfer_record", "Internal transfer record"),
                             ("loan_agreement", "Loan / rental agreement"),
                             ("correction", "Correction / cancellation record"),
+                            ("order_amendment", "Order amendment / change order"),
+                            ("supplier_notice", "Supplier / company notice (out of stock, discontinued, no vendor)"),
+                            ("return_record", "Return / handback record"),
                             ("other", "Other"),
                         ],
                         max_length=32,
@@ -13377,6 +13417,327 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("pathway__in", ["overhead", "underfloor", "direct"])),
                 name="dcim_link_pathway_valid",
+            ),
+        ),
+        migrations.CreateModel(
+            name="RequisitionCollaborator",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "role",
+                    models.CharField(
+                        choices=[("editor", "Editor"), ("viewer", "Viewer")],
+                        max_length=8,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "invited_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "requisition",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="collaborators",
+                        to="labs.requisition",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("id",),
+                "indexes": [models.Index(fields=["user", "-updated_at"], name="rqn_collaborator_user_idx")],
+                "constraints": [
+                    models.UniqueConstraint(fields=("requisition", "user"), name="rqn_collaborator_unique"),
+                    models.CheckConstraint(
+                        condition=models.Q(("role__in", ["editor", "viewer"])),
+                        name="rqn_collaborator_role_valid",
+                    ),
+                ],
+            },
+        ),
+        migrations.CreateModel(
+            name="RequisitionApproval",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "version",
+                    models.PositiveIntegerField(help_text="Requisition version the request was made for."),
+                ),
+                ("requested_at", models.DateTimeField(auto_now_add=True)),
+                ("note", models.TextField(blank=True, default="")),
+                (
+                    "decision",
+                    models.CharField(
+                        blank=True,
+                        choices=[("approved", "Approved"), ("rejected", "Rejected"), ("withdrawn", "Withdrawn")],
+                        default="",
+                        max_length=10,
+                    ),
+                ),
+                ("decided_at", models.DateTimeField(blank=True, null=True)),
+                ("reason", models.TextField(blank=True, default="")),
+            ],
+            options={
+                "ordering": ("id",),
+            },
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="amendment_number",
+            field=models.PositiveIntegerField(
+                default=0,
+                help_text="How many times the order was amended after it was committed (0: never).",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="returned_at",
+            field=models.DateTimeField(
+                blank=True,
+                help_text="Loan channel: when the equipment was handed back to the lender.",
+                null=True,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionitem",
+            name="quantity_closed",
+            field=models.PositiveIntegerField(
+                default=0,
+                help_text="Units that will not be delivered (closed short with a reason); they no longer count as outstanding.",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("quantity_closed__lte", models.F("quantity"))),
+                name="requisition_item_closed_within_quantity",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionitem",
+            name="close_reason",
+            field=models.CharField(
+                blank=True,
+                choices=[
+                    ("out_of_stock", "Out of stock"),
+                    ("no_vendor", "No vendor can supply it"),
+                    ("discontinued", "Discontinued"),
+                    ("short_delivery", "Short delivery accepted"),
+                    ("supplier_cancelled", "Cancelled by the supplier or company"),
+                    ("not_needed", "No longer needed"),
+                    ("other", "Other"),
+                ],
+                default="",
+                help_text="Why the closed units will not arrive (the latest closure); empty while nothing is closed.",
+                max_length=32,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionitem",
+            name="replaces",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="The line of the same requisition this line replaces (out of stock, no vendor, discontinued).",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="replacements",
+                to="labs.requisitionitem",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("quantity_closed", 0), models.Q(("close_reason", ""), _negated=True), _connector="OR"),
+                name="requisition_item_closed_has_reason",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("replaces", models.F("id")), _negated=True),
+                name="requisition_item_not_self_replacing",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionapproval",
+            name="decided_by",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="+",
+                to=settings.AUTH_USER_MODEL,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionapproval",
+            name="requested_by",
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="+",
+                to=settings.AUTH_USER_MODEL,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionapproval",
+            name="requisition",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="approvals",
+                to="labs.requisition",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisitionapproval",
+            name="approvers",
+            field=models.ManyToManyField(
+                blank=True,
+                help_text="People the requester asked; only they may decide.",
+                related_name="+",
+                to=settings.AUTH_USER_MODEL,
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionapproval",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("decision", "")),
+                fields=("requisition",),
+                name="rqn_approval_one_pending",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionapproval",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("decided_at__isnull", True), ("decision", "")),
+                    models.Q(
+                        ("decision__in", ["approved", "rejected", "withdrawn"]),
+                        ("decided_at__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="rqn_approval_decision_consistent",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="source_department",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="Internal transfer: the department the goods come from (required before the transfer is approved).",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="+",
+                to="labs.department",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="source_group",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="Internal transfer: the group of the source department the goods come from (optional).",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="+",
+                to="labs.group",
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="source_name",
+            field=models.CharField(
+                blank=True,
+                default="",
+                help_text="Internal transfer: a team or person outside Lab Mango the goods come from (typed in).",
+                max_length=255,
+            ),
+        ),
+        migrations.AddField(
+            model_name="requisition",
+            name="source_user",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="Internal transfer: the Lab Mango user the goods come from.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="+",
+                to=settings.AUTH_USER_MODEL,
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisition",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("sourcing_channel", "internal_transfer"),
+                    models.Q(
+                        ("source_department__isnull", True),
+                        ("source_group__isnull", True),
+                        ("source_user__isnull", True),
+                        ("source_name", ""),
+                    ),
+                    _connector="OR",
+                ),
+                name="requisition_source_only_for_transfers",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisition",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("source_group__isnull", True),
+                    ("source_department__isnull", False),
+                    _connector="OR",
+                ),
+                name="requisition_source_group_has_department",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisition",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("source_department__isnull", True),
+                        ("source_user__isnull", True),
+                    ),
+                    models.Q(("source_department__isnull", True), ("source_name", "")),
+                    models.Q(("source_user__isnull", True), ("source_name", "")),
+                    _connector="OR",
+                ),
+                name="requisition_source_single_kind",
             ),
         ),
         # Folded from 0002_audit_sessions_and_scoped_reconciliation, then 0002_interactive_3d_storage.

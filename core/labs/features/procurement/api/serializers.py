@@ -1,16 +1,21 @@
 from django.contrib.contenttypes.models import ContentType
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
 from rest_framework import serializers
 
 from core.common.api import AppModelSerializer
 from core.common.api.money import MoneyField
+from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
 from core.labs.features.procurement import public
 from core.labs.models import (
+    RECEIPT_EVIDENCE_TYPES,
     GoodsReceipt,
     GoodsReceiptLine,
+    LineCloseReason,
     Requisition,
     RequisitionAuditEvent,
+    RequisitionCollaboratorRole,
     RequisitionDocument,
     RequisitionItem,
     RequisitionItemResource,
@@ -84,6 +89,17 @@ class RequisitionItemReadSerializer(AppModelSerializer):
     quantity_accepted = serializers.SerializerMethodField()
     quantity_rejected = serializers.SerializerMethodField()
     allocated_count = serializers.SerializerMethodField()
+    quantity_closed = serializers.IntegerField(read_only=True, help_text="Units closed as never coming.")
+    close_reason = serializers.CharField(
+        read_only=True,
+        help_text="Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, "
+        "supplier_cancelled, not_needed, other); empty while nothing is closed.",
+    )
+    replaces_id = serializers.IntegerField(
+        read_only=True, allow_null=True, help_text="The line of this requisition that this line replaces."
+    )
+    replaced_by = serializers.SerializerMethodField()
+    quantity_outstanding = serializers.SerializerMethodField()
 
     class Meta:
         model = RequisitionItem
@@ -100,7 +116,13 @@ class RequisitionItemReadSerializer(AppModelSerializer):
             "notes",
             "quantity_accepted",
             "quantity_rejected",
+            "quantity_closed",
+            "close_reason",
+            "replaces_id",
+            "replaced_by",
+            "quantity_outstanding",
             "allocated_count",
+            "version",
             "created_at",
         )
         read_only_fields = fields
@@ -117,6 +139,15 @@ class RequisitionItemReadSerializer(AppModelSerializer):
 
     def get_allocated_count(self, obj) -> int:
         return self._progress(obj, "allocated_count")
+
+    def get_replaced_by(self, obj) -> list[int]:
+        """Ids of the lines added to replace this one (out of stock, no vendor, discontinued)."""
+        ids = getattr(obj, "replaced_by_ids", None)
+        return list(ids) if ids is not None else []
+
+    def get_quantity_outstanding(self, obj) -> int:
+        """Units still expected: ordered, less accepted, less closed."""
+        return max(obj.quantity - obj.quantity_closed - self._progress(obj, "quantity_accepted"), 0)
 
     @extend_schema_field(serializers.DictField(child=serializers.JSONField()))
     def get_requisition(self, obj) -> dict[str, int | str]:
@@ -142,8 +173,32 @@ class RequisitionPriorityQuerySerializer(serializers.Serializer):
     include_inactive = serializers.ChoiceField(choices=("true", "false"), required=False, default="false")
 
 
+def _source_name_field(**kwargs):
+    return serializers.CharField(
+        **kwargs,
+        max_length=255,
+        required=False,
+        allow_blank=True,
+        help_text="Internal transfer only: a team or person outside Lab Mango the goods come from.",
+    )
+
+
+def _source_unit_id_field(what: str, **kwargs):
+    return serializers.IntegerField(
+        **kwargs,
+        min_value=1,
+        required=False,
+        allow_null=True,
+        help_text=f"Internal transfer only: the {what} the goods come from (an active one from requisitions/source-units).",
+    )
+
+
 class RequisitionDraftHeaderInputSerializer(serializers.Serializer):
     supplier = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    source_department_id = _source_unit_id_field("department")
+    source_group_id = _source_unit_id_field("group (of that department)")
+    source_user_id = _source_unit_id_field("Lab Mango user")
+    source_name = _source_name_field()
     needed_by_date = serializers.DateField(required=False, allow_null=True)
     sourcing_channel = serializers.ChoiceField(choices=SourcingChannel.choices, required=False)
     loan_return_date = serializers.DateField(required=False, allow_null=True)
@@ -209,6 +264,7 @@ class ReceivingSummarySerializer(serializers.Serializer):
     ordered_quantity = serializers.IntegerField(read_only=True)
     accepted_quantity = serializers.IntegerField(read_only=True)
     rejected_quantity = serializers.IntegerField(read_only=True)
+    closed_quantity = serializers.IntegerField(read_only=True, help_text="Units closed as never coming.")
     outstanding_quantity = serializers.IntegerField(read_only=True)
     allocated_quantity = serializers.IntegerField(read_only=True)
     active_receipt_count = serializers.IntegerField(read_only=True)
@@ -222,7 +278,8 @@ def receiving_summary_payload(summary) -> dict[str, int | str]:
         "ordered_quantity": summary.ordered_quantity,
         "accepted_quantity": summary.accepted_quantity,
         "rejected_quantity": summary.rejected_quantity,
-        "outstanding_quantity": max(summary.ordered_quantity - summary.accepted_quantity, 0),
+        "closed_quantity": summary.closed_quantity,
+        "outstanding_quantity": summary.outstanding_quantity,
         "allocated_quantity": summary.allocated_quantity,
         "active_receipt_count": summary.active_receipt_count,
         "voided_receipt_count": summary.voided_receipt_count,
@@ -231,7 +288,162 @@ def receiving_summary_payload(summary) -> dict[str, int | str]:
     }
 
 
-class RequisitionDetailSerializer(serializers.ModelSerializer):
+class RequisitionPersonSerializer(serializers.Serializer):
+    """A lab coordinator or administrator taking part in a requisition (relation, REL-3)."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+
+
+def person_payload(user) -> dict[str, int | str] | None:
+    if user is None:
+        return None
+    return {"id": user.pk, "name": getattr(user, "display_name", "") or user.get_full_name() or user.get_username()}
+
+
+ACCESS_ROLE_CHOICES = (
+    ("owner", "Owner"),
+    ("editor", "Editor"),
+    ("viewer", "Viewer"),
+    ("receiver", "Storekeeper"),
+    ("approver", "Approver"),
+    ("auditor", "Auditor"),
+    ("none", "No access"),
+)
+
+
+class RequisitionAccessSerializer(serializers.Serializer):
+    """What the caller may do with this requisition (requisitions are private to the people listed in ``role``)."""
+
+    role = serializers.SerializerMethodField(
+        help_text=(
+            "owner: created it; editor/viewer: shared with them; receiver: a storekeeper (sent requisitions); "
+            "approver: asked to approve it; auditor: reads every requisition; none: no access."
+        )
+    )
+    can_edit_draft = serializers.BooleanField(
+        read_only=True, help_text="May change the header and lines and send or cancel it while it is a draft."
+    )
+    can_manage_collaborators = serializers.BooleanField(read_only=True)
+    can_read = serializers.BooleanField(read_only=True)
+    can_act = serializers.BooleanField(
+        read_only=True,
+        help_text="May send it, record references, prices, amendments, closures, allocations and payments.",
+    )
+    can_receive = serializers.BooleanField(
+        read_only=True, help_text="May record goods receipts, delivery evidence and loan returns."
+    )
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_role(self, obj) -> dict[str, str] | None:
+        return to_choice(obj.role, ACCESS_ROLE_CHOICES)
+
+
+APPROVAL_STATUS_CHOICES = (
+    ("not_requested", "Not requested"),
+    ("pending", "Awaiting approval"),
+    ("approved", "Approved"),
+    ("rejected", "Rejected"),
+    ("stale", "Draft changed since the request"),
+)
+
+
+class RequisitionApprovalSummarySerializer(serializers.Serializer):
+    """Approval of the requisition before it is committed (segregation of duties)."""
+
+    status = ChoiceSerializer(read_only=True)
+    is_required = serializers.BooleanField(read_only=True, help_text="Committing needs an approved current version.")
+    can_request = serializers.BooleanField(read_only=True)
+    can_decide = serializers.BooleanField(read_only=True)
+    requested_by = RequisitionPersonSerializer(read_only=True, allow_null=True)
+    requested_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    approvers = RequisitionPersonSerializer(
+        many=True, read_only=True, help_text="People asked to approve; only they may decide."
+    )
+    note = serializers.CharField(read_only=True)
+    decided_by = RequisitionPersonSerializer(read_only=True, allow_null=True)
+    decided_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    reason = serializers.CharField(read_only=True)
+
+
+def approval_payload(requisition, user) -> dict[str, object]:
+    state = public.approval_state(requisition)
+    latest = state.latest
+    pending = latest if latest is not None and latest.is_pending else None
+    access = public.requisition_access(requisition, user)
+    is_draft = requisition.status == "draft"
+    return {
+        "status": to_choice(state.status, APPROVAL_STATUS_CHOICES),
+        "is_required": state.is_required,
+        # A pending request can be asked again, e.g. of other approvers.
+        "can_request": is_draft and access.can_edit_draft and state.status != "approved",
+        "can_decide": bool(
+            is_draft and state.status == "pending" and public.can_decide_approval(requisition, user, pending=pending)
+        ),
+        "requested_by": person_payload(latest.requested_by) if latest else None,
+        "requested_at": latest.requested_at if latest else None,
+        "approvers": [person_payload(user) for user in latest.approvers.all()] if latest else [],
+        "note": latest.note if latest else "",
+        "decided_by": person_payload(latest.decided_by) if latest else None,
+        "decided_at": latest.decided_at if latest else None,
+        "reason": latest.reason if latest else "",
+    }
+
+
+class OrganisationUnitRefSerializer(serializers.Serializer):
+    """REL-3 relation to a labs department or group."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+
+
+class SourcePeopleQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(required=False, allow_blank=True, max_length=100, help_text="Name, username or email.")
+
+
+class SourceUnitOptionSerializer(serializers.Serializer):
+    """An active department an internal transfer can come from, with its active groups."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    groups = serializers.SerializerMethodField()
+
+    @extend_schema_field(OrganisationUnitRefSerializer(many=True))
+    def get_groups(self, obj) -> list[dict[str, object]]:
+        return [{"id": pk, "name": name} for pk, name in obj.groups]
+
+
+def unit_ref(unit) -> dict[str, object] | None:
+    return {"id": unit.pk, "name": unit.name} if unit is not None else None
+
+
+class SourceUnitFieldsMixin(serializers.Serializer):
+    """Where an internal transfer comes from: a department (and group), a user, or a typed-in name (one kind).
+
+    All empty for other channels.
+    """
+
+    source_department = serializers.SerializerMethodField()
+    source_group = serializers.SerializerMethodField()
+    source_user = serializers.SerializerMethodField()
+    source_name = serializers.CharField(
+        read_only=True, help_text="A team or person outside Lab Mango, typed in (empty otherwise)."
+    )
+
+    @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
+    def get_source_user(self, obj) -> dict[str, int | str] | None:
+        return person_payload(obj.source_user)
+
+    @extend_schema_field(OrganisationUnitRefSerializer(allow_null=True))
+    def get_source_department(self, obj) -> dict[str, object] | None:
+        return unit_ref(obj.source_department)
+
+    @extend_schema_field(OrganisationUnitRefSerializer(allow_null=True))
+    def get_source_group(self, obj) -> dict[str, object] | None:
+        return unit_ref(obj.source_group)
+
+
+class RequisitionDetailSerializer(SourceUnitFieldsMixin, serializers.ModelSerializer):
     requisition_number = serializers.CharField(read_only=True)
     lines_total = serializers.SerializerMethodField()
     unpriced_line_count = serializers.SerializerMethodField()
@@ -246,6 +458,15 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
     lifecycle = serializers.SerializerMethodField()
     counterparty_label = serializers.SerializerMethodField()
     commit_evidence = serializers.SerializerMethodField()
+    owner = serializers.SerializerMethodField()
+    access = serializers.SerializerMethodField()
+    collaborator_count = serializers.SerializerMethodField()
+    is_overdue = serializers.SerializerMethodField()
+    approval = serializers.SerializerMethodField()
+    can_close_remaining = serializers.SerializerMethodField()
+    can_replace_lines = serializers.SerializerMethodField()
+    can_record_return = serializers.SerializerMethodField()
+    can_amend_order = serializers.SerializerMethodField()
 
     class Meta:
         model = Requisition
@@ -272,10 +493,90 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
             "counterparty_label",
             "commit_evidence",
             "loan_return_date",
+            "source_department",
+            "source_group",
+            "source_user",
+            "source_name",
+            "owner",
+            "access",
+            "collaborator_count",
+            "is_overdue",
+            "amendment_number",
+            "returned_at",
+            "approval",
+            "can_close_remaining",
+            "can_replace_lines",
+            "can_record_return",
+            "can_amend_order",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+
+    def _user(self):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        return user if getattr(user, "is_authenticated", False) else None
+
+    def get_is_overdue(self, obj) -> bool:
+        """Still awaiting goods after the needed-by date, or a loan kept past its return date."""
+        return public.is_requisition_overdue(obj)
+
+    @extend_schema_field(RequisitionApprovalSummarySerializer)
+    def get_approval(self, obj) -> dict[str, object]:
+        return RequisitionApprovalSummarySerializer(approval_payload(obj, self._user())).data
+
+    def _access(self, obj):
+        cached = getattr(obj, "_caller_access", None)
+        if cached is None:
+            cached = public.requisition_access(obj, self._user())
+            obj._caller_access = cached
+        return cached
+
+    def get_can_close_remaining(self, obj) -> bool:
+        """Units are still expected: some or all lines can be closed as never coming (with the supplier's notice).
+
+        Closing every line of a requisition that received nothing is refused (cancel it instead).
+        """
+        cached = getattr(obj, "_can_close_remaining", None)
+        if cached is None:
+            cached = (
+                obj.status in public.AWAITING_STATUSES
+                and self._access(obj).can_act
+                and public.get_receiving_summary(obj).outstanding_quantity > 0
+            )
+            obj._can_close_remaining = cached
+        return cached
+
+    def get_can_replace_lines(self, obj) -> bool:
+        """A line still expecting units can be replaced (out of stock, no vendor, discontinued)."""
+        return self.get_can_close_remaining(obj)
+
+    def get_can_record_return(self, obj) -> bool:
+        return (
+            public.channel_policy(obj.sourcing_channel).is_returnable
+            and obj.status == "received"
+            and self._access(obj).can_receive
+        )
+
+    def get_can_amend_order(self, obj) -> bool:
+        return obj.status in public.AMENDABLE_STATUSES and self._access(obj).can_act
+
+    @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
+    def get_owner(self, obj) -> dict[str, int | str] | None:
+        """The creator who owns it; null when it has no active owner (an auditor may share it with a new owner)."""
+        return person_payload(public.draft_owner(obj))
+
+    @extend_schema_field(RequisitionAccessSerializer)
+    def get_access(self, obj) -> dict[str, object]:
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        access = public.requisition_access(obj, user if getattr(user, "is_authenticated", False) else None)
+        obj._caller_access = access
+        return RequisitionAccessSerializer(access).data
+
+    def get_collaborator_count(self, obj) -> int:
+        return obj.collaborators.count()
 
     @extend_schema_field(ChoiceSerializer)
     def get_status(self, obj) -> dict[str, str] | None:
@@ -289,7 +590,7 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
     def get_lifecycle(self, obj) -> list[dict[str, str] | None]:
         """The channel's main path, in order (cancelled is an exit, not a stage)."""
         policy = public.channel_policy(obj.sourcing_channel)
-        order = ["draft", "submitted", "ordered", "received"]
+        order = ["draft", "submitted", "ordered", "received", "returned"]
         stages = [status for status in order if status in policy.status_labels]
         return [to_choice(status, policy.status_labels.items()) for status in stages]
 
@@ -324,7 +625,7 @@ class RequisitionDetailSerializer(serializers.ModelSerializer):
         return [to_choice(value, policy.action_labels.items()) for value in order if value in allowed]
 
 
-class RequisitionDraftHeaderOutputSerializer(serializers.ModelSerializer):
+class RequisitionDraftHeaderOutputSerializer(SourceUnitFieldsMixin, serializers.ModelSerializer):
     requisition_number = serializers.CharField(read_only=True)
     total = MoneyField(amount="total_amount", currency="currency", read_only=True)
     status = serializers.SerializerMethodField()
@@ -352,6 +653,10 @@ class RequisitionDraftHeaderOutputSerializer(serializers.ModelSerializer):
             "status",
             "channel",
             "loan_return_date",
+            "source_department",
+            "source_group",
+            "source_user",
+            "source_name",
             "notes",
             "version",
         )
@@ -366,7 +671,7 @@ class RequisitionItemDetailSerializer(RequisitionItemReadSerializer):
         read_only_fields = fields
 
 
-class RequisitionSerializer(AppModelSerializer):
+class RequisitionSerializer(SourceUnitFieldsMixin, AppModelSerializer):
     requisition_number = serializers.CharField(read_only=True)
     items = RequisitionItemSerializer(
         many=True,
@@ -381,6 +686,10 @@ class RequisitionSerializer(AppModelSerializer):
         help_text="How the goods reach the lab (default company_procurement); read back as `channel`.",
     )
     channel = serializers.SerializerMethodField(read_only=True)
+    source_department_id = _source_unit_id_field("department", write_only=True)
+    source_group_id = _source_unit_id_field("group (of that department)", write_only=True)
+    source_user_id = _source_unit_id_field("Lab Mango user", write_only=True)
+    source_name = _source_name_field()
     lines_total = serializers.SerializerMethodField(read_only=True)
     total = MoneyField(
         amount="total_amount",
@@ -390,6 +699,7 @@ class RequisitionSerializer(AppModelSerializer):
         help_text="Agreed total. Omit (or send 0.00) when the price is not yet known; revise it later.",
     )
     item_count = serializers.SerializerMethodField(read_only=True)
+    is_overdue = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = Requisition
@@ -404,10 +714,18 @@ class RequisitionSerializer(AppModelSerializer):
             "sourcing_channel",
             "channel",
             "loan_return_date",
+            "source_department_id",
+            "source_group_id",
+            "source_user_id",
+            "source_department",
+            "source_group",
+            "source_user",
+            "source_name",
             "status",
             "total",
             "item_count",
             "lines_total",
+            "is_overdue",
             "notes",
             "created_at",
             "updated_at",
@@ -444,6 +762,12 @@ class RequisitionSerializer(AppModelSerializer):
     def get_lines_total(self, obj) -> dict[str, str]:
         """Sum of quantity × estimated unit price; uses the list's prefetched lines (no extra query)."""
         return {"amount": format(obj.items_total, ".2f"), "currency": obj.currency}
+
+    def get_is_overdue(self, obj) -> bool:
+        """Still awaiting goods after the needed-by date, or a loan kept past its return date."""
+        if hasattr(obj, "is_overdue"):
+            return bool(obj.is_overdue)
+        return public.is_requisition_overdue(obj)
 
     def get_item_count(self, obj) -> int:
         if hasattr(obj, "item_count"):
@@ -594,6 +918,15 @@ class RequisitionStatusTransitionInputSerializer(serializers.Serializer):
         default="",
         help_text="Required to return a request to draft or to cancel it.",
     )
+    document_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        default=list,
+        max_length=20,
+        help_text="Documents uploaded to this requisition beforehand. Required when the company ordered (its "
+        "purchase order, order confirmation or contract) and to return or cancel a sent request (a correction / "
+        "cancellation record or the supplier's or company's notice).",
+    )
     company_request_number = serializers.CharField(
         max_length=100, required=False, allow_blank=True, help_text="Request / ticket number in the company system."
     )
@@ -618,8 +951,24 @@ class RequisitionReferencesInputSerializer(serializers.Serializer):
     )
 
 
+def _correction_evidence_field() -> serializers.ListField:
+    return serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        min_length=1,
+        max_length=20,
+        help_text="The correction / cancellation record, or the supplier's or company's notice, uploaded to this "
+        "requisition beforehand (not linked to a receipt); at least one.",
+    )
+
+
 class RequisitionVoidInputSerializer(serializers.Serializer):
     reason = serializers.CharField(min_length=5, max_length=2_000)
+    document_ids = _correction_evidence_field()
+
+
+class RequisitionCorrectionInputSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=5, max_length=2_000)
+    document_ids = _correction_evidence_field()
 
 
 class RequisitionDocumentUploadSerializer(serializers.Serializer):
@@ -820,15 +1169,22 @@ class GoodsReceiptRegisterSerializer(GoodsReceiptSerializer):
     """A goods receipt in the cross-requisition register, with the requisition it belongs to."""
 
     requisition = RequisitionRelationSerializer(read_only=True)
+    can_receive = serializers.BooleanField(
+        read_only=True,
+        help_text="Whether the caller may receive on this requisition (upload the signed record, void the receipt).",
+    )
 
     class Meta(GoodsReceiptSerializer.Meta):
-        fields: tuple[str, ...] = (*GoodsReceiptSerializer.Meta.fields, "requisition")
+        fields: tuple[str, ...] = (*GoodsReceiptSerializer.Meta.fields, "requisition", "can_receive")
         read_only_fields = fields
 
 
 class GoodsReceiptRegisterQuerySerializer(serializers.Serializer):
     state = serializers.ChoiceField(choices=public.RECEIPT_STATES, required=False)
     q = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    receivable = serializers.ChoiceField(
+        choices=["true", "false"], required=False, help_text="`true`: only receipts the caller may receive on."
+    )
 
 
 class RequisitionLinePriceInputSerializer(serializers.Serializer):
@@ -836,10 +1192,21 @@ class RequisitionLinePriceInputSerializer(serializers.Serializer):
     unit_price = MoneyField(amount="unit_price", currency="currency", min_value=0)
 
 
+def _change_evidence_field(what: str) -> serializers.ListField:
+    return serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        min_length=1,
+        max_length=20,
+        help_text=f"{what}: documents uploaded to this requisition beforehand (supplier or company notice, change "
+        "order, confirmation, quotation, invoice, contract or correction record); at least one.",
+    )
+
+
 class RequisitionPriceRevisionInputSerializer(serializers.Serializer):
     reason = serializers.CharField(min_length=5, max_length=2_000)
     total = MoneyField(amount="total_amount", currency="currency", min_value=0, required=False)
     lines = RequisitionLinePriceInputSerializer(many=True, required=False, max_length=500)
+    document_ids = _change_evidence_field("The invoice, quotation or confirmation behind the new prices")
 
 
 class RequisitionAuditEventSerializer(serializers.ModelSerializer):
@@ -878,3 +1245,414 @@ class RequisitionAuditIntegritySerializer(serializers.Serializer):
     event_count = serializers.IntegerField(read_only=True)
     first_broken_event_id = serializers.IntegerField(read_only=True, allow_null=True)
     head_hash = serializers.CharField(read_only=True)
+
+
+# --- Collaboration ---------------------------------------------------------------------------------------------
+
+
+class RequisitionRegisterScopeQuerySerializer(serializers.Serializer):
+    shared_with_me = serializers.ChoiceField(
+        choices=["true", "false"],
+        required=False,
+        help_text="true: only requisitions the caller was invited to collaborate on.",
+    )
+    q = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=100,
+        help_text="Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
+    )
+    source_department = serializers.IntegerField(
+        min_value=1, required=False, help_text="Only internal transfers from this department."
+    )
+    source_group = serializers.IntegerField(
+        min_value=1, required=False, help_text="Only internal transfers from this group."
+    )
+    source_user = serializers.IntegerField(
+        min_value=1, required=False, help_text="Only internal transfers from this Lab Mango user."
+    )
+
+
+class RequisitionListQuerySerializer(PageNumberQuerySerializer, RequisitionRegisterScopeQuerySerializer):
+    status = serializers.ChoiceField(choices=Requisition._meta.get_field("status").choices, required=False)
+    overdue = serializers.ChoiceField(
+        choices=["true", "false"],
+        required=False,
+        help_text="true: only late requisitions (past needed-by while awaiting goods, or a loan past its return).",
+    )
+    ordering = serializers.ChoiceField(choices=tuple(public.REQUISITION_ORDERINGS), required=False)
+
+
+class RequisitionCollaboratorSerializer(serializers.Serializer):
+    user = serializers.SerializerMethodField()
+    role = choice_field(RequisitionCollaboratorRole.choices)
+    invited_by = serializers.SerializerMethodField()
+    created_at = serializers.DateTimeField(read_only=True)
+    updated_at = serializers.DateTimeField(read_only=True)
+
+    @extend_schema_field(RequisitionPersonSerializer)
+    def get_user(self, obj) -> dict[str, int | str] | None:
+        return person_payload(obj.user)
+
+    @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
+    def get_invited_by(self, obj) -> dict[str, int | str] | None:
+        return person_payload(obj.invited_by)
+
+
+class RequisitionCollaboratorListSerializer(serializers.Serializer):
+    owner = RequisitionPersonSerializer(allow_null=True, read_only=True)
+    access = RequisitionAccessSerializer(read_only=True)
+    collaborators = RequisitionCollaboratorSerializer(many=True, read_only=True)
+
+
+class RequisitionCollaboratorInputSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=RequisitionCollaboratorRole.choices)
+
+
+class RequisitionCollaboratorCandidateQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, help_text="Matches username, name or email."
+    )
+
+
+class RequisitionApproverCandidateSerializer(serializers.Serializer):
+    """Someone the caller may ask to approve the requisition."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    username = serializers.CharField(read_only=True)
+
+
+class RequisitionCollaboratorCandidateSerializer(serializers.Serializer):
+    """An active coordinator or administrator who can be invited."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    username = serializers.CharField(read_only=True)
+    email = serializers.CharField(read_only=True)
+
+
+SHEET_FIELDS = public.SHEET_FIELDS
+
+
+class RequisitionPresenceInputSerializer(serializers.Serializer):
+    editing_item_id = serializers.IntegerField(
+        min_value=1, required=False, allow_null=True, help_text="Line whose cell the caller is editing, if any."
+    )
+    editing_field = serializers.ChoiceField(
+        choices=SHEET_FIELDS, required=False, allow_null=True, help_text="Field of that line being edited."
+    )
+    is_typing = serializers.BooleanField(
+        required=False, default=False, help_text="The caller is typing in that cell (otherwise it is only selected)."
+    )
+    leaving = serializers.BooleanField(
+        required=False, default=False, help_text="The caller closed the requisition; drop them at once."
+    )
+
+
+class RequisitionEditingSerializer(serializers.Serializer):
+    user = RequisitionPersonSerializer(read_only=True)
+    item_id = serializers.IntegerField(read_only=True)
+    field = choice_field(SHEET_FIELDS)
+    is_typing = serializers.BooleanField(read_only=True, help_text="Typing in the cell, not only selecting it.")
+
+
+class RequisitionPresenceSerializer(serializers.Serializer):
+    version = serializers.IntegerField(read_only=True, help_text="Current requisition version; refetch when it moves.")
+    online = RequisitionPersonSerializer(many=True, read_only=True, help_text="Seen in the last 30 seconds.")
+    editing = RequisitionEditingSerializer(
+        many=True, read_only=True, help_text="Line cells that people online have selected or are typing in."
+    )
+
+
+class LineCellChangeSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(read_only=True)
+    field = choice_field(SHEET_FIELDS)
+    actor = serializers.SerializerMethodField(help_text="Who saved it; null for an API key or a removed account.")
+    changed_at = serializers.DateTimeField(read_only=True)
+    is_creation = serializers.BooleanField(read_only=True, help_text="Set when the line was added, not edited.")
+
+    @extend_schema_field(_USER_REF_SCHEMA)
+    def get_actor(self, obj) -> dict[str, int | str] | None:
+        return _user_ref(obj.actor)
+
+
+class DraftLineChangeInputSerializer(DraftLinePatchInputSerializer):
+    item_id = serializers.IntegerField(min_value=1)
+    version = serializers.IntegerField(min_value=1, help_text="Line version the change was made from.")
+
+
+class DraftLineRemovalInputSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(min_value=1)
+    version = serializers.IntegerField(min_value=1, help_text="Line version the removal was decided on.")
+
+
+class DraftLineChangesInputSerializer(serializers.Serializer):
+    updates = DraftLineChangeInputSerializer(
+        many=True, required=False, default=list, max_length=public.MAX_LINE_CHANGES
+    )
+    creates = DraftLineInputSerializer(many=True, required=False, default=list, max_length=public.MAX_LINE_CHANGES)
+    deletes = DraftLineRemovalInputSerializer(
+        many=True, required=False, default=list, max_length=public.MAX_LINE_CHANGES
+    )
+
+
+LINE_CONFLICT_REASONS = (
+    ("changed", "Changed by someone else"),
+    ("removed", "Removed"),
+    ("locked", "Has allocated resources"),
+)
+
+
+@embedded_resource
+class RequisitionSheetLineSerializer(RequisitionItemDetailSerializer):
+    """A line of this requisition, written by the batch (an owned child, not a reference)."""
+
+    class Meta(RequisitionItemDetailSerializer.Meta):
+        ref_name = "RequisitionSheetLine"
+
+
+class DraftLineConflictSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(read_only=True)
+    reason = choice_field(LINE_CONFLICT_REASONS)
+    current = RequisitionSheetLineSerializer(read_only=True, allow_null=True, help_text="The line as saved now.")
+
+
+class DraftLineChangesResultSerializer(serializers.Serializer):
+    updated = RequisitionSheetLineSerializer(many=True, read_only=True)
+    created = RequisitionSheetLineSerializer(many=True, read_only=True)
+    deleted = serializers.ListField(child=serializers.IntegerField(), read_only=True)
+    conflicts = DraftLineConflictSerializer(
+        many=True, read_only=True, help_text="Lines not written because they moved on; the others were applied."
+    )
+
+
+# --- Register summary, awaiting delivery, finishing orders and approval ----------------------------------------
+
+
+class CurrencyAmountSerializer(serializers.Serializer):
+    amount = serializers.CharField(read_only=True)
+    currency = serializers.CharField(read_only=True)
+
+
+class RequisitionStatusCountSerializer(serializers.Serializer):
+    status = ChoiceSerializer(read_only=True)
+    count = serializers.IntegerField(read_only=True)
+
+
+class RequisitionRegisterSummarySerializer(serializers.Serializer):
+    """Figures over every requisition in scope (not one page): tab counts and register KPIs."""
+
+    total_count = serializers.IntegerField(read_only=True)
+    status_counts = RequisitionStatusCountSerializer(many=True, read_only=True)
+    overdue_count = serializers.IntegerField(read_only=True)
+    awaiting_delivery_count = serializers.IntegerField(read_only=True)
+    supplier_count = serializers.IntegerField(read_only=True)
+    line_count = serializers.IntegerField(read_only=True)
+    estimated_totals = CurrencyAmountSerializer(
+        many=True, read_only=True, help_text="Agreed total, else the sum of the lines; cancelled excluded."
+    )
+
+
+def register_summary_payload(summary) -> dict[str, object]:
+    statuses = Requisition._meta.get_field("status").choices
+    return {
+        "total_count": summary.total_count,
+        "status_counts": [
+            {"status": to_choice(value, statuses), "count": summary.status_counts.get(value, 0)}
+            for value, _label in statuses
+        ],
+        "overdue_count": summary.overdue_count,
+        "awaiting_delivery_count": summary.awaiting_delivery_count,
+        "supplier_count": summary.supplier_count,
+        "line_count": summary.line_count,
+        "estimated_totals": [
+            {"amount": format(amount, ".2f"), "currency": currency}
+            for currency, amount in sorted(summary.estimated_totals.items())
+        ],
+    }
+
+
+class OutstandingLineQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    overdue = serializers.ChoiceField(choices=["true", "false"], required=False)
+    requisition_id = serializers.IntegerField(required=False, min_value=1)
+    receivable = serializers.ChoiceField(
+        choices=["true", "false"], required=False, help_text="`true`: only lines the caller may receive."
+    )
+
+
+class OutstandingLineSerializer(serializers.ModelSerializer):
+    """A requisition line still expecting units, with what the receive dialog needs (requisition ETag)."""
+
+    requisition = RequisitionRelationSerializer(read_only=True)
+    requisition_etag = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
+    channel = serializers.SerializerMethodField()
+    supplier = serializers.CharField(source="requisition.supplier", read_only=True)
+    needed_by_date = serializers.DateField(source="requisition.needed_by_date", read_only=True, allow_null=True)
+    quantity_accepted = serializers.IntegerField(read_only=True)
+    quantity_outstanding = serializers.IntegerField(read_only=True)
+    days_late = serializers.SerializerMethodField()
+    can_receive = serializers.BooleanField(
+        read_only=True,
+        help_text="Whether the caller may receive this line: the owner and editors, and storekeepers. Viewers, "
+        "approvers and administrators who only audit see the line but cannot receive it.",
+    )
+
+    class Meta:
+        model = RequisitionItem
+        fields = (
+            "id",
+            "requisition",
+            "requisition_etag",
+            "status",
+            "channel",
+            "supplier",
+            "needed_by_date",
+            "description",
+            "unit",
+            "quantity",
+            "quantity_accepted",
+            "quantity_closed",
+            "quantity_outstanding",
+            "days_late",
+            "can_receive",
+        )
+        read_only_fields = fields
+
+    def get_requisition_etag(self, obj) -> str:
+        return public.requisition_etag(obj.requisition)
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_status(self, obj) -> dict[str, str] | None:
+        return channel_status_choice(obj.requisition)
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_channel(self, obj) -> dict[str, str] | None:
+        return channel_choice(obj.requisition)
+
+    def get_days_late(self, obj) -> int | None:
+        """Days past the requisition's needed-by date; null when not late or no date."""
+        needed = obj.requisition.needed_by_date
+        if needed is None:
+            return None
+        late = (timezone.localdate() - needed).days
+        return late if late > 0 else None
+
+
+class RequisitionReasonInputSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=5, max_length=2_000)
+
+
+class CloseRemainingInputSerializer(RequisitionReasonInputSerializer):
+    reason_code = serializers.ChoiceField(
+        choices=LineCloseReason.choices, help_text="Why the units will not come; recorded on every closed line."
+    )
+    item_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        default=list,
+        max_length=500,
+        help_text="Lines to close; empty closes every line that still expects units.",
+    )
+    document_ids = _change_evidence_field("The supplier's or company's notice")
+
+
+class DuplicateRequisitionInputSerializer(serializers.Serializer):
+    request_date = serializers.DateField(required=False, help_text="The new draft's request date; today when omitted.")
+
+
+class ReplaceLineInputSerializer(RequisitionReasonInputSerializer):
+    reason_code = serializers.ChoiceField(
+        choices=[(value, label) for value, label in LineCloseReason.choices if value in public.REPLACE_REASONS],
+        help_text="Why the original line cannot be supplied.",
+    )
+    replacement = DraftLineInputSerializer(help_text="The replacement line (a purpose is required).")
+    document_ids = _change_evidence_field("The supplier's or company's notice and/or the replacement's quotation")
+
+
+class DeliveryPartInputSerializer(serializers.Serializer):
+    requisition_id = serializers.IntegerField(min_value=1)
+    if_match = serializers.CharField(max_length=100, help_text="The requisition's ETag, as If-Match would carry it.")
+    lines = GoodsReceiptLineInputSerializer(many=True, min_length=1, max_length=500)
+    document_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        default=list,
+        max_length=50,
+        help_text="Further evidence already on this requisition (photos, a packing list); the shared proof of "
+        "delivery is added to it.",
+    )
+
+
+class DeliveryInputSerializer(serializers.Serializer):
+    received_at = serializers.DateTimeField()
+    received_by_name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    carrier = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    delivery_note_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    notes = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
+    parts = DeliveryPartInputSerializer(many=True, min_length=1, max_length=public.MAX_DELIVERY_PARTS)
+
+
+class DeliveryUploadSerializer(serializers.Serializer):
+    """Multipart form data: the delivery as JSON text and its proof of delivery, sent once.
+
+    The proof is filed on every requisition of the delivery in the same transaction as the receipts, so a refused
+    delivery leaves no document behind.
+    """
+
+    delivery = serializers.CharField(
+        max_length=200_000,
+        help_text="The delivery as JSON text: `received_at`, `parts` (`requisition_id`, `if_match`, `lines`, "
+        "optional `document_ids`) and optional `received_by_name`, `carrier`, `delivery_note_number`, `notes`; "
+        "the fields of `DeliveryInput`.",
+    )
+    file = serializers.FileField(help_text="Proof of delivery (PDF, image, Office or text document; at most 25 MB).")
+    document_type = serializers.ChoiceField(
+        choices=[
+            (value, label)
+            for value, label in RequisitionDocument._meta.get_field("document_type").choices
+            if value in RECEIPT_EVIDENCE_TYPES
+        ],
+        required=False,
+        default="delivery_note",
+    )
+
+
+class LoanReturnInputSerializer(serializers.Serializer):
+    returned_at = serializers.DateTimeField()
+    document_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        min_length=1,
+        max_length=50,
+        help_text="Documents uploaded beforehand; one must be the signed return record.",
+    )
+    notes = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
+
+
+class AmendLineInputSerializer(serializers.Serializer):
+    item_id = serializers.IntegerField(min_value=1)
+    quantity = serializers.IntegerField(min_value=1, max_value=1_000_000)
+
+
+class AmendOrderInputSerializer(RequisitionReasonInputSerializer):
+    lines = AmendLineInputSerializer(many=True, required=False, default=list, max_length=500)
+    new_lines = DraftLineInputSerializer(many=True, required=False, default=list, max_length=200)
+    document_ids = _change_evidence_field("The change order or supplier notice")
+
+
+class RequestApprovalInputSerializer(serializers.Serializer):
+    approver_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        min_length=1,
+        max_length=5,
+        help_text="Who should approve (1-5): holders of requisition approval who neither own nor edit the draft.",
+    )
+    note = serializers.CharField(max_length=2_000, required=False, allow_blank=True, default="")
+
+
+class ApprovalDecisionInputSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        max_length=2_000, required=False, allow_blank=True, default="", help_text="Required to reject."
+    )

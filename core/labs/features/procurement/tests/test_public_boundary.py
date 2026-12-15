@@ -70,6 +70,84 @@ RECEIVING_QUERIES = {
 }
 
 
+COLLABORATION = {
+    "MAX_LINE_CHANGES",
+    "ApplyDraftLineChangesInput",
+    "ConflictReason",
+    "DraftLineChange",
+    "DraftLineChangesResult",
+    "DraftLineConflict",
+    "DraftLineRemoval",
+    "apply_draft_line_changes",
+    "AccessRole",
+    "Capability",
+    "PresenceInput",
+    "SHEET_FIELDS",
+    "RemoveCollaboratorInput",
+    "RequisitionAccess",
+    "SetCollaboratorInput",
+    "draft_owner",
+    "remove_requisition_collaborator",
+    "requisition_access",
+    "require_requisition_capability",
+    "set_requisition_collaborator",
+    "touch_requisition_presence",
+}
+COLLABORATION_QUERIES = {"list_collaborator_candidates", "list_requisition_collaborators"}
+# Who last changed each sheet cell, read from the audit trail.
+CELL_HISTORY_QUERIES = {"list_line_cell_changes"}
+# Finishing orders (close remaining, release, multi-requisition delivery, loan return, amendment) and approval.
+FULFILMENT = {
+    "AMENDABLE_STATUSES",
+    "MAX_DELIVERY_PARTS",
+    "AmendLineInput",
+    "AmendOrderInput",
+    "CloseRemainingInput",
+    "DeliveryPartInput",
+    "DeliveryProofInput",
+    "RecordDeliveryInput",
+    "RecordLoanReturnInput",
+    "ReleaseAllocationInput",
+    "REPLACE_REASONS",
+    "ReplaceLineInput",
+    "amend_requisition_order",
+    "close_remaining_quantity",
+    "record_delivery",
+    "record_loan_return",
+    "release_requisition_allocation",
+    "replace_requisition_line",
+}
+APPROVAL = {
+    "ApprovalState",
+    "ApprovalStatus",
+    "DecideApprovalInput",
+    "RequestApprovalInput",
+    "approval_required",
+    "approval_state",
+    "MAX_APPROVERS",
+    "can_decide_approval",
+    "decide_requisition_approval",
+    "eligible_approvers",
+    "list_approver_candidates",
+    "request_requisition_approval",
+}
+# Server-side register filters, its summary and the awaiting-delivery lines.
+REGISTER_SELECTORS = {
+    "AWAITING_STATUSES",
+    "REQUISITION_ORDERINGS",
+    "RequisitionRegisterSummary",
+    "is_requisition_overdue",
+    "overdue_q",
+    "summarize_requisitions",
+    "SourceUnit",
+    "list_source_people",
+    "list_source_units",
+}
+REGISTER_QUERIES = REGISTER_SELECTORS | {"list_outstanding_lines"}
+# Private requisitions: who may see which requisition (queries/visibility.py).
+VISIBILITY_QUERIES = {"requisition_for_access", "visible_requisitions"}
+
+
 def test_public_surface_exports_application_queries_and_exception():
     # Surface approved by the owner, including the requisition-draft workflow.
     assert (
@@ -93,6 +171,16 @@ def test_public_surface_exports_application_queries_and_exception():
             "create_requisition_item_resource",
             "create_requisition_transaction",
             "delete_draft_line",
+            "MAX_REQUISITION_LINES",
+            "DuplicateRequisitionInput",
+            "duplicate_requisition",
+            "DuplicateRequisitionInput",
+            "duplicate_requisition",
+            "MAX_REQUISITION_LINES",
+            "DuplicateRequisitionInput",
+            "duplicate_requisition",
+            "DuplicateRequisitionInput",
+            "duplicate_requisition",
             "item_etag",
             "requisition_etag",
             "update_draft_line",
@@ -107,6 +195,13 @@ def test_public_surface_exports_application_queries_and_exception():
         }
         | RECEIVING_COMMANDS
         | RECEIVING_QUERIES
+        | COLLABORATION
+        | COLLABORATION_QUERIES
+        | CELL_HISTORY_QUERIES
+        | FULFILMENT
+        | APPROVAL
+        | REGISTER_QUERIES
+        | {"requisition_for_access"}
     )
 
 
@@ -145,25 +240,38 @@ def test_layer_packages_have_explicit_exports():
         "create_requisition_item_resource",
         "create_requisition_transaction",
         "delete_draft_line",
+        "MAX_REQUISITION_LINES",
+        "DuplicateRequisitionInput",
+        "duplicate_requisition",
         "item_etag",
         "requisition_etag",
         "update_draft_line",
         "update_requisition_draft",
     }
-    assert _exports(FEATURE_ROOT / "application" / "__init__.py") == application | RECEIVING_COMMANDS
+    assert (
+        _exports(FEATURE_ROOT / "application" / "__init__.py")
+        == application | RECEIVING_COMMANDS | COLLABORATION | FULFILMENT | APPROVAL
+    )
     # The facade may only re-export what commands.py declares.
     assert set(_exports(FEATURE_ROOT / "application" / "commands.py")) == application
-    selectors = {
-        "get_requisition",
-        "get_requisition_item",
-        "list_requisition_item_resources",
-        "list_requisition_items",
-        "list_requisition_priorities",
-        "list_requisition_transactions",
-        "list_requisitions",
-    }
+    selectors = (
+        {
+            "get_requisition",
+            "get_requisition_item",
+            "list_requisition_item_resources",
+            "list_requisition_items",
+            "list_requisition_priorities",
+            "list_requisition_transactions",
+            "list_requisitions",
+        }
+        | COLLABORATION_QUERIES
+        | REGISTER_SELECTORS
+    )
     assert set(_exports(FEATURE_ROOT / "queries" / "selectors.py")) == selectors
-    assert _exports(FEATURE_ROOT / "queries" / "__init__.py") == selectors | RECEIVING_QUERIES | {
+    assert _exports(
+        FEATURE_ROOT / "queries" / "__init__.py"
+    ) == selectors | RECEIVING_QUERIES | CELL_HISTORY_QUERIES | {"list_outstanding_lines"} | VISIBILITY_QUERIES | {
+        "LineCellChange",
         "ProcurementCashFlowAggregate",
         "aggregate_procurement_cash_flow",
     }
@@ -173,6 +281,9 @@ def test_exception_contract_is_stable_and_implementation_free():
     exceptions = FEATURE_ROOT / "exceptions.py"
     assert _exports(exceptions) == {
         "RequisitionAllocationConflict",
+        "RequisitionChannelForbidden",
+        "RequisitionCollaboratorRejected",
+        "RequisitionDraftAccessDenied",
         "RequisitionDraftConflict",
         "RequisitionDraftValidationFailed",
         "RequisitionETagRequired",
@@ -186,6 +297,9 @@ def test_exception_contract_is_stable_and_implementation_free():
         "RequisitionLocked",
         "GoodsReceiptConflict",
         "RequisitionTransitionNotAllowed",
+        "RequisitionApprovalConflict",
+        "RequisitionApprovalDenied",
+        "RequisitionApproverRejected",
     }
     assert not any(".application" in module or ".queries" in module for module in _imports(exceptions))
 
@@ -201,7 +315,9 @@ def test_commands_have_frozen_inputs_and_keyword_only_actor():
         "CreateRequisitionTransactionInput",
         "DeleteDraftLineInput",
         "DraftLineInput",
+        "DuplicateRequisitionInput",
         "RequisitionLineInput",
+        "TransferSource",
         "UpdateDraftLineInput",
         "UpdateRequisitionDraftInput",
     }
@@ -251,3 +367,23 @@ def test_receiving_commands_have_frozen_inputs_and_keyword_only_actor():
     functions = {node.name: node for node in module.body if isinstance(node, ast.FunctionDef)}
     for name in commands:
         assert "actor" in [argument.arg for argument in functions[name].args.kwonlyargs], name
+
+
+def test_fulfilment_and_approval_commands_have_frozen_inputs_and_keyword_only_actor():
+    for name, commands in (
+        ("fulfilment.py", {f for f in FULFILMENT if f[0].islower()}),
+        ("approval.py", {"decide_requisition_approval", "request_requisition_approval"}),
+    ):
+        module = _module(FEATURE_ROOT / "application" / name)
+        for cls in (node for node in module.body if isinstance(node, ast.ClassDef) and node.name.endswith("Input")):
+            assert any(
+                isinstance(decorator, ast.Call)
+                and any(
+                    keyword.arg == "frozen" and getattr(keyword.value, "value", False)
+                    for keyword in decorator.keywords
+                )
+                for decorator in cls.decorator_list
+            ), cls.name
+        functions = {node.name: node for node in module.body if isinstance(node, ast.FunctionDef)}
+        for command in commands:
+            assert "actor" in [argument.arg for argument in functions[command].args.kwonlyargs], command

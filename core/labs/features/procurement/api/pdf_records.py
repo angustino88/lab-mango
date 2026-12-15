@@ -91,7 +91,7 @@ def _when(value: Any) -> str:
 _COUNTERPARTY_VI = {
     "Vendor": "Nhà cung cấp",
     "Donor": "Bên tài trợ",
-    "Source unit": "Đơn vị chuyển giao",
+    "Comes from": "Bên chuyển giao",
     "Lender": "Bên cho mượn / cho thuê",
 }
 _CHANNEL_VI = {

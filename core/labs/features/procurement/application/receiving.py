@@ -33,11 +33,17 @@ from django.utils import timezone
 from core.common.domain.money import check_currency
 from core.labs.features.procurement.application.audit import record_requisition_audit
 from core.labs.features.procurement.application.channels import allowed_transitions, channel_policy
+from core.labs.features.procurement.application.collaboration import (
+    Capability,
+    require_draft_editor,
+    require_requisition_capability,
+)
 from core.labs.features.procurement.application.commands import (
     _require_match,
     _set_lock_timeout,
     requisition_etag,
 )
+from core.labs.features.procurement.application.notifications import actor_name, notify_followers
 from core.labs.features.procurement.exceptions import (
     GoodsReceiptConflict,
     RequisitionDocumentConflict,
@@ -50,6 +56,9 @@ from core.labs.features.procurement.exceptions import (
     RequisitionTransitionNotAllowed,
 )
 from core.labs.models import (
+    COMPANY_ORDER_EVIDENCE_TYPES,
+    CORRECTION_EVIDENCE_TYPES,
+    ORDER_CHANGE_EVIDENCE_TYPES,
     RECEIPT_EVIDENCE_TYPES,
     REJECT_ONLY_DISCREPANCIES,
     GoodsReceipt,
@@ -62,6 +71,7 @@ from core.labs.models import (
     RequisitionItem,
     RequisitionItemResource,
     RequisitionStatus,
+    SourcingChannel,
 )
 
 MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
@@ -107,6 +117,10 @@ class TransitionRequisitionStatusInput:
     company_request_number: str | None = None
     purchase_order_number: str | None = None
     supplier: str | None = None
+    # The document behind the step: the company's PO when it ordered; a correction record or notice to cancel or
+    # return a sent request. Not needed for sending, for a channel's own commitment (its evidence is checked on the
+    # requisition) or for cancelling a draft.
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
@@ -142,6 +156,8 @@ class VoidRequisitionDocumentInput:
     requisition_id: int
     document_id: int
     reason: str
+    # The correction record behind the void (never the voided document itself).
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
@@ -176,6 +192,8 @@ class VoidGoodsReceiptInput:
     receipt_id: int
     if_match: str | None
     reason: str
+    # The correction record or the supplier's notice behind the void.
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
@@ -194,6 +212,8 @@ class ReviseRequisitionPricingInput:
     total_amount: Decimal | None = None
     lines: tuple[LinePriceInput, ...] = field(default_factory=tuple)
     currency: str | None = None  # currency of the submitted total; must be the requisition's (FMT-2)
+    # The invoice, quotation or supplier confirmation behind the new prices (uploaded to the requisition first).
+    document_ids: tuple[int, ...] = ()
     request_id: str = ""
 
 
@@ -215,6 +235,74 @@ def _require_reason(reason: str, *, what: str) -> str:
     return cleaned
 
 
+MAX_CHANGE_DOCUMENTS = 20
+
+
+_CHANGE_KINDS = (
+    "a supplier or company notice, change order, confirmation, quotation, invoice, contract or correction record"
+)
+_CORRECTION_KINDS = "a correction / cancellation record, or the supplier's or company's notice"
+_COMPANY_ORDER_KINDS = "the company's purchase order, order confirmation or contract"
+
+
+def require_correction_evidence(
+    requisition: Requisition, document_ids: tuple[int, ...], *, what: str, exclude: int | None = None
+) -> list[RequisitionDocument]:
+    """The record behind a correction or a step back (cancel, return, void, remove a resource link)."""
+    return require_change_evidence(
+        requisition, document_ids, what=what, types=CORRECTION_EVIDENCE_TYPES, kinds=_CORRECTION_KINDS, exclude=exclude
+    )
+
+
+def require_change_evidence(
+    requisition: Requisition,
+    document_ids: tuple[int, ...],
+    *,
+    what: str,
+    types: frozenset = ORDER_CHANGE_EVIDENCE_TYPES,
+    kinds: str = _CHANGE_KINDS,
+    exclude: int | None = None,
+) -> list[RequisitionDocument]:
+    """The supplier's or company's document behind a change to a committed order; at least one is required.
+
+    Closing lines, replacing a line, amending quantities and revising prices all change what was agreed, so each
+    one cites a document already uploaded to this requisition (not voided, not a delivery proof) whose type is in
+    ``ORDER_CHANGE_EVIDENCE_TYPES``: a supplier or company notice, a change order, a confirmation, a quotation,
+    an invoice, a contract or a correction record. The audit event records each document's SHA-256.
+    """
+    wanted = set(document_ids)
+    if not wanted:
+        raise RequisitionEvidenceRequired(
+            f"Attach the document to {what}: {kinds}.",
+            details={"document_ids": "At least one document is required."},
+        )
+    if len(wanted) > MAX_CHANGE_DOCUMENTS:
+        raise RequisitionEvidenceRequired(
+            f"Cite at most {MAX_CHANGE_DOCUMENTS} documents.", details={"document_ids": "Too many."}
+        )
+    documents = list(
+        RequisitionDocument.objects.filter(pk__in=wanted, requisition=requisition, voided_at__isnull=True)
+    )
+    if len(documents) != len(wanted):
+        raise RequisitionEvidenceRequired(
+            "Cite documents uploaded to this requisition and not voided.",
+            details={"document_ids": "Unknown or voided documents."},
+        )
+    unsuitable = sorted(
+        d.pk for d in documents if d.document_type not in types or d.receipt_id is not None or d.pk == exclude
+    )
+    if unsuitable:
+        raise RequisitionEvidenceRequired(
+            f"Document {unsuitable[0]} cannot support this: to {what}, use {kinds}.",
+            details={"document_ids": "Unsuitable document type."},
+        )
+    return documents
+
+
+def evidence_snapshot(documents: list[RequisitionDocument]) -> list[dict[str, Any]]:
+    return [{"id": d.pk, "sha256": d.sha256, "document_type": d.document_type} for d in documents]
+
+
 def _bump(requisition: Requisition, actor) -> None:
     requisition.version += 1
     requisition.save(actor=actor, update_fields={"version", "status", "total_amount", "modified"})
@@ -232,8 +320,24 @@ def accepted_quantities(requisition_id: int) -> dict[int, int]:
 
 
 def _fully_received(requisition: Requisition, accepted: dict[int, int]) -> bool:
-    items = list(requisition.items.values_list("pk", "quantity"))
-    return bool(items) and all(accepted.get(pk, 0) >= quantity for pk, quantity in items)
+    """Every line is settled: its accepted units plus the quantity closed as never coming cover the order."""
+    items = list(requisition.items.values_list("pk", "quantity", "quantity_closed"))
+    return bool(items) and all(accepted.get(pk, 0) + closed >= quantity for pk, quantity, closed in items)
+
+
+def outstanding_quantity(item: RequisitionItem, accepted: int) -> int:
+    """Units still expected on a line: ordered, less accepted, less closed as never coming."""
+    return max(item.quantity - item.quantity_closed - accepted, 0)
+
+
+def settle_receiving_status(requisition: Requisition, accepted: dict[int, int]) -> None:
+    """Recompute received/ordered after receipts, voids, closures or amendments (the caller saves)."""
+    if requisition.status not in (RequisitionStatus.SUBMITTED, RequisitionStatus.ORDERED, RequisitionStatus.RECEIVED):
+        return
+    if _fully_received(requisition, accepted):
+        requisition.status = RequisitionStatus.RECEIVED
+    elif requisition.status == RequisitionStatus.RECEIVED:
+        requisition.status = RequisitionStatus.ORDERED
 
 
 def _document_snapshot(document: RequisitionDocument) -> dict[str, Any]:
@@ -264,6 +368,12 @@ def _apply_references(
         if raw is None:
             continue
         value = raw.strip()
+        has_source = requisition.source_department_id or requisition.source_user_id or requisition.source_name
+        if name == "supplier" and has_source and value != requisition.supplier:
+            raise RequisitionDraftValidationFailed(
+                "A transfer's source is set on the draft; it cannot be retyped here.",
+                details={"supplier": "Set by the transfer's source."},
+            )
         if len(value) > _REFERENCE_LIMITS[name]:
             raise RequisitionDraftValidationFailed(
                 f"{name} is too long.", details={name: f"At most {_REFERENCE_LIMITS[name]} characters."}
@@ -292,6 +402,13 @@ def _check_commitment(requisition: Requisition, policy) -> None:
             "Record the date the equipment must be returned to the lender.",
             details={"loan_return_date": "Required for a loan."},
         )
+    if policy.channel == SourcingChannel.INTERNAL_TRANSFER and not (
+        requisition.source_department_id or requisition.source_user_id or requisition.source_name
+    ):
+        raise RequisitionEvidenceRequired(
+            "Say where the goods come from: a department or group, a user, or a team or person outside Lab Mango.",
+            details={"source": "Required for an internal transfer."},
+        )
     if (
         policy.commit_evidence
         and not requisition.documents.filter(voided_at__isnull=True, document_type__in=policy.commit_evidence).exists()
@@ -308,6 +425,9 @@ def transition_requisition_status(command: TransitionRequisitionStatusInput, *, 
     requisition = _lock_requisition(command.requisition_id)
     _require_match(command.if_match, requisition_etag(requisition))
     current, target = requisition.status, command.to_status
+    if current == RequisitionStatus.DRAFT:
+        # Sending or cancelling a draft is part of editing it: only its creator and invited editors decide.
+        require_draft_editor(requisition, actor)
     if target == RequisitionStatus.RECEIVED:
         raise RequisitionTransitionNotAllowed(
             "A requisition becomes received only by recording goods receipts with evidence."
@@ -325,10 +445,34 @@ def transition_requisition_status(command: TransitionRequisitionStatusInput, *, 
     reason = (command.reason or "").strip()
     if current == RequisitionStatus.DRAFT and target == policy.commit_status:
         _check_commitment(requisition, policy)
+        _approval().require_commit_approval(requisition)
+    if current == RequisitionStatus.DRAFT:
+        _approval().close_pending_approval(requisition, reason=_approval().LEFT_DRAFT_REASON)
+    documents: list[RequisitionDocument] = []
+    if (
+        current == RequisitionStatus.SUBMITTED
+        and target == RequisitionStatus.ORDERED
+        and policy.uses_company_references
+    ):
+        documents = require_change_evidence(
+            requisition,
+            tuple(command.document_ids),
+            what="record that the company ordered",
+            types=COMPANY_ORDER_EVIDENCE_TYPES,
+            kinds=_COMPANY_ORDER_KINDS,
+        )
     if target == RequisitionStatus.DRAFT:
         reason = _require_reason(reason, what="return the request to draft")
+        documents = require_correction_evidence(
+            requisition, tuple(command.document_ids), what="return the request to draft"
+        )
     if target == RequisitionStatus.CANCELLED:
         reason = _require_reason(reason, what="cancel a requisition")
+        if current != RequisitionStatus.DRAFT:
+            # A draft was never sent: its owner may drop it with a reason. A sent request needs the record.
+            documents = require_correction_evidence(
+                requisition, tuple(command.document_ids), what="cancel a sent requisition"
+            )
         if requisition.receipts.filter(voided_at__isnull=True).exists():
             raise RequisitionTransitionNotAllowed("Void the active goods receipts before cancelling the requisition.")
         if RequisitionItemResource.objects.filter(requisition_item__requisition=requisition).exists():
@@ -369,9 +513,29 @@ def transition_requisition_status(command: TransitionRequisitionStatusInput, *, 
         request_id=command.request_id,
         reason=reason,
         before={"status": current, **before_refs},
-        after={"status": target, **after_refs},
+        after={
+            "status": target,
+            **after_refs,
+            **({"documents": evidence_snapshot(documents)} if documents else {}),
+        },
     )
+    if target in (RequisitionStatus.DRAFT, RequisitionStatus.CANCELLED) and current != RequisitionStatus.DRAFT:
+        verb = "returned to draft" if target == RequisitionStatus.DRAFT else "cancelled"
+        notify_followers(
+            requisition,
+            actor=actor,
+            message=verb,
+            details=f"{actor_name(actor)}: {reason}",
+            message_type="warning",
+        )
     return requisition
+
+
+def _approval():
+    # Deferred: the approval module builds on this one (row lock, reasons).
+    from core.labs.features.procurement.application import approval
+
+    return approval
 
 
 @transaction.atomic
@@ -550,6 +714,9 @@ def void_requisition_document(command: VoidRequisitionDocumentInput, *, actor) -
         raise RequisitionNotFound("Document not found.")
     if document.voided_at is not None:
         raise RequisitionDocumentConflict("The document is already voided.")
+    evidence = require_correction_evidence(
+        requisition, tuple(command.document_ids), what="void a document", exclude=document.pk
+    )
     if document.receipt_id is not None and document.document_type in RECEIPT_EVIDENCE_TYPES:
         receipt = document.receipt
         if receipt is not None and receipt.voided_at is None:
@@ -577,7 +744,11 @@ def void_requisition_document(command: VoidRequisitionDocumentInput, *, actor) -
         request_id=command.request_id,
         reason=reason,
         before=before,
-        after={"voided": True, "voided_at": document.voided_at.isoformat()},
+        after={
+            "voided": True,
+            "voided_at": document.voided_at.isoformat(),
+            "documents": evidence_snapshot(evidence),
+        },
     )
     return document
 
@@ -624,6 +795,8 @@ def _check_discrepancy(line: ReceiptLineInput, *, index: int) -> None:
 @transaction.atomic
 def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> GoodsReceipt:
     requisition = _lock_requisition(command.requisition_id)
+    # Checked here as well as in the view: one delivery can name several requisitions in its body.
+    require_requisition_capability(requisition, actor, Capability.RECEIVE)
     _require_match(command.if_match, requisition_etag(requisition))
     policy = channel_policy(requisition.sourcing_channel)
     if requisition.status == RequisitionStatus.DRAFT:
@@ -670,7 +843,7 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> GoodsRec
             raise RequisitionDraftValidationFailed(
                 "Receive at least one unit per line.", details={f"lines[{index}]": "Empty line."}
             )
-        outstanding = item.quantity - accepted.get(item.pk, 0)
+        outstanding = outstanding_quantity(item, accepted.get(item.pk, 0))
         if line.quantity_accepted > outstanding:
             raise GoodsReceiptConflict(
                 f"Line '{item.description}' has {outstanding} unit(s) outstanding; {line.quantity_accepted} cannot be accepted.",
@@ -780,6 +953,15 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> GoodsRec
             "documents": [{"id": d.pk, "sha256": d.sha256, "document_type": d.document_type} for d in documents],
         },
     )
+    units = sum(line.quantity_accepted for _item, line, _serials in prepared)
+    notify_followers(
+        requisition,
+        actor=actor,
+        message=f"goods received ({receipt.receipt_number})",
+        details=f"{actor_name(actor)} recorded {units} accepted unit(s)"
+        + (" — fully received." if requisition.status == RequisitionStatus.RECEIVED else "."),
+        message_type="success",
+    )
     return receipt
 
 
@@ -793,6 +975,9 @@ def void_goods_receipt(command: VoidGoodsReceiptInput, *, actor) -> GoodsReceipt
         raise RequisitionNotFound("Goods receipt not found.")
     if receipt.voided_at is not None:
         raise GoodsReceiptConflict("The goods receipt is already voided.")
+    if requisition.status == RequisitionStatus.RETURNED:
+        raise GoodsReceiptConflict("The equipment was returned to the lender; its receipts are closed.")
+    evidence = require_correction_evidence(requisition, tuple(command.document_ids), what="void a goods receipt")
     accepted = accepted_quantities(requisition.pk)
     lines = list(receipt.lines.select_related("requisition_item"))
     for line in lines:
@@ -808,8 +993,7 @@ def void_goods_receipt(command: VoidGoodsReceiptInput, *, actor) -> GoodsReceipt
     receipt.void_reason = reason
     receipt.save(update_fields=["voided_at", "voided_by", "void_reason"])
     previous_status = requisition.status
-    if requisition.status == RequisitionStatus.RECEIVED:
-        requisition.status = RequisitionStatus.ORDERED
+    settle_receiving_status(requisition, accepted_quantities(requisition.pk))
     requisition.last_modified_by = actor
     _bump(requisition, actor)
     record_requisition_audit(
@@ -821,7 +1005,12 @@ def void_goods_receipt(command: VoidGoodsReceiptInput, *, actor) -> GoodsReceipt
         request_id=command.request_id,
         reason=reason,
         before={"status": previous_status, "receipt_number": receipt.receipt_number, "voided": False},
-        after={"status": requisition.status, "voided": True, "voided_at": receipt.voided_at.isoformat()},
+        after={
+            "status": requisition.status,
+            "voided": True,
+            "voided_at": receipt.voided_at.isoformat(),
+            "documents": evidence_snapshot(evidence),
+        },
     )
     return receipt
 
@@ -850,6 +1039,7 @@ def revise_requisition_pricing(command: ReviseRequisitionPricingInput, *, actor)
         check_currency(line.currency, requisition.currency, field="unit_price")
     if command.total_amount is None and not command.lines:
         raise RequisitionDraftValidationFailed("Provide a new total or at least one line price.")
+    documents = require_change_evidence(requisition, command.document_ids, what="revise prices")
     before: dict[str, Any] = {}
     after: dict[str, Any] = {}
     if command.total_amount is not None:
@@ -904,7 +1094,7 @@ def revise_requisition_pricing(command: ReviseRequisitionPricingInput, *, actor)
         request_id=command.request_id,
         reason=reason,
         before=before,
-        after=after,
+        after={**after, "documents": evidence_snapshot(documents)},
     )
     return requisition
 
@@ -922,6 +1112,9 @@ __all__ = [
     "VoidGoodsReceiptInput",
     "VoidRequisitionDocumentInput",
     "accepted_quantities",
+    "evidence_snapshot",
+    "require_change_evidence",
+    "require_correction_evidence",
     "record_goods_receipt",
     "revise_requisition_pricing",
     "transition_requisition_status",

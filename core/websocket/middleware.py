@@ -30,12 +30,26 @@ async def jwt_auth_middleware(scope: dict, receive, send, app) -> None:
         return
 
     scope["user_id"] = user_id
+    # Handlers that hold a socket open may close it when the token expires (the client reconnects with a fresh one).
+    scope["token_expires_at"] = _token_expiry(token)
     await app(scope, receive, send)
 
 
 def _extract_token(scope: dict) -> str | None:
     qs = parse_qs(scope.get("query_string", b"").decode())
     return qs.get("token", [None])[0]
+
+
+def _token_expiry(token: str) -> float | None:
+    """The `exp` claim (epoch seconds) of a token that was already validated, without verifying it again."""
+    try:
+        import jwt
+
+        claims = jwt.decode(token, options={"verify_signature": False})
+        exp = claims.get("exp")
+        return float(exp) if exp is not None else None
+    except Exception:
+        return None
 
 
 def _validate_token(token: str) -> int | None:

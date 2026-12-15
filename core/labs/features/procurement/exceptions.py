@@ -41,6 +41,24 @@ class RequisitionMachineWriteForbidden(Forbidden):
     code = "permission_denied"
 
 
+class RequisitionDraftAccessDenied(Forbidden):
+    """The actor is neither the draft's creator nor an invited editor, or may not manage its collaborators."""
+
+    code = "requisition_draft_access_denied"
+
+
+class RequisitionChannelForbidden(Forbidden):
+    """The actor may raise only internal transfers (a storekeeper without the right to request purchases)."""
+
+    code = "requisition_channel_forbidden"
+
+
+class RequisitionCollaboratorRejected(ValidationFailed):
+    """The invited person cannot collaborate (not an active coordinator or administrator, the creator, or limit)."""
+
+    code = "requisition_collaborator_rejected"
+
+
 class RequisitionDraftValidationFailed(ValidationFailed):
     """A draft mutation violates requisition-specific validation rules."""
 
@@ -89,7 +107,28 @@ class RequisitionDocumentIntegrityFailed(Conflict):
     code = "requisition_document_integrity_failed"
 
 
+class RequisitionApprovalConflict(Conflict):
+    """Approval cannot be requested or decided in the requisition's current state."""
+
+    code = "requisition_approval_conflict"
+
+
+class RequisitionApproverRejected(ValidationFailed):
+    """A chosen approver may not approve this requisition (no approval permission, owns or edits it)."""
+
+    code = "requisition_approver_rejected"
+
+
+class RequisitionApprovalDenied(Forbidden):
+    """The actor may not decide this approval (no approval permission, or owns, edits or requested it)."""
+
+    code = "requisition_approval_denied"
+
+
 __all__ = [
+    "RequisitionApprovalConflict",
+    "RequisitionApprovalDenied",
+    "RequisitionApproverRejected",
     "RequisitionDocumentConflict",
     "RequisitionDocumentIntegrityFailed",
     "RequisitionDocumentRejected",
@@ -98,6 +137,9 @@ __all__ = [
     "GoodsReceiptConflict",
     "RequisitionTransitionNotAllowed",
     "RequisitionAllocationConflict",
+    "RequisitionChannelForbidden",
+    "RequisitionCollaboratorRejected",
+    "RequisitionDraftAccessDenied",
     "RequisitionDraftConflict",
     "RequisitionDraftValidationFailed",
     "RequisitionETagRequired",
