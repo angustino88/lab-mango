@@ -3995,7 +3995,7 @@
     "/api/labs/audit-catalog": {
       "get": {
         "operationId": "labs_audit_catalog_retrieve",
-        "description": "Cursor-paged catalog of every auditable resource for the offline audit tool.",
+        "description": "Cursor-paged catalog v2 of every auditable resource for offline scanning & scoped sessions.",
         "parameters": [
           {
             "in": "query",
@@ -4004,7 +4004,7 @@
               "type": "string",
               "format": "date-time"
             },
-            "description": "Return only rows created, changed or deleted at or after this time. Omit for a full download."
+            "description": "Return only rows created, changed, audited, or deleted at or after this time."
           },
           {
             "in": "query",
@@ -4066,6 +4066,1097 @@
         "summary": "Get Audit Catalog"
       }
     },
+    "/api/labs/audit-sessions": {
+      "get": {
+        "operationId": "labs_audit_sessions_retrieve",
+        "description": "List audit sessions or create & snapshot a new scoped audit session.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
+          },
+          {
+            "in": "query",
+            "name": "scope_kind",
+            "schema": {
+              "enum": [
+                "container",
+                "filter",
+                "custom",
+                "all"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `container` - Space / setup\n* `filter` - Category / group\n* `custom` - Selected resources\n* `all` - All inventory"
+          },
+          {
+            "in": "query",
+            "name": "started_by_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "in_progress",
+                "completed",
+                "cancelled"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `in_progress` - In progress\n* `completed` - Completed\n* `cancelled` - Cancelled"
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSessionListSerializersAuditSessionPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The requested page does not exist (page beyond the last page)."
+          }
+        },
+        "summary": "Get Audit Sessions"
+      },
+      "post": {
+        "operationId": "labs_audit_sessions_create",
+        "description": "List audit sessions or create & snapshot a new scoped audit session.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional replay key, 1 to 128 characters (UUID recommended), scoped to the actor. Same key and body returns the stored record with Idempotency-Replayed: true; same key with a different body returns 422 idempotency_key_reuse."
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAuditSessionRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAuditSessionRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAuditSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSessionCreateSerializersAuditSessionDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Audit Sessions"
+      }
+    },
+    "/api/labs/audit-sessions/{session_id}": {
+      "get": {
+        "operationId": "labs_audit_sessions_retrieve_by_session_id",
+        "description": "Retrieve or update an AuditSession.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSessionDetailSerializersAuditSessionDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Audit Sessions by Session ID"
+      },
+      "patch": {
+        "operationId": "labs_audit_sessions_partial_update_by_session_id",
+        "description": "Retrieve or update an AuditSession.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedUpdateAuditSessionRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedUpdateAuditSessionRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedUpdateAuditSessionRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSessionDetailSerializersAuditSessionDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Audit Sessions by Session ID"
+      }
+    },
+    "/api/labs/audit-sessions/{session_id}/actions/cancel": {
+      "post": {
+        "operationId": "labs_audit_sessions_actions_cancel_create_by_session_id",
+        "description": "Cancel an AuditSession (ACT-1 action: locks session, keeps recorded audits).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditSessionActionRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditSessionActionRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditSessionActionRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSessionCancelActionSerializersAuditSessionDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Cancel Audit Sessions by Session ID"
+      }
+    },
+    "/api/labs/audit-sessions/{session_id}/actions/complete": {
+      "post": {
+        "operationId": "labs_audit_sessions_actions_complete_create_by_session_id",
+        "description": "Complete an AuditSession (ACT-1 action: marks remaining pending items MISSING).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditSessionActionRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditSessionActionRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditSessionActionRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSessionCompleteActionSerializersAuditSessionDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Complete Audit Sessions by Session ID"
+      }
+    },
+    "/api/labs/audit-sessions/{session_id}/items": {
+      "get": {
+        "operationId": "labs_audit_sessions_items_retrieve_by_session_id",
+        "description": "List expected and unexpected items in an AuditSession.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "membership",
+            "schema": {
+              "enum": [
+                "expected",
+                "unexpected"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `expected` - Expected\n* `unexpected` - Unexpected"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "parent_uid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
+          },
+          {
+            "in": "query",
+            "name": "resource_type",
+            "schema": {
+              "enum": [
+                "equipment",
+                "bench",
+                "station",
+                "room",
+                "license"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `equipment` - Equipment\n* `bench` - Bench\n* `station` - Station\n* `room` - Room\n* `license` - License"
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "pending",
+                "pass",
+                "fail",
+                "missing",
+                "not_assessed"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `pending` - Pending\n* `pass` - Pass\n* `fail` - Fail\n* `missing` - Missing\n* `not_assessed` - Not assessed"
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSessionItemListSerializersAuditSessionItemPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Audit Sessions Items by Session ID"
+      }
+    },
+    "/api/labs/audit-sessions/{session_id}/scans": {
+      "post": {
+        "operationId": "labs_audit_sessions_scans_create_by_session_id",
+        "description": "Record a scan/verdict inside an active AuditSession.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional replay key, 1 to 128 characters (UUID recommended), scoped to the actor. Same key and body returns the stored record with Idempotency-Replayed: true; same key with a different body returns 422 idempotency_key_reuse."
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSessionScanRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSessionScanRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSessionScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSessionScanCreateSerializersAuditSessionScanResponseDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Create Audit Sessions Scans by Session ID"
+      }
+    },
+    "/api/labs/audit-sessions/{session_id}/summary": {
+      "get": {
+        "operationId": "labs_audit_sessions_summary_retrieve_by_session_id",
+        "description": "Retrieve live summary + per-type breakdown for an AuditSession.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSessionSummaryDetailSerializersAuditSessionSummaryDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Audit Sessions Summary by Session ID"
+      }
+    },
+    "/api/labs/audit-sessions/preview": {
+      "get": {
+        "operationId": "labs_audit_sessions_preview_retrieve",
+        "description": "Dry-run scope preview before starting an AuditSession.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "bench_group_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "department_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "equipment_category_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "equipment_kind_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_descendants",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_inactive",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_licenses",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "license_category_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "owner_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_types",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional comma-separated subset of: equipment, bench, station, room, license."
+          },
+          {
+            "in": "query",
+            "name": "resource_uids",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional comma-separated UUIDs for scope_kind=custom."
+          },
+          {
+            "in": "query",
+            "name": "root_bench_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "root_building_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "root_room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "root_station_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope_kind",
+            "schema": {
+              "enum": [
+                "container",
+                "filter",
+                "custom",
+                "all"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `container` - Space / setup\n* `filter` - Category / group\n* `custom` - Selected resources\n* `all` - All inventory",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "source_session_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Resource Audit"
+        ],
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditScopePreviewDetailSerializersAuditScopePreviewDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Audit Sessions Preview"
+      }
+    },
     "/api/labs/audits": {
       "get": {
         "operationId": "labs_audits_retrieve",
@@ -4075,7 +5166,24 @@
             "in": "query",
             "name": "auditor_id",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -4109,9 +5217,17 @@
             "in": "query",
             "name": "resource_type",
             "schema": {
+              "enum": [
+                "equipment",
+                "bench",
+                "station",
+                "room",
+                "license"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `equipment` - Equipment\n* `bench` - Bench\n* `station` - Station\n* `room` - Room\n* `license` - License"
           },
           {
             "in": "query",
@@ -4120,14 +5236,21 @@
               "enum": [
                 "PASS",
                 "FAIL",
-                "NOT_ASSESSED",
-                "OK",
-                "NOK"
+                "MISSING",
+                "NOT_ASSESSED"
               ],
               "type": "string",
               "minLength": 1
             },
-            "description": "* `PASS` - PASS\n* `FAIL` - FAIL\n* `NOT_ASSESSED` - NOT_ASSESSED\n* `OK` - OK\n* `NOK` - NOK"
+            "description": "* `PASS` - Pass\n* `FAIL` - Fail\n* `MISSING` - Missing\n* `NOT_ASSESSED` - Not assessed"
+          },
+          {
+            "in": "query",
+            "name": "session_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -4299,6 +5422,16 @@
             },
             "description": ""
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "422": {
             "content": {
               "application/json": {
@@ -4341,6 +5474,16 @@
             "description": "No response body"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -34048,352 +35191,6 @@
         }
       }
     },
-    "/api/labs/resources/{resource_type}/{resource_id}/audits": {
-      "get": {
-        "operationId": "labs_resources_audits_retrieve_by_resource_type_resource_id",
-        "description": "List or record audits for a typed resource.",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "page_size",
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1
-            }
-          },
-          {
-            "in": "path",
-            "name": "resource_id",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          },
-          {
-            "in": "path",
-            "name": "resource_type",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Resource Audit"
-        ],
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TypedResourceAuditListSerializersResourceAuditItemPaginatedResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Get Resources Audits by Resource Type Resource ID"
-      },
-      "post": {
-        "operationId": "labs_resources_audits_create_by_resource_type_resource_id",
-        "description": "List or record audits for a typed resource.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "resource_id",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          },
-          {
-            "in": "path",
-            "name": "resource_type",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Resource Audit"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TypedResourceAuditItemSerializersResourceAuditItemDetailResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Create Resources Audits by Resource Type Resource ID"
-      }
-    },
-    "/api/labs/resources/id/{resource_id}/audits": {
-      "get": {
-        "operationId": "labs_resources_id_audits_retrieve_by_resource_id",
-        "description": "List or record audits for a resource identified by integer ID.",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "page_size",
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1
-            }
-          },
-          {
-            "in": "path",
-            "name": "resource_id",
-            "schema": {
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Resource Audit"
-        ],
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResourceAuditListByIdSerializersResourceAuditItemPaginatedResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Get Resources ID Audits by Resource ID"
-      },
-      "post": {
-        "operationId": "labs_resources_id_audits_create_by_resource_id",
-        "description": "List or record audits for a resource identified by integer ID.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "resource_id",
-            "schema": {
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Resource Audit"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResourceAuditItemByIdSerializersResourceAuditItemDetailResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Create Resources ID Audits by Resource ID"
-      }
-    },
     "/api/labs/resources/lookup": {
       "get": {
         "operationId": "labs_resources_lookup_retrieve",
@@ -34417,7 +35214,7 @@
               "maxLength": 100,
               "minLength": 1
             },
-            "description": "Name, UID or SKU.",
+            "description": "Name, UID, SKU or equipment LOG label.",
             "required": true
           },
           {
@@ -34466,175 +35263,10 @@
         "summary": "Get Resources Lookup"
       }
     },
-    "/api/labs/resources/sku/{sku}/audits": {
-      "get": {
-        "operationId": "labs_resources_sku_audits_retrieve_by_sku",
-        "description": "List or record audits for a resource identified by business SKU.",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "page_size",
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1
-            }
-          },
-          {
-            "in": "path",
-            "name": "sku",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Resource Audit"
-        ],
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResourceAuditListBySkuSerializersResourceAuditItemPaginatedResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Get Resources SKU Audits by SKU"
-      },
-      "post": {
-        "operationId": "labs_resources_sku_audits_create_by_sku",
-        "description": "List or record audits for a resource identified by business SKU.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "sku",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Resource Audit"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResourceAuditItemBySkuSerializersResourceAuditItemDetailResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Create Resources SKU Audits by SKU"
-      }
-    },
     "/api/labs/resources/uid/{uid}/audits": {
       "get": {
         "operationId": "labs_resources_uid_audits_retrieve_by_uid",
-        "description": "List or record audits for a resource identified by system UUID.",
+        "description": "List or record ad-hoc audits for a resource identified by immutable UUID.",
         "parameters": [
           {
             "in": "query",
@@ -34713,7 +35345,7 @@
       },
       "post": {
         "operationId": "labs_resources_uid_audits_create_by_uid",
-        "description": "List or record audits for a resource identified by system UUID.",
+        "description": "List or record ad-hoc audits for a resource identified by immutable UUID.",
         "parameters": [
           {
             "in": "header",
@@ -34721,7 +35353,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Optional replay key, 1 to 128 characters (the audit tool sends a UUID), scoped to the auditor. Same key and body returns the stored audit with Idempotency-Replayed: true; same key with a different body returns 422 idempotency_key_reuse. Keys are kept with the audit for as long as the audit exists."
+            "description": "Optional replay key, 1 to 128 characters (UUID recommended), scoped to the actor. Same key and body returns the stored record with Idempotency-Replayed: true; same key with a different body returns 422 idempotency_key_reuse."
           },
           {
             "in": "path",
@@ -39986,6 +40618,194 @@
           }
         },
         "summary": "Delete Stations Slots by Station ID Slot ID"
+      }
+    },
+    "/api/labs/stations/{station_id}/storage-layout": {
+      "get": {
+        "operationId": "labs_stations_storage_layout_retrieve_by_station_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "station_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Stations"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Stations Storage Layout by Station ID"
+      },
+      "put": {
+        "operationId": "labs_stations_storage_layout_update_by_station_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "station_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Stations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageLayoutWrite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageLayoutWrite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageLayoutWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Update Stations Storage Layout by Station ID"
       }
     },
     "/api/labs/stations/filters": {
@@ -54362,6 +55182,10 @@
             "type": "number",
             "format": "double"
           },
+          "storage_spec": {
+            "readOnly": true,
+            "description": "Interactive compartment and actuator metadata for 3D storage models, or an empty object."
+          },
           "usage_count": {
             "type": "integer",
             "readOnly": true,
@@ -54384,6 +55208,7 @@
           "sha256",
           "size",
           "source_url",
+          "storage_spec",
           "updated_at",
           "url",
           "usage_count"
@@ -54514,13 +55339,78 @@
           "file"
         ]
       },
+      "AuditCatalogHierarchy": {
+        "type": "object",
+        "description": "Structured placement ancestry for offline hierarchy filtering and container expansion.",
+        "properties": {
+          "building": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditNamedRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "room": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditUidRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "station": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditUidRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "bench": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditUidRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "parent_uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "nullable": true
+          },
+          "location_path": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "bench",
+          "building",
+          "location_path",
+          "parent_uid",
+          "room",
+          "station"
+        ]
+      },
       "AuditCatalogItem": {
         "type": "object",
-        "description": "One auditable resource as the audit tool stores it offline. Never carries license keys.",
+        "description": "One auditable resource in the offline catalog v2. Never carries secret license keys.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
           "uid": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "readOnly": true
           },
           "resource_type": {
             "allOf": [
@@ -54531,54 +55421,156 @@
             "readOnly": true
           },
           "sku": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true
           },
           "serial_number": {
             "type": "string",
-            "description": "Equipment only; empty for other types."
+            "readOnly": true
+          },
+          "log_label": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Equipment LOG label printed on the asset; empty for other types."
           },
           "status": {
             "type": "string",
-            "description": "Equipment lifecycle_state; bench, station or room lifecycle_status; or the newest status record of a license; empty when none exists."
+            "readOnly": true
           },
           "condition": {
             "type": "string",
-            "description": "Computed from downtime (operational, in_maintenance, out_of_service); empty for licenses."
+            "readOnly": true
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditNamedRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditNamedRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "department": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditNamedRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditNamedRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "hierarchy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditCatalogHierarchy"
+              }
+            ],
+            "readOnly": true
           },
           "location": {
             "type": "string",
-            "description": "Bench: setup station name. Station: room name. Room: building name. Otherwise empty."
+            "readOnly": true
           },
           "expires_at": {
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "License expiry; null for other types."
+            "readOnly": true,
+            "nullable": true
+          },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditCatalogLastAudit"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
           },
           "updated_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "readOnly": true
           },
           "is_deleted": {
             "type": "boolean",
-            "description": "True when the resource was deleted; remove it from the local copy."
+            "readOnly": true
           }
         },
         "required": [
+          "category",
           "condition",
+          "department",
           "expires_at",
+          "group",
+          "hierarchy",
+          "id",
           "is_deleted",
+          "kind",
+          "last_audit",
           "location",
+          "log_label",
           "name",
+          "owner",
           "resource_type",
           "serial_number",
           "sku",
           "status",
           "uid",
           "updated_at"
+        ]
+      },
+      "AuditCatalogLastAudit": {
+        "type": "object",
+        "description": "Most recent recorded audit for a catalog resource.",
+        "properties": {
+          "audited_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "audited_at",
+          "result"
         ]
       },
       "AuditCatalogMeta": {
@@ -54589,8 +55581,7 @@
           },
           "sync_started_at": {
             "type": "string",
-            "format": "date-time",
-            "description": "Time the sync started. Store it and send it as changed_since on the next sync."
+            "format": "date-time"
           }
         },
         "required": [
@@ -54603,8 +55594,7 @@
         "properties": {
           "count": {
             "type": "integer",
-            "nullable": true,
-            "description": "Always null: not computed for cursor pages."
+            "nullable": true
           },
           "page_size": {
             "type": "integer",
@@ -54616,8 +55606,7 @@
           },
           "previous_cursor": {
             "type": "string",
-            "nullable": true,
-            "description": "Always null: the catalog pages forward only."
+            "nullable": true
           }
         },
         "required": [
@@ -54629,7 +55618,6 @@
       },
       "AuditCatalogResponse": {
         "type": "object",
-        "description": "Cursor-paged envelope; reserved keys are declared in get_fields for schema generation.",
         "properties": {
           "data": {
             "type": "array",
@@ -54646,23 +55634,972 @@
           "meta"
         ]
       },
-      "AuditResultInputEnum": {
-        "enum": [
-          "PASS",
-          "FAIL",
-          "NOT_ASSESSED",
-          "OK",
-          "NOK"
-        ],
-        "type": "string",
-        "description": "* `PASS` - PASS\n* `FAIL` - FAIL\n* `NOT_ASSESSED` - NOT_ASSESSED\n* `OK` - OK\n* `NOK` - NOK"
-      },
-      "AuditedResource": {
+      "AuditNamedRelation": {
         "type": "object",
-        "description": "REL-13 polymorphic relation to the audited resource.",
+        "description": "REL-3 relation ``{id, name}`` for dict-backed projections.",
         "properties": {
           "id": {
             "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AuditScopeKindEnum": {
+        "enum": [
+          "container",
+          "filter",
+          "custom",
+          "all"
+        ],
+        "type": "string",
+        "description": "* `container` - Space / setup\n* `filter` - Category / group\n* `custom` - Selected resources\n* `all` - All inventory"
+      },
+      "AuditScopePreview": {
+        "type": "object",
+        "description": "Dry-run scope preview response.",
+        "properties": {
+          "total_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "by_type": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "readOnly": true
+          },
+          "is_over_limit": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "readOnly": true
+          },
+          "sample_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditScopeSampleItem"
+            },
+            "readOnly": true
+          },
+          "overlapping_sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditSessionOverlap"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "by_type",
+          "is_over_limit",
+          "limit",
+          "overlapping_sessions",
+          "sample_items",
+          "total_count"
+        ]
+      },
+      "AuditScopePreviewDetailSerializersAuditScopePreviewDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuditScopePreview"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AuditScopeSampleItem": {
+        "type": "object",
+        "description": "Preview sample item returned by GET /api/labs/audit-sessions/preview.",
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "resource_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "sku": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "location_path": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "location_path",
+          "name",
+          "resource_type",
+          "sku",
+          "uid"
+        ]
+      },
+      "AuditSession": {
+        "type": "object",
+        "description": "Summary & scope representation of an AuditSession.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "notes": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "scope_kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "root_kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "root_building": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "root_room": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditUidRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "root_station": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditUidRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "root_bench": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditUidRelation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "is_descendants_included": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "is_licenses_included": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "is_inactive_included": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "resource_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "readOnly": true
+          },
+          "department": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "equipment_category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "equipment_kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "bench_group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "license_category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "source_session": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditNamedRelation"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "started_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completed_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expected_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "audited_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "pending_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "pass_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "fail_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "missing_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "not_assessed_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "unexpected_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "progress_pct": {
+            "type": "integer",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "audited_count",
+          "bench_group",
+          "completed_by",
+          "department",
+          "equipment_category",
+          "equipment_kind",
+          "expected_count",
+          "fail_count",
+          "group",
+          "id",
+          "is_descendants_included",
+          "is_inactive_included",
+          "is_licenses_included",
+          "license_category",
+          "missing_count",
+          "not_assessed_count",
+          "owner",
+          "pass_count",
+          "pending_count",
+          "progress_pct",
+          "resource_types",
+          "root_bench",
+          "root_building",
+          "root_kind",
+          "root_room",
+          "root_station",
+          "scope_kind",
+          "source_session",
+          "started_by",
+          "status",
+          "title",
+          "uid",
+          "unexpected_count"
+        ]
+      },
+      "AuditSessionActionRequest": {
+        "type": "object",
+        "description": "Optional notes when completing or cancelling an AuditSession.",
+        "properties": {
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          }
+        }
+      },
+      "AuditSessionCancelActionSerializersAuditSessionDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuditSession"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AuditSessionCompleteActionSerializersAuditSessionDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuditSession"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AuditSessionCreateSerializersAuditSessionDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuditSession"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AuditSessionDetailSerializersAuditSessionDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuditSession"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AuditSessionItem": {
+        "type": "object",
+        "description": "Snapshot item (expected or unexpected) inside an AuditSession.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "resource_uid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource_object_id": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64"
+          },
+          "resource_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "membership": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "expected_parent_uid": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "expected_sku": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "expected_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "expected_serial_number": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "expected_location_path": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "expected_category": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "expected_department": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "expected_group": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "latest_audit_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "scanned_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "scanned_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "remarks": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "id",
+          "latest_audit_id",
+          "membership",
+          "resource_object_id",
+          "resource_type",
+          "resource_uid",
+          "scanned_by",
+          "status"
+        ],
+        "x-embedded-resource": true
+      },
+      "AuditSessionItemListSerializersAuditSessionItemPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AuditSessionItemListSerializersAuditSessionItemPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditSessionItem"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "AuditSessionItemListSerializersAuditSessionItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AuditSessionItemListSerializersAuditSessionItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AuditSessionItemListSerializersAuditSessionItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "AuditSessionListSerializersAuditSessionPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AuditSessionListSerializersAuditSessionPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditSession"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "AuditSessionListSerializersAuditSessionPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AuditSessionListSerializersAuditSessionPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AuditSessionListSerializersAuditSessionPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "AuditSessionOverlap": {
+        "type": "object",
+        "description": "Compact summary of an existing in-progress session covering the same scope.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "started_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "started_by",
+          "status",
+          "title",
+          "uid"
+        ],
+        "x-embedded-resource": true
+      },
+      "AuditSessionScanCreateSerializersAuditSessionScanResponseDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuditSessionScanResponse"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AuditSessionScanResponse": {
+        "type": "object",
+        "description": "Result returned when recording a scan into an AuditSession.",
+        "properties": {
+          "audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceAuditItem"
+              }
+            ],
+            "readOnly": true
+          },
+          "item": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditSessionItem"
+              }
+            ],
+            "readOnly": true
+          },
+          "summary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditSessionSummary"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "audit",
+          "item",
+          "summary"
+        ]
+      },
+      "AuditSessionSummary": {
+        "type": "object",
+        "description": "Live reconciliation progress counters for an AuditSession.",
+        "properties": {
+          "expected_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "audited_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "pending_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "pass_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "fail_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "missing_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "not_assessed_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "unexpected_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "progress_pct": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 0,
+            "readOnly": true
+          },
+          "by_type": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditSessionTypeBreakdown"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "audited_count",
+          "by_type",
+          "expected_count",
+          "fail_count",
+          "missing_count",
+          "not_assessed_count",
+          "pass_count",
+          "pending_count",
+          "progress_pct",
+          "unexpected_count"
+        ]
+      },
+      "AuditSessionSummaryDetailSerializersAuditSessionSummaryDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuditSessionSummary"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AuditSessionTypeBreakdown": {
+        "type": "object",
+        "description": "Per-resource-type reconciliation counts inside an AuditSession.",
+        "properties": {
+          "resource_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "expected_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "pending_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "pass_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "fail_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "missing_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "not_assessed_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "unexpected_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          }
+        },
+        "required": [
+          "expected_count",
+          "fail_count",
+          "missing_count",
+          "not_assessed_count",
+          "pass_count",
+          "pending_count",
+          "resource_type",
+          "unexpected_count"
+        ]
+      },
+      "AuditUidRelation": {
+        "type": "object",
+        "description": "REL-3 relation ``{id, uid, name}`` for resources carrying a UUID.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "uid"
+        ]
+      },
+      "AuditedResource": {
+        "type": "object",
+        "description": "REL-13 polymorphic relation ``{id, uid, name, type}`` to the audited resource.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
             "readOnly": true
           },
           "name": {
@@ -54672,7 +56609,7 @@
           "type": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/AuditedResourceTypeEnum"
+                "$ref": "#/components/schemas/ResourceTypeEnum"
               }
             ],
             "readOnly": true
@@ -54681,19 +56618,9 @@
         "required": [
           "id",
           "name",
-          "type"
+          "type",
+          "uid"
         ]
-      },
-      "AuditedResourceTypeEnum": {
-        "enum": [
-          "equipment",
-          "bench",
-          "station",
-          "room",
-          "license"
-        ],
-        "type": "string",
-        "description": "* `equipment` - equipment\n* `bench` - bench\n* `station` - station\n* `room` - room\n* `license` - license"
       },
       "AvailabilityBusyPeriod": {
         "type": "object",
@@ -54856,6 +56783,16 @@
             "format": "uri",
             "readOnly": true,
             "nullable": true
+          },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
           },
           "type": {
             "allOf": [
@@ -55034,6 +56971,7 @@
           "id",
           "image_url",
           "is_favorite",
+          "last_audit",
           "layout_version",
           "lifecycle_status",
           "name",
@@ -57139,6 +59077,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
+          },
           "type": {
             "allOf": [
               {
@@ -57316,6 +59264,7 @@
           "id",
           "image_url",
           "is_favorite",
+          "last_audit",
           "layout_version",
           "lifecycle_status",
           "name",
@@ -59592,6 +61541,115 @@
         },
         "required": [
           "equipment_uid"
+        ]
+      },
+      "CreateAuditSessionRequest": {
+        "type": "object",
+        "description": "Request body to start a new scoped AuditSession.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "default": "",
+            "maxLength": 160
+          },
+          "notes": {
+            "type": "string",
+            "default": "",
+            "maxLength": 2000
+          },
+          "scope_kind": {
+            "$ref": "#/components/schemas/AuditScopeKindEnum"
+          },
+          "root_building_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "root_room_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "root_station_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "root_bench_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "include_descendants": {
+            "type": "boolean",
+            "default": true
+          },
+          "include_licenses": {
+            "type": "boolean",
+            "default": true
+          },
+          "resource_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceTypeEnum"
+            },
+            "maxItems": 5
+          },
+          "department_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "group_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "owner_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "equipment_category_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "equipment_kind_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "bench_group_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "license_category_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "include_inactive": {
+            "type": "boolean",
+            "default": false
+          },
+          "resource_uids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 500
+          },
+          "source_session_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          }
+        },
+        "required": [
+          "scope_kind"
         ]
       },
       "CreateExpectedDeviceRequest": {
@@ -64814,6 +66872,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
+          },
           "manufacturer": {
             "allOf": [
               {
@@ -65115,6 +67183,7 @@
           "is_calibration_overdue",
           "is_calibration_required",
           "kind",
+          "last_audit",
           "last_calibrated_at",
           "lifecycle_state",
           "loan",
@@ -65838,6 +67907,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
+          },
           "manufacturer": {
             "allOf": [
               {
@@ -66124,6 +68203,7 @@
           "is_calibration_overdue",
           "is_calibration_required",
           "kind",
+          "last_audit",
           "last_calibrated_at",
           "lifecycle_state",
           "loan",
@@ -67308,6 +69388,11 @@
             "type": "integer",
             "readOnly": true
           },
+          "storage_compartment": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Compartment ID (drawer, shelf, locker, tray) within a storage station."
+          },
           "rack_unit": {
             "type": "integer",
             "readOnly": true,
@@ -67341,6 +69426,7 @@
           "role",
           "room",
           "station",
+          "storage_compartment",
           "target_type"
         ],
         "x-embedded-resource": true
@@ -67427,6 +69513,12 @@
                 "$ref": "#/components/schemas/BlankEnum"
               }
             ]
+          },
+          "storage_compartment": {
+            "type": "string",
+            "default": "",
+            "description": "Non-rack station placements: compartment ID (drawer, shelf, locker, tray).",
+            "maxLength": 64
           }
         }
       },
@@ -73249,6 +75341,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
+          },
           "product": {
             "allOf": [
               {
@@ -73364,6 +75466,7 @@
           "group",
           "id",
           "image_url",
+          "last_audit",
           "max_version",
           "name",
           "owner",
@@ -76617,6 +78720,10 @@
               "$ref": "#/components/schemas/MappingRackItem"
             },
             "description": "Rack-mounted equipment, bottom unit first."
+          },
+          "storage_items_count": {
+            "type": "integer",
+            "description": "Non-rack equipment currently placed in this station (cabinets, drawers, shelves)."
           }
         },
         "required": [
@@ -76760,6 +78867,9 @@
           "surface": {
             "type": "number",
             "format": "double"
+          },
+          "storage_spec": {
+            "description": "Interactive compartment and actuator metadata for 3D storage cabinets and shelves."
           }
         },
         "required": [
@@ -79701,6 +81811,20 @@
           }
         }
       },
+      "PatchedUpdateAuditSessionRequest": {
+        "type": "object",
+        "description": "Partial update payload for an in-progress AuditSession.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
       "PatchedUpdateExpectedDeviceRequest": {
         "type": "object",
         "properties": {
@@ -79714,7 +81838,7 @@
         "description": "Payload to update an existing audit record.",
         "properties": {
           "result": {
-            "$ref": "#/components/schemas/AuditResultInputEnum"
+            "$ref": "#/components/schemas/ResourceAuditResultEnum"
           },
           "remarks": {
             "type": "string",
@@ -80552,10 +82676,10 @@
       },
       "RecordResourceAuditRequest": {
         "type": "object",
-        "description": "Payload to record an audit on a specific resource.",
+        "description": "Payload to record an ad-hoc audit on a specific resource by UID.",
         "properties": {
           "result": {
-            "$ref": "#/components/schemas/AuditResultInputEnum"
+            "$ref": "#/components/schemas/ResourceAuditResultEnum"
           },
           "remarks": {
             "type": "string",
@@ -80569,6 +82693,33 @@
           }
         },
         "required": [
+          "result"
+        ]
+      },
+      "RecordSessionScanRequest": {
+        "type": "object",
+        "description": "Payload to record a scanned/inspected resource inside an AuditSession.",
+        "properties": {
+          "resource_uid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ResourceAuditResultEnum"
+          },
+          "remarks": {
+            "type": "string",
+            "default": "",
+            "maxLength": 255
+          },
+          "audited_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "resource_uid",
           "result"
         ]
       },
@@ -83869,6 +86020,15 @@
             ],
             "readOnly": true
           },
+          "session": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditNamedRelation"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
           "auditor": {
             "allOf": [
               {
@@ -83905,32 +86065,10 @@
           "created_at",
           "id",
           "resource",
-          "result"
-        ]
-      },
-      "ResourceAuditItemByIdSerializersResourceAuditItemDetailResponse": {
-        "type": "object",
-        "description": "Base serializer for successful API responses.",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/ResourceAuditItem"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "ResourceAuditItemBySkuSerializersResourceAuditItemDetailResponse": {
-        "type": "object",
-        "description": "Base serializer for successful API responses.",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/ResourceAuditItem"
-          }
-        },
-        "required": [
-          "data"
-        ]
+          "result",
+          "session"
+        ],
+        "x-embedded-resource": true
       },
       "ResourceAuditItemByUidSerializersResourceAuditItemDetailResponse": {
         "type": "object",
@@ -83942,130 +86080,6 @@
         },
         "required": [
           "data"
-        ]
-      },
-      "ResourceAuditListByIdSerializersResourceAuditItemPaginatedResponse": {
-        "type": "object",
-        "description": "Base serializer for successful API responses.",
-        "properties": {
-          "meta": {
-            "$ref": "#/components/schemas/ResourceAuditListByIdSerializersResourceAuditItemPaginationMeta"
-          },
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ResourceAuditItem"
-            }
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ]
-      },
-      "ResourceAuditListByIdSerializersResourceAuditItemPagination": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "page_size": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "next": {
-            "type": "string",
-            "nullable": true
-          },
-          "previous": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "count",
-          "next",
-          "page",
-          "page_size",
-          "previous"
-        ]
-      },
-      "ResourceAuditListByIdSerializersResourceAuditItemPaginationMeta": {
-        "type": "object",
-        "properties": {
-          "pagination": {
-            "$ref": "#/components/schemas/ResourceAuditListByIdSerializersResourceAuditItemPagination"
-          }
-        },
-        "required": [
-          "pagination"
-        ]
-      },
-      "ResourceAuditListBySkuSerializersResourceAuditItemPaginatedResponse": {
-        "type": "object",
-        "description": "Base serializer for successful API responses.",
-        "properties": {
-          "meta": {
-            "$ref": "#/components/schemas/ResourceAuditListBySkuSerializersResourceAuditItemPaginationMeta"
-          },
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ResourceAuditItem"
-            }
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ]
-      },
-      "ResourceAuditListBySkuSerializersResourceAuditItemPagination": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "page_size": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "next": {
-            "type": "string",
-            "nullable": true
-          },
-          "previous": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "count",
-          "next",
-          "page",
-          "page_size",
-          "previous"
-        ]
-      },
-      "ResourceAuditListBySkuSerializersResourceAuditItemPaginationMeta": {
-        "type": "object",
-        "properties": {
-          "pagination": {
-            "$ref": "#/components/schemas/ResourceAuditListBySkuSerializersResourceAuditItemPagination"
-          }
-        },
-        "required": [
-          "pagination"
         ]
       },
       "ResourceAuditListByUidSerializersResourceAuditItemPaginatedResponse": {
@@ -84130,6 +86144,16 @@
           "pagination"
         ]
       },
+      "ResourceAuditResultEnum": {
+        "enum": [
+          "PASS",
+          "FAIL",
+          "MISSING",
+          "NOT_ASSESSED"
+        ],
+        "type": "string",
+        "description": "* `PASS` - Pass\n* `FAIL` - Fail\n* `MISSING` - Missing\n* `NOT_ASSESSED` - Not assessed"
+      },
       "ResourceImage": {
         "type": "object",
         "properties": {
@@ -84169,6 +86193,29 @@
           "file"
         ]
       },
+      "ResourceLastAudit": {
+        "type": "object",
+        "description": "Most recent audit of a resource.",
+        "properties": {
+          "audited_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "audited_at",
+          "result"
+        ]
+      },
       "ResourceLookupMatch": {
         "type": "object",
         "properties": {
@@ -84188,7 +86235,7 @@
               }
             ],
             "readOnly": true,
-            "description": "How q matched, best first: uid_exact, sku_exact, name_exact, prefix, contains."
+            "description": "How q matched, best first: uid_exact, sku_exact, label_exact (equipment LOG label), name_exact, prefix, contains."
           },
           "resource": {
             "allOf": [
@@ -84453,14 +86500,14 @@
       },
       "ResourceTypeEnum": {
         "enum": [
-          "room",
-          "station",
-          "bench",
           "equipment",
+          "bench",
+          "station",
+          "room",
           "license"
         ],
         "type": "string",
-        "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+        "description": "* `equipment` - Equipment\n* `bench` - Bench\n* `station` - Station\n* `room` - Room\n* `license` - License"
       },
       "Room": {
         "type": "object",
@@ -84525,6 +86572,16 @@
             "format": "uri",
             "readOnly": true,
             "nullable": true
+          },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
           },
           "map_url": {
             "type": "string",
@@ -84716,6 +86773,7 @@
           "id",
           "image_url",
           "label",
+          "last_audit",
           "layout_columns",
           "layout_rows",
           "length_m",
@@ -87519,6 +89577,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
+          },
           "active_bench_count": {
             "type": "integer",
             "readOnly": true
@@ -87578,6 +89646,7 @@
           "id",
           "image_url",
           "label",
+          "last_audit",
           "lifecycle_status",
           "location_path",
           "max_concurrent_users",
@@ -88600,6 +90669,112 @@
           "data"
         ]
       },
+      "StationStorageLayout": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "visual_model_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "spec_source": {
+            "type": "string",
+            "description": "Origin of the compartment spec: visual_model or fallback."
+          },
+          "compartments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageCompartment"
+            }
+          },
+          "actuators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageActuator"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageLayoutItem"
+            }
+          },
+          "visual_models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageVisualModel"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageLayoutWarning"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorageLayoutActor"
+              }
+            ],
+            "nullable": true
+          },
+          "can_edit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "actuators",
+          "can_edit",
+          "compartments",
+          "items",
+          "revision",
+          "spec_source",
+          "station_id",
+          "updated_at",
+          "updated_by",
+          "version",
+          "visual_model_id",
+          "warnings"
+        ]
+      },
+      "StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StationStorageLayout"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StationStorageLayout"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "StationType": {
         "type": "object",
         "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
@@ -89132,6 +91307,296 @@
           "to_status_id"
         ]
       },
+      "StorageActuator": {
+        "type": "object",
+        "properties": {
+          "node": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Actuator motion kind: slide or hinge."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Local motion axis: x, y, or z."
+          },
+          "travel_m": {
+            "type": "number",
+            "format": "double"
+          },
+          "compartment_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "open_angle_deg": {
+            "type": "number",
+            "format": "double"
+          },
+          "covers_compartments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "axis",
+          "kind",
+          "node"
+        ]
+      },
+      "StorageCompartment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Compartment kind: drawer, shelf, locker, or tray."
+          },
+          "width_mm": {
+            "type": "integer"
+          },
+          "depth_mm": {
+            "type": "integer"
+          },
+          "height_mm": {
+            "type": "integer"
+          },
+          "attach_to_node": {
+            "type": "string",
+            "nullable": true
+          },
+          "surface_origin_m": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 3,
+            "minItems": 3
+          },
+          "door_nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attach_to_node",
+          "depth_mm",
+          "door_nodes",
+          "height_mm",
+          "id",
+          "kind",
+          "label",
+          "surface_origin_m",
+          "width_mm"
+        ],
+        "x-embedded-resource": true
+      },
+      "StorageLayoutActor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "StorageLayoutFootprint": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "number",
+            "format": "double"
+          },
+          "depth": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "depth",
+          "width"
+        ]
+      },
+      "StorageLayoutItem": {
+        "type": "object",
+        "properties": {
+          "equipment_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assignment_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "compartment_id": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorageLayoutPosition"
+              }
+            ],
+            "nullable": true
+          },
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "visual_model_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "footprint_mm": {
+            "$ref": "#/components/schemas/StorageLayoutFootprint"
+          },
+          "height_mm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "is_out_of_bounds": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "category",
+          "compartment_id",
+          "equipment_id",
+          "footprint_mm",
+          "height_mm",
+          "is_out_of_bounds",
+          "name",
+          "position",
+          "sku",
+          "visual_model_id"
+        ]
+      },
+      "StorageLayoutPlacement": {
+        "type": "object",
+        "properties": {
+          "equipment_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assignment_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "compartment_id": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorageLayoutPosition"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "assignment_id",
+          "compartment_id",
+          "equipment_id",
+          "position"
+        ]
+      },
+      "StorageLayoutPosition": {
+        "type": "object",
+        "properties": {
+          "x_mm": {
+            "type": "integer",
+            "maximum": 10000,
+            "minimum": 0
+          },
+          "y_mm": {
+            "type": "integer",
+            "maximum": 10000,
+            "minimum": 0
+          },
+          "rotation_deg": {
+            "type": "integer",
+            "maximum": 359,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "rotation_deg",
+          "x_mm",
+          "y_mm"
+        ]
+      },
+      "StorageLayoutWarning": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "equipment_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "equipment_ids"
+        ]
+      },
+      "StorageLayoutWrite": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageLayoutPlacement"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "revision",
+          "version"
+        ]
+      },
       "StorageQuotaCreate": {
         "type": "object",
         "description": "Input payload for recording storage quota measurements.",
@@ -89259,6 +91724,38 @@
         "required": [
           "data"
         ]
+      },
+      "StorageVisualModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string",
+            "readOnly": true
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "rotation": {
+            "type": "number",
+            "format": "double"
+          },
+          "surface": {
+            "type": "number",
+            "format": "double"
+          },
+          "storage_spec": {}
+        },
+        "required": [
+          "id",
+          "rotation",
+          "sha256",
+          "surface",
+          "url"
+        ],
+        "x-embedded-resource": true
       },
       "SummaryStatus": {
         "type": "object",
@@ -92753,80 +95250,6 @@
         ],
         "type": "string",
         "description": "* `payment` - Payment\n* `refund` - Refund"
-      },
-      "TypedResourceAuditItemSerializersResourceAuditItemDetailResponse": {
-        "type": "object",
-        "description": "Base serializer for successful API responses.",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/ResourceAuditItem"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "TypedResourceAuditListSerializersResourceAuditItemPaginatedResponse": {
-        "type": "object",
-        "description": "Base serializer for successful API responses.",
-        "properties": {
-          "meta": {
-            "$ref": "#/components/schemas/TypedResourceAuditListSerializersResourceAuditItemPaginationMeta"
-          },
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ResourceAuditItem"
-            }
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ]
-      },
-      "TypedResourceAuditListSerializersResourceAuditItemPagination": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "page_size": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "next": {
-            "type": "string",
-            "nullable": true
-          },
-          "previous": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "count",
-          "next",
-          "page",
-          "page_size",
-          "previous"
-        ]
-      },
-      "TypedResourceAuditListSerializersResourceAuditItemPaginationMeta": {
-        "type": "object",
-        "properties": {
-          "pagination": {
-            "$ref": "#/components/schemas/TypedResourceAuditListSerializersResourceAuditItemPagination"
-          }
-        },
-        "required": [
-          "pagination"
-        ]
       },
       "UnreadCount": {
         "type": "object",

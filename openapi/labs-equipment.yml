@@ -7062,6 +7062,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         manufacturer:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -7265,6 +7272,7 @@ components:
       - is_calibration_overdue
       - is_calibration_required
       - kind
+      - last_audit
       - last_calibrated_at
       - lifecycle_state
       - loan
@@ -7779,6 +7787,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         manufacturer:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -7972,6 +7987,7 @@ components:
       - is_calibration_overdue
       - is_calibration_required
       - kind
+      - last_audit
       - last_calibrated_at
       - lifecycle_state
       - loan
@@ -8842,6 +8858,11 @@ components:
         position:
           type: integer
           readOnly: true
+        storage_compartment:
+          type: string
+          readOnly: true
+          description: Compartment ID (drawer, shelf, locker, tray) within a storage
+            station.
         rack_unit:
           type: integer
           readOnly: true
@@ -8870,6 +8891,7 @@ components:
       - role
       - room
       - station
+      - storage_compartment
       - target_type
       x-embedded-resource: true
     EquipmentPlacementDetailSerializersEquipmentPlacementDetailResponse:
@@ -8935,6 +8957,12 @@ components:
           oneOf:
           - $ref: '#/components/schemas/RackFaceEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        storage_compartment:
+          type: string
+          default: ''
+          description: 'Non-rack station placements: compartment ID (drawer, shelf,
+            locker, tray).'
+          maxLength: 64
     EquipmentProductModel:
       type: object
       description: Bundle item; ``manufacturer_id`` points to a manufacturer of the
@@ -10808,6 +10836,21 @@ components:
             from the content.
       required:
       - file
+    ResourceLastAudit:
+      type: object
+      description: Most recent audit of a resource.
+      properties:
+        audited_at:
+          type: string
+          format: date-time
+          readOnly: true
+        result:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - audited_at
+      - result
     SampleCharacteristicCatalogCreate:
       type: object
       properties:

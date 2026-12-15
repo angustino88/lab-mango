@@ -11,10 +11,13 @@ def test_settings_use_the_shared_enum_registry() -> None:
 
 
 def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
-    # These hashes capture the pre-extraction choice values and labels. A broken
-    # import path, duplicate choice set, or renamed enum must fail this test.
+    # These hashes capture the choice values and labels. A broken import path,
+    # duplicate choice set, or renamed enum must fail this test.
     assert load_enum_name_overrides() == {
-        "082749b0f1f9e6a6": "AuditResultInputEnum",
+        "c3b949c1cf9f0405": "AuditScopeKindEnum",
+        "b0cc9ff316268127": "AuditSessionItemMembershipEnum",
+        "8370d3fadbc40665": "AuditSessionItemStatusEnum",
+        "36d5cb1ee4c0ed5c": "AuditSessionStatusEnum",
         "39d29be5c7b9d988": "BookingStatusEnum",
         "b0a8218aeff7f4b7": "ComputingActivityStatusEnum",
         "5bf7e65c894126b4": "DcimLinkTypeEnum",  # power, fiber, copper, cooling
@@ -33,7 +36,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "3fe8f10cd5e5cd70": "OpEnum",  # routing sync change op: upsert, delete
         "1c69976e95ab1399": "RequisitionCollaboratorRoleEnum",  # editor, viewer
         "78b67d9b17c01d9e": "RequisitionStatusEnum",  # draft, submitted (sent to company), ordered, received, returned, cancelled
-        "0ca2b20fe2f28609": "ResourceAuditResultEnum",
+        "5e6901926c14a85f": "ResourceAuditResultEnum",  # PASS, FAIL, MISSING, NOT_ASSESSED
         "241789807f273812": "ResourceTypeEnum",
         "36424dd3c434b095": "SourceEnum",
         "37b72c7090c531d2": "SpecRequirementOpEnum",  # equipment match: eq, neq, gte, lte, between, in, contains
@@ -44,7 +47,3 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "70d6cee90699d25a": "UrgencyEnum",
         "c7a20840aa49e3bc": "WorkbookImportModeEnum",  # create, upsert
     }
-
-
-def test_audit_input_preserves_legacy_aliases() -> None:
-    assert ENUM_NAME_OVERRIDES["AuditResultInputEnum"] == ["PASS", "FAIL", "NOT_ASSESSED", "OK", "NOK"]

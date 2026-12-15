@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from core.common.api.options import OptionsQueryMixin
 from core.common.api.summary_serializers import StatusSummarySerializer, UserReferenceSerializer, embedded_resource
+from core.labs.features.base.last_audit import LastAuditField
 from core.labs.features.base.resource_images import ResourceImageURLField
 from core.labs.features.base.serializers import (
     AppModelSerializer,
@@ -198,6 +199,7 @@ class StationSerializer(LocationStateFieldsMixin, AppModelSerializer):
     location_resource_type = "station"
 
     image_url = ResourceImageURLField()
+    last_audit = LastAuditField()
     group = NamedReferenceSerializer(read_only=True, allow_null=True)
     department = NamedReferenceSerializer(read_only=True, allow_null=True)
     owner = UserReferenceSerializer(read_only=True, allow_null=True)
@@ -247,6 +249,7 @@ class StationSerializer(LocationStateFieldsMixin, AppModelSerializer):
             *LocationStateFieldsMixin.STATE_FIELDS,
             "safety_classification",
             "image_url",
+            "last_audit",
             "active_bench_count",
             "allocated_power_w",
             "available_power_w",

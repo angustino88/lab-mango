@@ -83,12 +83,12 @@ def test_counts_match_filtered_inventory(inventory, dimension):
     client, categories, kinds, types, makers, models, departments, groups, rows = inventory
     response = client.get(
         f"{BASE}/facets",
-        {"dimension": dimension, "category": categories[0].pk, "q": "Facet inventory", "page_size": 1},
+        {"dimension": dimension, "category": categories[0].pk, "q": '"Facet inventory"', "page_size": 1},
     )
     assert response.status_code == 200
     assert len(response.data["data"]) == 1
     assert response.data["data"][0]["equipment_count"] == 2
-    listed = client.get(BASE, {"category": categories[0].pk, "q": "Facet inventory", "page_size": 1})
+    listed = client.get(BASE, {"category": categories[0].pk, "q": '"Facet inventory"', "page_size": 1})
     assert listed.data["meta"]["pagination"]["count"] == 2
     assert response.data["meta"]["pagination"]["count"] == 1
 
@@ -123,7 +123,7 @@ def test_taxonomy_and_organization_dependencies(inventory):
         assert response.data["data"] == []
     combined = client.get(
         f"{BASE}/facets",
-        {"dimension": "category", "category": f"{categories[0].pk},{categories[1].pk}", "q": "Facet inventory"},
+        {"dimension": "category", "category": f"{categories[0].pk},{categories[1].pk}", "q": '"Facet inventory"'},
     )
     assert [row["equipment_count"] for row in combined.data["data"]] == [2, 1]
     for path in (BASE,):
@@ -333,7 +333,7 @@ def assert_bucket_parity(client, path, query, dimension, expected_ids):
 def test_individual_csv_or_on_every_dimension(inventory, dimension):
     client, categories, kinds, types, makers, models, departments, groups, rows = inventory
     references = dict(zip(DIMENSIONS, (categories, kinds, types, makers, models, departments, groups), strict=True))
-    query = {dimension: ",".join(str(item.pk) for item in references[dimension]), "q": "Facet inventory"}
+    query = {dimension: ",".join(str(item.pk) for item in references[dimension]), "q": '"Facet inventory"'}
     assert_bucket_parity(client, BASE, query, dimension, [row.pk for row in rows])
     assert_bucket_parity(
         client, BASE, {**query, dimension: references[dimension][0].pk}, dimension, [row.pk for row in rows[:2]]
@@ -425,10 +425,10 @@ def test_inherited_filters_exact_bucket_parity(inventory, path, filter_name):
         if filter_name == "combined"
         else queries[filter_name]
     )
-    assert_bucket_parity(client, path, {**query, "q": "Facet inventory"}, "type", [rows[0].pk])
+    assert_bucket_parity(client, path, {**query, "q": '"Facet inventory"'}, "type", [rows[0].pk])
     if filter_name == "assigned":
         expected = [rows[1].pk, rows[2].pk]
-        assert_bucket_parity(client, path, {"assigned": "false", "q": "Facet inventory"}, "type", expected)
+        assert_bucket_parity(client, path, {"assigned": "false", "q": '"Facet inventory"'}, "type", expected)
 
 
 @pytest.mark.django_db

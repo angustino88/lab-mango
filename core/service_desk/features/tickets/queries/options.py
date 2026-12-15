@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import CharField, F, Q, Value
 from django.db.models.functions import Coalesce, NullIf
 
+from core.common.queries.text_search import text_search_q
 from core.service_desk.models.category import TicketCategory
 from core.service_desk.models.label import TicketLabel
 from core.service_desk.models.priority import TicketPriority
@@ -21,7 +22,7 @@ def get_category_options(
     search_term = q or search
     cond = Q(is_active=True)
     if search_term:
-        cond &= Q(name__icontains=search_term)
+        cond &= text_search_q(search_term, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return list(
@@ -36,7 +37,7 @@ def get_priority_options(
     search_term = q or search
     cond = Q(is_active=True)
     if search_term:
-        cond &= Q(name__icontains=search_term)
+        cond &= text_search_q(search_term, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return list(
@@ -61,7 +62,7 @@ def get_status_options(
     if system_state:
         cond &= Q(system_state=system_state)
     if search_term:
-        cond &= Q(name__icontains=search_term)
+        cond &= text_search_q(search_term, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return list(
@@ -79,7 +80,7 @@ def get_team_options(
     search_term = q or search
     cond = Q(is_active=True)
     if search_term:
-        cond &= Q(name__icontains=search_term)
+        cond &= text_search_q(search_term, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return list(
@@ -94,7 +95,7 @@ def get_label_options(
     search_term = q or search
     cond = Q()
     if search_term:
-        cond &= Q(name__icontains=search_term)
+        cond &= text_search_q(search_term, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return list(
@@ -117,7 +118,7 @@ def get_service_desk_people_options(
     people = users.alias(
         option_name=Coalesce(NullIf("display_name", Value("")), NullIf("name", Value("")), "username"),
     )
-    match = Q(option_name__icontains=q) | Q(username__icontains=q) if q else Q(pk__in=[])
+    match = text_search_q(q, ("option_name", "username"), numbers="prefix") if q else Q(pk__in=[])
     if include_ids:
         match |= Q(pk__in=include_ids)
     return (

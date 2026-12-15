@@ -3512,3 +3512,33 @@ def tex_usb_pd_front() -> bytes:
     _draw_centered_text(d, 434, 10, "TRIG IN", fill=(246, 204, 72), font=f)
     _draw_centered_text(d, 536, 10, "TRIG OUT", fill=(246, 204, 72), font=f)
     return _to_png(img)
+
+
+@functools.lru_cache(maxsize=8)
+def tex_rack_perforated_door() -> bytes:
+    """Industrial grey rear door panel with top/bottom 4x5 louvers and dual circular perforation matrices."""
+    w, h = 360, 960
+    # sRGB (114, 117, 119) matches linear embedded_rack_grey (0.17, 0.18, 0.185) seamlessly.
+    img = Image.new("RGB", (w, h), (114, 117, 119))
+    d = ImageDraw.Draw(img)
+    d.rectangle([4, 4, w - 5, h - 5], outline=(86, 89, 92), width=2)
+
+    # Top and bottom 4x5 stamped louver banks.
+    for y_start in (72, 838):
+        for col in range(4):
+            lx0 = 56 + col * 64
+            lx1 = lx0 + 52
+            for row in range(5):
+                ly = y_start + row * 17
+                d.rounded_rectangle([lx0, ly, lx1, ly + 8], radius=2, fill=(134, 138, 140), outline=(78, 81, 84))
+                d.rectangle([lx0 + 2, ly + 8, lx1 - 2, ly + 11], fill=(20, 22, 26))
+
+    # Upper & lower dense circular perforation windows (matching IMG_8803 / IMG_8802).
+    for y0, rows in ((192, 22), (558, 17)):
+        for r in range(rows):
+            cy = y0 + r * 15
+            for c in range(18):
+                cx = 52 + c * 15
+                d.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=(16, 18, 22), outline=(80, 83, 86), width=1)
+    return _to_png(img)
+

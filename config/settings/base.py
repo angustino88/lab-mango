@@ -10,6 +10,7 @@ from celery.schedules import crontab
 from corsheaders.defaults import default_headers
 
 from config.openapi import ENUM_NAME_OVERRIDES
+from config.settings.database import postgres_database
 
 BASE_DIR = Path(__file__).resolve(strict=True).parent.parent.parent
 # core/
@@ -30,20 +31,13 @@ USE_I18N = True
 USE_TZ = True
 LOCALE_PATHS = [str(BASE_DIR / "locale")]
 
+# Connection pooling and timeouts: config/settings/database.py. Off by default for local development,
+# on by default in production (config/settings/production.py).
 DATABASES = {
-    "default": env.db("DATABASE_URL"),
+    "default": postgres_database(env, pool_default=False),
 }
 if "PROD_DATABASE_URL" in env and env("PROD_DATABASE_URL"):
     DATABASES["prod"] = env.db("PROD_DATABASE_URL")
-DATABASES["default"]["ATOMIC_REQUESTS"] = False
-DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
-if env.bool("DB_POOL_ENABLED", default=False):
-    DATABASES["default"]["CONN_MAX_AGE"] = 0
-    DATABASES["default"].setdefault("OPTIONS", {})["pool"] = {
-        "min_size": env.int("DB_POOL_MIN_SIZE", default=2),
-        "max_size": env.int("DB_POOL_MAX_SIZE", default=16),
-        "timeout": env.int("DB_POOL_TIMEOUT", default=10),
-    }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Work-surface size for benches without dimensions on either the bench or its station slot.

@@ -1,8 +1,10 @@
 """Station projections; correlated aggregates avoid bench/slot fan-out."""
 
-from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
+from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
+from core.common.queries.text_search import text_search_q
+from core.labs.features.base.last_audit import with_last_audit
 from core.labs.models.resource.base.availability import with_location_state
 from core.labs.models.resource.base.status import ResourceAccessPolicy, ResourceLifecycleStatus
 from core.labs.models.resource.bench.bench import Bench
@@ -39,13 +41,13 @@ def list_stations(*, room_id=None, type_id=None, search=None, with_slots=False):
         available_slot_count=Coalesce(Subquery(slots.annotate(total=Count("pk")).values("total")), Value(0)),
         slot_count=Count("bench_slots", distinct=True),
     )
-    queryset = with_location_state(queryset, "station").order_by("sku", "pk")
+    queryset = with_last_audit(with_location_state(queryset, "station")).order_by("sku", "pk")
     if room_id is not None:
         queryset = queryset.filter(room_id=room_id)
     if type_id is not None:
         queryset = queryset.filter(type_id=type_id)
     if search:
-        queryset = queryset.filter(Q(sku__icontains=search) | Q(name__icontains=search) | Q(label__icontains=search))
+        queryset = queryset.filter(text_search_q(search, ("sku", "name", "label")))
     if with_slots:
         queryset = queryset.prefetch_related(Prefetch(
             "bench_slots",

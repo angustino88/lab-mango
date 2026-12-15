@@ -2054,6 +2054,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         type:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -2177,6 +2184,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - last_audit
       - layout_version
       - lifecycle_status
       - name
@@ -3033,6 +3041,13 @@ components:
           format: uri
           readOnly: true
           nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
         type:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -3156,6 +3171,7 @@ components:
       - id
       - image_url
       - is_favorite
+      - last_audit
       - layout_version
       - lifecycle_status
       - name
@@ -3936,6 +3952,21 @@ components:
             from the content.
       required:
       - file
+    ResourceLastAudit:
+      type: object
+      description: Most recent audit of a resource.
+      properties:
+        audited_at:
+          type: string
+          format: date-time
+          readOnly: true
+        result:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - audited_at
+      - result
     SummaryStatus:
       type: object
       properties:

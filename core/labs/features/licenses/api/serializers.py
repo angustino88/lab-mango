@@ -9,6 +9,7 @@ from core.common.api.summary_serializers import (
     UserReferenceSerializer,
     embedded_resource,
 )
+from core.labs.features.base.last_audit import LastAuditField
 from core.labs.features.base.resource_images import ResourceImageURLField
 from core.labs.features.base.serializers import (
     AppModelSerializer,
@@ -54,6 +55,7 @@ class AssignedEquipmentSerializer(serializers.Serializer):
 
 class LicenseSerializer(AppModelSerializer):
     image_url = ResourceImageURLField()
+    last_audit = LastAuditField()
     owner = UserReferenceSerializer(read_only=True, allow_null=True)
     department = NamedReferenceSerializer(read_only=True, allow_null=True)
     group = NamedReferenceSerializer(read_only=True, allow_null=True)
@@ -80,6 +82,7 @@ class LicenseSerializer(AppModelSerializer):
             "group",
             "remark",
             "image_url",
+            "last_audit",
             "product",
             "vendor",
             "type",

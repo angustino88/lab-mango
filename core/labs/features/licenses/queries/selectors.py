@@ -1,8 +1,10 @@
 """Read queries for license inventory and acquisition information."""
 
-from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, QuerySet, Subquery
+from django.db.models import Count, IntegerField, OuterRef, Prefetch, QuerySet, Subquery
 from django.db.models.functions import Coalesce
 
+from core.common.queries.text_search import text_search_q
+from core.labs.features.base.last_audit import last_audit_subqueries
 from core.labs.models import License, LicenseStatusRecord, RequisitionItemResource
 from core.labs.models.resource.license.assignment import LicenseAssignment
 
@@ -105,17 +107,15 @@ def list_licenses(*, search: str | None = None) -> QuerySet[License]:
             current_status=license_status_expression(),
             acquisition_price=Subquery(acquisition.values("acquisition_price")[:1]),
             acquisition_currency=Subquery(acquisition.values("requisition_item__requisition__currency")[:1]),
+            **last_audit_subqueries(),
         )
         .order_by("name", "id")
     )
     if search:
         queryset = queryset.filter(
-            Q(name__icontains=search)
-            | Q(sku__icontains=search)
-            | Q(serial_number__icontains=search)
-            | Q(product__name__icontains=search)
-            | Q(vendor__name__icontains=search)
+            text_search_q(search, ("name", "sku", "serial_number", "product__name", "vendor__name"))
         )
+
     return queryset
 
 

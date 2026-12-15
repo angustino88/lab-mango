@@ -37,6 +37,10 @@ LAB_OPERATIONS_ACCESS: PermissionClasses = [
 BENCH_LAYOUT_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("BenchLayoutAccess", read=_P.DASHBOARD_READ, write=_P.LAB_OPERATIONS_MANAGE)
 ]
+STATION_STORAGE_LAYOUT_ACCESS: PermissionClasses = [
+    HasAPIKeyAccess
+    | LabsAccessPolicy.of("StationStorageLayoutAccess", read=_P.DASHBOARD_READ, write=_P.LAB_OPERATIONS_MANAGE)
+]
 DCIM_TOPOLOGY_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("DcimTopologyAccess", read=_P.DASHBOARD_READ, write=_P.LAB_OPERATIONS_MANAGE)
 ]
@@ -97,6 +101,7 @@ __all__ = [
     "ORGANIZATION_ACCESS",
     "PROCUREMENT_ACCESS",
     "REQUISITION_CREATE_ACCESS",
+    "STATION_STORAGE_LAYOUT_ACCESS",
     "WORKBOOK_IMPORT_ACCESS",
     "can_import_lab_reference_data",
 ]

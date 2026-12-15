@@ -1,6 +1,7 @@
 """Read-only placement queries (redesign step 1)."""
 
 from datetime import datetime
+from typing import Any
 
 from django.db.models import Count, DecimalField, F, Q, Sum
 from django.db.models.functions import Coalesce
@@ -113,27 +114,37 @@ def rack_mounted_rows(*, station_ids):
     )
 
 
-def station_installed_totals(*, station_ids) -> dict[int, dict[str, float]]:
-    """Power draw (W) and weight (kg) of active equipment at each station: on its benches and placed directly.
+def station_installed_totals(*, station_ids, include_storage_units: bool = False) -> dict[int, dict[str, float]]:
+    """Power draw (W), weight (kg) and unit counts of active equipment at each station: on its benches and placed directly.
 
     Units without a recorded power draw or weight count as 0. Two queries, whatever the number of stations.
     """
     ids = list(station_ids)
-    totals: dict[int, dict[str, float]] = {
-        station_id: {"power_w": 0.0, "weight_kg": 0.0, "units": 0} for station_id in ids
-    }
+
+    def _empty() -> dict[str, float]:
+        entry: dict[str, float] = {"power_w": 0.0, "weight_kg": 0.0, "units": 0}
+        if include_storage_units:
+            entry["storage_units"] = 0
+        return entry
+
+    totals: dict[int, dict[str, float]] = {station_id: _empty() for station_id in ids}
     active = EquipmentAssignment.all_placements.filter(unassigned_at__isnull=True, equipment__deleted_at__isnull=True)
-    for station_key, rows in (
-        ("station_id", active.filter(station_id__in=ids)),
-        ("bench__setup_location_id", active.filter(bench__setup_location_id__in=ids, bench__deleted_at__isnull=True)),
+    for is_direct, station_key, rows in (
+        (True, "station_id", active.filter(station_id__in=ids)),
+        (False, "bench__setup_location_id", active.filter(bench__setup_location_id__in=ids, bench__deleted_at__isnull=True)),
     ):
-        for row in rows.values(at_station=F(station_key)).annotate(
-            power=Coalesce(Sum("equipment__power_draw_w"), 0),
-            weight=Coalesce(Sum("equipment__weight_kg"), 0, output_field=DecimalField()),
-            units=Count("pk"),
-        ):
-            entry = totals.setdefault(row["at_station"], {"power_w": 0.0, "weight_kg": 0.0, "units": 0})
+        aggregates: dict[str, Any] = {
+            "power": Coalesce(Sum("equipment__power_draw_w"), 0),
+            "weight": Coalesce(Sum("equipment__weight_kg"), 0, output_field=DecimalField()),
+            "units": Count("pk"),
+        }
+        if is_direct and include_storage_units:
+            aggregates["storage_units"] = Count("pk", filter=Q(rack_unit__isnull=True))
+        for row in rows.values(at_station=F(station_key)).annotate(**aggregates):
+            entry = totals.setdefault(row["at_station"], _empty())
             entry["power_w"] += float(row["power"])
             entry["weight_kg"] += float(row["weight"])
             entry["units"] += row["units"]
+            if is_direct and include_storage_units:
+                entry["storage_units"] += row["storage_units"]
     return totals

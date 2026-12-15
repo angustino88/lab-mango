@@ -1,4 +1,6 @@
-"""Application write commands for resource auditing by ID, SKU, and UID."""
+"""Application write commands for single-resource audits (by UID, with idempotency)."""
+
+from __future__ import annotations
 
 import hashlib
 import json
@@ -7,49 +9,36 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from django.contrib.contenttypes.models import ContentType
 from django.db import connection, transaction
 from django.utils import timezone
 
 from core.labs.features.resource_audit.exceptions import (
     AuditPermissionDeniedError,
+    AuditSessionClosedError,
     IdempotencyKeyReuseError,
     InvalidAuditResultError,
     InvalidIdempotencyKeyError,
     ResourceAuditNotFoundError,
-    ResourceNotFoundError,
 )
-from core.labs.features.resource_audit.queries.selectors import resolve_resource
+from core.labs.features.resource_audit.queries.selectors import resolve_resource_by_uid
+from core.labs.models.auditing.audit_session import (
+    AuditSession,
+    AuditSessionItem,
+    AuditSessionItemMembership,
+    AuditSessionItemStatus,
+    AuditSessionStatus,
+)
 from core.labs.models.auditing.resource_audit import ResourceAudit
 from core.labs.models.auditing.resource_change_log import ResourceChangeLog
 
+MAX_IDEMPOTENCY_KEY_LENGTH = 128
 
-@dataclass(frozen=True, slots=True)
-class RecordResourceAuditInput:
-    identifier: str | int
-    identifier_type: str = "id"  # "id", "sku", or "uid"
-    resource_type: str | None = None
-    result: str = "PASS"
-    remarks: str = ""
-    audited_at: datetime | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class RecordAuditByIdInput:
-    resource_id: int | str
-    resource_type: str | None = None
-    result: str = "PASS"
-    remarks: str = ""
-    audited_at: datetime | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class RecordAuditBySkuInput:
-    sku: str
-    resource_type: str | None = None
-    result: str = "PASS"
-    remarks: str = ""
-    audited_at: datetime | None = None
+_RESULT_TO_ITEM_STATUS: dict[str, str] = {
+    ResourceAudit.Result.PASS.value: AuditSessionItemStatus.PASS.value,
+    ResourceAudit.Result.FAIL.value: AuditSessionItemStatus.FAIL.value,
+    ResourceAudit.Result.MISSING.value: AuditSessionItemStatus.MISSING.value,
+    ResourceAudit.Result.NOT_ASSESSED.value: AuditSessionItemStatus.NOT_ASSESSED.value,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,9 +58,6 @@ class RecordedAudit:
     replayed: bool = False
 
 
-MAX_IDEMPOTENCY_KEY_LENGTH = 128
-
-
 @dataclass(frozen=True, slots=True)
 class UpdateResourceAuditInput:
     audit_id: int
@@ -80,100 +66,67 @@ class UpdateResourceAuditInput:
     audited_at: datetime | None = None
 
 
-def _normalize_result(result_raw: str) -> str:
+def normalize_audit_result(result_raw: str) -> str:
     cleaned = (result_raw or "").strip().upper()
-    if cleaned in ("OK", "PASS", "PASSED"):
+    if cleaned in ("PASS", "PASSED", "OK"):
         return ResourceAudit.Result.PASS.value
-    if cleaned in ("NOK", "FAIL", "FAILED"):
+    if cleaned in ("FAIL", "FAILED", "NOK"):
         return ResourceAudit.Result.FAIL.value
-    if cleaned in ("NOT_ASSESSED", "NOT-ASSESSED", "NOT ASSESSED", "NONE", "PENDING"):
+    if cleaned in ("MISSING", "NOT_FOUND", "NOT FOUND"):
+        return ResourceAudit.Result.MISSING.value
+    if cleaned in ("NOT_ASSESSED", "NOT-ASSESSED", "NOT ASSESSED"):
         return ResourceAudit.Result.NOT_ASSESSED.value
-    valid_choices = [c[0] for c in ResourceAudit.Result.choices]
-    if cleaned in valid_choices:
-        return cleaned
     raise InvalidAuditResultError(
-        f"Invalid audit result '{result_raw}'. Expected one of: PASS, FAIL, NOT_ASSESSED (or OK, NOK)."
+        f"Invalid audit result '{result_raw}'. Expected one of: PASS, FAIL, MISSING, NOT_ASSESSED."
     )
 
 
-def _get_target_model(resource_type: str | None):
-    if not resource_type:
-        return None
-    type_lower = resource_type.lower().strip()
-    if type_lower in ("bench", "benches"):
-        from core.labs.models.resource.bench.bench import Bench
-
-        return Bench
-    if type_lower in ("room", "rooms"):
-        from core.labs.models.resource.location.room import Room
-
-        return Room
-    if type_lower in ("station", "stations"):
-        from core.labs.models.resource.location.station import Station
-
-        return Station
-    if type_lower in ("license", "licenses"):
-        from core.labs.models.resource.license.license import License
-
-        return License
-    if type_lower in ("equipment", "equipments"):
-        from core.labs.models.resource.equipment.equipment import Equipment
-
-        return Equipment
-    ct = ContentType.objects.filter(app_label="labs", model=type_lower).first()
-    if ct:
-        return ct.model_class()
-    raise ResourceNotFoundError(f"Unsupported resource type '{resource_type}'.")
+def audit_result_to_item_status(result: str) -> str:
+    return _RESULT_TO_ITEM_STATUS[normalize_audit_result(result)]
 
 
-@transaction.atomic
-def record_resource_audit(command: RecordResourceAuditInput, *, actor: Any) -> ResourceAudit:
-    """Record an audit entry for a lab resource identified by ID, SKU, or UID."""
-    _ensure_authenticated(actor)
-    return _create_audit(command, actor=actor)
-
-
-def _ensure_authenticated(actor: Any) -> None:
+def ensure_authenticated_actor(actor: Any) -> None:
     if not actor or not getattr(actor, "is_authenticated", False):
-        raise AuditPermissionDeniedError("Authentication required to record a resource audit.")
+        raise AuditPermissionDeniedError("Authentication required to perform an audit action.")
 
 
-def _create_audit(
-    command: RecordResourceAuditInput,
+def advisory_xact_lock(key: str) -> None:
+    number = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big", signed=True)
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [number])
+
+
+def validate_idempotency_key(idempotency_key: str) -> str:
+    key = (idempotency_key or "").strip()
+    if not key or len(key) > MAX_IDEMPOTENCY_KEY_LENGTH:
+        raise InvalidIdempotencyKeyError(f"Idempotency-Key must be 1 to {MAX_IDEMPOTENCY_KEY_LENGTH} characters.")
+    return key
+
+
+def create_audit_for_resource(
     *,
+    resource: Any,
+    result: str,
+    remarks: str,
+    audited_at: datetime | None,
     actor: Any,
+    session: AuditSession | None = None,
     idempotency_key: str | None = None,
     request_hash: str = "",
 ) -> ResourceAudit:
-    resource = resolve_resource(
-        command.identifier,
-        identifier_type=command.identifier_type,
-        resource_type=command.resource_type,
-    )
-    norm_result = _normalize_result(command.result)
-    audited_at = command.audited_at or timezone.now()
+    norm_result = normalize_audit_result(result)
+    when = audited_at or timezone.now()
+    clean_remarks = (remarks or "").strip()
 
-    if hasattr(resource, "record_audit"):
-        audit = resource.record_audit(
-            auditor=actor,
-            result=norm_result,
-            remarks=command.remarks,
-            audited_at=audited_at,
-            idempotency_key=idempotency_key,
-            request_hash=request_hash,
-        )
-    else:
-        audit = ResourceAudit.objects.create(
-            resource=resource,
-            auditor=actor,
-            result=norm_result,
-            remarks=command.remarks.strip(),
-            audited_at=audited_at,
-            idempotency_key=idempotency_key,
-            request_hash=request_hash,
-            creator=actor,
-            last_modified_by=actor,
-        )
+    audit = resource.record_audit(
+        auditor=actor,
+        result=norm_result,
+        remarks=clean_remarks,
+        audited_at=when,
+        session=session,
+        idempotency_key=idempotency_key,
+        request_hash=request_hash,
+    )
 
     ResourceChangeLog.objects.create(
         resource=resource,
@@ -181,80 +134,42 @@ def _create_audit(
         field_name="audit",
         new_value={
             "audit_id": audit.id,
+            "session_id": session.id if session is not None else None,
             "result": norm_result,
-            "remarks": command.remarks,
-            "audited_at": audited_at.isoformat(),
-            "identifier_type": command.identifier_type,
-            "identifier": str(command.identifier),
+            "remarks": clean_remarks,
+            "audited_at": when.isoformat(),
+            "resource_uid": str(resource.uid),
         },
         creator=actor,
         last_modified_by=actor,
     )
-
     return audit
 
 
-def record_audit_by_id(command: RecordAuditByIdInput, *, actor: Any) -> ResourceAudit:
-    """Record an audit for a resource identified by its database integer ID."""
-    return record_resource_audit(
-        RecordResourceAuditInput(
-            identifier=command.resource_id,
-            identifier_type="id",
-            resource_type=command.resource_type,
-            result=command.result,
-            remarks=command.remarks,
-            audited_at=command.audited_at,
-        ),
-        actor=actor,
-    )
-
-
-def record_audit_by_sku(command: RecordAuditBySkuInput, *, actor: Any) -> ResourceAudit:
-    """Record an audit for a resource identified by its business SKU."""
-    return record_resource_audit(
-        RecordResourceAuditInput(
-            identifier=command.sku,
-            identifier_type="sku",
-            resource_type=command.resource_type,
-            result=command.result,
-            remarks=command.remarks,
-            audited_at=command.audited_at,
-        ),
-        actor=actor,
-    )
-
-
+@transaction.atomic
 def record_audit_by_uid(command: RecordAuditByUidInput, *, actor: Any) -> ResourceAudit:
-    """Record an audit for a resource identified by its system UUID."""
-    return record_resource_audit(
-        RecordResourceAuditInput(
-            identifier=str(command.uid),
-            identifier_type="uid",
-            resource_type=command.resource_type,
-            result=command.result,
-            remarks=command.remarks,
-            audited_at=command.audited_at,
-        ),
+    """Record an ad-hoc audit for a resource identified by its system UUID."""
+    ensure_authenticated_actor(actor)
+    resource = resolve_resource_by_uid(command.uid, resource_type=command.resource_type)
+    return create_audit_for_resource(
+        resource=resource,
+        result=command.result,
+        remarks=command.remarks,
+        audited_at=command.audited_at,
         actor=actor,
     )
 
 
-def _request_hash(command: RecordAuditByUidInput) -> str:
+def _uid_request_hash(command: RecordAuditByUidInput) -> str:
     body = {
         "uid": str(command.uid),
         "resource_type": command.resource_type,
-        "result": command.result,
-        "remarks": command.remarks,
+        "result": normalize_audit_result(command.result),
+        "remarks": (command.remarks or "").strip(),
         "audited_at": command.audited_at.isoformat() if command.audited_at else None,
     }
     encoded = json.dumps(body, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode()).hexdigest()
-
-
-def _lock(key: str) -> None:
-    number = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big", signed=True)
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [number])
 
 
 def record_audit_by_uid_once(
@@ -263,21 +178,14 @@ def record_audit_by_uid_once(
     actor: Any,
     idempotency_key: str,
 ) -> RecordedAudit:
-    """Record an audit by UID at most once per (auditor, Idempotency-Key) (RW-6).
-
-    Race guard: a transaction-scoped advisory lock on (auditor, key) serializes concurrent retries, and
-    ``resource_audit_idempotency_uniq`` backs it in PostgreSQL. A repeat with the same body returns the
-    stored audit; a repeat with a different body is refused with ``idempotency_key_reuse``.
-    """
-    _ensure_authenticated(actor)
-    key = (idempotency_key or "").strip()
-    if not key or len(key) > MAX_IDEMPOTENCY_KEY_LENGTH:
-        raise InvalidIdempotencyKeyError(f"Idempotency-Key must be 1 to {MAX_IDEMPOTENCY_KEY_LENGTH} characters.")
-    request_hash = _request_hash(command)
+    """Record an ad-hoc audit by UID at most once per (auditor, Idempotency-Key) (RW-6)."""
+    ensure_authenticated_actor(actor)
+    key = validate_idempotency_key(idempotency_key)
+    request_hash = _uid_request_hash(command)
     with transaction.atomic():
-        _lock(f"resource-audit:{actor.pk}:{key}")
+        advisory_xact_lock(f"resource-audit:{actor.pk}:{key}")
         existing = (
-            ResourceAudit.objects.select_related("auditor", "resource_content_type")
+            ResourceAudit.objects.select_related("auditor", "resource_content_type", "session")
             .filter(auditor=actor, idempotency_key=key)
             .first()
         )
@@ -285,15 +193,12 @@ def record_audit_by_uid_once(
             if existing.request_hash != request_hash:
                 raise IdempotencyKeyReuseError("Idempotency-Key was already used with a different request.")
             return RecordedAudit(audit=existing, replayed=True)
-        audit = _create_audit(
-            RecordResourceAuditInput(
-                identifier=str(command.uid),
-                identifier_type="uid",
-                resource_type=command.resource_type,
-                result=command.result,
-                remarks=command.remarks,
-                audited_at=command.audited_at,
-            ),
+        resource = resolve_resource_by_uid(command.uid, resource_type=command.resource_type)
+        audit = create_audit_for_resource(
+            resource=resource,
+            result=command.result,
+            remarks=command.remarks,
+            audited_at=command.audited_at,
             actor=actor,
             idempotency_key=key,
             request_hash=request_hash,
@@ -303,25 +208,41 @@ def record_audit_by_uid_once(
 
 @transaction.atomic
 def update_resource_audit(command: UpdateResourceAuditInput, *, actor: Any) -> ResourceAudit:
-    """Update fields on an existing audit record."""
-    if not actor or not getattr(actor, "is_authenticated", False):
-        raise AuditPermissionDeniedError("Authentication required to update an audit.")
+    """Update fields on an existing audit record (blocked if belonging to a closed session)."""
+    ensure_authenticated_actor(actor)
 
     audit = (
-        ResourceAudit.objects.select_related("auditor", "resource_content_type")
+        ResourceAudit.objects.select_related("auditor", "resource_content_type", "session")
         .filter(pk=command.audit_id)
         .first()
     )
-    if not audit:
+    if audit is None:
         raise ResourceAuditNotFoundError(f"Resource audit with ID {command.audit_id} not found.")
+
+    session: AuditSession | None = None
+    if audit.session_id is not None:
+        session = AuditSession.objects.select_for_update().get(pk=audit.session_id)
+        if session.status != AuditSessionStatus.IN_PROGRESS:
+            raise AuditSessionClosedError("Audits in a completed or cancelled session cannot be edited.")
 
     update_fields = ["last_modified_by"]
     audit.last_modified_by = actor
-
     old_state = {"result": audit.result, "remarks": audit.remarks}
 
     if command.result is not None:
-        audit.result = _normalize_result(command.result)
+        norm = normalize_audit_result(command.result)
+        if session is not None:
+            linked_item = AuditSessionItem.objects.filter(
+                session=session,
+                latest_audit_id=audit.pk,
+            ).first()
+            if (
+                linked_item is not None
+                and linked_item.membership == AuditSessionItemMembership.UNEXPECTED
+                and norm == ResourceAudit.Result.MISSING.value
+            ):
+                raise InvalidAuditResultError("An unexpected scanned item cannot be marked as MISSING.")
+        audit.result = norm
         update_fields.append("result")
 
     if command.remarks is not None:
@@ -333,6 +254,16 @@ def update_resource_audit(command: UpdateResourceAuditInput, *, actor: Any) -> R
         update_fields.append("audited_at")
 
     audit.save(update_fields=update_fields)
+
+    if session is not None:
+        linked_item = (
+            AuditSessionItem.objects.select_for_update().filter(session=session, latest_audit_id=audit.pk).first()
+        )
+        if linked_item is not None:
+            linked_item.status = audit_result_to_item_status(audit.result)
+            linked_item.remarks = audit.remarks
+            linked_item.scanned_at = audit.audited_at
+            linked_item.save(update_fields=["status", "remarks", "scanned_at", "modified"])
 
     if audit.resource:
         ResourceChangeLog.objects.create(
@@ -350,17 +281,57 @@ def update_resource_audit(command: UpdateResourceAuditInput, *, actor: Any) -> R
 
 @transaction.atomic
 def delete_resource_audit(audit_id: int, *, actor: Any) -> None:
-    """Delete a resource audit record."""
-    if not actor or not getattr(actor, "is_authenticated", False):
-        raise AuditPermissionDeniedError("Authentication required to delete an audit.")
+    """Delete a resource audit record (blocked if belonging to a closed session)."""
+    ensure_authenticated_actor(actor)
 
-    audit = ResourceAudit.objects.filter(pk=audit_id).first()
-    if not audit:
+    audit = ResourceAudit.objects.select_related("session").filter(pk=audit_id).first()
+    if audit is None:
         raise ResourceAuditNotFoundError(f"Resource audit with ID {audit_id} not found.")
 
+    session: AuditSession | None = None
+    if audit.session_id is not None:
+        session = AuditSession.objects.select_for_update().get(pk=audit.session_id)
+        if session.status != AuditSessionStatus.IN_PROGRESS:
+            raise AuditSessionClosedError("Audits in a completed or cancelled session cannot be deleted.")
+
     res = audit.resource
+    resource_uid = audit.resource_uid
     old_state = {"audit_id": audit.id, "result": audit.result, "remarks": audit.remarks}
+
+    linked_item = None
+    if session is not None:
+        linked_item = (
+            AuditSessionItem.objects.select_for_update().filter(session=session, latest_audit_id=audit.pk).first()
+        )
+
     audit.delete()
+
+    if session is not None and linked_item is not None:
+        previous = (
+            ResourceAudit.objects.filter(session=session, resource_uid=resource_uid)
+            .order_by("-audited_at", "-id")
+            .first()
+        )
+        if previous is not None:
+            linked_item.latest_audit = previous
+            linked_item.status = audit_result_to_item_status(previous.result)
+            linked_item.scanned_at = previous.audited_at
+            linked_item.scanned_by_id = previous.auditor_id
+            linked_item.remarks = previous.remarks
+            linked_item.save(
+                update_fields=["latest_audit", "status", "scanned_at", "scanned_by", "remarks", "modified"]
+            )
+        elif linked_item.membership == AuditSessionItemMembership.UNEXPECTED:
+            linked_item.delete()
+        else:
+            linked_item.latest_audit = None
+            linked_item.status = AuditSessionItemStatus.PENDING.value
+            linked_item.scanned_at = None
+            linked_item.scanned_by = None
+            linked_item.remarks = ""
+            linked_item.save(
+                update_fields=["latest_audit", "status", "scanned_at", "scanned_by", "remarks", "modified"]
+            )
 
     if res:
         ResourceChangeLog.objects.create(

@@ -4,10 +4,10 @@ import asyncio
 import json
 import logging
 
-from asgiref.sync import sync_to_async
 from django.db.models import Exists, OuterRef, Value
 from django.utils import timezone
 
+from core.common.db.connections import db_sync_to_async
 from core.websocket import pubsub
 from core.websocket.models import Notification, NotificationRead
 from core.websocket.publish_service import serialize_notification_payload
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 CHANNEL = "ws:notifications:broadcast"
 
 
-@sync_to_async
+@db_sync_to_async
 def _get_active_broadcast_notifications(user_id: int | None = None) -> list[dict]:
     """Return up to 50 active unexpired broadcast notifications, ordered oldest first."""
     qs = Notification.objects.filter(

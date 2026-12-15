@@ -5129,19 +5129,19 @@ components:
       - data
     ResourceTypeEnum:
       enum:
-      - room
-      - station
-      - bench
       - equipment
+      - bench
+      - station
+      - room
       - license
       type: string
-      description: '* `room` - Room
-
-        * `station` - Station
+      description: '* `equipment` - Equipment
 
         * `bench` - Bench
 
-        * `equipment` - Equipment
+        * `station` - Station
+
+        * `room` - Room
 
         * `license` - License'
     ServiceDeskQueueStatsSerializersQueueStatsDetailResponse:

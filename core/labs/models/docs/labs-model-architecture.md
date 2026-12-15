@@ -87,7 +87,7 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
 **Models:** `Country`, `City`, `Building`, `Room`, `RoomSlot`, `RoomObservation`, `RoomStatusRecord`, `StationType`, `Station`, `StationSlot`, `StationStatusRecord`. `PhysicalLocationNode` is abstract. `ResourceLifecycleStatus`, `ResourceAccessPolicy`, `ResourceCondition`, `ResourceActivityStatus`, and `ResourceAvailability` are choices, not models.
 
 - Geography records are protected references from `Room`. A room owns its room slots; slots cascade when the room is deleted. `RoomObservation` and `RoomStatusRecord` are protected child histories.
-- A station can reference a room and optionally a room slot; its type is protected. The station's room-slot FK is set null if the slot is deleted. `StationSlot` belongs to a station; compatible bench types are many-to-many. Station status history protects its station.
+- A station can reference a room and optionally a room slot; its type is protected. The station's room-slot FK is set null if the slot is deleted. `StationSlot` belongs to a station; compatible bench types are many-to-many. Station status history protects its station. `Station.storage_layout_version` tracks optimistic concurrency for interactive 3D cabinet/shelf equipment layouts.
 - Database constraints cover paired positive room layout dimensions, positive room dimensions, uniqueness of a station's non-null room slot, and the room/station slot coordinate/code constraints defined in the relevant models. The station's room/slot parent match is checked in `clean()`, not represented as a simple database constraint.
 - Room/station operational-status strings, resource soft deletion, and status-history choices are distinct fields/concepts. Status records are indexed for latest-by-parent access.
 
@@ -110,7 +110,7 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
   `value_number` is a stored PostgreSQL generated column: the value cast to `numeric(38, 12)` when it is a plain decimal
   (optional sign, point or comma, at most 24 integer digits), else null. No code writes it, so it cannot drift from
   `value`. Indexed with `definition` for `POST /api/labs/equipment/actions/match` (migration `labs.0007`).
-- An active bench assignment can store the device centre (`layout_x_mm`, `layout_y_mm`), surface level and clockwise rotation. Database checks enforce complete geometry, ranges and active bench membership. Automatic positions have null coordinates and zero rotation. Closing the placement clears all four fields in one write.
+- An active bench assignment can store the device centre (`layout_x_mm`, `layout_y_mm`), surface level and clockwise rotation. An active non-rack station placement can store a `storage_compartment` ID (drawer, shelf, locker, or tray) and optional compartment-local `layout_x_mm`, `layout_y_mm`, and `layout_rotation_deg` (`layout_level` remains null). Database checks enforce `equipment_placement_storage_not_rack` (storage compartments are mutually exclusive with rack-U mounts), complete geometry, ranges, and active target membership. Closing the placement clears coordinates and rotation in one write while preserving historical `storage_compartment`.
 - `EquipmentAssignment` connects equipment to a bench over an interval. Both FKs are protected. A conditional unique constraint permits at most one active bench assignment per equipment; a check enforces `unassigned_at >= assigned_at` when ended. There is no reciprocal active-capacity constraint per bench in this model.
 - Equipment lifecycle/status history, bench assignment, and equipment booking are distinct. Consult category model source for exact fields and deletion semantics.
 
@@ -157,9 +157,12 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
 
 ### Auditing
 
-**Models:** `ResourceAudit`, `ResourceChangeLog`.
+**Models:** `AuditSession`, `AuditSessionItem`, `ResourceAudit`, `ResourceChangeLog`; choices `AuditSessionStatus`, `AuditScopeKind`, `AuditContainerKind`, `AuditResourceType`, `AuditSessionItemMembership`, `AuditSessionItemStatus`.
 
-Both models refer to resource targets with generic content-type/object-id associations rather than a concrete FK. They include time/target-oriented indexes. Generic target references can become orphaned; retention and audit immutability depend on policy beyond the FK layer.
+- `AuditSession` owns a scoped inventory audit run (`in_progress` → `completed` | `cancelled`, enforced by `ensure_audit_session_transition`). Scope is stored in explicit relational columns: at most one container root (`root_building`, `root_room`, `root_station`, `root_bench`, checked by `audit_session_at_most_one_root` and `audit_session_container_requires_root`), `include_descendants`, `include_licenses`, `include_inactive`, composable facet FKs (`department`, `group`, `owner`, `equipment_category`, `equipment_kind`, `bench_group`, `license_category`), and optional `source_session` for follow-up runs. Creation idempotency is backed by `audit_session_idempotency_uniq`.
+- `AuditSessionItem` snapshots expected resources (`membership = expected`, `status = pending` → `pass` | `fail` | `missing` | `not_assessed`) and unexpected out-of-scope scans (`membership = unexpected`, cannot be `pending`/`missing`) with immutable `expected_*` metadata and `expected_parent_uid` for hierarchy trees. Uniqueness per resource in a session is enforced by `audit_session_item_resource_uniq`.
+- `ResourceAudit` records immutable per-resource inspection history (`PASS`, `FAIL`, `MISSING`, `NOT_ASSESSED`, checked by `resource_audit_result_valid`), keyed by `(resource_content_type, resource_object_id)` and indexed `resource_uid` (`resource_audit_uid_latest_idx`), with an optional `session` (`SET_NULL`) and per-auditor `Idempotency-Key` uniqueness (`resource_audit_idempotency_uniq`). Audit findings remain strictly separate from resource lifecycle, downtime condition, booking, and placement state machines.
+- `ResourceChangeLog` records generic content-type/object-id field mutations. Generic target references can become orphaned; retention and audit immutability depend on policy beyond the FK layer.
 
 ### Analytics and measured events
 

@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from .storage_layout import StationStorageLayoutAPIView
 from .views import StationStatusSummaryAPIView
 
 urlpatterns = [
@@ -11,6 +12,7 @@ urlpatterns = [
     path("stations/reference-data", views.StationReferenceDataAPIView.as_view(), name="station-reference-data"),
     path("stations/<int:station_id>", views.StationDetailAPIView.as_view(), name="station-detail"),
     path("stations/<int:station_id>/image", views.StationImageAPIView.as_view(), name="station-image"),
+    path("stations/<int:station_id>/storage-layout", StationStorageLayoutAPIView.as_view(), name="station-storage-layout"),
     path("stations/<int:station_id>/actions/place", views.StationPlaceAPIView.as_view(), name="station-action-place"),
     path(
         "stations/<int:station_id>/actions/change-lifecycle",

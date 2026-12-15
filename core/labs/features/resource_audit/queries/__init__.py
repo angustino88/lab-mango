@@ -1,5 +1,3 @@
-"""Queries package for resource auditing."""
-
 from .catalog import (
     CATALOG_PAGE_SIZE_DEFAULT,
     CATALOG_PAGE_SIZE_MAX,
@@ -7,29 +5,63 @@ from .catalog import (
     AuditCatalogPage,
     list_audit_catalog,
 )
+from .scope_expansion import (
+    MAX_AUDIT_SESSION_ITEMS,
+    MAX_CUSTOM_RESOURCE_UIDS,
+    PREVIEW_SAMPLE_LIMIT,
+    TYPE_ORDER,
+    AuditScopePreview,
+    AuditScopeSpec,
+    ExpandedScopeItem,
+    build_default_session_title,
+    build_snapshot_for_resource,
+    expand_audit_scope,
+    find_overlapping_open_sessions,
+    preview_audit_scope,
+    validate_scope_spec,
+)
 from .selectors import (
     get_audit_result_options,
-    get_latest_audit_by_resource,
+    get_latest_audit_by_uid,
     get_resource_audit,
     list_all_resource_audits,
-    list_audits_by_id,
-    list_audits_by_sku,
     list_audits_by_uid,
-    list_audits_for_resource,
+    resolve_resource_by_uid,
+)
+from .sessions import (
+    get_audit_session,
+    get_session_summary,
+    list_audit_session_items,
+    list_audit_sessions,
 )
 
 __all__ = (
     "CATALOG_PAGE_SIZE_DEFAULT",
     "CATALOG_PAGE_SIZE_MAX",
     "CATALOG_RESOURCE_TYPES",
+    "MAX_AUDIT_SESSION_ITEMS",
+    "MAX_CUSTOM_RESOURCE_UIDS",
+    "PREVIEW_SAMPLE_LIMIT",
+    "TYPE_ORDER",
     "AuditCatalogPage",
+    "AuditScopePreview",
+    "AuditScopeSpec",
+    "ExpandedScopeItem",
+    "build_default_session_title",
+    "build_snapshot_for_resource",
+    "expand_audit_scope",
+    "find_overlapping_open_sessions",
     "get_audit_result_options",
-    "get_latest_audit_by_resource",
+    "get_audit_session",
+    "get_latest_audit_by_uid",
     "get_resource_audit",
+    "get_session_summary",
     "list_all_resource_audits",
     "list_audit_catalog",
-    "list_audits_by_id",
-    "list_audits_by_sku",
+    "list_audit_session_items",
+    "list_audit_sessions",
     "list_audits_by_uid",
-    "list_audits_for_resource",
+    "preview_audit_scope",
+    "resolve_resource_by_uid",
+    "validate_scope_spec",
 )

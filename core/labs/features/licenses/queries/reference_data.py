@@ -6,6 +6,7 @@ from typing import Any
 from django.db.models import CharField, Model, Q, QuerySet, Value
 from django.db.models.functions import Lower
 
+from core.common.queries.text_search import text_search_q
 from core.labs.models.resource.license.license import (
     LicenseCategory,
     LicenseProduct,
@@ -48,7 +49,7 @@ def get_catalog_reference(resource: ReferenceResource, *, actor: Any, reference_
 def list_license_vendors(*, search: str | None = None) -> QuerySet[LicenseVendor]:
     qs = LicenseVendor.objects.all().order_by("name", "pk")
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -59,7 +60,7 @@ def get_license_vendor(*, vendor_id: int) -> LicenseVendor:
 def list_license_vendor_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q()
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -76,7 +77,7 @@ def list_license_products(*, search: str | None = None, vendor_id: int | None = 
     if vendor_id is not None:
         qs = qs.filter(vendor_id=vendor_id)
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -91,7 +92,7 @@ def list_license_product_options(
     if vendor_id is not None:
         cond &= Q(vendor_id=vendor_id)
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -106,7 +107,7 @@ def list_license_product_options(
 def list_license_types(*, search: str | None = None) -> QuerySet[LicenseType]:
     qs = LicenseType.objects.all().order_by("name", "pk")
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -117,7 +118,7 @@ def get_license_type(*, type_id: int) -> LicenseType:
 def list_license_type_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q()
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -132,7 +133,7 @@ def list_license_type_options(*, actor: Any = None, q: str | None = None, includ
 def list_license_categories(*, search: str | None = None) -> QuerySet[LicenseCategory]:
     qs = LicenseCategory.objects.all().order_by("name", "pk")
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -143,7 +144,7 @@ def get_license_category(*, category_id: int) -> LicenseCategory:
 def list_license_category_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q()
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (
@@ -158,7 +159,7 @@ def list_license_category_options(*, actor: Any = None, q: str | None = None, in
 def list_license_restrictions(*, search: str | None = None) -> QuerySet[LicenseRestriction]:
     qs = LicenseRestriction.objects.all().order_by("name", "pk")
     if search:
-        qs = qs.filter(name__icontains=search)
+        qs = qs.filter(text_search_q(search, ("name",)))
     return qs
 
 
@@ -169,7 +170,7 @@ def get_license_restriction(*, restriction_id: int) -> LicenseRestriction:
 def list_license_restriction_options(*, actor: Any = None, q: str | None = None, include_ids: list[int] | None = None) -> QuerySet:
     cond = Q()
     if q:
-        cond &= Q(name__icontains=q)
+        cond &= text_search_q(q, ("name",), numbers="prefix")
     if include_ids:
         cond |= Q(pk__in=include_ids)
     return (

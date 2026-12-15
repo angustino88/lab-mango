@@ -5,6 +5,7 @@ from typing import Any
 
 from django.db.models import Q, QuerySet
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.bench_bookings.contracts import SessionBookingFacts
 from core.labs.models import (
     BenchBooking,
@@ -110,12 +111,12 @@ def list_bench_bookings(
 
     search_term = q or search
     if search_term:
-        code_match = Q(booking_code__icontains=search_term)
-        if shared_calendar:
-            code_match &= Q(creator_id=actor.pk)
-        bookings = bookings.filter(
-            code_match | Q(bench__name__icontains=search_term) | Q(bench__sku__icontains=search_term)
-        )
+
+        def code_match(token: str) -> Q:
+            match = text_search_q(token, ("booking_code",))
+            return match & Q(creator_id=actor.pk) if shared_calendar else match
+
+        bookings = bookings.filter(text_search_q(search_term, ("bench__name", "bench__sku"), also=code_match))
 
     return bookings
 

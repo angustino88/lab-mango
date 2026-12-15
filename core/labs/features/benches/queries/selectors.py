@@ -16,6 +16,8 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 
+from core.common.queries.text_search import text_search_q
+from core.labs.features.base.last_audit import with_last_audit
 from core.labs.features.equipment.public import bench_assignment_subquery, bench_computers
 from core.labs.models import Bench, BenchFavorite, BenchGroup, BenchType, ResourceLifecycleStatus, Station
 from core.labs.models.resource.base.availability import with_bench_state
@@ -39,9 +41,9 @@ def list_benches(*, actor=None, setup_location=None, bench_group=None, type=None
         if value is not None:
             queryset = queryset.filter(**{field: value})
     if search:
-        queryset = queryset.filter(Q(sku__icontains=search) | Q(name__icontains=search) | Q(description__icontains=search))
+        queryset = queryset.filter(text_search_q(search, ("sku", "name", "description")))
     # Condition, availability inputs and activity are computed per row (one correlated subquery each).
-    queryset = with_bench_state(queryset)
+    queryset = with_last_audit(with_bench_state(queryset))
     return queryset.annotate(
         equipment_count=Count(
             "equipment_assignments",
@@ -82,7 +84,7 @@ def list_bench_options(
     if lifecycle_status is not None:
         cond &= Q(lifecycle_status=lifecycle_status)
     if search_term:
-        cond &= (Q(sku__icontains=search_term) | Q(name__icontains=search_term) | Q(description__icontains=search_term))
+        cond &= text_search_q(search_term, ("sku", "name", "description"), numbers="prefix")
     if favorite is not None:
         if actor is not None and getattr(actor, "is_authenticated", False):
             bookmarks = BenchFavorite.objects.filter(user=actor, bench_id=OuterRef("pk"))
@@ -188,14 +190,19 @@ def bench_mapping_list(*, q=None, room_id=None, station_id=None, bench_id=None, 
         queryset = queryset.filter(Exists(bench_assignment_subquery(category_id=equipment_category_id)))
     if q:
         queryset = queryset.filter(
-            Q(sku__icontains=q)
-            | Q(name__icontains=q)
-            | Q(description__icontains=q)
-            | Q(setup_location__sku__icontains=q)
-            | Q(setup_location__name__icontains=q)
-            | Q(setup_location__room__sku__icontains=q)
-            | Q(setup_location__room__name__icontains=q)
-            | Q(Exists(bench_assignment_subquery(search=q)))
+            text_search_q(
+                q,
+                (
+                    "sku",
+                    "name",
+                    "description",
+                    "setup_location__sku",
+                    "setup_location__name",
+                    "setup_location__room__sku",
+                    "setup_location__room__name",
+                ),
+                also=lambda token: Q(Exists(bench_assignment_subquery(search=token))),
+            )
         )
     return queryset.order_by("sku", "pk")
 
@@ -221,10 +228,19 @@ def list_booking_bench_choices(*, q=None, include_ids=None, has_computing=None):
     """
     queryset = Bench.objects.filter(deleted_at__isnull=True, lifecycle_status=ResourceLifecycleStatus.IN_SERVICE)
     if q:
-        computer_match = bench_assignment_subquery(search=q) | bench_assignment_subquery().filter(
-            equipment__computing_profile__hostname__icontains=q
-        )
-        queryset = queryset.filter(Q(sku__icontains=q) | Q(name__icontains=q) | Q(Exists(computer_match)))
+
+        def computer_match(token: str) -> Q:
+            computers = bench_assignment_subquery().filter(
+                text_search_q(
+                    token,
+                    ("equipment__sku", "equipment__name", "equipment__computing_profile__hostname"),
+                    numbers="prefix",
+                )
+            )
+            return Q(Exists(computers))
+
+        queryset = queryset.filter(text_search_q(q, ("sku", "name"), also=computer_match, numbers="prefix"))
+
     if has_computing is not None:
         has_computer = Exists(bench_assignment_subquery().filter(equipment__kind__category__monitored=True))
         queryset = queryset.filter(has_computer if has_computing else ~has_computer)

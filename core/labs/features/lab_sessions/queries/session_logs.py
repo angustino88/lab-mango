@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 
-from django.db.models import Q, QuerySet
+from django.db.models import QuerySet
 from django.utils import timezone
 
+from core.common.queries.text_search import text_search_q
 from core.labs.models.session.lab_session import LabSessionLog
 
 # Accepted ``ordering`` values. Every ordering ends with the row id, so pages are stable.
@@ -55,15 +56,21 @@ def list_session_logs(
         queryset = queryset.filter(access_type=access_type)
     if q:
         queryset = queryset.filter(
-            Q(remote_user__icontains=q)
-            | Q(remote_user_display_name__icontains=q)
-            | Q(host_name__icontains=q)
-            | Q(booking_code__icontains=q)
-            | Q(computing_equipment__sku__icontains=q)
-            | Q(computing_equipment__name__icontains=q)
-            | Q(bench__sku__icontains=q)
-            | Q(bench__name__icontains=q)
+            text_search_q(
+                q,
+                (
+                    "remote_user",
+                    "remote_user_display_name",
+                    "host_name",
+                    "booking_code",
+                    "computing_equipment__sku",
+                    "computing_equipment__name",
+                    "bench__sku",
+                    "bench__name",
+                ),
+            )
         )
+
     return queryset.order_by(*SESSION_LOG_ORDERINGS[ordering or DEFAULT_ORDERING])
 
 

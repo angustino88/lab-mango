@@ -8,6 +8,7 @@ from django.contrib.postgres.expressions import ArraySubquery
 from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Q, QuerySet, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.procurement.exceptions import RequisitionDocumentIntegrityFailed, RequisitionNotFound
 from core.labs.features.procurement.queries.audit import canonical_json
 from core.labs.features.procurement.queries.visibility import visible_requisitions, with_receive_access
@@ -165,11 +166,8 @@ def list_all_goods_receipts(
         receipts = receipts.exclude(Exists(signed))
     term = search.strip()
     if term:
-        matches = (
-            Q(requisition__supplier__icontains=term)
-            | Q(delivery_note_number__icontains=term)
-            | Q(carrier__icontains=term)
-        )
+        matches = text_search_q(term, ("requisition__supplier", "delivery_note_number", "carrier"))
+
         digits = term.upper().removeprefix("GRN-").removeprefix("RQN-").split("-")[0]
         if digits.isdigit():
             matches |= Q(requisition_id=int(digits))

@@ -13,7 +13,7 @@ from core.labs.features.resource_lookup.queries import MAX_PER_TYPE, RESOURCE_TY
 
 
 class ResourceLookupQuerySerializer(serializers.Serializer):
-    q = serializers.CharField(min_length=1, max_length=100, help_text="Name, UID or SKU.")
+    q = serializers.CharField(min_length=1, max_length=100, help_text="Name, UID, SKU or equipment LOG label.")
     types = CSVField(
         serializers.ChoiceField(choices=RESOURCE_TYPES),
         max_items=len(RESOURCE_TYPES),
@@ -27,6 +27,7 @@ _TYPE_LABELS = {"room": "Room", "station": "Station", "bench": "Bench", "equipme
 _MATCH_LABELS = {
     "uid_exact": "Exact UID",
     "sku_exact": "Exact SKU",
+    "label_exact": "Exact LOG label",
     "name_exact": "Exact name",
     "prefix": "Starts with",
     "contains": "Contains",
@@ -36,7 +37,7 @@ _MATCH_LABELS = {
 class ResourceLookupMatchSerializer(serializers.Serializer):
     type = serializers.SerializerMethodField(help_text="room, station, bench, equipment or license.")
     match = serializers.SerializerMethodField(
-        help_text="How q matched, best first: uid_exact, sku_exact, name_exact, prefix, contains."
+        help_text="How q matched, best first: uid_exact, sku_exact, label_exact (equipment LOG label), name_exact, prefix, contains."
     )
     resource = UIDNamedReferenceSerializer(read_only=True)
     sku = serializers.CharField(read_only=True)

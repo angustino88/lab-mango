@@ -6,6 +6,8 @@ from django.contrib.auth import get_user_model
 from django.db.models import Case, CharField, Exists, OuterRef, Prefetch, Q, QuerySet, Subquery, Value, When
 from django.db.models.functions import Cast, JSONObject, Now
 
+from core.common.queries.text_search import text_search_q
+from core.labs.features.base.last_audit import with_last_audit
 from core.labs.features.equipment.contracts import ActiveEquipmentBenchAssignment
 from core.labs.models import (
     BookingStatus,
@@ -155,6 +157,17 @@ def with_upcoming_reservations(queryset: QuerySet) -> QuerySet:
     )
 
 
+EQUIPMENT_SEARCH_FIELDS = (
+    "sku",
+    "name",
+    "serial_number",
+    "log_label",
+    "kind__name",
+    "manufacturer__name",
+    "product_model__name",
+)
+
+
 def list_equipment(
     *,
     category: str | None = None,
@@ -200,15 +213,7 @@ def list_equipment(
         queryset = queryset.annotate(has_active_assignment=Exists(active_assignment))
         queryset = queryset.filter(has_active_assignment=assigned)
     if search:
-        queryset = queryset.filter(
-            Q(sku__icontains=search)
-            | Q(name__icontains=search)
-            | Q(serial_number__icontains=search)
-            | Q(log_label__icontains=search)
-            | Q(kind__name__icontains=search)
-            | Q(manufacturer__name__icontains=search)
-            | Q(product_model__name__icontains=search)
-        )
+        queryset = queryset.filter(text_search_q(search, EQUIPMENT_SEARCH_FIELDS))
 
     # Forward FK joins and scalar Subquery/Exists projections preserve one row per equipment.
     return queryset
@@ -345,7 +350,7 @@ def bench_assignment_subquery(*, category_id=None, search=None) -> QuerySet:
     if category_id is not None:
         queryset = queryset.filter(equipment__kind__category_id=category_id)
     if search:
-        queryset = queryset.filter(Q(equipment__sku__icontains=search) | Q(equipment__name__icontains=search))
+        queryset = queryset.filter(text_search_q(search, ("equipment__sku", "equipment__name")))
     return queryset
 
 
@@ -398,7 +403,7 @@ def equipment_queryset() -> QuerySet[Equipment]:
     ``list_equipment`` plus the typed references, the computing profile and its activity (one
     joined query) and two prefetches for interfaces and characteristics.
     """
-    return list_equipment().select_related(*TYPED_JOINS).prefetch_related(*TYPED_PREFETCHES)
+    return with_last_audit(list_equipment().select_related(*TYPED_JOINS).prefetch_related(*TYPED_PREFETCHES))
 
 
 def equipment_form_reference_data(*, category_id: int | None = None) -> dict[str, QuerySet]:
@@ -526,15 +531,7 @@ def list_equipment_options(
         cond &= Q(lifecycle_state=lifecycle_state)
 
     if search_val:
-        cond &= (
-            Q(sku__icontains=search_val)
-            | Q(name__icontains=search_val)
-            | Q(serial_number__icontains=search_val)
-            | Q(log_label__icontains=search_val)
-            | Q(kind__name__icontains=search_val)
-            | Q(manufacturer__name__icontains=search_val)
-            | Q(product_model__name__icontains=search_val)
-        )
+        cond &= text_search_q(search_val, EQUIPMENT_SEARCH_FIELDS)
 
     query_filter = cond
     if include_ids:
