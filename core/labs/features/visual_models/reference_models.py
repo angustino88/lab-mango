@@ -2689,168 +2689,268 @@ def toellner_toe8952() -> Builder:
 
 
 def embedded_test_rack() -> Builder:
-    """1400 × 1900 × 840 mm articulated 4-bench automotive embedded test rack with 4 shelves and 2 pull-out ESD trays."""
+    """1400 × 1900 × 840 mm articulated 4-bench automotive embedded test rack matching the real lab hardware.
+
+    Features 4 red-wheel swivel casters, side stamped louvers, dual articulated perforated rear service doors,
+    front crossbar with left/right orange E-stop & power control boxes, 5 fixed equipment bays/shelves, and
+    2 full-width pull-out trays (green ESD mat tray at y = 0.908 m + lower beige steel tray at y = 0.470 m).
+    """
     b = Builder()
     w, h, d_cab = 1.40, 1.90, 0.84
     zc = 0.0
     front_z = zc + d_cab / 2  # +0.42 m
     back_z = zc - d_cab / 2  # -0.42 m
-    # Leveling rubber plinth base resting flush on y = 0 + warm beige industrial open-front enclosure.
-    b.box("rubber", (0, 0.015, zc), (w - 0.04, 0.03, d_cab - 0.04))
-    b.beveled_box("rack_beige", (0, 0.048, zc), (w, 0.038, d_cab), bevel=0.004)  # base deck top = 0.067 m
-    b.beveled_box("rack_beige", (0, h - 0.02, zc), (w, 0.04, d_cab), bevel=0.004)  # top roof top = 1.900 m
-    for sx in (-1, 1):
-        b.beveled_box("rack_beige", (sx * (w / 2 - 0.022), h / 2 + 0.015, zc), (0.044, h - 0.05, d_cab), bevel=0.003)
-        # Interior vertical brushed-aluminum T-slot mounting rails (front & rear).
-        for rz in (front_z - 0.055, back_z + 0.085):
-            b.box("aluminum_brushed", (sx * (w / 2 - 0.050), h / 2 + 0.015, rz), (0.014, h - 0.12, 0.024))
-        # Fixed outer telescopic drawer slide tracks for the two pull-out ESD trays.
-        for track_y in (0.374, 0.884):
-            b.box("steel", (sx * (w / 2 - 0.048), track_y, 0.02), (0.010, 0.042, d_cab - 0.14))
-    # Rear structural panel with vertical cable-management comb ducts & ventilation louvers.
-    b.box("rack_beige", (0, h / 2 + 0.015, back_z + 0.02), (w - 0.088, h - 0.05, 0.038))
-    for cx in (-0.34, 0.34):
-        b.box("panel", (cx, h / 2 + 0.015, back_z + 0.048), (0.045, h - 0.14, 0.024))
-    for i in range(6):
-        b.box("cavity", (0, 1.60 + i * 0.032, back_z + 0.041), (0.52, 0.012, 0.004))
-        b.box("cavity", (0, 0.14 + i * 0.026, back_z + 0.041), (0.52, 0.010, 0.004))
-    # Overhead interior LED task light bar beneath roof.
-    b.box("bezel_dark", (0, h - 0.048, zc + 0.12), (w - 0.24, 0.018, 0.044))
-    b.box("led_white", (0, h - 0.058, zc + 0.12), (w - 0.28, 0.006, 0.030))
-    # Integrated rear rack PDU power strips (upper & lower bays) with AC outlets.
-    for pdu_y in (1.20, 0.72):
-        b.box("bezel_dark", (0, pdu_y, back_z + 0.058), (w - 0.22, 0.044, 0.036))
-        for i in range(8):
-            b.box("socket", (-0.49 + i * 0.14, pdu_y, back_z + 0.077), (0.038, 0.028, 0.004))
-        b.box("red_terminal", (0.54, pdu_y, back_z + 0.077), (0.022, 0.024, 0.006))  # main breaker switch
-    # Empty interior equipment shelves (lower PSU bay, upper PSU bay, top PC bay) with front lip trim.
-    shelf_z = -0.015
-    shelf_d = d_cab - 0.11  # 0.73 m
-    for sy in (0.61, 1.07, 1.50):
-        b.box("rack_beige", (0, sy, shelf_z), (w - 0.096, 0.026, shelf_d))
-        b.box("aluminum_brushed", (0, sy, shelf_z + shelf_d / 2 + 0.006), (w - 0.096, 0.028, 0.012))
-    # Heavy brushed-aluminum monitor mounting crossbar with end clamp blocks & dual empty VESA slide mounts.
-    b.beveled_box("aluminum_brushed", (0, 1.46, front_z - 0.025), (w - 0.10, 0.058, 0.046), bevel=0.004)
-    for bx in (-w / 2 + 0.095, w / 2 - 0.095):
-        b.box("steel", (bx, 1.46, front_z - 0.005), (0.070, 0.064, 0.058))
-        b.cylinder("chrome", (bx, 1.46, front_z + 0.028), 0.011, 0.014, axis="z")
-    for vx in (-0.32, 0.32):
-        b.box("bezel_dark", (vx, 1.43, front_z + 0.008), (0.095, 0.095, 0.014))  # empty VESA mount plate
-        b.box("steel", (vx, 1.46, front_z - 0.002), (0.048, 0.070, 0.022))  # rail clamp
 
-    # Articulated pull-out green ESD DUT test tray (pivot at y = 0.355 m, ESD surface top at world y = 0.383 m).
-    tray_front_z = front_z - 0.010  # +0.410 m flush with rack front when retracted
-    dut_d = 0.64
-    dut_z = tray_front_z - 0.012 - dut_d / 2  # +0.078 m
-    dut = b.part("tray_dut", pivot=(0.0, 0.355, 0.0))
-    dut.box("rack_beige", (0.0, 0.010, dut_z), (w - 0.11, 0.020, dut_d))
-    dut.box("pcb_green", (0.0, 0.024, dut_z), (w - 0.14, 0.008, dut_d - 0.05))  # ESD DUT deck top = local 0.028 m
-    dut.beveled_box("rack_beige", (0.0, 0.024, tray_front_z), (w - 0.088, 0.058, 0.020), bevel=0.003)
-    dut.rounded_box("aluminum_brushed", (0.0, 0.024, tray_front_z + 0.020), (0.28, 0.012, 0.012), 0.004, axis="x")
-    for hx in (-0.125, 0.125):
-        dut.box("aluminum_brushed", (hx, 0.024, tray_front_z + 0.012), (0.014, 0.012, 0.014))
+    # 4 heavy-duty locking swivel casters with dark red polyurethane wheels standing cleanly on y = 0.000 m.
+    wheel_r = 0.036
     for sx in (-1, 1):
-        dut.box("aluminum_brushed", (sx * (w / 2 - 0.058), 0.019, dut_z - 0.01), (0.014, 0.042, dut_d + 0.02))
-        dut.cylinder("chrome", (sx * (w / 2 - 0.048), 0.019, tray_front_z - 0.03), 0.006, 0.006, axis="x", segments=10)
+        for sz in (-1, 1):
+            cx = sx * (w / 2 - 0.085)
+            cz = sz * (d_cab / 2 - 0.085)
+            b.cylinder("vector_red", (cx, wheel_r, cz), wheel_r, 0.028, axis="x", segments=16)
+            b.cylinder("chrome", (cx, wheel_r, cz), 0.011, 0.032, axis="x", segments=12)
+            # Steel swivel fork cheeks & top caster mounting plate reaching frame underside (y = 0.080 m).
+            for fx in (-0.019, 0.019):
+                b.box("steel", (cx + fx, 0.056, cz), (0.006, 0.044, 0.044))
+            b.box("steel", (cx, 0.078, cz), (0.068, 0.008, 0.068))
 
-    # Articulated pull-out ESD worktop / keyboard tray (pivot at y = 0.880 m, ESD mat top at world y = 0.908 m).
-    kb_d = 0.62
-    kb_z = tray_front_z - 0.012 - kb_d / 2  # +0.088 m
-    kb = b.part("tray_worktop", pivot=(0.0, 0.880, 0.0))
-    kb.box("rack_beige", (0.0, 0.012, kb_z), (w - 0.11, 0.024, kb_d))
-    kb.box("esd_mat", (0.0, 0.026, kb_z), (w - 0.14, 0.004, kb_d - 0.05))  # ESD worktop top = local 0.028 m -> 0.908 m
-    kb.beveled_box("rack_beige", (0.0, 0.012, tray_front_z), (w - 0.088, 0.052, 0.020), bevel=0.003)
-    kb.rounded_box("aluminum_brushed", (0.0, 0.012, tray_front_z + 0.020), (0.28, 0.012, 0.012), 0.004, axis="x")
-    for hx in (-0.125, 0.125):
-        kb.box("aluminum_brushed", (hx, 0.012, tray_front_z + 0.012), (0.014, 0.012, 0.014))
+    # Bottom chassis frame & floor deck (top at y = 0.115 m) + top roof (top at y = 1.900 m).
+    b.beveled_box("rack_beige", (0.0, 0.0975, zc), (w, 0.035, d_cab), bevel=0.003)  # base deck top = 0.115 m
+    b.beveled_box("rack_beige", (0.0, h - 0.020, zc), (w, 0.040, d_cab), bevel=0.004)  # roof top = 1.900 m
+    # Dual square recessed roof ventilation plates visible from inside top PC bay.
+    for vx in (-0.34, 0.34):
+        b.box("rack_beige", (vx, h - 0.044, 0.02), (0.16, 0.008, 0.16))
+        b.box("steel", (vx, h - 0.049, 0.02), (0.13, 0.003, 0.13))
+
+    # Solid powder-coated side walls with top & bottom 4x5 stamped cooling louvers + slotted front/rear rails.
+    side_h = h - 0.115
+    side_cy = 0.080 + side_h / 2 + 0.015
     for sx in (-1, 1):
-        kb.box("aluminum_brushed", (sx * (w / 2 - 0.058), 0.006, kb_z - 0.01), (0.014, 0.040, kb_d + 0.02))
-        kb.cylinder("chrome", (sx * (w / 2 - 0.048), 0.006, tray_front_z - 0.03), 0.006, 0.006, axis="x", segments=10)
+        wall_x = sx * (w / 2 - 0.022)
+        b.beveled_box("rack_beige", (wall_x, side_cy, zc), (0.044, side_h, d_cab), bevel=0.003)
+        # Front upright slotted mounting keyholes along outer flange.
+        for ky in (0.20, 0.24, 0.56, 0.60, 0.94, 0.98, 1.30, 1.34, 1.66, 1.70):
+            b.box("cavity", (sx * (w / 2 - 0.018), ky, front_z + 0.001), (0.007, 0.014, 0.002))
+        # Outer stamped louver banks (4 columns x 5 rows) near top & bottom of each side wall (IMG_8804/IMG_8805).
+        out_x = sx * (w / 2 + 0.001)
+        for y_base in (1.55, 0.18):
+            for col in range(4):
+                lz = -0.18 + col * 0.12
+                for row in range(5):
+                    ly = y_base + row * 0.028
+                    b.box("rack_beige", (out_x + sx * 0.003, ly, lz), (0.006, 0.011, 0.095))
+                    b.box("cavity", (out_x, ly - 0.007, lz), (0.003, 0.004, 0.090))
+        # Interior vertical slotted equipment mounting posts (front & rear corners).
+        for rz in (front_z - 0.055, back_z + 0.065):
+            b.box("steel", (sx * (w / 2 - 0.052), side_cy, rz), (0.018, side_h - 0.08, 0.026))
+        # Interior white wall-mounted AC power outlet boxes in the upper & mid instrument bays.
+        for py in (1.13, 1.31):
+            b.box("white_enclosure", (sx * (w / 2 - 0.064), py, front_z - 0.18), (0.042, 0.054, 0.072))
+            b.box("socket", (sx * (w / 2 - 0.086), py, front_z - 0.18), (0.004, 0.028, 0.036))
+        # Fixed outer telescopic drawer slide tracks for both pull-out trays.
+        for track_y in (0.456, 0.892):
+            b.box("steel", (sx * (w / 2 - 0.048), track_y, 0.02), (0.010, 0.036, d_cab - 0.14))
+
+    # Fixed shelves matching IMG_8802 / IMG_8806 / IMG_8808 from bottom to top:
+    # 1. Mid-lower equipment bay shelf (top = 0.628 m) with front beam & subtle interior stanchions.
+    shelf_z = -0.010
+    shelf_d = d_cab - 0.10  # 0.74 m
+    b.box("rack_beige", (0.0, 0.615, shelf_z), (w - 0.092, 0.026, shelf_d))
+    b.beveled_box("rack_beige", (0.0, 0.605, front_z - 0.016), (w - 0.088, 0.046, 0.020), bevel=0.002)
+    # Fixed shallow cross-apron housing right beneath the green ESD pull-out tray (IMG_8802 / IMG_8808).
+    b.beveled_box("rack_beige", (0.0, 0.840, front_z - 0.016), (w - 0.088, 0.034, 0.022), bevel=0.002)
+    for lx in (-w / 2 + 0.075, w / 2 - 0.075):
+        b.cylinder("chrome", (lx, 0.840, front_z - 0.004), 0.007, 0.006, axis="z", segments=12)
+    # 2. Mid-upper & upper fixed equipment shelves (tops at 1.068 m & 1.228 m) directly above the green ESD tray.
+    for sy in (1.055, 1.215):
+        b.box("rack_beige", (0.0, sy, shelf_z), (w - 0.092, 0.026, shelf_d))
+        b.beveled_box("rack_beige", (0.0, sy, front_z - 0.016), (w - 0.088, 0.030, 0.018), bevel=0.002)
+    # 3. Top PC tower shelf (top at 1.498 m) directly above the front E-stop crossbar.
+    b.box("rack_beige", (0.0, 1.485, shelf_z), (w - 0.092, 0.026, shelf_d))
+    b.beveled_box("rack_beige", (0.0, 1.485, front_z - 0.016), (w - 0.088, 0.032, 0.020), bevel=0.002)
+
+    # Signature full-width structural crossbar (y = 1.410 m) with LEFT & RIGHT orange safety/power control boxes!
+    b.beveled_box("rack_beige", (0.0, 1.410, front_z - 0.020), (w - 0.088, 0.072, 0.036), bevel=0.003)
+    # Left OSHA orange 2-gang box: Red mushroom Emergency Stop + Black rotary power/timer dial switch (IMG_8802/8806).
+    b.box("bezel_dark", (-0.565, 1.410, front_z - 0.004), (0.181, 0.090, 0.024))
+    b.beveled_box("fluke_yellow", (-0.565, 1.410, front_z + 0.010), (0.175, 0.084, 0.038), bevel=0.004)
+    b.cylinder("bezel_dark", (-0.610, 1.410, front_z + 0.031), 0.020, 0.010, axis="z", segments=16)
+    b.cylinder("red_safety", (-0.610, 1.410, front_z + 0.043), 0.023, 0.016, axis="z", segments=18)
+    b.cylinder("bezel_dark", (-0.520, 1.410, front_z + 0.033), 0.025, 0.018, axis="z", segments=18)
+    b.box("steel", (-0.520, 1.410, front_z + 0.044), (0.008, 0.032, 0.006))
+    # Right OSHA orange 2-gang box: Green illuminated Start push button + Red mushroom E-Stop (IMG_8802/8806).
+    b.box("bezel_dark", (0.575, 1.410, front_z - 0.004), (0.161, 0.090, 0.024))
+    b.beveled_box("fluke_yellow", (0.575, 1.410, front_z + 0.010), (0.155, 0.084, 0.038), bevel=0.004)
+    b.cylinder("chrome", (0.540, 1.410, front_z + 0.031), 0.017, 0.010, axis="z", segments=16)
+    b.cylinder("segger_green", (0.540, 1.410, front_z + 0.038), 0.013, 0.008, axis="z", segments=16)
+    b.cylinder("bezel_dark", (0.610, 1.410, front_z + 0.031), 0.019, 0.010, axis="z", segments=16)
+    b.cylinder("red_safety", (0.610, 1.410, front_z + 0.043), 0.022, 0.016, axis="z", segments=18)
+
+    # Articulated Pull-out Tray 1: Lower flat powder-coated steel tray (IMG_8807 / IMG_8808).
+    # Pivot at y = 0.440 m -> deck top at local y = 0.030 m (world 0.470 m), slides +0.46 m along +z.
+    tray_front_z = front_z - 0.010  # +0.410 m flush with rack front when closed
+    lower_d = 0.66
+    lower_z = tray_front_z - 0.012 - lower_d / 2  # +0.068 m
+    t_low = b.part("tray_lower", pivot=(0.0, 0.440, 0.0))
+    t_low.box("rack_beige", (0.0, 0.018, lower_z), (w - 0.104, 0.024, lower_d))  # top = local 0.030 m
+    t_low.beveled_box("rack_beige", (0.0, 0.010, tray_front_z), (w - 0.088, 0.046, 0.022), bevel=0.003)
+    for sx in (-1, 1):
+        t_low.box("aluminum_brushed", (sx * (w / 2 - 0.056), 0.016, lower_z - 0.01), (0.012, 0.034, lower_d + 0.02))
+
+    # Articulated Pull-out Tray 2: Signature Green ESD Mat Tray (IMG_8806 / IMG_8807 / IMG_8808).
+    # Pivot at y = 0.878 m -> deep green ESD mat top at local y = 0.030 m (world y = 0.908 m exact!).
+    esd_d = 0.64
+    esd_z = tray_front_z - 0.012 - esd_d / 2  # +0.078 m
+    t_esd = b.part("tray_esd", pivot=(0.0, 0.878, 0.0))
+    t_esd.box("rack_beige", (0.0, 0.011, esd_z), (w - 0.104, 0.022, esd_d))
+    # Deep forest-green ESD work mat spanning the full interior tray deck (top = local 0.030 m -> 0.908 m).
+    t_esd.box("segger_green", (0.0, 0.026, esd_z), (w - 0.132, 0.008, esd_d - 0.03))
+    # Raised left/right steel side rims + left ESD wrist-strap grounding block.
+    for sx in (-1, 1):
+        t_esd.box("rack_beige", (sx * (w / 2 - 0.058), 0.030, esd_z), (0.014, 0.044, esd_d))
+        t_esd.box("aluminum_brushed", (sx * (w / 2 - 0.056), 0.014, esd_z - 0.01), (0.012, 0.034, esd_d + 0.02))
+    t_esd.box("bezel_dark", (-w / 2 + 0.090, 0.036, esd_z + 0.18), (0.022, 0.018, 0.058))
+    t_esd.cylinder("yellow_terminal", (-w / 2 + 0.090, 0.046, esd_z + 0.18), 0.006, 0.006, axis="y", segments=10)
+    # Full-width proud front fascia rail with left & right chrome circular release latches + white index tags.
+    t_esd.beveled_box("rack_beige", (0.0, 0.022, tray_front_z + 0.008), (w - 0.024, 0.056, 0.022), bevel=0.003)
+    for lx in (-w / 2 + 0.036, w / 2 - 0.036):
+        t_esd.cylinder("chrome", (lx, 0.022, tray_front_z + 0.021), 0.009, 0.006, axis="z", segments=14)
+    for tx in (-0.42, 0.0, 0.48):
+        t_esd.box("white_enclosure", (tx, 0.022, tray_front_z + 0.020), (0.032, 0.022, 0.002))
+
+    # Articulated Rear Double Hinged Perforated Service Doors (IMG_8803 / IMG_8802).
+    # Hinged at rear outer corners (z = back_z) so they swing outward toward -Z (+108 deg left, -108 deg right).
+    door_w = (w - 0.038) / 2  # 0.681 m each
+    door_h = h - 0.105  # 1.795 m
+    door_cy = 0.090 + door_h / 2  # 0.9875 m
+    door_t = 0.020
+    perf_png = textures.tex_rack_perforated_door()
+    for door_name, sign in (("rear_left_door", -1), ("rear_right_door", 1)):
+        hinge_x = sign * (w / 2 - 0.014)
+        dp = b.part(door_name, pivot=(hinge_x, round(door_cy, 5), back_z))
+        # Door panel extends inward from local x = 0 toward center (-sign * door_w).
+        cx = -sign * (door_w / 2)
+        dp.beveled_box("rack_beige", (cx, 0.0, 0.0), (door_w, door_h, door_t), bevel=0.003)
+        # Perforated hole & louver texture on BOTH exterior (-z) and interior (+z) faces!
+        dp.decal("rack_rear_perf", perf_png, (cx, 0.0, -door_t / 2 - 0.001), door_w - 0.02, door_h - 0.02, face="-z", metallic=0.10, roughness=0.56)
+        dp.decal("rack_rear_perf", perf_png, (cx, 0.0, door_t / 2 + 0.001), door_w - 0.02, door_h - 0.02, face="+z", metallic=0.10, roughness=0.56)
+        # 4 black external barrel hinges along the outer vertical edge (IMG_8803 / IMG_8804 / IMG_8805).
+        for hy in (-0.78, -0.26, 0.26, 0.78):
+            dp.box("bezel_dark", (0.0, hy, -door_t / 2 - 0.006), (0.022, 0.044, 0.016))
+        # Flush recessed grey latch handle near center meeting edge (IMG_8803).
+        hx = -sign * (door_w - 0.048)
+        dp.beveled_box("steel", (hx, -0.10, -door_t / 2 - 0.007), (0.028, 0.115, 0.014), bevel=0.002)
+        dp.cylinder("bezel_dark", (hx, -0.13, -door_t / 2 - 0.015), 0.006, 0.004, axis="z", segments=12)
 
     b.storage_spec = {
         "schema_version": STORAGE_SPEC_SCHEMA_VERSION,
         "compartments": [
             {
                 "id": "bay_base",
-                "label": "Base Equipment Deck",
+                "label": "Bottom Power / UPS Bay",
+                "kind": "shelf",
+                "width_mm": 1260,
+                "depth_mm": 720,
+                "height_mm": 320,
+                "attach_to_node": None,
+                "surface_origin_m": [0.0, 0.115, 0.0],
+                "door_nodes": [],
+            },
+            {
+                "id": "tray_lower",
+                "label": "Pull-out Lower Steel Tray",
+                "kind": "drawer",
+                "width_mm": 1240,
+                "depth_mm": 620,
+                "height_mm": 125,
+                "attach_to_node": "tray_lower",
+                "surface_origin_m": [0.0, 0.030, round(lower_z, 4)],
+                "door_nodes": [],
+            },
+            {
+                "id": "shelf_mid_lower",
+                "label": "Mid-Lower PSU Bay",
                 "kind": "shelf",
                 "width_mm": 1260,
                 "depth_mm": 700,
-                "height_mm": 275,
+                "height_mm": 195,
                 "attach_to_node": None,
-                "surface_origin_m": [0.0, 0.067, -0.01],
+                "surface_origin_m": [0.0, 0.628, shelf_z],
                 "door_nodes": [],
             },
             {
-                "id": "tray_dut",
-                "label": "Pull-out ESD DUT Tray",
+                "id": "tray_esd",
+                "label": "Pull-out Green ESD Tray",
                 "kind": "drawer",
                 "width_mm": 1240,
-                "depth_mm": 580,
-                "height_mm": 205,
-                "attach_to_node": "tray_dut",
-                "surface_origin_m": [0.0, 0.028, round(dut_z, 4)],
+                "depth_mm": 600,
+                "height_mm": 130,
+                "attach_to_node": "tray_esd",
+                "surface_origin_m": [0.0, 0.030, round(esd_z, 4)],
                 "door_nodes": [],
             },
             {
-                "id": "shelf_lower_psu",
-                "label": "Lower PSU Bay Shelf",
+                "id": "shelf_mid_upper",
+                "label": "Mid-Upper Instrument Shelf",
                 "kind": "shelf",
                 "width_mm": 1260,
-                "depth_mm": 680,
-                "height_mm": 245,
+                "depth_mm": 700,
+                "height_mm": 130,
                 "attach_to_node": None,
-                "surface_origin_m": [0.0, 0.623, shelf_z],
+                "surface_origin_m": [0.0, 1.068, shelf_z],
                 "door_nodes": [],
             },
             {
-                "id": "tray_worktop",
-                "label": "Pull-out ESD Worktop Tray",
-                "kind": "drawer",
-                "width_mm": 1240,
-                "depth_mm": 560,
-                "height_mm": 145,
-                "attach_to_node": "tray_worktop",
-                "surface_origin_m": [0.0, 0.028, round(kb_z, 4)],
-                "door_nodes": [],
-            },
-            {
-                "id": "shelf_upper_psu",
-                "label": "Upper PSU Bay Shelf",
+                "id": "shelf_upper",
+                "label": "Upper PSU / Instrument Shelf",
                 "kind": "shelf",
                 "width_mm": 1260,
-                "depth_mm": 680,
-                "height_mm": 385,
+                "depth_mm": 700,
+                "height_mm": 185,
                 "attach_to_node": None,
-                "surface_origin_m": [0.0, 1.083, shelf_z],
+                "surface_origin_m": [0.0, 1.228, shelf_z],
                 "door_nodes": [],
             },
             {
                 "id": "shelf_top_pc",
-                "label": "Top PC & Monitor Shelf",
+                "label": "Top PC Tower Shelf",
                 "kind": "shelf",
                 "width_mm": 1260,
-                "depth_mm": 680,
-                "height_mm": 325,
+                "depth_mm": 700,
+                "height_mm": 350,
                 "attach_to_node": None,
-                "surface_origin_m": [0.0, 1.513, shelf_z],
+                "surface_origin_m": [0.0, 1.498, shelf_z],
                 "door_nodes": [],
             },
         ],
         "actuators": [
             {
-                "node": "tray_dut",
+                "node": "tray_lower",
                 "kind": "slide",
                 "axis": "z",
-                "travel_m": 0.42,
-                "compartment_id": "tray_dut",
+                "travel_m": 0.46,
+                "compartment_id": "tray_lower",
             },
             {
-                "node": "tray_worktop",
+                "node": "tray_esd",
                 "kind": "slide",
                 "axis": "z",
-                "travel_m": 0.40,
-                "compartment_id": "tray_worktop",
+                "travel_m": 0.44,
+                "compartment_id": "tray_esd",
+            },
+            {
+                "node": "rear_left_door",
+                "kind": "hinge",
+                "axis": "y",
+                "open_angle_deg": 108.0,
+                "covers_compartments": [],
+            },
+            {
+                "node": "rear_right_door",
+                "kind": "hinge",
+                "axis": "y",
+                "open_angle_deg": -108.0,
+                "covers_compartments": [],
             },
         ],
     }
