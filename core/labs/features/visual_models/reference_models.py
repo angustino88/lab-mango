@@ -73,6 +73,8 @@ MATERIALS: dict[str, tuple[tuple[float, float, float, float], float, float, tupl
     "ir_glow": ((0.95, 0.38, 0.08, 1), 0.0, 0.30, (0.95, 0.34, 0.04)),
     "pei_gold": ((0.72, 0.54, 0.18, 1), 0.35, 0.55, (0, 0, 0)),
     "water_bath": ((0.36, 0.72, 0.84, 0.30), 0.05, 0.08, (0.01, 0.04, 0.06)),
+    "embedded_rack_grey": ((0.17, 0.18, 0.185, 1), 0.22, 0.56, (0, 0, 0)),
+    "esd_mat_green": ((0.002, 0.052, 0.020, 1), 0.0, 0.88, (0, 0, 0)),
 }
 
 Vec = tuple[float, float, float]
@@ -2715,19 +2717,19 @@ def embedded_test_rack() -> Builder:
             b.box("steel", (cx, 0.078, cz), (0.068, 0.008, 0.068))
 
     # Bottom chassis frame & floor deck (top at y = 0.115 m) + top roof (top at y = 1.900 m).
-    b.beveled_box("rack_beige", (0.0, 0.0975, zc), (w, 0.035, d_cab), bevel=0.003)  # base deck top = 0.115 m
-    b.beveled_box("rack_beige", (0.0, h - 0.020, zc), (w, 0.040, d_cab), bevel=0.004)  # roof top = 1.900 m
+    b.beveled_box("embedded_rack_grey", (0.0, 0.0975, zc), (w, 0.035, d_cab), bevel=0.003)  # base deck top = 0.115 m
+    b.beveled_box("embedded_rack_grey", (0.0, h - 0.020, zc), (w, 0.040, d_cab), bevel=0.004)  # roof top = 1.900 m
     # Dual square recessed roof ventilation plates visible from inside top PC bay.
     for vx in (-0.34, 0.34):
-        b.box("rack_beige", (vx, h - 0.044, 0.02), (0.16, 0.008, 0.16))
+        b.box("embedded_rack_grey", (vx, h - 0.044, 0.02), (0.16, 0.008, 0.16))
         b.box("steel", (vx, h - 0.049, 0.02), (0.13, 0.003, 0.13))
 
-    # Solid powder-coated side walls with top & bottom 4x5 stamped cooling louvers + slotted front/rear rails.
+    # Solid powder-coated grey side walls with top & bottom 4x5 stamped cooling louvers + slotted front/rear rails.
     side_h = h - 0.115
     side_cy = 0.080 + side_h / 2 + 0.015
     for sx in (-1, 1):
         wall_x = sx * (w / 2 - 0.022)
-        b.beveled_box("rack_beige", (wall_x, side_cy, zc), (0.044, side_h, d_cab), bevel=0.003)
+        b.beveled_box("embedded_rack_grey", (wall_x, side_cy, zc), (0.044, side_h, d_cab), bevel=0.003)
         # Front upright slotted mounting keyholes along outer flange.
         for ky in (0.20, 0.24, 0.56, 0.60, 0.94, 0.98, 1.30, 1.34, 1.66, 1.70):
             b.box("cavity", (sx * (w / 2 - 0.018), ky, front_z + 0.001), (0.007, 0.014, 0.002))
@@ -2738,7 +2740,7 @@ def embedded_test_rack() -> Builder:
                 lz = -0.18 + col * 0.12
                 for row in range(5):
                     ly = y_base + row * 0.028
-                    b.box("rack_beige", (out_x + sx * 0.003, ly, lz), (0.006, 0.011, 0.095))
+                    b.box("embedded_rack_grey", (out_x + sx * 0.003, ly, lz), (0.006, 0.011, 0.095))
                     b.box("cavity", (out_x, ly - 0.007, lz), (0.003, 0.004, 0.090))
         # Interior vertical slotted equipment mounting posts (front & rear corners).
         for rz in (front_z - 0.055, back_z + 0.065):
@@ -2752,25 +2754,25 @@ def embedded_test_rack() -> Builder:
             b.box("steel", (sx * (w / 2 - 0.048), track_y, 0.02), (0.010, 0.036, d_cab - 0.14))
 
     # Fixed shelves matching IMG_8802 / IMG_8806 / IMG_8808 from bottom to top:
-    # 1. Mid-lower equipment bay shelf (top = 0.628 m) with front beam & subtle interior stanchions.
+    # 1. Mid-lower equipment bay shelf (top = 0.628 m) with front beam.
     shelf_z = -0.010
     shelf_d = d_cab - 0.10  # 0.74 m
-    b.box("rack_beige", (0.0, 0.615, shelf_z), (w - 0.092, 0.026, shelf_d))
-    b.beveled_box("rack_beige", (0.0, 0.605, front_z - 0.016), (w - 0.088, 0.046, 0.020), bevel=0.002)
-    # Fixed shallow cross-apron housing right beneath the green ESD pull-out tray (IMG_8802 / IMG_8808).
-    b.beveled_box("rack_beige", (0.0, 0.840, front_z - 0.016), (w - 0.088, 0.034, 0.022), bevel=0.002)
+    b.box("embedded_rack_grey", (0.0, 0.615, shelf_z), (w - 0.092, 0.026, shelf_d))
+    b.beveled_box("embedded_rack_grey", (0.0, 0.605, front_z - 0.016), (w - 0.088, 0.046, 0.020), bevel=0.002)
+    # Fixed shallow cross-apron housing right beneath the upper green ESD pull-out tray (IMG_8802 / IMG_8808).
+    b.beveled_box("embedded_rack_grey", (0.0, 0.840, front_z - 0.016), (w - 0.088, 0.034, 0.022), bevel=0.002)
     for lx in (-w / 2 + 0.075, w / 2 - 0.075):
         b.cylinder("chrome", (lx, 0.840, front_z - 0.004), 0.007, 0.006, axis="z", segments=12)
     # 2. Mid-upper & upper fixed equipment shelves (tops at 1.068 m & 1.228 m) directly above the green ESD tray.
     for sy in (1.055, 1.215):
-        b.box("rack_beige", (0.0, sy, shelf_z), (w - 0.092, 0.026, shelf_d))
-        b.beveled_box("rack_beige", (0.0, sy, front_z - 0.016), (w - 0.088, 0.030, 0.018), bevel=0.002)
+        b.box("embedded_rack_grey", (0.0, sy, shelf_z), (w - 0.092, 0.026, shelf_d))
+        b.beveled_box("embedded_rack_grey", (0.0, sy, front_z - 0.016), (w - 0.088, 0.030, 0.018), bevel=0.002)
     # 3. Top PC tower shelf (top at 1.498 m) directly above the front E-stop crossbar.
-    b.box("rack_beige", (0.0, 1.485, shelf_z), (w - 0.092, 0.026, shelf_d))
-    b.beveled_box("rack_beige", (0.0, 1.485, front_z - 0.016), (w - 0.088, 0.032, 0.020), bevel=0.002)
+    b.box("embedded_rack_grey", (0.0, 1.485, shelf_z), (w - 0.092, 0.026, shelf_d))
+    b.beveled_box("embedded_rack_grey", (0.0, 1.485, front_z - 0.016), (w - 0.088, 0.032, 0.020), bevel=0.002)
 
     # Signature full-width structural crossbar (y = 1.410 m) with LEFT & RIGHT orange safety/power control boxes!
-    b.beveled_box("rack_beige", (0.0, 1.410, front_z - 0.020), (w - 0.088, 0.072, 0.036), bevel=0.003)
+    b.beveled_box("embedded_rack_grey", (0.0, 1.410, front_z - 0.020), (w - 0.088, 0.072, 0.036), bevel=0.003)
     # Left OSHA orange 2-gang box: Red mushroom Emergency Stop + Black rotary power/timer dial switch (IMG_8802/8806).
     b.box("bezel_dark", (-0.565, 1.410, front_z - 0.004), (0.181, 0.090, 0.024))
     b.beveled_box("fluke_yellow", (-0.565, 1.410, front_z + 0.010), (0.175, 0.084, 0.038), bevel=0.004)
@@ -2786,33 +2788,35 @@ def embedded_test_rack() -> Builder:
     b.cylinder("bezel_dark", (0.610, 1.410, front_z + 0.031), 0.019, 0.010, axis="z", segments=16)
     b.cylinder("red_safety", (0.610, 1.410, front_z + 0.043), 0.022, 0.016, axis="z", segments=18)
 
-    # Articulated Pull-out Tray 1: Lower flat powder-coated steel tray (IMG_8807 / IMG_8808).
-    # Pivot at y = 0.440 m -> deck top at local y = 0.030 m (world 0.470 m), slides +0.46 m along +z.
+    # Articulated Pull-out Tray 1: Lower Dark-Green ESD Tray (IMG_8807 / IMG_8808 + dark green ESD mat).
+    # Pivot at y = 0.440 m -> dark green ESD mat top at local y = 0.030 m (world 0.470 m), slides +0.46 m along +z.
     tray_front_z = front_z - 0.010  # +0.410 m flush with rack front when closed
     lower_d = 0.66
     lower_z = tray_front_z - 0.012 - lower_d / 2  # +0.068 m
     t_low = b.part("tray_lower", pivot=(0.0, 0.440, 0.0))
-    t_low.box("rack_beige", (0.0, 0.018, lower_z), (w - 0.104, 0.024, lower_d))  # top = local 0.030 m
-    t_low.beveled_box("rack_beige", (0.0, 0.010, tray_front_z), (w - 0.088, 0.046, 0.022), bevel=0.003)
+    t_low.box("embedded_rack_grey", (0.0, 0.011, lower_z), (w - 0.104, 0.022, lower_d))
+    t_low.box("esd_mat_green", (0.0, 0.026, lower_z), (w - 0.132, 0.008, lower_d - 0.03))  # top = local 0.030 m
     for sx in (-1, 1):
-        t_low.box("aluminum_brushed", (sx * (w / 2 - 0.056), 0.016, lower_z - 0.01), (0.012, 0.034, lower_d + 0.02))
+        t_low.box("embedded_rack_grey", (sx * (w / 2 - 0.058), 0.028, lower_z), (0.014, 0.040, lower_d))
+        t_low.box("aluminum_brushed", (sx * (w / 2 - 0.056), 0.014, lower_z - 0.01), (0.012, 0.034, lower_d + 0.02))
+    t_low.beveled_box("embedded_rack_grey", (0.0, 0.014, tray_front_z), (w - 0.088, 0.048, 0.022), bevel=0.003)
 
-    # Articulated Pull-out Tray 2: Signature Green ESD Mat Tray (IMG_8806 / IMG_8807 / IMG_8808).
-    # Pivot at y = 0.878 m -> deep green ESD mat top at local y = 0.030 m (world y = 0.908 m exact!).
+    # Articulated Pull-out Tray 2: Upper Dark-Green ESD Tray (IMG_8806 / IMG_8807 / IMG_8808).
+    # Pivot at y = 0.878 m -> dark green ESD mat top at local y = 0.030 m (world y = 0.908 m exact!).
     esd_d = 0.64
     esd_z = tray_front_z - 0.012 - esd_d / 2  # +0.078 m
     t_esd = b.part("tray_esd", pivot=(0.0, 0.878, 0.0))
-    t_esd.box("rack_beige", (0.0, 0.011, esd_z), (w - 0.104, 0.022, esd_d))
-    # Deep forest-green ESD work mat spanning the full interior tray deck (top = local 0.030 m -> 0.908 m).
-    t_esd.box("segger_green", (0.0, 0.026, esd_z), (w - 0.132, 0.008, esd_d - 0.03))
+    t_esd.box("embedded_rack_grey", (0.0, 0.011, esd_z), (w - 0.104, 0.022, esd_d))
+    # Deep dark forest-green ESD work mat spanning the full interior tray deck (top = local 0.030 m -> 0.908 m).
+    t_esd.box("esd_mat_green", (0.0, 0.026, esd_z), (w - 0.132, 0.008, esd_d - 0.03))
     # Raised left/right steel side rims + left ESD wrist-strap grounding block.
     for sx in (-1, 1):
-        t_esd.box("rack_beige", (sx * (w / 2 - 0.058), 0.030, esd_z), (0.014, 0.044, esd_d))
+        t_esd.box("embedded_rack_grey", (sx * (w / 2 - 0.058), 0.030, esd_z), (0.014, 0.044, esd_d))
         t_esd.box("aluminum_brushed", (sx * (w / 2 - 0.056), 0.014, esd_z - 0.01), (0.012, 0.034, esd_d + 0.02))
     t_esd.box("bezel_dark", (-w / 2 + 0.090, 0.036, esd_z + 0.18), (0.022, 0.018, 0.058))
     t_esd.cylinder("yellow_terminal", (-w / 2 + 0.090, 0.046, esd_z + 0.18), 0.006, 0.006, axis="y", segments=10)
     # Full-width proud front fascia rail with left & right chrome circular release latches + white index tags.
-    t_esd.beveled_box("rack_beige", (0.0, 0.022, tray_front_z + 0.008), (w - 0.024, 0.056, 0.022), bevel=0.003)
+    t_esd.beveled_box("embedded_rack_grey", (0.0, 0.022, tray_front_z + 0.008), (w - 0.024, 0.056, 0.022), bevel=0.003)
     for lx in (-w / 2 + 0.036, w / 2 - 0.036):
         t_esd.cylinder("chrome", (lx, 0.022, tray_front_z + 0.021), 0.009, 0.006, axis="z", segments=14)
     for tx in (-0.42, 0.0, 0.48):
@@ -2830,10 +2834,10 @@ def embedded_test_rack() -> Builder:
         dp = b.part(door_name, pivot=(hinge_x, round(door_cy, 5), back_z))
         # Door panel extends inward from local x = 0 toward center (-sign * door_w).
         cx = -sign * (door_w / 2)
-        dp.beveled_box("rack_beige", (cx, 0.0, 0.0), (door_w, door_h, door_t), bevel=0.003)
+        dp.beveled_box("embedded_rack_grey", (cx, 0.0, 0.0), (door_w, door_h, door_t), bevel=0.003)
         # Perforated hole & louver texture on BOTH exterior (-z) and interior (+z) faces!
-        dp.decal("rack_rear_perf", perf_png, (cx, 0.0, -door_t / 2 - 0.001), door_w - 0.02, door_h - 0.02, face="-z", metallic=0.10, roughness=0.56)
-        dp.decal("rack_rear_perf", perf_png, (cx, 0.0, door_t / 2 + 0.001), door_w - 0.02, door_h - 0.02, face="+z", metallic=0.10, roughness=0.56)
+        dp.decal("rack_rear_perf", perf_png, (cx, 0.0, -door_t / 2 - 0.001), door_w - 0.02, door_h - 0.02, face="-z", metallic=0.22, roughness=0.56)
+        dp.decal("rack_rear_perf", perf_png, (cx, 0.0, door_t / 2 + 0.001), door_w - 0.02, door_h - 0.02, face="+z", metallic=0.22, roughness=0.56)
         # 4 black external barrel hinges along the outer vertical edge (IMG_8803 / IMG_8804 / IMG_8805).
         for hy in (-0.78, -0.26, 0.26, 0.78):
             dp.box("bezel_dark", (0.0, hy, -door_t / 2 - 0.006), (0.022, 0.044, 0.016))
@@ -2858,7 +2862,7 @@ def embedded_test_rack() -> Builder:
             },
             {
                 "id": "tray_lower",
-                "label": "Pull-out Lower Steel Tray",
+                "label": "Pull-out Lower ESD Tray",
                 "kind": "drawer",
                 "width_mm": 1240,
                 "depth_mm": 620,
