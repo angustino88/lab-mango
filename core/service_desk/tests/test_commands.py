@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 from django.utils import timezone
+from freezegun import freeze_time
 
 from core.service_desk.contracts import ActivityEventType, CommentVisibility, SystemState
 from core.service_desk.exceptions import (
@@ -223,9 +224,7 @@ class TestTicketUpdateNotifications:
     def test_triage_only_update_sends_nothing(self, service_desk_setup, requester_user, agent_user):
         ticket = self._ticket(service_desk_setup, requester_user)
         update_ticket(
-            UpdateTicketInput(
-                ticket_key=ticket.key, version=ticket.version, impact="1", external_reference="EXT-1"
-            ),
+            UpdateTicketInput(ticket_key=ticket.key, version=ticket.version, impact="1", external_reference="EXT-1"),
             actor=agent_user,
         )
         assert not NotificationOutbox.objects.filter(payload__event_name="ticket_updated").exists()
@@ -254,7 +253,9 @@ class TestTicketUpdateNotifications:
             ),
             actor=agent_user,
         )
-        process_notification_outbox()
+        assert process_notification_outbox() == 0  # held while the ticket may still be edited
+        with freeze_time(timezone.now() + timedelta(minutes=6)):
+            process_notification_outbox()
         (email,) = mail.outbox
         assert email.subject == f"[{ticket.key}] Ticket Updated: Microscope focus drift"
         assert "Priority: Medium -> High" in email.body and "EXT-42" not in email.body
@@ -263,6 +264,83 @@ class TestTicketUpdateNotifications:
         assert ">Medium<" in html and ">High<" in html and "EXT-42" not in html
         assert f'href="https://mango.example.com/service-desk/{ticket.key}"' in html
         assert "EDS" not in html
+
+
+@pytest.mark.django_db
+class TestTicketUpdateAntiSpam:
+    """Field-by-field edits become one message per recipient and channel, not one per save."""
+
+    def _ticket(self, setup, requester):
+        return create_ticket(
+            CreateTicketInput(
+                subject="Oven alarm",
+                description="d",
+                category_id=setup["category"].id,
+                priority_id=setup["priority_med"].id,
+            ),
+            actor=requester,
+        )
+
+    def _edit(self, ticket, actor, **fields):
+        ticket.refresh_from_db()
+        return update_ticket(UpdateTicketInput(ticket_key=ticket.key, version=ticket.version, **fields), actor=actor)
+
+    def _updates(self, channel="email"):
+        return list(NotificationOutbox.objects.filter(payload__event_name="ticket_updated", channel=channel))
+
+    def test_edits_in_a_row_merge_into_one_message(self, service_desk_setup, requester_user, agent_user, admin_user):
+        ticket = self._ticket(service_desk_setup, requester_user)
+        start = timezone.now()
+        with freeze_time(start):
+            self._edit(ticket, agent_user, subject="Oven alarm keeps sounding")
+        with freeze_time(start + timedelta(minutes=2)):
+            self._edit(ticket, agent_user, priority_id=service_desk_setup["priority_high"].id)
+        with freeze_time(start + timedelta(minutes=3)):
+            self._edit(ticket, admin_user, priority_id=service_desk_setup["priority_low"].id)
+
+        (row,) = [r for r in self._updates() if r.recipient == requester_user]
+        assert len(self._updates("in_app")) == len(self._updates())  # in-app is grouped the same way
+        payload = row.payload
+        assert [(c["field"], c["old"], c["new"]) for c in payload["changes"]] == [
+            ("subject", "Oven alarm", "Oven alarm keeps sounding"),
+            ("priority", "Medium", "Low"),  # first 'before', latest 'now'
+        ]
+        assert payload["subject"] == f"[{ticket.key}] Ticket Updated: Oven alarm keeps sounding"
+        assert payload["message"].startswith(f"{payload['actor_names'][0]} and {payload['actor_names'][1]} updated")
+        # Held for a quiet period after the last edit.
+        assert row.next_attempt_at == start + timedelta(minutes=3) + timedelta(minutes=5)
+
+    def test_continuous_editing_is_capped(self, service_desk_setup, requester_user, agent_user):
+        ticket = self._ticket(service_desk_setup, requester_user)
+        start = timezone.now()
+        for minute in range(0, 20, 4):
+            with freeze_time(start + timedelta(minutes=minute)):
+                self._edit(ticket, agent_user, subject=f"Oven alarm v{minute}")
+        rows = [r for r in self._updates() if r.recipient == requester_user]
+        # One message held to at most 15 minutes after the first edit; the edit at minute 16 starts the next one.
+        assert [r.next_attempt_at for r in rows if r.payload["first_edit_at"] == start.isoformat()] == [
+            start + timedelta(minutes=15)
+        ]
+        assert len(rows) == 2
+
+    def test_edit_undone_before_sending_sends_nothing(self, service_desk_setup, requester_user, agent_user):
+        ticket = self._ticket(service_desk_setup, requester_user)
+        self._edit(ticket, agent_user, priority_id=service_desk_setup["priority_high"].id)
+        self._edit(ticket, agent_user, priority_id=service_desk_setup["priority_med"].id)
+        assert self._updates() == [] and self._updates("in_app") == []
+
+    def test_message_being_sent_is_never_merged_into(self, service_desk_setup, requester_user, agent_user):
+        from core.service_desk.features.tickets.application.tasks import _claim_outbox_batch
+
+        ticket = self._ticket(service_desk_setup, requester_user)
+        start = timezone.now()
+        with freeze_time(start):
+            self._edit(ticket, agent_user, subject="First")
+        with freeze_time(start + timedelta(minutes=6)):
+            assert _claim_outbox_batch(100)  # a worker has picked the message up (leased, still pending)
+            self._edit(ticket, agent_user, subject="Second")
+        rows = sorted((r for r in self._updates() if r.recipient == requester_user), key=lambda r: r.created_at)
+        assert [r.payload["changes"][0]["new"] for r in rows] == ["First", "Second"]
 
 
 @pytest.mark.django_db
