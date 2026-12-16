@@ -137,6 +137,8 @@ class RoomSlotSerializer(AppModelSerializer):
             "utilities",
             "is_accessible",
             "clearance_width_mm",
+            "reserved_for",
+            "reserved_until",
             "created_at",
             "updated_at",
         )
@@ -145,6 +147,15 @@ class RoomSlotSerializer(AppModelSerializer):
     @extend_schema_field(ChoiceReferenceSerializer)
     def get_service_status(self, obj) -> dict[str, str] | None:
         return to_choice_reference(obj.status, RoomSlot.STATUSES)
+
+
+class RoomSlotReserveSerializer(serializers.Serializer):
+    reserved_for = serializers.CharField(
+        max_length=120, help_text="Who holds the slot: a team, project or ticket, e.g. \"GPU cluster phase 2\"."
+    )
+    reserved_until = serializers.DateField(
+        required=False, allow_null=True, help_text="Last day of the reservation; omit for an open-ended hold."
+    )
 
 
 class RoomStatusRecordSerializer(AppModelSerializer):

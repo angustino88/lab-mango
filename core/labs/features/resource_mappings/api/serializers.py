@@ -76,6 +76,10 @@ class MappingRoomSlotSerializer(serializers.Serializer):
         required=False, help_text="station, storage, aisle, safety, utility or reserved."
     )
     status = serializers.CharField(required=False, help_text="usable, blocked or retired.")
+    reserved_for = serializers.CharField(
+        required=False, help_text="Who holds the slot (team or project); empty if free."
+    )
+    reserved_until = serializers.DateField(required=False, allow_null=True, help_text="Last day of the reservation.")
 
 
 class MappingStationLayoutSerializer(serializers.Serializer):

@@ -20674,6 +20674,14 @@ components:
         status:
           type: string
           description: usable, blocked or retired.
+        reserved_for:
+          type: string
+          description: Who holds the slot (team or project); empty if free.
+        reserved_until:
+          type: string
+          format: date
+          nullable: true
+          description: Last day of the reservation.
       required:
       - col_index
       - depth_mm
@@ -27647,6 +27655,14 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        reserved_for:
+          type: string
+          readOnly: true
+        reserved_until:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -27666,6 +27682,8 @@ components:
       - max_load_kg
       - orientation_degrees
       - power_capacity_w
+      - reserved_for
+      - reserved_until
       - room_id
       - row_index
       - service_status
@@ -27764,6 +27782,37 @@ components:
           $ref: '#/components/schemas/RoomSlotListSerializersRoomSlotPagination'
       required:
       - pagination
+    RoomSlotReleaseSerializersRoomSlotDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
+    RoomSlotReserve:
+      type: object
+      properties:
+        reserved_for:
+          type: string
+          description: 'Who holds the slot: a team, project or ticket, e.g. "GPU cluster
+            phase 2".'
+          maxLength: 120
+        reserved_until:
+          type: string
+          format: date
+          nullable: true
+          description: Last day of the reservation; omit for an open-ended hold.
+      required:
+      - reserved_for
+    RoomSlotReserveSerializersRoomSlotDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
     RoomStatusRecord:
       type: object
       description: Base model serializer that automatically exposes created_at and

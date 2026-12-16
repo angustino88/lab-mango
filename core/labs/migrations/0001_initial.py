@@ -15992,4 +15992,14 @@ class Migration(migrations.Migration):
             model_name='dciminfrastructurenode',
             constraint=models.CheckConstraint(condition=models.Q(('kind__in', ['ups', 'pdu', 'busway', 'crac', 'crah', 'cable_tray', 'patch_panel', 'in_row_cooler', 'rear_door_hx', 'fire_panel', 'leak_sensor'])), name='dcim_node_kind_valid'),
         ),
+        migrations.AddField(
+            model_name='roomslot',
+            name='reserved_for',
+            field=models.CharField(blank=True, default='', max_length=120),
+        ),
+        migrations.AddField(
+            model_name='roomslot',
+            name='reserved_until',
+            field=models.DateField(blank=True, null=True),
+        ),
     ]

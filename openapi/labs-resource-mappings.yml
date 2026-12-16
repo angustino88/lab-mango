@@ -1052,6 +1052,14 @@ components:
         status:
           type: string
           description: usable, blocked or retired.
+        reserved_for:
+          type: string
+          description: Who holds the slot (team or project); empty if free.
+        reserved_until:
+          type: string
+          format: date
+          nullable: true
+          description: Last day of the reservation.
       required:
       - col_index
       - depth_mm

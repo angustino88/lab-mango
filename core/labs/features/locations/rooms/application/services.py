@@ -2,6 +2,7 @@
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from core.common.db.transactions import apply_fields, atomic_command
 from core.labs.features.base.immutable import drop_unchanged_immutable_fields
@@ -223,6 +224,38 @@ def generate_room_slots(*, room_id, actor):
     return room
 
 
+def _room_slot(room, slot_id):
+    try:
+        return RoomSlot.objects.select_for_update().get(pk=slot_id, room_id=room.pk)
+    except RoomSlot.DoesNotExist as error:
+        raise RoomSlot.DoesNotExist("This slot is not in the room.") from error
+
+
+@_room_atomic_command
+def reserve_room_slot(*, room_id, slot_id, actor, reserved_for, reserved_until=None):
+    """Hold a free slot for a team or project until a date (or open-ended); find-space then skips it."""
+    room = _lock_room(room_id)
+    slot = _room_slot(room, slot_id)
+    if Station.objects.filter(slot_id=slot.pk, deleted_at__isnull=True).exists():
+        raise RoomConflict("A station stands on this slot; only a free slot can be reserved.")
+    if reserved_until is not None and reserved_until < timezone.localdate():
+        raise ValidationError({"reserved_until": "The reservation cannot end in the past."})
+    slot.reserved_for = reserved_for
+    slot.reserved_until = reserved_until
+    slot.save(actor=actor)
+    return slot
+
+
+@_room_atomic_command
+def release_room_slot(*, room_id, slot_id, actor):
+    room = _lock_room(room_id)
+    slot = _room_slot(room, slot_id)
+    slot.reserved_for = ""
+    slot.reserved_until = None
+    slot.save(actor=actor)
+    return slot
+
+
 def _has_active_stations(room) -> bool:
     # Read under the room lock; station writes lock the room first.
     return Station.objects.filter(room_id=room.pk).exclude(lifecycle_status=ResourceLifecycleStatus.RETIRED).exists()
@@ -262,5 +295,7 @@ __all__ = [
     "force_delete_room",
     "generate_room_slots",
     "record_room_observation",
+    "release_room_slot",
+    "reserve_room_slot",
     "update_room",
 ]

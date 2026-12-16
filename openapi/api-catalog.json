@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 664,
+  "total_endpoints": 666,
   "generated_at": "2026-12-16",
   "endpoints": [
     {
@@ -145510,6 +145510,16 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "reserved_for": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "reserved_until": {
+                      "type": "string",
+                      "format": "date",
+                      "readOnly": true,
+                      "nullable": true
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -145532,6 +145542,8 @@
                     "max_load_kg",
                     "orientation_degrees",
                     "power_capacity_w",
+                    "reserved_for",
+                    "reserved_until",
                     "room_id",
                     "row_index",
                     "service_status",
@@ -145578,6 +145590,8 @@
                 "utilities": null,
                 "is_accessible": true,
                 "clearance_width_mm": 1,
+                "reserved_for": "string",
+                "reserved_until": "2026-10-20",
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z"
               }
@@ -151196,6 +151210,16 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "reserved_for": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "reserved_until": {
+                      "type": "string",
+                      "format": "date",
+                      "readOnly": true,
+                      "nullable": true
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -151218,6 +151242,8 @@
                     "max_load_kg",
                     "orientation_degrees",
                     "power_capacity_w",
+                    "reserved_for",
+                    "reserved_until",
                     "room_id",
                     "row_index",
                     "service_status",
@@ -151264,6 +151290,8 @@
                 "utilities": null,
                 "is_accessible": true,
                 "clearance_width_mm": 1,
+                "reserved_for": "string",
+                "reserved_until": "2026-10-20",
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z"
               }
@@ -151324,6 +151352,729 @@
           }
         },
         "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/rooms/{room_id}/slots/{slot_id}/actions/release",
+      "method": "POST",
+      "operation_id": "labs_rooms_slots_actions_release_create_by_room_id_slot_id",
+      "summary": "Release Rooms Slots by Room ID Slot ID",
+      "description": "End a slot's reservation.",
+      "tags": [
+        "Rooms"
+      ],
+      "parameters": [
+        {
+          "name": "room_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "slot_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "room_id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "row_index": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "col_index": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "slot_code": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "slot_type": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "service_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "is_occupied": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "default": false
+                  },
+                  "x_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Slot centre from the room's back-left corner, across the room's width (mm)."
+                  },
+                  "y_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Slot centre from the room's back-left corner, along the room's length (mm)."
+                  },
+                  "width_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "depth_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "orientation_degrees": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "max_load_kg": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "power_capacity_w": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "utilities": {
+                    "readOnly": true
+                  },
+                  "is_accessible": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "clearance_width_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "reserved_for": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "reserved_until": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "clearance_width_mm",
+                  "col_index",
+                  "created_at",
+                  "depth_mm",
+                  "id",
+                  "is_accessible",
+                  "is_occupied",
+                  "max_load_kg",
+                  "orientation_degrees",
+                  "power_capacity_w",
+                  "reserved_for",
+                  "reserved_until",
+                  "room_id",
+                  "row_index",
+                  "service_status",
+                  "slot_code",
+                  "slot_type",
+                  "updated_at",
+                  "utilities",
+                  "width_mm",
+                  "x_mm",
+                  "y_mm"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "room_id": 1,
+              "row_index": 1,
+              "col_index": 1,
+              "slot_code": "string",
+              "slot_type": {},
+              "service_status": {},
+              "is_occupied": false,
+              "x_mm": 1,
+              "y_mm": 1,
+              "width_mm": 1,
+              "depth_mm": 1,
+              "orientation_degrees": 1,
+              "max_load_kg": 1,
+              "power_capacity_w": 1,
+              "utilities": null,
+              "is_accessible": true,
+              "clearance_width_mm": 1,
+              "reserved_for": "string",
+              "reserved_until": "2026-10-20",
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/rooms/{room_id}/slots/{slot_id}/actions/reserve",
+      "method": "POST",
+      "operation_id": "labs_rooms_slots_actions_reserve_create_by_room_id_slot_id",
+      "summary": "Reserve Rooms Slots by Room ID Slot ID",
+      "description": "Hold a free slot for a team or project, optionally until a date; find-space skips reserved slots.",
+      "tags": [
+        "Rooms"
+      ],
+      "parameters": [
+        {
+          "name": "room_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "slot_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "reserved_for": {
+              "type": "string",
+              "description": "Who holds the slot: a team, project or ticket, e.g. \"GPU cluster phase 2\".",
+              "maxLength": 120
+            },
+            "reserved_until": {
+              "type": "string",
+              "format": "date",
+              "nullable": true,
+              "description": "Last day of the reservation; omit for an open-ended hold."
+            }
+          },
+          "required": [
+            "reserved_for"
+          ]
+        },
+        "example_payload": {
+          "reserved_for": "string",
+          "reserved_until": "2026-10-20"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "room_id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "row_index": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "col_index": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "slot_code": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "slot_type": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "service_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "is_occupied": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "default": false
+                  },
+                  "x_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Slot centre from the room's back-left corner, across the room's width (mm)."
+                  },
+                  "y_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Slot centre from the room's back-left corner, along the room's length (mm)."
+                  },
+                  "width_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "depth_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "orientation_degrees": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "max_load_kg": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "power_capacity_w": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "utilities": {
+                    "readOnly": true
+                  },
+                  "is_accessible": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "clearance_width_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "reserved_for": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "reserved_until": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "clearance_width_mm",
+                  "col_index",
+                  "created_at",
+                  "depth_mm",
+                  "id",
+                  "is_accessible",
+                  "is_occupied",
+                  "max_load_kg",
+                  "orientation_degrees",
+                  "power_capacity_w",
+                  "reserved_for",
+                  "reserved_until",
+                  "room_id",
+                  "row_index",
+                  "service_status",
+                  "slot_code",
+                  "slot_type",
+                  "updated_at",
+                  "utilities",
+                  "width_mm",
+                  "x_mm",
+                  "y_mm"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "room_id": 1,
+              "row_index": 1,
+              "col_index": 1,
+              "slot_code": "string",
+              "slot_type": {},
+              "service_status": {},
+              "is_occupied": false,
+              "x_mm": 1,
+              "y_mm": 1,
+              "width_mm": 1,
+              "depth_mm": 1,
+              "orientation_degrees": 1,
+              "max_load_kg": 1,
+              "power_capacity_w": 1,
+              "utilities": null,
+              "is_accessible": true,
+              "clearance_width_mm": 1,
+              "reserved_for": "string",
+              "reserved_until": "2026-10-20",
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
           "description": "",
           "content_type": "application/json",
           "schema": {

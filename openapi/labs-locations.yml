@@ -1886,6 +1886,105 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Get Rooms Slots by Room ID
+  /api/labs/rooms/{room_id}/slots/{slot_id}/actions/release:
+    post:
+      operationId: labs_rooms_slots_actions_release_create_by_room_id_slot_id
+      description: End a slot's reservation.
+      parameters:
+      - in: path
+        name: room_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: slot_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Rooms
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomSlotReleaseSerializersRoomSlotDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Release Rooms Slots by Room ID Slot ID
+  /api/labs/rooms/{room_id}/slots/{slot_id}/actions/reserve:
+    post:
+      operationId: labs_rooms_slots_actions_reserve_create_by_room_id_slot_id
+      description: Hold a free slot for a team or project, optionally until a date;
+        find-space skips reserved slots.
+      parameters:
+      - in: path
+        name: room_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: slot_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Rooms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomSlotReserve'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RoomSlotReserve'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RoomSlotReserve'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomSlotReserveSerializersRoomSlotDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Reserve Rooms Slots by Room ID Slot ID
   /api/labs/rooms/filters:
     get:
       operationId: labs_rooms_filters_retrieve
@@ -5603,6 +5702,14 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        reserved_for:
+          type: string
+          readOnly: true
+        reserved_until:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -5622,6 +5729,8 @@ components:
       - max_load_kg
       - orientation_degrees
       - power_capacity_w
+      - reserved_for
+      - reserved_until
       - room_id
       - row_index
       - service_status
@@ -5720,6 +5829,37 @@ components:
           $ref: '#/components/schemas/RoomSlotListSerializersRoomSlotPagination'
       required:
       - pagination
+    RoomSlotReleaseSerializersRoomSlotDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
+    RoomSlotReserve:
+      type: object
+      properties:
+        reserved_for:
+          type: string
+          description: 'Who holds the slot: a team, project or ticket, e.g. "GPU cluster
+            phase 2".'
+          maxLength: 120
+        reserved_until:
+          type: string
+          format: date
+          nullable: true
+          description: Last day of the reservation; omit for an open-ended hold.
+      required:
+      - reserved_for
+    RoomSlotReserveSerializersRoomSlotDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
     RoomStatusRecord:
       type: object
       description: Base model serializer that automatically exposes created_at and
