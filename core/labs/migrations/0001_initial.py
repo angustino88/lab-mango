@@ -100,6 +100,7 @@ import core.infrastructure.storage.uploads
 import core.labs.models.booking.base
 import core.labs.models.finance.billing
 import core.labs.models.resource.equipment.assignment
+import core.labs.models.resource.location.room
 
 REQUISITION_PRIORITIES = (("low", "Low", 10), ("normal", "Normal", 20), ("high", "High", 30), ("urgent", "Urgent", 40))
 
@@ -15957,5 +15958,38 @@ class Migration(migrations.Migration):
                 ],
                 name="equipment_placement_zero_u_no_overlap",
             ),
+        ),
+        migrations.RemoveConstraint(
+            model_name='dciminfrastructurenode',
+            name='dcim_node_kind_valid',
+        ),
+        migrations.AddField(
+            model_name='dciminfrastructurenode',
+            name='visual_model',
+            field=models.ForeignKey(blank=True, help_text="3D model drawn for this node; without one the room draws a box in the kind's colour.", null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='dcim_nodes', to='labs.visualmodelasset'),
+        ),
+        migrations.AddField(
+            model_name='room',
+            name='floor_load_kn_m2',
+            field=models.DecimalField(blank=True, decimal_places=2, help_text='Rated distributed floor load in kN/m².', max_digits=6, null=True, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))]),
+        ),
+        migrations.AddField(
+            model_name='room',
+            name='floor_tiles',
+            field=models.JSONField(blank=True, default=dict, help_text='Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded.', validators=[core.labs.models.resource.location.room._validate_floor_tiles]),
+        ),
+        migrations.AddField(
+            model_name='room',
+            name='geometry',
+            field=models.JSONField(blank=True, default=dict, help_text='Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded.', validators=[core.labs.models.resource.location.room._validate_geometry]),
+        ),
+        migrations.AlterField(
+            model_name='dciminfrastructurenode',
+            name='kind',
+            field=models.CharField(choices=[('ups', 'UPS'), ('pdu', 'Floor PDU'), ('busway', 'Overhead busway'), ('crac', 'CRAC cooling unit'), ('crah', 'CRAH cooling unit'), ('cable_tray', 'Overhead cable tray'), ('patch_panel', 'Core switch / patch panel'), ('in_row_cooler', 'In-row cooler'), ('rear_door_hx', 'Rear-door heat exchanger'), ('fire_panel', 'Fire alarm / suppression panel'), ('leak_sensor', 'Leak detection sensor')], max_length=24),
+        ),
+        migrations.AddConstraint(
+            model_name='dciminfrastructurenode',
+            constraint=models.CheckConstraint(condition=models.Q(('kind__in', ['ups', 'pdu', 'busway', 'crac', 'crah', 'cable_tray', 'patch_panel', 'in_row_cooler', 'rear_door_hx', 'fire_panel', 'leak_sensor'])), name='dcim_node_kind_valid'),
         ),
     ]

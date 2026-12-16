@@ -8,6 +8,7 @@ from typing import Any
 from core.labs.features.equipment.public import station_installed_totals
 from core.labs.features.locations.public import station_mapping_rows
 from core.labs.features.telemetry.public import current_conditions, room_feed_power
+from core.labs.features.visual_models.public import visual_render_assets
 from core.labs.models import (
     DcimContainmentZone,
     DcimInfrastructureNode,
@@ -253,6 +254,9 @@ def get_room_dcim_topology(*, room_id: int) -> dict[str, Any]:
     return {
         "room_id": room.pk,
         "nodes": nodes,
+        "visual_models": [
+            dict(asset) for asset in visual_render_assets({n.visual_model_id for n in nodes if n.visual_model_id})
+        ],
         "links": links,
         "containment_zones": zones,
         "power_summary": power_summary,

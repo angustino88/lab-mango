@@ -48758,10 +48758,14 @@
                 "crac",
                 "crah",
                 "cable_tray",
-                "patch_panel"
+                "patch_panel",
+                "in_row_cooler",
+                "rear_door_hx",
+                "fire_panel",
+                "leak_sensor"
               ],
               "type": "string",
-              "description": "* `ups` - UPS\n* `pdu` - Floor PDU\n* `busway` - Overhead busway\n* `crac` - CRAC cooling unit\n* `crah` - CRAH cooling unit\n* `cable_tray` - Overhead cable tray\n* `patch_panel` - Core switch / patch panel"
+              "description": "* `ups` - UPS\n* `pdu` - Floor PDU\n* `busway` - Overhead busway\n* `crac` - CRAC cooling unit\n* `crah` - CRAH cooling unit\n* `cable_tray` - Overhead cable tray\n* `patch_panel` - Core switch / patch panel\n* `in_row_cooler` - In-row cooler\n* `rear_door_hx` - Rear-door heat exchanger\n* `fire_panel` - Fire alarm / suppression panel\n* `leak_sensor` - Leak detection sensor"
             },
             "power_feed": {
               "enum": [
@@ -48835,6 +48839,11 @@
             "metadata": {
               "type": "object",
               "additionalProperties": {}
+            },
+            "visual_model_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true
             }
           }
         },
@@ -48855,7 +48864,8 @@
           "supply_air_temp_c": "string",
           "airflow_cfm": 1,
           "is_redundant": true,
-          "metadata": {}
+          "metadata": {},
+          "visual_model_id": 1
         }
       },
       "responses": {
@@ -48962,6 +48972,11 @@
                     "additionalProperties": {},
                     "readOnly": true
                   },
+                  "visual_model_id": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -48994,6 +49009,7 @@
                   "room_id",
                   "supply_air_temp_c",
                   "updated_at",
+                  "visual_model_id",
                   "width_mm"
                 ],
                 "x-embedded-resource": true
@@ -49024,6 +49040,7 @@
               "airflow_cfm": 1,
               "is_redundant": true,
               "metadata": {},
+              "visual_model_id": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -140166,6 +140183,22 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "floor_load_kn_m2": {
+                      "type": "string",
+                      "format": "decimal",
+                      "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "Rated distributed floor load in kN/m²."
+                    },
+                    "geometry": {
+                      "readOnly": true,
+                      "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+                    },
+                    "floor_tiles": {
+                      "readOnly": true,
+                      "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+                    },
                     "coordinate_unit": {
                       "type": "string",
                       "readOnly": true
@@ -140276,8 +140309,11 @@
                     "created_at",
                     "department",
                     "floor",
+                    "floor_load_kn_m2",
                     "floor_plan_revision",
                     "floor_plan_url",
+                    "floor_tiles",
+                    "geometry",
                     "group",
                     "id",
                     "image_url",
@@ -140343,6 +140379,9 @@
                 "layout_columns": 1,
                 "slot_capacity": 1,
                 "usable_height_m": "string",
+                "floor_load_kn_m2": "string",
+                "geometry": null,
+                "floor_tiles": null,
                 "coordinate_unit": "string",
                 "floor_plan_revision": "string",
                 "floor_plan_url": "https://example.com/resource",
@@ -140589,6 +140628,19 @@
               "pattern": "^-?\\d{0,6}(?:\\.\\d{0,3})?$",
               "nullable": true
             },
+            "floor_load_kn_m2": {
+              "type": "string",
+              "format": "decimal",
+              "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+              "nullable": true,
+              "description": "Rated distributed floor load in kN/m²."
+            },
+            "geometry": {
+              "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+            },
+            "floor_tiles": {
+              "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+            },
             "floor_plan_revision": {
               "type": "string",
               "maxLength": 64
@@ -140657,6 +140709,9 @@
           "layout_rows": 1,
           "layout_columns": 1,
           "usable_height_m": "string",
+          "floor_load_kn_m2": "string",
+          "geometry": null,
+          "floor_tiles": null,
           "floor_plan_revision": "string",
           "floor_plan_url": "https://example.com/resource",
           "max_occupancy": 1,
@@ -140834,6 +140889,22 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "floor_load_kn_m2": {
+                    "type": "string",
+                    "format": "decimal",
+                    "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Rated distributed floor load in kN/m²."
+                  },
+                  "geometry": {
+                    "readOnly": true,
+                    "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+                  },
+                  "floor_tiles": {
+                    "readOnly": true,
+                    "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+                  },
                   "coordinate_unit": {
                     "type": "string",
                     "readOnly": true
@@ -140944,8 +141015,11 @@
                   "created_at",
                   "department",
                   "floor",
+                  "floor_load_kn_m2",
                   "floor_plan_revision",
                   "floor_plan_url",
+                  "floor_tiles",
+                  "geometry",
                   "group",
                   "id",
                   "image_url",
@@ -141002,6 +141076,9 @@
               "layout_columns": 1,
               "slot_capacity": 1,
               "usable_height_m": "string",
+              "floor_load_kn_m2": "string",
+              "geometry": null,
+              "floor_tiles": null,
               "coordinate_unit": "string",
               "floor_plan_revision": "string",
               "floor_plan_url": "https://example.com/resource",
@@ -142356,6 +142433,22 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "floor_load_kn_m2": {
+                    "type": "string",
+                    "format": "decimal",
+                    "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Rated distributed floor load in kN/m²."
+                  },
+                  "geometry": {
+                    "readOnly": true,
+                    "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+                  },
+                  "floor_tiles": {
+                    "readOnly": true,
+                    "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+                  },
                   "coordinate_unit": {
                     "type": "string",
                     "readOnly": true
@@ -142466,8 +142559,11 @@
                   "created_at",
                   "department",
                   "floor",
+                  "floor_load_kn_m2",
                   "floor_plan_revision",
                   "floor_plan_url",
+                  "floor_tiles",
+                  "geometry",
                   "group",
                   "id",
                   "image_url",
@@ -142524,6 +142620,9 @@
               "layout_columns": 1,
               "slot_capacity": 1,
               "usable_height_m": "string",
+              "floor_load_kn_m2": "string",
+              "geometry": null,
+              "floor_tiles": null,
               "coordinate_unit": "string",
               "floor_plan_revision": "string",
               "floor_plan_url": "https://example.com/resource",
@@ -142726,6 +142825,19 @@
               "pattern": "^-?\\d{0,6}(?:\\.\\d{0,3})?$",
               "nullable": true
             },
+            "floor_load_kn_m2": {
+              "type": "string",
+              "format": "decimal",
+              "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+              "nullable": true,
+              "description": "Rated distributed floor load in kN/m²."
+            },
+            "geometry": {
+              "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+            },
+            "floor_tiles": {
+              "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+            },
             "floor_plan_revision": {
               "type": "string",
               "maxLength": 64
@@ -142794,6 +142906,9 @@
           "layout_rows": 1,
           "layout_columns": 1,
           "usable_height_m": "string",
+          "floor_load_kn_m2": "string",
+          "geometry": null,
+          "floor_tiles": null,
           "floor_plan_revision": "string",
           "floor_plan_url": "https://example.com/resource",
           "max_occupancy": 1,
@@ -142971,6 +143086,22 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "floor_load_kn_m2": {
+                    "type": "string",
+                    "format": "decimal",
+                    "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Rated distributed floor load in kN/m²."
+                  },
+                  "geometry": {
+                    "readOnly": true,
+                    "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+                  },
+                  "floor_tiles": {
+                    "readOnly": true,
+                    "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+                  },
                   "coordinate_unit": {
                     "type": "string",
                     "readOnly": true
@@ -143081,8 +143212,11 @@
                   "created_at",
                   "department",
                   "floor",
+                  "floor_load_kn_m2",
                   "floor_plan_revision",
                   "floor_plan_url",
+                  "floor_tiles",
+                  "geometry",
                   "group",
                   "id",
                   "image_url",
@@ -143139,6 +143273,9 @@
               "layout_columns": 1,
               "slot_capacity": 1,
               "usable_height_m": "string",
+              "floor_load_kn_m2": "string",
+              "geometry": null,
+              "floor_tiles": null,
               "coordinate_unit": "string",
               "floor_plan_revision": "string",
               "floor_plan_url": "https://example.com/resource",
@@ -143500,6 +143637,19 @@
               "pattern": "^-?\\d{0,6}(?:\\.\\d{0,3})?$",
               "nullable": true
             },
+            "floor_load_kn_m2": {
+              "type": "string",
+              "format": "decimal",
+              "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+              "nullable": true,
+              "description": "Rated distributed floor load in kN/m²."
+            },
+            "geometry": {
+              "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+            },
+            "floor_tiles": {
+              "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+            },
             "floor_plan_revision": {
               "type": "string",
               "maxLength": 64
@@ -143565,6 +143715,9 @@
           "layout_rows": 1,
           "layout_columns": 1,
           "usable_height_m": "string",
+          "floor_load_kn_m2": "string",
+          "geometry": null,
+          "floor_tiles": null,
           "floor_plan_revision": "string",
           "floor_plan_url": "https://example.com/resource",
           "max_occupancy": 1,
@@ -143742,6 +143895,22 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "floor_load_kn_m2": {
+                    "type": "string",
+                    "format": "decimal",
+                    "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Rated distributed floor load in kN/m²."
+                  },
+                  "geometry": {
+                    "readOnly": true,
+                    "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+                  },
+                  "floor_tiles": {
+                    "readOnly": true,
+                    "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+                  },
                   "coordinate_unit": {
                     "type": "string",
                     "readOnly": true
@@ -143852,8 +144021,11 @@
                   "created_at",
                   "department",
                   "floor",
+                  "floor_load_kn_m2",
                   "floor_plan_revision",
                   "floor_plan_url",
+                  "floor_tiles",
+                  "geometry",
                   "group",
                   "id",
                   "image_url",
@@ -143910,6 +144082,9 @@
               "layout_columns": 1,
               "slot_capacity": 1,
               "usable_height_m": "string",
+              "floor_load_kn_m2": "string",
+              "geometry": null,
+              "floor_tiles": null,
               "coordinate_unit": "string",
               "floor_plan_revision": "string",
               "floor_plan_url": "https://example.com/resource",
@@ -144456,6 +144631,22 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "floor_load_kn_m2": {
+                    "type": "string",
+                    "format": "decimal",
+                    "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Rated distributed floor load in kN/m²."
+                  },
+                  "geometry": {
+                    "readOnly": true,
+                    "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+                  },
+                  "floor_tiles": {
+                    "readOnly": true,
+                    "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+                  },
                   "coordinate_unit": {
                     "type": "string",
                     "readOnly": true
@@ -144566,8 +144757,11 @@
                   "created_at",
                   "department",
                   "floor",
+                  "floor_load_kn_m2",
                   "floor_plan_revision",
                   "floor_plan_url",
+                  "floor_tiles",
+                  "geometry",
                   "group",
                   "id",
                   "image_url",
@@ -144624,6 +144818,9 @@
               "layout_columns": 1,
               "slot_capacity": 1,
               "usable_height_m": "string",
+              "floor_load_kn_m2": "string",
+              "geometry": null,
+              "floor_tiles": null,
               "coordinate_unit": "string",
               "floor_plan_revision": "string",
               "floor_plan_url": "https://example.com/resource",
@@ -146676,10 +146873,14 @@
                 "crac",
                 "crah",
                 "cable_tray",
-                "patch_panel"
+                "patch_panel",
+                "in_row_cooler",
+                "rear_door_hx",
+                "fire_panel",
+                "leak_sensor"
               ],
               "type": "string",
-              "description": "* `ups` - UPS\n* `pdu` - Floor PDU\n* `busway` - Overhead busway\n* `crac` - CRAC cooling unit\n* `crah` - CRAH cooling unit\n* `cable_tray` - Overhead cable tray\n* `patch_panel` - Core switch / patch panel"
+              "description": "* `ups` - UPS\n* `pdu` - Floor PDU\n* `busway` - Overhead busway\n* `crac` - CRAC cooling unit\n* `crah` - CRAH cooling unit\n* `cable_tray` - Overhead cable tray\n* `patch_panel` - Core switch / patch panel\n* `in_row_cooler` - In-row cooler\n* `rear_door_hx` - Rear-door heat exchanger\n* `fire_panel` - Fire alarm / suppression panel\n* `leak_sensor` - Leak detection sensor"
             },
             "power_feed": {
               "allOf": [
@@ -146766,6 +146967,11 @@
             "metadata": {
               "type": "object",
               "additionalProperties": {}
+            },
+            "visual_model_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true
             }
           },
           "required": [
@@ -146791,7 +146997,8 @@
           "supply_air_temp_c": "string",
           "airflow_cfm": 1,
           "is_redundant": false,
-          "metadata": {}
+          "metadata": {},
+          "visual_model_id": 1
         }
       },
       "responses": {
@@ -146898,6 +147105,11 @@
                     "additionalProperties": {},
                     "readOnly": true
                   },
+                  "visual_model_id": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -146930,6 +147142,7 @@
                   "room_id",
                   "supply_air_temp_c",
                   "updated_at",
+                  "visual_model_id",
                   "width_mm"
                 ],
                 "x-embedded-resource": true
@@ -146960,6 +147173,7 @@
               "airflow_cfm": 1,
               "is_redundant": true,
               "metadata": {},
+              "visual_model_id": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -147274,6 +147488,14 @@
                       "description": "(max nesting depth reached)"
                     }
                   },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "description": "Models of the nodes that have one."
+                  },
                   "links": {
                     "type": "array",
                     "items": {
@@ -147333,6 +147555,9 @@
             "data": {
               "room_id": 1,
               "nodes": [
+                {}
+              ],
+              "visual_models": [
                 {}
               ],
               "links": [
@@ -147578,6 +147803,14 @@
                       "description": "(max nesting depth reached)"
                     }
                   },
+                  "visual_models": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "description": "Models of the nodes that have one."
+                  },
                   "links": {
                     "type": "array",
                     "items": {
@@ -147637,6 +147870,9 @@
             "data": {
               "room_id": 1,
               "nodes": [
+                {}
+              ],
+              "visual_models": [
                 {}
               ],
               "links": [

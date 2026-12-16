@@ -26,6 +26,10 @@ class DcimNodeKind(models.TextChoices):
     CRAH = "crah", "CRAH cooling unit"
     CABLE_TRAY = "cable_tray", "Overhead cable tray"
     PATCH_PANEL = "patch_panel", "Core switch / patch panel"
+    IN_ROW_COOLER = "in_row_cooler", "In-row cooler"
+    REAR_DOOR_HEAT_EXCHANGER = "rear_door_hx", "Rear-door heat exchanger"
+    FIRE_PANEL = "fire_panel", "Fire alarm / suppression panel"
+    LEAK_SENSOR = "leak_sensor", "Leak detection sensor"
 
 
 class PowerFeedBus(models.TextChoices):
@@ -88,6 +92,14 @@ class DcimInfrastructureNode(TimeStampedModel, UserStampedModel):
     name = models.CharField(max_length=120)
     kind = models.CharField(max_length=24, choices=DcimNodeKind.choices)
     power_feed = models.CharField(max_length=16, choices=PowerFeedBus.choices, default=PowerFeedBus.NONE)
+    visual_model = models.ForeignKey(
+        "labs.VisualModelAsset",
+        related_name="dcim_nodes",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        help_text="3D model drawn for this node; without one the room draws a box in the kind's colour.",
+    )
     position_x_mm = models.IntegerField(
         validators=[MinValueValidator(-100000), MaxValueValidator(100000)],
         help_text="Node centre from the room back-left corner across room width (mm).",

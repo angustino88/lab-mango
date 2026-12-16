@@ -43,6 +43,20 @@ class MappingRoomSerializer(serializers.Serializer):
     layout_columns = serializers.IntegerField(allow_null=True)
     length_m = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True, required=False)
     width_m = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True, required=False)
+    usable_height_m = serializers.DecimalField(
+        max_digits=9, decimal_places=3, allow_null=True, required=False, help_text="Clear height to the ceiling."
+    )
+    floor_load_kn_m2 = serializers.DecimalField(
+        max_digits=6, decimal_places=2, allow_null=True, required=False, help_text="Rated floor load in kN/m²."
+    )
+    geometry = serializers.JSONField(
+        required=False,
+        default=dict,
+        help_text="Walls, door and window openings and columns in mm; {} if not recorded.",
+    )
+    floor_tiles = serializers.JSONField(
+        required=False, default=dict, help_text="Raised-floor tiles that are not solid; {} if not recorded."
+    )
     conditions = MappingConditionsSerializer(allow_null=True, required=False)
 
 

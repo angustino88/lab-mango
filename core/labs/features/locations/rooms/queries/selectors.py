@@ -31,7 +31,8 @@ def get_room_for_mapping(*, room_id):
 
 def room_mapping_rows(*, room_ids):
     return Room.objects.filter(pk__in=room_ids, deleted_at__isnull=True).order_by("pk").values(
-        "id", "uid", "sku", "name", "layout_rows", "layout_columns", "length_m", "width_m"
+        "id", "uid", "sku", "name", "layout_rows", "layout_columns", "length_m", "width_m",
+        "usable_height_m", "floor_load_kn_m2", "geometry", "floor_tiles"
     )
 
 

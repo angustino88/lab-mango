@@ -38,6 +38,7 @@ class DcimNodeSerializer(serializers.Serializer):
     airflow_cfm = serializers.IntegerField(allow_null=True, read_only=True)
     is_redundant = serializers.BooleanField(read_only=True)
     metadata = serializers.DictField(read_only=True)
+    visual_model_id = serializers.IntegerField(allow_null=True, read_only=True)
     created_at = serializers.DateTimeField(source="created", read_only=True)
     updated_at = serializers.DateTimeField(source="modified", read_only=True)
 
@@ -62,6 +63,7 @@ class DcimNodeCreateSerializer(serializers.Serializer):
     airflow_cfm = serializers.IntegerField(min_value=1, allow_null=True, required=False, default=None)
     is_redundant = serializers.BooleanField(required=False, default=False)
     metadata = serializers.DictField(required=False, default=dict)
+    visual_model_id = serializers.IntegerField(min_value=1, allow_null=True, required=False, default=None)
 
 
 class DcimNodeUpdateSerializer(serializers.Serializer):
@@ -84,6 +86,7 @@ class DcimNodeUpdateSerializer(serializers.Serializer):
     airflow_cfm = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     is_redundant = serializers.BooleanField(required=False)
     metadata = serializers.DictField(required=False)
+    visual_model_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
 
 
 class WaypointsField(serializers.ListField):
@@ -251,9 +254,33 @@ class DcimThermalSummarySerializer(serializers.Serializer):
     max_inlet_temp_c = serializers.FloatField(allow_null=True)
 
 
+class DcimVisualModelSerializer(serializers.Serializer):
+    """3D model of a node, as the room mapping sends station models."""
+
+    id = serializers.IntegerField()
+    url = serializers.SerializerMethodField()
+    detail_url = serializers.SerializerMethodField(help_text="Close-up GLB, or an empty string: then use url.")
+    sha256 = serializers.CharField()
+    rotation = serializers.FloatField()
+    surface = serializers.FloatField()
+    storage_spec = serializers.JSONField(required=False, default=dict)
+
+    def get_url(self, asset) -> str:
+        request = self.context.get("request")
+        return request.build_absolute_uri(asset["url"]) if request else asset["url"]
+
+    def get_detail_url(self, asset) -> str:
+        detail = asset.get("detail_url") or ""
+        request = self.context.get("request")
+        return request.build_absolute_uri(detail) if request and detail else detail
+
+
 class RoomDcimTopologySerializer(serializers.Serializer):
     room_id = serializers.IntegerField()
     nodes = DcimNodeSerializer(many=True)
+    visual_models = DcimVisualModelSerializer(
+        many=True, required=False, help_text="Models of the nodes that have one."
+    )
     links = DcimLinkSerializer(many=True)
     containment_zones = DcimContainmentZoneSerializer(many=True)
     power_summary = DcimPowerSummarySerializer()

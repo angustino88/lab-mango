@@ -1053,6 +1053,10 @@ components:
           type: object
           additionalProperties: {}
           readOnly: true
+        visual_model_id:
+          type: integer
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -1082,6 +1086,7 @@ components:
       - room_id
       - supply_air_temp_c
       - updated_at
+      - visual_model_id
       - width_mm
       x-embedded-resource: true
     DcimNodeCreate:
@@ -1159,6 +1164,10 @@ components:
         metadata:
           type: object
           additionalProperties: {}
+        visual_model_id:
+          type: integer
+          minimum: 1
+          nullable: true
       required:
       - code
       - kind
@@ -1180,6 +1189,10 @@ components:
       - crah
       - cable_tray
       - patch_panel
+      - in_row_cooler
+      - rear_door_hx
+      - fire_panel
+      - leak_sensor
       type: string
       description: '* `ups` - UPS
 
@@ -1193,7 +1206,15 @@ components:
 
         * `cable_tray` - Overhead cable tray
 
-        * `patch_panel` - Core switch / patch panel'
+        * `patch_panel` - Core switch / patch panel
+
+        * `in_row_cooler` - In-row cooler
+
+        * `rear_door_hx` - Rear-door heat exchanger
+
+        * `fire_panel` - Fire alarm / suppression panel
+
+        * `leak_sensor` - Leak detection sensor'
     DcimNodeUpdateSerializersDcimNodeDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -1311,6 +1332,35 @@ components:
       - cooling_utilization_ratio
       - heat_load_w
       - max_inlet_temp_c
+    DcimVisualModel:
+      type: object
+      description: 3D model of a node, as the room mapping sends station models.
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+          readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: 'Close-up GLB, or an empty string: then use url.'
+        sha256:
+          type: string
+        rotation:
+          type: number
+          format: double
+        surface:
+          type: number
+          format: double
+        storage_spec: {}
+      required:
+      - detail_url
+      - id
+      - rotation
+      - sha256
+      - surface
+      - url
     NullEnum:
       enum:
       - null
@@ -1478,6 +1528,10 @@ components:
         metadata:
           type: object
           additionalProperties: {}
+        visual_model_id:
+          type: integer
+          minimum: 1
+          nullable: true
     PathwayEnum:
       enum:
       - overhead
@@ -1547,6 +1601,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DcimNode'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/DcimVisualModel'
+          description: Models of the nodes that have one.
         links:
           type: array
           items:

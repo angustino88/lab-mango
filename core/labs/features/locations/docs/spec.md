@@ -108,3 +108,21 @@ python manage.py audit_rack_stations --fix --place-shelves    # repair
 station's width, depth and units (run `seed_reference_models` first), and gives each bench with no position the
 lowest free units as a shelf (`--shelf-units`, default 2). A rack-mountable device can instead be mounted at a U
 position from the rack inspector.
+
+## Room geometry, floor tiles and floor load
+
+`Room.geometry`, `Room.floor_tiles` and `Room.floor_load_kn_m2` describe the room for the 3D data hall. Both JSON
+fields are optional (`{}` = not recorded) and normalized on write by `rooms/geometry.py`:
+
+- `geometry` (schema 1): `walls` from `[x_mm, y_mm]` to `[x_mm, y_mm]` in the room frame (the same frame as slot
+  `x_mm`/`y_mm`), `thickness_mm` (default 200) and `openings` (`door`, `double_door`, `window`) at `offset_mm`
+  along the wall with `width_mm`, `sill_mm` and `height_mm` (defaults: door 0 / 2100 mm, window 900 / 1200 mm).
+  Openings must fit their wall and not overlap. `columns` at `x_mm`/`y_mm` with `width_mm`/`depth_mm`.
+- `floor_tiles` (schema 1): `tile_mm` (500, 600 or 610) and the tiles that are not plain solid tiles by `col`/`row`:
+  `perforated` and `grate` with `open_percent` (defaults 25 and 56), and `cutout`. Solid tiles are dropped.
+- The ceiling is `usable_height_m`.
+
+The room mapping and the dashboard layout send all four on each room.
+
+DCIM nodes take an optional `visual_model_id`; the topology read sends those models in `visual_models`. New node
+kinds: `in_row_cooler`, `rear_door_hx`, `fire_panel`, `leak_sensor`.

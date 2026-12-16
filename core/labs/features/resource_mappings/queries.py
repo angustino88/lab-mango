@@ -447,7 +447,20 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
     if collection == "rooms":
         return {
             key: row[key]
-            for key in ("id", "uid", "sku", "name", "layout_rows", "layout_columns", "length_m", "width_m")
+            for key in (
+                "id",
+                "uid",
+                "sku",
+                "name",
+                "layout_rows",
+                "layout_columns",
+                "length_m",
+                "width_m",
+                "usable_height_m",
+                "floor_load_kn_m2",
+                "geometry",
+                "floor_tiles",
+            )
         }
     if collection == "room_slots":
         return {

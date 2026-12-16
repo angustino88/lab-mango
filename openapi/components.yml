@@ -8168,6 +8168,10 @@ components:
           type: object
           additionalProperties: {}
           readOnly: true
+        visual_model_id:
+          type: integer
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -8197,6 +8201,7 @@ components:
       - room_id
       - supply_air_temp_c
       - updated_at
+      - visual_model_id
       - width_mm
       x-embedded-resource: true
     DcimNodeCreate:
@@ -8274,6 +8279,10 @@ components:
         metadata:
           type: object
           additionalProperties: {}
+        visual_model_id:
+          type: integer
+          minimum: 1
+          nullable: true
       required:
       - code
       - kind
@@ -8295,6 +8304,10 @@ components:
       - crah
       - cable_tray
       - patch_panel
+      - in_row_cooler
+      - rear_door_hx
+      - fire_panel
+      - leak_sensor
       type: string
       description: '* `ups` - UPS
 
@@ -8308,7 +8321,15 @@ components:
 
         * `cable_tray` - Overhead cable tray
 
-        * `patch_panel` - Core switch / patch panel'
+        * `patch_panel` - Core switch / patch panel
+
+        * `in_row_cooler` - In-row cooler
+
+        * `rear_door_hx` - Rear-door heat exchanger
+
+        * `fire_panel` - Fire alarm / suppression panel
+
+        * `leak_sensor` - Leak detection sensor'
     DcimNodeUpdateSerializersDcimNodeDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -8426,6 +8447,35 @@ components:
       - cooling_utilization_ratio
       - heat_load_w
       - max_inlet_temp_c
+    DcimVisualModel:
+      type: object
+      description: 3D model of a node, as the room mapping sends station models.
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+          readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: 'Close-up GLB, or an empty string: then use url.'
+        sha256:
+          type: string
+        rotation:
+          type: number
+          format: double
+        surface:
+          type: number
+          format: double
+        storage_spec: {}
+      required:
+      - detail_url
+      - id
+      - rotation
+      - sha256
+      - surface
+      - url
     DeliveryUpload:
       type: object
       description: 'Multipart form data: the delivery as JSON text and its proof of
@@ -20562,6 +20612,23 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        usable_height_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+          nullable: true
+          description: Clear height to the ceiling.
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated floor load in kN/m\xB2."
+        geometry:
+          description: Walls, door and window openings and columns in mm; {} if not
+            recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not solid; {} if not recorded.
         conditions:
           allOf:
           - $ref: '#/components/schemas/MappingConditions'
@@ -22267,6 +22334,10 @@ components:
         metadata:
           type: object
           additionalProperties: {}
+        visual_model_id:
+          type: integer
+          minimum: 1
+          nullable: true
     PatchedDraftLinePatchInput:
       type: object
       properties:
@@ -22698,6 +22769,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -26780,6 +26863,21 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           readOnly: true
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          readOnly: true
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          readOnly: true
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         coordinate_unit:
           type: string
           readOnly: true
@@ -26853,8 +26951,11 @@ components:
       - created_at
       - department
       - floor
+      - floor_load_kn_m2
       - floor_plan_revision
       - floor_plan_url
+      - floor_tiles
+      - geometry
       - group
       - id
       - image_url
@@ -26957,6 +27058,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -27009,6 +27122,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DcimNode'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/DcimVisualModel'
+          description: Models of the nodes that have one.
         links:
           type: array
           items:
@@ -27787,6 +27905,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64

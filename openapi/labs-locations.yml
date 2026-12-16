@@ -4387,6 +4387,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -4919,6 +4931,21 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           readOnly: true
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          readOnly: true
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          readOnly: true
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         coordinate_unit:
           type: string
           readOnly: true
@@ -4992,8 +5019,11 @@ components:
       - created_at
       - department
       - floor
+      - floor_load_kn_m2
       - floor_plan_revision
       - floor_plan_url
+      - floor_tiles
+      - geometry
       - group
       - id
       - image_url
@@ -5096,6 +5126,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -5819,6 +5861,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
