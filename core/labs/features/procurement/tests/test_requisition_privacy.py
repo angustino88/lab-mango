@@ -66,7 +66,7 @@ def test_a_coordinator_it_is_not_shared_with_cannot_find_it_anywhere(owner, orde
 
 
 def test_a_storekeeper_sees_sent_requisitions_and_receives_but_does_not_act(owner, ordered):
-    keeper_user = _person("priv-keeper", "store")
+    keeper_user = _person("priv-keeper", "storekeeper")
     keeper = _client(keeper_user)
     draft = _create(_client(owner))
 
@@ -159,7 +159,7 @@ def test_lists_say_who_may_receive_each_row_and_filter_on_it(owner, ordered):
     readers = {
         "owner": (owner_client, True),
         "editor": (_client(editor_user), True),
-        "storekeeper": (_client(_person("priv-store", "store")), True),
+        "storekeeper": (_client(_person("priv-store", "storekeeper")), True),
         "viewer": (_client(viewer_user), False),
         "auditor": (_client(_person("priv-auditor", "admin")), False),
     }

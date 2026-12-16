@@ -142,7 +142,7 @@ no longer readable by every lab coordinator. Three permissions open the procurem
 | Permission | Held by | Grants |
 |---|---|---|
 | `procurement.request` | Lab Coordinator (and so Administrator) | Raise requisitions; be invited as a collaborator. |
-| `procurement.receive` | Storekeeper (new `store` role, assigned through a URS group) | Read every requisition once it has been sent, attach evidence, record and void goods receipts and loan returns. No other action. |
+| `procurement.receive` | Storekeeper (new `storekeeper` role, assigned through a URS group) | Read every requisition once it has been sent, attach evidence, record and void goods receipts and loan returns. No other action. |
 | `procurement.view_all` | Lab Administrator | Read every requisition, drafts included, read only (audit, and requisitions whose creator left). |
 
 `finance.manage` no longer touches requisitions: it covers expenses and finance reports only. The aggregated

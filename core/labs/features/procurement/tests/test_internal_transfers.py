@@ -193,7 +193,7 @@ def test_a_duplicate_keeps_an_active_source_unit(client, units):
 
 @pytest.fixture
 def keeper():
-    return grant_labs_role(User.objects.create_user(username="transfer-keeper", display_name="Keeper"), "store")
+    return grant_labs_role(User.objects.create_user(username="transfer-keeper", display_name="Keeper"), "storekeeper")
 
 
 def _as(user):

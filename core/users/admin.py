@@ -81,8 +81,14 @@ def _group_permission_snapshot(group) -> list[str]:
 # ----------------------------------------------------------------------------------------------
 # Presentation helpers (display only; no access decisions are made here)
 
-_ROLE_LABELS = {"admin": _("Lab Administrator"), "coord": _("Lab Coordinator"), "member": _("Lab Member"), "": _("No role")}
-_ROLE_COLORS = {"admin": "#b42318", "coord": "#175cd3", "member": "#067647", "": "#667085", "superuser": "#6941c6"}
+_ROLE_LABELS = {
+    "admin": _("Lab Administrator"),
+    "coord": _("Lab Coordinator"),
+    "storekeeper": _("Lab Storekeeper"),
+    "member": _("Lab Member"),
+    "": _("No role"),
+}
+_ROLE_COLORS = {"admin": "#b42318", "coord": "#175cd3", "storekeeper": "#b54708", "member": "#067647", "": "#667085", "superuser": "#6941c6"}
 _ROLE_RIGHTS = (
     ("admin", _("Everything a coordinator can do, plus the user directory (groups and members).")),
     (
@@ -90,6 +96,13 @@ _ROLE_RIGHTS = (
         _(
             "Manages benches, equipment, licenses, rooms and monitoring; procurement, expenses and finance "
             "reports; approves other people's bookings."
+        ),
+    ),
+    (
+        "storekeeper",
+        _(
+            "Receives deliveries: sees every requisition sent to the company and records goods receipts, "
+            "delivery evidence and loan returns. Usually combined with another role; also works as a Lab Member."
         ),
     ),
     ("member", _("Reads the dashboard and the leaderboard; creates and changes their own bookings.")),
