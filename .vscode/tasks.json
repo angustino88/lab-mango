@@ -74,6 +74,10 @@
       "command": "uv run python manage.py collectstatic --noinput; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; & \"${workspaceFolder}/.venv/Scripts/python.exe\" -m uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload",
       "options": {
         "cwd": "${workspaceFolder}",
+        "env": {
+          "HTTP_PROXY": "http://127.0.0.1:3128",
+          "HTTPS_PROXY": "http://127.0.0.1:3128"
+        },
         "shell": {
           "executable": "powershell.exe",
           "args": ["-NoProfile", "-Command"]
