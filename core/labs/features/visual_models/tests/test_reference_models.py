@@ -87,7 +87,7 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("mobile-lab-cart", 0.878),
         ("fume-hood", 0.922),
         ("hil-test-rack", 0.983),
-        ("embedded-test-rack", 0.908),
+        ("embedded-test-rack", 0.777),
         ("cable-tray-overhead", 0.900),
         ("esd-assembly-table", 0.900),
         ("two-tier-instrument-bench", 0.900),
@@ -414,7 +414,7 @@ def test_command_sets_equipment_category_defaults(monkeypatch):
         ("electronics-dry-cabinet", 6, 2),
         ("safety-cabinet", 4, 2),
         ("ventilated-equipment-locker", 6, 6),
-        ("embedded-test-rack", 7, 4),
+        ("embedded-test-rack", 7, 7),
         ("battery-test-cabinet", 3, 2),
     ],
 )
