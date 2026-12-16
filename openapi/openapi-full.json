@@ -37367,7 +37367,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionSourcePeopleSerializersRequisitionPersonListResponse"
+                  "$ref": "#/components/schemas/RequisitionSourcePeopleSummarySerializersUserReferenceListResponse"
                 }
               }
             },
@@ -76150,20 +76150,12 @@
             "readOnly": true
           },
           "recorded_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "recorded_at": {
@@ -76182,20 +76174,12 @@
             "nullable": true
           },
           "voided_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "void_reason": {
@@ -76475,20 +76459,12 @@
             "readOnly": true
           },
           "recorded_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "recorded_at": {
@@ -76507,20 +76483,12 @@
             "nullable": true
           },
           "voided_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "void_reason": {
@@ -82771,20 +82739,12 @@
             "readOnly": true
           },
           "actor": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true,
             "description": "Who saved it; null for an API key or a removed account."
           },
@@ -87995,7 +87955,7 @@
           "source_user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -88162,7 +88122,7 @@
           "requested_by": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true,
@@ -88177,7 +88137,7 @@
           "approvers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RequisitionPerson"
+              "$ref": "#/components/schemas/UserReference"
             },
             "readOnly": true,
             "description": "People asked to approve; only they may decide."
@@ -88189,7 +88149,7 @@
           "decided_by": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true,
@@ -88288,20 +88248,12 @@
             "nullable": true
           },
           "actor": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "actor_ref": {
@@ -88417,7 +88369,7 @@
           "user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true
@@ -88433,7 +88385,7 @@
           "invited_by": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -88518,7 +88470,7 @@
           "owner": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true,
@@ -88783,7 +88735,7 @@
           "source_user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -88797,7 +88749,7 @@
           "owner": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -88987,20 +88939,12 @@
             "readOnly": true
           },
           "uploaded_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "uploaded_at": {
@@ -89019,20 +88963,12 @@
             "nullable": true
           },
           "voided_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "void_reason": {
@@ -89248,7 +89184,7 @@
           "source_user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -89371,7 +89307,7 @@
           "user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true
@@ -90120,24 +90056,6 @@
           "pagination"
         ]
       },
-      "RequisitionPerson": {
-        "type": "object",
-        "description": "A lab coordinator or administrator taking part in a requisition (relation, REL-3).",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "readOnly": true
-          },
-          "name": {
-            "type": "string",
-            "readOnly": true
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ]
-      },
       "RequisitionPresence": {
         "type": "object",
         "properties": {
@@ -90149,7 +90067,7 @@
           "online": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RequisitionPerson"
+              "$ref": "#/components/schemas/UserReference"
             },
             "readOnly": true,
             "description": "Seen in the last 30 seconds."
@@ -90551,14 +90469,14 @@
         ],
         "x-embedded-resource": true
       },
-      "RequisitionSourcePeopleSerializersRequisitionPersonListResponse": {
+      "RequisitionSourcePeopleSummarySerializersUserReferenceListResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RequisitionPerson"
+              "$ref": "#/components/schemas/UserReference"
             }
           }
         },
