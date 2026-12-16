@@ -1,4 +1,4 @@
-# LabMango Backend
+# prj-labmango-backend-refactor
 
 Django 5.2 REST and WebSocket backend for LabMango. The codebase is a modular Django monolith with business features, domain-neutral common primitives, technical infrastructure adapters, and project configuration. Existing feature layouts are transitional; new and rebuilt features follow the [canonical feature template](docs/architecture/feature-template.md).
 
