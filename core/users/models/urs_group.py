@@ -18,7 +18,7 @@ class URSGroup(models.Model):
     urs_group_id = models.PositiveBigIntegerField()
     active = models.BooleanField(default=True)
     labs_role = models.CharField(
-        max_length=10,
+        max_length=20,
         blank=True,
         default="",
         choices=LABS_ROLE_CHOICES,
@@ -38,7 +38,7 @@ class URSGroup(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["urs_group_id"], name="users_ursgroup_unique_urs_group_id"),
             models.CheckConstraint(
-                condition=models.Q(labs_role__in=["", "admin", "coord", "store", "member"]),
+                condition=models.Q(labs_role__in=["", "admin", "coord", "storekeeper", "member"]),
                 name="users_ursgroup_valid_labs_role",
             ),
             models.CheckConstraint(

@@ -84,11 +84,11 @@ def _group_permission_snapshot(group) -> list[str]:
 _ROLE_LABELS = {
     "admin": _("Lab Administrator"),
     "coord": _("Lab Coordinator"),
-    "store": _("Lab Storekeeper"),
+    "storekeeper": _("Lab Storekeeper"),
     "member": _("Lab Member"),
     "": _("No role"),
 }
-_ROLE_COLORS = {"admin": "#b42318", "coord": "#175cd3", "store": "#b54708", "member": "#067647", "": "#667085", "superuser": "#6941c6"}
+_ROLE_COLORS = {"admin": "#b42318", "coord": "#175cd3", "storekeeper": "#b54708", "member": "#067647", "": "#667085", "superuser": "#6941c6"}
 _ROLE_RIGHTS = (
     ("admin", _("Everything a coordinator can do, plus the user directory (groups and members).")),
     (
@@ -99,7 +99,7 @@ _ROLE_RIGHTS = (
         ),
     ),
     (
-        "store",
+        "storekeeper",
         _(
             "Receives deliveries: sees every requisition sent to the company and records goods receipts, "
             "delivery evidence and loan returns. Usually combined with another role; also works as a Lab Member."

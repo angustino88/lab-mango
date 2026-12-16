@@ -10,7 +10,7 @@ Stored values are persisted and must not change; labels are the names people see
   configuration, imports, device profile approval.
 * Lab Coordinator (``coord``): runs daily lab operations: resources, downtime, everyone's bookings and
   their approval, monitoring, procurement, expenses and finance reports, service desk requests.
-* Lab Storekeeper (``store``): receives deliveries: sees every requisition sent to the company and records goods
+* Lab Storekeeper (``storekeeper``): receives deliveries: sees every requisition sent to the company and records goods
   receipts, delivery evidence and loan returns for them. Usually combined with another role.
 * Lab Member (``member``): uses the lab: dashboard, leaderboard and own bench bookings.
 
@@ -28,7 +28,7 @@ class LabsRole(models.TextChoices):
 
     ADMIN = "admin", "Lab Administrator"
     COORDINATOR = "coord", "Lab Coordinator"
-    STOREKEEPER = "store", "Lab Storekeeper"
+    STOREKEEPER = "storekeeper", "Lab Storekeeper"
     MEMBER = "member", "Lab Member"
 
 

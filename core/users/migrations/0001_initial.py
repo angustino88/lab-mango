@@ -2,7 +2,7 @@
 
 Hand-written: PostgreSQL triggers that make RoleAuditEvent append-only (no UPDATE or DELETE).
 
-Written plan (AGENTS.md rule 6), 2026-12-15: the Storekeeper role (`store`) is added in place to the
+Written plan (AGENTS.md rule 6), 2026-12-15: the Storekeeper role (`storekeeper`) is added in place to the
 `labs_role` choices and to the `users_ursgroup_valid_labs_role` check, since no database is deployed;
 `makemigrations --check` is clean afterwards.
 """
@@ -410,12 +410,12 @@ class Migration(migrations.Migration):
                         choices=[
                             ("admin", "Lab Administrator"),
                             ("coord", "Lab Coordinator"),
-                            ("store", "Lab Storekeeper"),
+                            ("storekeeper", "Lab Storekeeper"),
                             ("member", "Lab Member"),
                         ],
                         default="",
                         help_text="Labs role granted to members of the linked Django group. Empty grants no Labs role.",
-                        max_length=10,
+                        max_length=20,
                         verbose_name="Labs role",
                     ),
                 ),
@@ -488,7 +488,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="ursgroup",
             constraint=models.CheckConstraint(
-                condition=models.Q(("labs_role__in", ["", "admin", "coord", "store", "member"])),
+                condition=models.Q(("labs_role__in", ["", "admin", "coord", "storekeeper", "member"])),
                 name="users_ursgroup_valid_labs_role",
             ),
         ),
