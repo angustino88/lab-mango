@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from django.db.models import (
     BooleanField,
@@ -30,7 +30,6 @@ from django.db.models import (
     When,
 )
 from django.utils import timezone
-from django_stubs_ext import WithAnnotations
 
 from core.common.domain.errors import NotFound
 from core.labs.features.equipment.public import active_bench_assignments, equipment_ids_on_bench
@@ -45,6 +44,10 @@ from core.labs.models.monitoring import (
 )
 
 from ..contracts import DISCOVERY_COLLECTOR_KEY
+
+if TYPE_CHECKING:
+    # django-stubs is a dev-only dependency: the production image does not install it.
+    from django_stubs_ext import WithAnnotations
 
 FRESHNESS_WINDOW = timedelta(seconds=120)
 HISTORY_SCAN_LIMIT = 200
