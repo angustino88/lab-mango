@@ -7,7 +7,7 @@ from typing import Any
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
-from core.service_desk.contracts import OutboxChannel, OutboxStatus
+from core.service_desk.contracts import TICKET_TYPE_CHOICES, OutboxChannel, OutboxStatus
 from core.service_desk.features.tickets.application.policies import can_view_ticket
 from core.service_desk.features.tickets.application.shared import actor_display_name
 from core.service_desk.models.outbox import NotificationOutbox
@@ -19,6 +19,53 @@ User = get_user_model()
 
 BOTH_CHANNELS = (OutboxChannel.EMAIL, OutboxChannel.IN_APP)
 IN_APP_ONLY = (OutboxChannel.IN_APP,)
+
+# Ticket edits that people on the ticket are told about, in display order. Every other edit (impact, urgency,
+# external reference, team, labels, parent) stays in the ticket history only: it is triage, not news.
+NOTIFIED_UPDATE_FIELDS = {
+    "subject": "Subject",
+    "priority": "Priority",
+    "category": "Category",
+    "ticket_type": "Type",
+    "due_date": "Due date",
+    "description": "Description",
+}
+# Free text that can be long or sensitive: say that it changed, never copy it into the message.
+CHANGED_ONLY_FIELDS = frozenset({"description"})
+_TICKET_TYPE_LABELS = dict(TICKET_TYPE_CHOICES)
+
+
+def _display(field: str, value: Any) -> str:
+    if value in (None, ""):
+        return "None"
+    if field == "ticket_type":
+        return str(_TICKET_TYPE_LABELS.get(value, value))
+    if field == "due_date":
+        from datetime import date
+
+        return f"{date.fromisoformat(value):%a %d %b %Y}"
+    return str(value)
+
+
+def notified_changes(changes: dict[str, dict[str, Any]]) -> list[dict[str, str]]:
+    """The subset of an update's ``changes`` worth notifying about, as display rows ``{field, label, old, new}``."""
+    rows = []
+    for field, label in NOTIFIED_UPDATE_FIELDS.items():
+        change = changes.get(field)
+        if change is None:
+            continue
+        if field in CHANGED_ONLY_FIELDS:
+            rows.append({"field": field, "label": label, "old": "", "new": "Updated"})
+        else:
+            rows.append(
+                {
+                    "field": field,
+                    "label": label,
+                    "old": _display(field, change.get("old")),
+                    "new": _display(field, change.get("new")),
+                }
+            )
+    return rows
 
 
 def _get_service_desk_agents_and_admins() -> list[Any]:
@@ -167,6 +214,20 @@ def queue_ticket_notifications(
                     f"Ticket [{ticket.key}] is now assigned to {actor_display_name(ticket.assignee, default='nobody')}.",
                 ),
             )
+
+        elif event_name == "ticket_updated":
+            rows = (extra or {}).get("changes") or []
+            if rows:
+                labels = [row["label"].lower() for row in rows]
+                summary = labels[0] if len(labels) == 1 else f"{', '.join(labels[:-1])} and {labels[-1]}"
+                send(
+                    [ticket.requester, assignee, *_watchers(ticket)],
+                    BOTH_CHANNELS,
+                    payload(
+                        f"Ticket Updated: {ticket.subject}",
+                        f"{base_payload['actor_name']} updated the {summary} of ticket [{ticket.key}].",
+                    ),
+                )
 
         elif event_name == "ticket_routed":
             send(

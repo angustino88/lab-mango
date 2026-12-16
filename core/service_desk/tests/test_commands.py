@@ -175,6 +175,97 @@ class TestTicketUpdateAndConcurrency:
 
 
 @pytest.mark.django_db
+class TestTicketUpdateNotifications:
+    """Only the edits in NOTIFIED_UPDATE_FIELDS are sent to people on the ticket; triage edits stay in history."""
+
+    def _ticket(self, setup, requester):
+        return create_ticket(
+            CreateTicketInput(
+                subject="Microscope focus drift",
+                description="Original description",
+                category_id=setup["category"].id,
+                priority_id=setup["priority_med"].id,
+            ),
+            actor=requester,
+        )
+
+    def test_update_notifies_requester_with_filtered_changes_only(
+        self, service_desk_setup, requester_user, agent_user
+    ):
+        ticket = self._ticket(service_desk_setup, requester_user)
+        update_ticket(
+            UpdateTicketInput(
+                ticket_key=ticket.key,
+                version=ticket.version,
+                subject="Microscope focus drifts after warm-up",
+                priority_id=service_desk_setup["priority_high"].id,
+                description="Secret internal detail",
+                impact="1",
+                external_reference="EXT-42",
+            ),
+            actor=agent_user,
+        )
+        rows = NotificationOutbox.objects.filter(payload__event_name="ticket_updated")
+        assert {(row.recipient, row.channel) for row in rows} == {
+            (requester_user, "email"),
+            (requester_user, "in_app"),
+        }
+        payload = rows.first().payload
+        assert [change["field"] for change in payload["changes"]] == ["subject", "priority", "description"]
+        assert payload["changes"][1] == {"field": "priority", "label": "Priority", "old": "Medium", "new": "High"}
+        assert payload["changes"][2] == {"field": "description", "label": "Description", "old": "", "new": "Updated"}
+        assert "Secret internal detail" not in str(payload) and "EXT-42" not in str(payload)
+        assert payload["message"].endswith(f"updated the subject, priority and description of ticket [{ticket.key}].")
+        # The full edit, including the filtered-out fields, is still in the ticket history.
+        activity = TicketActivity.objects.get(ticket=ticket, event_type=ActivityEventType.UPDATED.value)
+        assert {"impact", "external_reference", "description"} <= set(activity.payload["changes"])
+
+    def test_triage_only_update_sends_nothing(self, service_desk_setup, requester_user, agent_user):
+        ticket = self._ticket(service_desk_setup, requester_user)
+        update_ticket(
+            UpdateTicketInput(
+                ticket_key=ticket.key, version=ticket.version, impact="1", external_reference="EXT-1"
+            ),
+            actor=agent_user,
+        )
+        assert not NotificationOutbox.objects.filter(payload__event_name="ticket_updated").exists()
+
+    def test_actor_is_not_notified_of_own_update(self, service_desk_setup, requester_user):
+        ticket = self._ticket(service_desk_setup, requester_user)
+        update_ticket(
+            UpdateTicketInput(ticket_key=ticket.key, version=ticket.version, subject="Renamed"), actor=requester_user
+        )
+        assert not NotificationOutbox.objects.filter(payload__event_name="ticket_updated").exists()
+
+    def test_update_email_lists_only_filtered_changes(self, service_desk_setup, requester_user, agent_user, settings):
+        from django.core import mail
+
+        from core.service_desk.features.tickets.application.tasks import process_notification_outbox
+
+        settings.SERVICE_DESK_BASE_URL = "https://mango.example.com"
+        ticket = self._ticket(service_desk_setup, requester_user)
+        NotificationOutbox.objects.all().delete()
+        update_ticket(
+            UpdateTicketInput(
+                ticket_key=ticket.key,
+                version=ticket.version,
+                priority_id=service_desk_setup["priority_high"].id,
+                external_reference="EXT-42",
+            ),
+            actor=agent_user,
+        )
+        process_notification_outbox()
+        (email,) = mail.outbox
+        assert email.subject == f"[{ticket.key}] Ticket Updated: Microscope focus drift"
+        assert "Priority: Medium -> High" in email.body and "EXT-42" not in email.body
+        html = email.alternatives[0][0]
+        assert "<title>Ticket Updated: Microscope focus drift</title>" in html
+        assert ">Medium<" in html and ">High<" in html and "EXT-42" not in html
+        assert f'href="https://mango.example.com/service-desk/{ticket.key}"' in html
+        assert "EDS" not in html
+
+
+@pytest.mark.django_db
 class TestTicketAssignment:
     def test_agent_can_assign(self, service_desk_setup, agent_user, requester_user):
         ticket = create_ticket(
