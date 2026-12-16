@@ -73,7 +73,7 @@ class UserAADLoginView(AuthAPIView):
             return self.respond_problem(
                 "unauthorized",
                 code="invalid_sso_token",
-                detail="Microsoft Token is invalid or expired",
+                detail="The Microsoft token is invalid or has expired.",
             )
 
         refresh_token = data.pop("refresh")

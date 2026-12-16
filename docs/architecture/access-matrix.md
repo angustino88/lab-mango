@@ -25,7 +25,7 @@ marked below (higher roles hold everything lower roles hold). Superusers hold ev
 | `agent.manage` | Read, register, grant, revoke and decommission agents |  |  | yes | yes |
 | `service_desk.handle` | Handle service desk tickets as an agent |  |  | yes | yes |
 | `procurement.receive` | See every requisition sent to the company and record its deliveries, delivery evidence and loan returns |  | yes |  |  |
-| `equipment_reference.manage` | Add equipment reference data: catalogs and the lookups equipment points at (OD12) |  |  |  | yes |
+| `equipment_reference.manage` | Add equipment reference data: catalogs and the lookups equipment points at |  |  |  | yes |
 | `license_check.manage` | Change which license checks agents run |  |  |  | yes |
 | `workbook.import` | Import the lab data workbook |  |  |  | yes |
 | `telemetry_profile.approve` | Approve telemetry device profiles after their bench test |  |  |  | yes |

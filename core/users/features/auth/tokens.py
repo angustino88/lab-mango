@@ -18,7 +18,7 @@ def _lock_token(raw_token: str) -> None:
     payload = UntypedToken(raw_token).payload  # type: ignore[arg-type]
     row = OutstandingToken.objects.select_for_update().filter(jti=payload.get(api_settings.JTI_CLAIM)).first()
     if row is None:
-        raise TokenError("Invalid refresh token")
+        raise TokenError("Invalid refresh token.")
 
 
 def rotate_refresh(*, raw_token: str) -> dict[str, str]:
@@ -35,13 +35,13 @@ def rotate_refresh(*, raw_token: str) -> dict[str, str]:
             .first()
         )
         if user is None:
-            raise TokenError("Invalid refresh token")
+            raise TokenError("Invalid refresh token.")
         if settings.ENTRA_SSO_ONLY:
             try:
                 tenant = UUID(refresh["entra_tid"])
                 subject = UUID(refresh["entra_oid"])
             except (ValueError, TypeError, KeyError, AttributeError) as exc:
-                raise TokenError("Invalid refresh token") from exc
+                raise TokenError("Invalid refresh token.") from exc
             if (
                 refresh.get("auth_source") != "entra"
                 or not EntraIdentity.objects.filter(
@@ -50,7 +50,7 @@ def rotate_refresh(*, raw_token: str) -> dict[str, str]:
                     object_id=subject,
                 ).exists()
             ):
-                raise TokenError("Invalid refresh token")
+                raise TokenError("Invalid refresh token.")
         refresh.blacklist()
         replacement = RefreshToken.for_user(user)
         for claim in ("auth_source", "entra_tid", "entra_oid"):

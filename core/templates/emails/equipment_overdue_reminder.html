@@ -7,13 +7,13 @@
         <tr><td style="height:6px;background:{% if final_reminder %}#dc2626{% else %}#f59e0b{% endif %};"></td></tr>
         <tr>
           <td style="padding:24px 28px 8px 28px;">
-            <div style="font-size:13px;color:#64748b;font-weight:700;">Lab Management System</div>
+            <div style="font-size:13px;color:#64748b;font-weight:700;">Lab Mango</div>
             <h1 style="margin:12px 0 8px 0;font-size:21px;color:#92400e;">
               {% if final_reminder %}Final reminder: equipment overdue{% else %}Equipment overdue{% endif %}
             </h1>
             <p style="margin:0 0 8px 0;font-size:15px;color:#0f172a;">Hello {{ borrower_name }},</p>
             <p style="margin:0;font-size:14px;color:#475569;">
-              The equipment below was due back and has not been returned yet. Please bring it to the lab coordinator.
+              The equipment listed below was due for return and has not yet been returned. Please return it to the lab coordinator as soon as possible.
             </p>
             {% if purpose %}<p style="margin:8px 0 0 0;font-size:13px;color:#64748b;">Purpose: {{ purpose }}</p>{% endif %}
           </td>

@@ -107,7 +107,7 @@ def change_lifecycle(command: ChangeLifecycleInput, *, actor) -> Equipment:
             command.receiving_organisation, field="receiving_organisation", limit=ORGANISATION_MAX_LENGTH
         )
         if not organisation:
-            raise ValidationError({"receiving_organisation": "Name the organisation that receives the equipment."})
+            raise ValidationError({"receiving_organisation": "Name the organization that receives the equipment."})
         details = {
             "receiving_organisation": organisation,
             "transfer_date": (command.transfer_date or timezone.localdate()).isoformat(),

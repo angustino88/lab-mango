@@ -109,7 +109,7 @@ def send_storage_quota_management_email(exceeded_quotas: list, receivers: list[s
         grouped[str(row["computer_identifier"])].append(row)
 
     return send_email(
-        subject="[Lab Mango] Storage Quota Incident Summary",
+        subject="[Lab Mango] Weekly Storage Quota Report",
         context={"quotas": grouped.items()},
         template="emails/manage_exceed_quota.html",
         receivers=receivers,

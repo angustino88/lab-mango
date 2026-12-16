@@ -56,7 +56,7 @@ def _decode_id_token(id_token: str) -> dict:
             raise ValueError("Invalid tenant")
         UUID(payload["oid"])
         if not isinstance(payload["nonce"], str) or not payload["nonce"] or not payload["sub"]:
-            raise ValueError("Invalid identity claims")
+            raise ValueError("Invalid identity claims.")
         return payload
     except jwt.PyJWKClientConnectionError as exc:
         logger.warning("Entra JWKS connection failed")
