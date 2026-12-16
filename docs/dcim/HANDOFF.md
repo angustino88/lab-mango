@@ -30,6 +30,23 @@ and the design images).
   - Every room file is pinned in `tests/room_level_sha256.json`: `test_room_files_keep_their_bytes` fails if
     a Builder change touches the room level.
   - Contact sheet: `docs/screenshots/visual-models/hires-close-up-finish-and-hardware.jpg`.
+- storage_spec v2: `detach` actuators (rack side panels), `snap_deg` and `requires`; rack shells write v2.
+- Room fields (https://github.com/angustino88/lab-mango/issues/114):
+  - `Room.geometry` (walls with door and window openings, columns) and `Room.floor_tiles` (perforated, grate,
+    cut-out), validated in `features/locations/rooms/geometry.py`; `Room.floor_load_kn_m2`. All in the room
+    API and the mapping (`usable_height_m` too).
+  - DCIM node kinds `in_row_cooler`, `rear_door_hx`, `fire_panel`, `leak_sensor`; `visual_model` on nodes, and
+    the topology sends `visual_models`. In-row and rear-door coolers count in the thermal summary.
+  - `RoomSlot.reserved_for` (team or project label, not a user) and `reserved_until`, with
+    `POST /rooms/{id}/slots/{slot_id}/actions/reserve` and `.../actions/release`, in the slot list and the
+    mapping.
+  - Telemetry history needed no change: `GET /telemetry/targets/room/{id}/history` serves the 24 h replay.
+- Still open in #114 (each needs a design decision before code):
+  - Sensors at three heights and measured power per feed: proposal is a `mount_point` on
+    `ChannelTargetBinding` (`inlet_top`, `inlet_middle`, `inlet_bottom`, `outlet`, `feed_a`, `feed_b`), copied
+    into `TelemetryLatest` and the rollups at ingest and grouped by it in the room scene. Touches the
+    partitioned reading table and the rollup job.
+  - Perimeter cooling model (supply plenum, return path) for the airflow overlay.
 - Still open in #113:
   - Phase 6 (lab instruments, benches, storage) gets the phase 2 finish only; no new hardware yet.
   - High-resolution decals and fonts: decals are still drawn at one size for both levels.
