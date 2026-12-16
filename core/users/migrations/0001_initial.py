@@ -5,10 +5,16 @@ Hand-written: PostgreSQL triggers that make RoleAuditEvent append-only (no UPDAT
 Written plan (AGENTS.md rule 6), 2026-12-15: the Storekeeper role (`storekeeper`) is added in place to the
 `labs_role` choices and to the `users_ursgroup_valid_labs_role` check, since no database is deployed;
 `makemigrations --check` is clean afterwards.
+
+Written plan (AGENTS.md rule 6), 2026-12-16: extra Labs roles are added in place, since no database is deployed:
+the `User.extra_labs_roles` array and its `users_user_valid_extra_labs_roles` check (`storekeeper`, `finance`), and
+the Lab Finance role (`finance`) in the `labs_role` choices and the `users_ursgroup_valid_labs_role` check.
+`makemigrations --check` is clean afterwards.
 """
 
 import django.contrib.auth.models
 import django.contrib.auth.validators
+import django.contrib.postgres.fields
 import django.db.models.deletion
 import django.db.models.functions.text
 import django.utils.timezone
@@ -208,6 +214,20 @@ class Migration(migrations.Migration):
                 ("display_name", models.CharField(blank=True, max_length=255)),
                 ("department", models.CharField(blank=True, max_length=255)),
                 ("is_urs_managed", models.BooleanField(default=True)),
+                (
+                    "extra_labs_roles",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.CharField(
+                            choices=[("storekeeper", "Lab Storekeeper"), ("finance", "Lab Finance")],
+                            max_length=20,
+                        ),
+                        blank=True,
+                        default=list,
+                        help_text="Lab Storekeeper or Lab Finance, given to this person directly in addition to the roles of their URS groups. They count only while the person is a Lab Coordinator or Lab Administrator. URS sync does not change them.",
+                        size=None,
+                        verbose_name="Extra Labs roles",
+                    ),
+                ),
                 (
                     "avatar",
                     models.ImageField(
@@ -411,6 +431,7 @@ class Migration(migrations.Migration):
                             ("admin", "Lab Administrator"),
                             ("coord", "Lab Coordinator"),
                             ("storekeeper", "Lab Storekeeper"),
+                            ("finance", "Lab Finance"),
                             ("member", "Lab Member"),
                         ],
                         default="",
@@ -478,6 +499,13 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddConstraint(
+            model_name="user",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("extra_labs_roles__contained_by", ["storekeeper", "finance"])),
+                name="users_user_valid_extra_labs_roles",
+            ),
+        ),
+        migrations.AddConstraint(
             model_name="entraidentity",
             constraint=models.UniqueConstraint(fields=("tenant_id", "object_id"), name="users_entra_unique_subject"),
         ),
@@ -488,7 +516,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="ursgroup",
             constraint=models.CheckConstraint(
-                condition=models.Q(("labs_role__in", ["", "admin", "coord", "storekeeper", "member"])),
+                condition=models.Q(("labs_role__in", ["", "admin", "coord", "storekeeper", "finance", "member"])),
                 name="users_ursgroup_valid_labs_role",
             ),
         ),
