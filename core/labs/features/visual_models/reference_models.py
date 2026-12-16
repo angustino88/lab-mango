@@ -1,7 +1,8 @@
 """Reference 3D models built in code: original, license-free GLB files used as catalog defaults.
 
-Every model faces +Z (its front), stands on y = 0, is centred on x and z and is measured in metres. The bytes
-are deterministic, so seeding twice finds the same asset by its sha256.
+Models face +Z, stand on y = 0 and use metres. Freestanding models are centred on x and z.
+Rack devices are centred on x with the front flange at z = 0. Deterministic bytes allow seeding
+to find the same asset by its sha256.
 """
 
 import json
@@ -9,6 +10,7 @@ import math
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Any
 
 from . import textures
@@ -980,7 +982,9 @@ class Builder:
                     accessors.append(
                         {"bufferView": nrm_bv, "componentType": 5126, "count": len(tm.normals), "type": "VEC3"}
                     )
-                    accessors.append({"bufferView": uv_bv, "componentType": 5126, "count": len(tm.uvs), "type": "VEC2"})
+                    accessors.append(
+                        {"bufferView": uv_bv, "componentType": 5126, "count": len(tm.uvs), "type": "VEC2"}
+                    )
                     accessors.append(
                         {"bufferView": idx_bv, "componentType": 5125, "count": len(tm.indices), "type": "SCALAR"}
                     )
@@ -1074,13 +1078,21 @@ def _drawer_tray(
     surface_y = bottom_t
     if liner_mat is not None:
         liner_t = 0.002
-        part.box(liner_mat, (0.0, bottom_t + liner_t / 2, tray_z), (tray_w - 2 * wall_t - 0.004, liner_t, tray_d - 2 * wall_t - 0.004))
+        part.box(
+            liner_mat,
+            (0.0, bottom_t + liner_t / 2, tray_z),
+            (tray_w - 2 * wall_t - 0.004, liner_t, tray_d - 2 * wall_t - 0.004),
+        )
         surface_y = bottom_t + liner_t
     side_cy = bottom_t + side_h / 2
     for sx in (-1, 1):
         part.box(tray_mat, (sx * (tray_w / 2 - wall_t / 2), side_cy, tray_z), (wall_t, side_h, tray_d))
         # Telescopic ball-bearing drawer slide bar along each exterior flank.
-        part.box("aluminum_brushed", (sx * (tray_w / 2 + 0.005), bottom_t + min(0.028, side_h * 0.45), tray_z - 0.01), (0.008, 0.022, tray_d - 0.04))
+        part.box(
+            "aluminum_brushed",
+            (sx * (tray_w / 2 + 0.005), bottom_t + min(0.028, side_h * 0.45), tray_z - 0.01),
+            (0.008, 0.022, tray_d - 0.04),
+        )
     part.box(tray_mat, (0.0, side_cy, tray_z - tray_d / 2 + wall_t / 2), (tray_w - 2 * wall_t, side_h, wall_t))
     return round(surface_y, 6)
 
@@ -1088,7 +1100,270 @@ def _drawer_tray(
 # --- Models ------------------------------------------------------------------------------------------------
 
 
-def server_rack() -> Builder:
+U_PITCH = 0.04445
+RACK_SHELLS = {
+    f"{'network' if width == 800 else 'server'}-rack-{units}u-{width}x{depth}": (width / 1000, units, depth / 1000)
+    for width in (600, 800)
+    for units in (42, 45, 48)
+    for depth in (1000, 1070, 1200)
+}
+# Nominal U, depth in metres, faceplate pattern.
+RACK_DEVICES = {
+    "rack-server": (2, 0.72, "bays"),
+    "gpu-server": (4, 0.92, "vent"),
+    "multi-node-chassis": (4, 0.65, "bays"),
+    "optical-router": (2, 0.5, "ports"),
+    "nvme-shelf": (3, 0.7, "bays"),
+    "disk-enclosure": (4, 0.82, "bays"),
+    "rectifier-shelf": (2, 0.52, "vent"),
+    "rack-battery": (3, 0.68, "vent"),
+    "rack-instrument": (5, 0.46, "instrument"),
+    "blade-chassis": (6, 0.85, "bays"),
+    "tape-library": (3, 0.75, "bays"),
+    "spine-switch": (2, 0.55, "ports"),
+    "dwdm-shelf": (2, 0.45, "ports"),
+    "fiber-patch-panel": (1, 0.25, "ports"),
+    "copper-patch-panel": (1, 0.18, "ports"),
+}
+RACK_DEVICE_UNITS = {key: values[0] for key, values in RACK_DEVICES.items()}
+
+# Width, height, depth in metres.
+FACILITIES = {
+    "modular-ups": (0.6, 2.0, 1.0),
+    "battery-cabinet": (0.6, 2.0, 0.9),
+    "power-distribution-cabinet": (0.8, 2.0, 0.6),
+    "in-row-cooler": (0.3, 2.0, 1.2),
+    "liquid-cooling-cdu": (0.6, 2.0, 1.2),
+    "telecom-rectifier": (0.6, 1.8, 0.6),
+    "automatic-transfer-switch": (0.8, 1.8, 0.6),
+    "load-bank": (0.8, 1.6, 1.0),
+    "fan-wall": (1.2, 2.0, 0.4),
+    "heat-exchanger": (0.8, 2.0, 0.45),
+    "coolant-manifold": (0.5, 2.0, 0.4),
+    "plc-control-cabinet": (0.8, 1.8, 0.5),
+    "instrument-stack": (0.6, 1.8, 0.8),
+    "timing-reference": (0.6, 2.0, 0.8),
+}
+DESKTOPS = {
+    "laptop-13": (0.30, 0.21, 0.21),
+    "workstation-laptop-16": (0.36, 0.25, 0.25),
+    "mini-pc": (0.13, 0.05, 0.13),
+    "compact-workstation": (0.2, 0.11, 0.2),
+    "sff-desktop": (0.18, 0.31, 0.32),
+}
+BOARDS = {
+    "fpga-development-kit": (0.16, 0.025, 0.11),
+    "motor-control-development-board": (0.14, 0.035, 0.10),
+    "sensor-development-kit": (0.08, 0.016, 0.055),
+}
+
+
+def _locker(b: Builder, w: float, h: float, d: float, bottom: float, doors: dict[str, int]) -> None:
+    b.storage_spec = {
+        "schema_version": STORAGE_SPEC_SCHEMA_VERSION,
+        "compartments": [
+            {
+                "id": "rack_bay",
+                "label": "Equipment bay",
+                "kind": "locker",
+                "width_mm": round(w * 1000),
+                "height_mm": round(h * 1000),
+                "depth_mm": round(d * 1000),
+                "attach_to_node": None,
+                "surface_origin_m": [0.0, bottom, 0.0],
+                "door_nodes": list(doors),
+            }
+        ],
+        "actuators": [
+            {"node": node, "kind": "hinge", "axis": "y", "open_angle_deg": angle, "covers_compartments": ["rack_bay"]}
+            for node, angle in doors.items()
+        ],
+    }
+
+
+def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
+    """Build a full-pitch enclosure from width, U count and depth, or preserve the original asset."""
+    if dimensions is None:
+        return _legacy_server_rack()
+    w, units, d = dimensions
+    b = Builder()
+    span = units * U_PITCH
+    h = span / 0.86
+    for sign in (-1, 1):
+        b.box("frame", (0, h * (0.5 + sign * 0.465), 0), (w, 0.07 * h, d))
+        name = "panel_left" if sign < 0 else "panel_right"
+        b.part(name, (sign * (w / 2 - 0.01), h / 2, 0)).box("panel", (0, 0, 0), (0.02, span, d - 0.04))
+        for face in (-1, 1):
+            x = sign * 0.254
+            z = face * (d / 2 - 0.06)
+            b.box("rail", (x, h / 2, z), (0.024, span, 0.03))
+            b.decal(
+                "scale",
+                textures.rack_scale(units),
+                (x, h / 2, z + face * 0.016),
+                0.022,
+                span,
+                face="+z" if face > 0 else "-z",
+            )
+    doors = {}
+    for face in (1, -1):
+        split = face < 0 and w == 0.8
+        for side in (-1, 1) if split else (-1,):
+            name = "door_front" if face > 0 else "door_rear"
+            if split:
+                name += "_left" if side < 0 else "_right"
+            doors[name] = 110 * face * side
+            leaf = w / 2 if split else w
+            door = b.part(name, (side * w / 2, h / 2, face * (d / 2 - 0.01)))
+            door.box("smoked_glass", (-side * leaf / 2, 0, 0), (leaf - 0.004, span, 0.008))
+            door.box("frame", (-side * (leaf - 0.009), 0, 0), (0.014, span, 0.02))
+            door.box("rail", (-side * (leaf - 0.024), 0, face * 0.007), (0.012, 0.18, 0.006))
+    _locker(b, 0.4826, span, d - 0.12, 0.07 * h, doors)
+    return b
+
+
+def rack_device(key: str) -> Builder:
+    """19-inch chassis with mounting flange at z=0 and body extending toward -Z."""
+    b = Builder()
+    units, d, style = RACK_DEVICES[key]
+    h = units * U_PITCH - 0.0008
+    sliding = key in {"nvme-shelf", "disk-enclosure", "tape-library"}
+    for sign in (-1, 1):
+        _rack_ear(b, sign * 0.2313, h / 2, -0.004, h)
+        b.box("frame", (sign * 0.22, h / 2, -d / 2), (0.006, h, d - 0.02))
+        b.box("panel", (0, h / 2 + sign * (h / 2 - 0.002), -d / 2), (0.44, 0.004, d - 0.02))
+        b.box("rubber", (sign * 0.16, h / 2, -d + 0.006), (0.08, 0.032, 0.01))
+        b.box("rail", (sign * 0.16, h / 2, -d + 0.002), (0.035, 0.018, 0.004))
+    b.box("frame", (0, h / 2, -d + 0.012), (0.44, h, 0.008))
+    for x in (-0.08, 0, 0.08):
+        _fan_grille(b, x, h / 2, -d + 0.0045, min(0.033, h * 0.4), compact=True)
+    face = b.part("media_tray") if sliding else b
+    face.box("panel", (0, h / 2, -0.005), (0.433, h - 0.01, 0.01))
+    face.decal("face", textures.equipment_face(key, units, style), (0, h / 2, 0.0005), 0.43, h - 0.012)
+    if style == "instrument":
+        b.box("screen", (-0.06, h / 2, 0.001), (0.22, 0.12, 0.002))
+        for y in (0.06, 0.14):
+            b.cylinder("rail", (0.15, y, 0.006), 0.024, 0.012, "z")
+    if sliding:
+        face.box("rail", (0, 0.007, -d * 0.45), (0.43, 0.005, d * 0.88))
+        b.storage_spec = {
+            "schema_version": STORAGE_SPEC_SCHEMA_VERSION,
+            "compartments": [
+                {
+                    "id": "media",
+                    "label": "Media tray",
+                    "kind": "tray",
+                    "width_mm": 425,
+                    "height_mm": round(h * 1000) - 16,
+                    "depth_mm": round(d * 850),
+                    "attach_to_node": "media_tray",
+                    "surface_origin_m": [0.0, 0.01, -d * 0.45],
+                    "door_nodes": [],
+                }
+            ],
+            "actuators": [
+                {"node": "media_tray", "kind": "slide", "axis": "z", "travel_m": d * 0.7, "compartment_id": "media"}
+            ],
+        }
+    return b
+
+
+def facility(key: str) -> Builder:
+    """Freestanding power, cooling and instrumentation enclosures."""
+    b = Builder()
+    w, h, d = FACILITIES[key]
+    for sign in (-1, 1):
+        b.box("frame", (0, h / 2 + sign * (h / 2 - 0.04), 0), (w, 0.08, d))
+        b.box("panel", (sign * (w / 2 - 0.012), h / 2, 0), (0.024, h - 0.16, d - 0.04))
+    b.box("cavity", (0, h / 2, -d / 2 + 0.01), (w - 0.04, h - 0.16, 0.02))
+    if key in {"battery-cabinet", "power-distribution-cabinet"}:
+        door = b.part("door_front", (-w / 2, h / 2, d / 2 - 0.015))
+        door.box("panel", (w / 2, 0, 0), (w - 0.01, h - 0.17, 0.02))
+        door.box("rail", (w - 0.05, 0, 0.012), (0.018, 0.24, 0.006))
+        door.decal("label", textures.equipment_face(key, 2, "vent"), (w / 2, h * 0.33, 0.011), w * 0.8, 0.12)
+        _locker(b, w - 0.05, h - 0.16, d - 0.06, 0.08, {"door_front": -110})
+    elif key in {"coolant-manifold", "liquid-cooling-cdu"}:
+        for sign in (-1, 1):
+            x = sign * w * 0.22
+            b.cylinder("rail", (x, h / 2, 0), 0.043, h - 0.16)
+            for i in range(10):
+                b.cylinder("screen" if sign < 0 else "chrome", (x, 0.2 + i * 0.17, d * 0.25), 0.024, d * 0.5, "z")
+    elif key in {"fan-wall", "heat-exchanger", "in-row-cooler", "load-bank"}:
+        b.box("panel", (0, h / 2, d / 2 - 0.055), (w - 0.05, h - 0.16, 0.02))
+        columns = 2 if w > 1 else 1
+        rows = max(2, round(h * columns / w))
+        radius = min(w / columns, (h - 0.2) / rows) * 0.42
+        for col in range(columns):
+            for row in range(rows):
+                x = w * ((col + 0.5) / columns - 0.5)
+                y = 0.1 + (row + 0.5) * (h - 0.2) / rows
+                _fan_grille(b, x, y, d / 2 - 0.0045, radius, face=1, compact=True)
+    else:
+        rows = 6 if key in {"instrument-stack", "modular-ups", "telecom-rectifier"} else 3
+        pitch = (h - 0.18) / rows
+        for i in range(rows):
+            y = 0.09 + (i + 0.5) * pitch
+            b.box("panel", (0, y, d / 2 - 0.03), (w - 0.05, pitch - 0.008, 0.05))
+            b.decal(
+                "module",
+                textures.equipment_face(
+                    key, 3, "ports" if key in {"timing-reference", "plc-control-cabinet"} else "vent"
+                ),
+                (0, y, d / 2 - 0.004),
+                w - 0.08,
+                pitch * 0.72,
+            )
+            b.box("screen", (-w * 0.25, y - 0.18 * pitch, d / 2 - 0.002), (0.12, 0.045, 0.004))
+    return b
+
+
+def computer_model(key: str) -> Builder:
+    """Open notebooks and compact desktop cases with front I/O."""
+    b = Builder()
+    w, h, d = DESKTOPS[key]
+    if "laptop" in key:
+        b.box("rail", (0, 0.008, 0), (w, 0.016, d))
+        b.box("frame", (0, h / 2, -d / 2 + 0.004), (w, h, 0.008))
+        b.box("screen", (0, h / 2 + 0.008, -d / 2 + 0.009), (w - 0.016, h - 0.04, 0.002))
+        for i in range(14):
+            for j in range(5):
+                b.box("frame", ((i - 6.5) * w / 15, 0.017, -d * 0.36 + j * 0.018), (w / 16, 0.002, 0.016))
+        b.box("panel", (0, 0.0165, d * 0.25), (0.10, 0.001, 0.059))
+    else:
+        b.box("panel", (0, h / 2, -0.002), (w, h, d - 0.004))
+        b.cylinder("led_green", (-w * 0.35, h * 0.5, d / 2 - 0.002), 0.005, 0.004, "z")
+        for x in (0, 0.025):
+            b.box("cavity", (x, h * 0.5, d / 2 - 0.002), (0.017, 0.007, 0.004))
+        for i in range(10):
+            b.box("frame", (0, h - 0.001, (i - 4.5) * d * 0.075), (w * 0.7, 0.002, d * 0.04))
+    return b
+
+
+def development_board(key: str) -> Builder:
+    """Board with headers, controller, connector and kit-specific peripherals."""
+    b = Builder()
+    w, h, d = BOARDS[key]
+    b.box("pcb_green", (0, 0.001, 0), (w, 0.002, d))
+    for side in (-1, 1):
+        for i in range(14):
+            b.box("rail", ((i - 6.5) * w / 16, 0.006, side * (d / 2 - 0.004)), (0.002, 0.008, 0.002))
+    b.box("cavity", (0, 0.004, 0), (w * 0.25, 0.004, w * 0.25))
+    b.box("rail", (0, 0.006, d / 2 - 0.006), (0.014, 0.008, 0.012))
+    if key.startswith("motor"):
+        for i in range(3):
+            b.cylinder("panel", (-0.045, h / 2, (i - 1) * 0.025), 0.01, h)
+        b.box("green_terminal", (0.05, 0.01, 0), (0.022, 0.02, 0.07))
+    elif key.startswith("fpga"):
+        b.box("rail", (-0.055, h / 2, 0), (0.03, h, 0.035))
+        for i in range(8):
+            b.box("led_green", (0.05, 0.004, (i - 3.5) * 0.008), (0.004, 0.004, 0.004))
+    else:
+        b.cylinder("chrome", (0.023, h / 2, 0), 0.007, h)
+        b.box("screen", (-0.022, 0.005, 0), (0.012, 0.006, 0.012))
+    return b
+
+
+def _legacy_server_rack() -> Builder:
     """42U, 600 × 2000 × 1070 mm. Open front so mounted equipment shows; the dashboard draws the rails and
     units (7 % to 93 % of the height)."""
     b = Builder()
@@ -2836,8 +3111,26 @@ def embedded_test_rack() -> Builder:
         cx = -sign * (door_w / 2)
         dp.beveled_box("embedded_rack_grey", (cx, 0.0, 0.0), (door_w, door_h, door_t), bevel=0.003)
         # Perforated hole & louver texture on BOTH exterior (-z) and interior (+z) faces!
-        dp.decal("rack_rear_perf", perf_png, (cx, 0.0, -door_t / 2 - 0.001), door_w - 0.02, door_h - 0.02, face="-z", metallic=0.22, roughness=0.56)
-        dp.decal("rack_rear_perf", perf_png, (cx, 0.0, door_t / 2 + 0.001), door_w - 0.02, door_h - 0.02, face="+z", metallic=0.22, roughness=0.56)
+        dp.decal(
+            "rack_rear_perf",
+            perf_png,
+            (cx, 0.0, -door_t / 2 - 0.001),
+            door_w - 0.02,
+            door_h - 0.02,
+            face="-z",
+            metallic=0.22,
+            roughness=0.56,
+        )
+        dp.decal(
+            "rack_rear_perf",
+            perf_png,
+            (cx, 0.0, door_t / 2 + 0.001),
+            door_w - 0.02,
+            door_h - 0.02,
+            face="+z",
+            metallic=0.22,
+            roughness=0.56,
+        )
         # 4 black external barrel hinges along the outer vertical edge (IMG_8803 / IMG_8804 / IMG_8805).
         for hy in (-0.78, -0.26, 0.26, 0.78):
             dp.box("bezel_dark", (0.0, hy, -door_t / 2 - 0.006), (0.022, 0.044, 0.016))
@@ -7263,8 +7556,37 @@ class ReferenceModel:
     surface: float = 1.0  # work-surface height as a fraction of model height
 
 
+def _dcim_name(key: str) -> str:
+    """Keep common equipment acronyms legible in library filters."""
+    terms = {"gpu", "pc", "plc", "cdu", "ups", "dwdm", "fpga", "sff"}
+    words = key.split("-")
+    words[0] = words[0].capitalize()
+    return "Reference · " + " ".join(
+        "NVMe"
+        if word.lower() == "nvme"
+        else word.upper()
+        if word.lower() in terms or word in {"42u", "45u", "48u"}
+        else word
+        for word in words
+    )
+
+
 REFERENCE_MODELS: tuple[ReferenceModel, ...] = (
     ReferenceModel("server-rack", "Reference · Server rack 42U", server_rack),
+    *(
+        ReferenceModel(key, _dcim_name(key), partial(server_rack, dimensions))
+        for key, dimensions in RACK_SHELLS.items()
+    ),
+    *(
+        ReferenceModel(key, _dcim_name(key), partial(build, key))
+        for table, build in (
+            (RACK_DEVICES, rack_device),
+            (FACILITIES, facility),
+            (DESKTOPS, computer_model),
+            (BOARDS, development_board),
+        )
+        for key in table
+    ),
     ReferenceModel("lab-workbench", "Reference · Lab workbench", lab_workbench, surface=round(0.904 / 1.74, 3)),
     ReferenceModel("storage-cabinet", "Reference · Storage cabinet", storage_cabinet),
     ReferenceModel("storage-shelving", "Reference · Storage shelving", storage_shelving),

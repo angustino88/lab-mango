@@ -3542,3 +3542,41 @@ def tex_rack_perforated_door() -> bytes:
                 d.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=(16, 18, 22), outline=(80, 83, 86), width=1)
     return _to_png(img)
 
+
+@functools.lru_cache
+def rack_scale(units: int) -> bytes:
+    """Number mounting positions from the bottom at one pitch per U."""
+    img = Image.new("RGB", (22, 40 * units), "#354353")
+    draw = ImageDraw.Draw(img)
+    for i in range(units):
+        y = 40 * i
+        draw.line((0, y, 21, y), fill="#aabbcc")
+        draw.text((11, y + 20), str(units - i), font=_font(14), anchor="mm", fill="white")
+    return _to_png(img)
+
+
+@functools.lru_cache
+def equipment_face(label: str, units: int, style: str) -> bytes:
+    """Draw status LEDs and a bank of ports, media bays or air slots."""
+    h = units * 90
+    img = Image.new("RGB", (900, h), "#233142")
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((0, 0, 899, 31), fill="#101922")
+    draw.text((12, 4), label.upper(), font=_font(18, bold=True), fill="#e6eff9")
+    for x in (825, 850, 875):
+        draw.ellipse((x, 10, x + 10, 20), fill="#44efaa" if x != 850 else "#f8b146")
+    if style == "vent":
+        for y in range(40, h - 5, 12):
+            for x in range(12, 880, 40):
+                draw.rounded_rectangle((x, y, x + 32, y + 6), 3, fill="#070b12")
+    else:
+        pitch = 36 if style == "ports" else 110
+        for row in range(units):
+            y = 36 + row * (h - 36) // units
+            for x in range(10, 890, pitch):
+                draw.rectangle((x, y, x + pitch - 6, y + 42), fill="#070b12", outline="#92a1ae")
+                draw.rectangle(
+                    (x + 5, y + 6, x + pitch - 12, y + 12), fill="#e3af54" if style == "ports" else "#4c5862"
+                )
+                draw.rectangle((x + 5, y + 32, x + 10, y + 35), fill="#41eda0")
+    return _to_png(img)

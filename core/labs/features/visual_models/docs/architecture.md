@@ -67,7 +67,13 @@ are rejected. CAD conversion happens before upload. No third-party assets are bu
 
 ## Reference models
 
-`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 94 original GLB models
+The [preset mapping and future schema requests](../../../../../docs/reference-models-pr85-mapping.md)
+list the 55 DCIM additions. Empty shells face +Z and reserve 7%–93% of their height for the dashboard.
+The glazed front and rear doors hinge about Y, with split rear leaves on 800 mm frames.
+Standalone rack devices have 482.6 mm flanges at z = 0. The body extends toward −Z and its height
+is U × 44.45 mm minus 0.8 mm. Placement data determines the occupied units and face.
+
+`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 149 original GLB models
 in code (no third-party content, no binary GLB files in the repository):
 - **Core lab & IT**: server rack 42U, lab workbench, storage cabinet, storage shelving, 6.5-digit benchtop
   multimeter (`benchtop-instrument`), desktop computer, monitor, 1U rackmount KVM console, fanless
