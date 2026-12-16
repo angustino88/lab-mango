@@ -11,9 +11,10 @@ from dataclasses import dataclass, field
 from django.db import transaction
 
 from core.labs.models.resource.equipment.reference_data import EquipmentCategory, EquipmentProductModel
-from core.labs.models.resource.location.station import StationType
+from core.labs.models.resource.location.station import StationKind, StationType
 
 from ..contracts import AssetDetails, ModelStorage
+from ..rack_models import sized_rack_shell_key
 from ..reference_models import REFERENCE_MODELS, build_reference_asset
 from . import upsert_reference_asset
 from .adapters import DjangoModelStorage
@@ -293,6 +294,20 @@ def match_reference(name: str, words: Iterable[tuple[frozenset[str], str]]) -> s
     return next((key for aliases, key in words if any(f" {alias} " in label for alias in aliases)), None)
 
 
+def station_type_reference_key(name: str, kind: str, default_rack_units: int | None) -> str | None:
+    """The default model for a station type. A rack-kind type gets a sized rack shell (from its units, and 800 mm
+    wide for a network rack), never a storage cabinet or bench model; the 12U frame and HIL cabinet stay."""
+    key = match_reference(name, STATION_TYPE_WORDS)
+    if kind != StationKind.RACK or key in {"hil-test-rack", "open-frame-rack-12u"}:
+        return key
+    if key == "open-frame-rack-12u" or (default_rack_units is not None and default_rack_units <= 12):
+        return "open-frame-rack-12u"
+    network = key is not None and key.startswith("network-rack")
+    return sized_rack_shell_key(
+        units=default_rack_units, width_mm=800 if network else None, depth_mm=1000 if network else None
+    )
+
+
 def _assign_defaults(model, words, asset_ids: dict[str, int], *, select_related: tuple[str, ...] = ()) -> list[str]:
     assigned = []
     with transaction.atomic():
@@ -301,7 +316,10 @@ def _assign_defaults(model, words, asset_ids: dict[str, int], *, select_related:
             qs = qs.select_related(*select_related)
         for row in qs:
             label = f"{row.manufacturer.name} {row.name}" if select_related else row.name
-            key = match_reference(label, words)
+            if model is StationType:
+                key = station_type_reference_key(row.name, row.kind, row.default_rack_units)
+            else:
+                key = match_reference(label, words)
             if key is None:
                 continue
             # Filtered again on the update so a choice saved meanwhile is kept.

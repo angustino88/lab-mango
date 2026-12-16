@@ -32043,6 +32043,21 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "rack_unit": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "rack_unit_height": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "rack_face": {
+                      "type": "string",
+                      "readOnly": true,
+                      "description": "front or rear; blank when not a shelf."
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -32092,6 +32107,9 @@
                     "lifecycle_status",
                     "name",
                     "owner",
+                    "rack_face",
+                    "rack_unit",
+                    "rack_unit_height",
                     "remark",
                     "requested_cooling_w",
                     "requested_load_kg",
@@ -32157,6 +32175,9 @@
                 "requested_cooling_w": 1,
                 "required_utilities": null,
                 "commissioning_date": "2026-10-20",
+                "rack_unit": 1,
+                "rack_unit_height": 1,
+                "rack_face": "string",
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z",
                 "setup_location_path": "string",
@@ -32461,6 +32482,36 @@
               "type": "string",
               "format": "date",
               "nullable": true
+            },
+            "rack_unit": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "nullable": true,
+              "description": "Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face."
+            },
+            "rack_unit_height": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "nullable": true
+            },
+            "rack_face": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "front",
+                    "rear"
+                  ],
+                  "type": "string",
+                  "description": "* `front` - front\n* `rear` - rear"
+                },
+                {
+                  "enum": [
+                    ""
+                  ]
+                }
+              ]
             }
           },
           "required": [
@@ -32488,7 +32539,10 @@
           "requested_load_kg": 1,
           "requested_cooling_w": 1,
           "required_utilities": {},
-          "commissioning_date": "2026-10-20"
+          "commissioning_date": "2026-10-20",
+          "rack_unit": 1,
+          "rack_unit_height": 1,
+          "rack_face": "front"
         }
       },
       "responses": {
@@ -32713,6 +32767,21 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "rack_unit": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_unit_height": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_face": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "front or rear; blank when not a shelf."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -32762,6 +32831,9 @@
                   "lifecycle_status",
                   "name",
                   "owner",
+                  "rack_face",
+                  "rack_unit",
+                  "rack_unit_height",
                   "remark",
                   "requested_cooling_w",
                   "requested_load_kg",
@@ -32818,6 +32890,9 @@
               "requested_cooling_w": 1,
               "required_utilities": null,
               "commissioning_date": "2026-10-20",
+              "rack_unit": 1,
+              "rack_unit_height": 1,
+              "rack_face": "string",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "setup_location_path": "string",
@@ -35649,6 +35724,21 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "rack_unit": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_unit_height": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_face": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "front or rear; blank when not a shelf."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -35698,6 +35788,9 @@
                   "lifecycle_status",
                   "name",
                   "owner",
+                  "rack_face",
+                  "rack_unit",
+                  "rack_unit_height",
                   "remark",
                   "requested_cooling_w",
                   "requested_load_kg",
@@ -35754,6 +35847,9 @@
               "requested_cooling_w": 1,
               "required_utilities": null,
               "commissioning_date": "2026-10-20",
+              "rack_unit": 1,
+              "rack_unit_height": 1,
+              "rack_face": "string",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "setup_location_path": "string",
@@ -36014,6 +36110,36 @@
               "type": "string",
               "format": "date",
               "nullable": true
+            },
+            "rack_unit": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "nullable": true,
+              "description": "Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face."
+            },
+            "rack_unit_height": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "nullable": true
+            },
+            "rack_face": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "front",
+                    "rear"
+                  ],
+                  "type": "string",
+                  "description": "* `front` - front\n* `rear` - rear"
+                },
+                {
+                  "enum": [
+                    ""
+                  ]
+                }
+              ]
             }
           },
           "required": [
@@ -36041,7 +36167,10 @@
           "requested_load_kg": 1,
           "requested_cooling_w": 1,
           "required_utilities": {},
-          "commissioning_date": "2026-10-20"
+          "commissioning_date": "2026-10-20",
+          "rack_unit": 1,
+          "rack_unit_height": 1,
+          "rack_face": "front"
         }
       },
       "responses": {
@@ -36266,6 +36395,21 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "rack_unit": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_unit_height": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_face": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "front or rear; blank when not a shelf."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -36315,6 +36459,9 @@
                   "lifecycle_status",
                   "name",
                   "owner",
+                  "rack_face",
+                  "rack_unit",
+                  "rack_unit_height",
                   "remark",
                   "requested_cooling_w",
                   "requested_load_kg",
@@ -36371,6 +36518,9 @@
               "requested_cooling_w": 1,
               "required_utilities": null,
               "commissioning_date": "2026-10-20",
+              "rack_unit": 1,
+              "rack_unit_height": 1,
+              "rack_face": "string",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "setup_location_path": "string",
@@ -36737,6 +36887,36 @@
               "type": "string",
               "format": "date",
               "nullable": true
+            },
+            "rack_unit": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "nullable": true,
+              "description": "Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face."
+            },
+            "rack_unit_height": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "nullable": true
+            },
+            "rack_face": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "front",
+                    "rear"
+                  ],
+                  "type": "string",
+                  "description": "* `front` - front\n* `rear` - rear"
+                },
+                {
+                  "enum": [
+                    ""
+                  ]
+                }
+              ]
             }
           }
         },
@@ -36761,7 +36941,10 @@
           "requested_load_kg": 1,
           "requested_cooling_w": 1,
           "required_utilities": {},
-          "commissioning_date": "2026-10-20"
+          "commissioning_date": "2026-10-20",
+          "rack_unit": 1,
+          "rack_unit_height": 1,
+          "rack_face": "front"
         }
       },
       "responses": {
@@ -36986,6 +37169,21 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "rack_unit": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_unit_height": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_face": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "front or rear; blank when not a shelf."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -37035,6 +37233,9 @@
                   "lifecycle_status",
                   "name",
                   "owner",
+                  "rack_face",
+                  "rack_unit",
+                  "rack_unit_height",
                   "remark",
                   "requested_cooling_w",
                   "requested_load_kg",
@@ -37091,6 +37292,9 @@
               "requested_cooling_w": 1,
               "required_utilities": null,
               "commissioning_date": "2026-10-20",
+              "rack_unit": 1,
+              "rack_unit_height": 1,
+              "rack_face": "string",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "setup_location_path": "string",
@@ -37723,6 +37927,21 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "rack_unit": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_unit_height": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_face": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "front or rear; blank when not a shelf."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -37772,6 +37991,9 @@
                   "lifecycle_status",
                   "name",
                   "owner",
+                  "rack_face",
+                  "rack_unit",
+                  "rack_unit_height",
                   "remark",
                   "requested_cooling_w",
                   "requested_load_kg",
@@ -37828,6 +38050,9 @@
               "requested_cooling_w": 1,
               "required_utilities": null,
               "commissioning_date": "2026-10-20",
+              "rack_unit": 1,
+              "rack_unit_height": 1,
+              "rack_face": "string",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "setup_location_path": "string",
@@ -38949,6 +39174,21 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "rack_unit": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_unit_height": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_face": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "front or rear; blank when not a shelf."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -38998,6 +39238,9 @@
                   "lifecycle_status",
                   "name",
                   "owner",
+                  "rack_face",
+                  "rack_unit",
+                  "rack_unit_height",
                   "remark",
                   "requested_cooling_w",
                   "requested_load_kg",
@@ -39054,6 +39297,9 @@
               "requested_cooling_w": 1,
               "required_utilities": null,
               "commissioning_date": "2026-10-20",
+              "rack_unit": 1,
+              "rack_unit_height": 1,
+              "rack_face": "string",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "setup_location_path": "string",
@@ -39549,6 +39795,21 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "rack_unit": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_unit_height": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "rack_face": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "front or rear; blank when not a shelf."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -39598,6 +39859,9 @@
                   "lifecycle_status",
                   "name",
                   "owner",
+                  "rack_face",
+                  "rack_unit",
+                  "rack_unit_height",
                   "remark",
                   "requested_cooling_w",
                   "requested_load_kg",
@@ -39654,6 +39918,9 @@
               "requested_cooling_w": 1,
               "required_utilities": null,
               "commissioning_date": "2026-10-20",
+              "rack_unit": 1,
+              "rack_unit_height": 1,
+              "rack_face": "string",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z",
               "setup_location_path": "string",
@@ -42599,6 +42866,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -42620,7 +42894,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -42808,6 +43085,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -42829,7 +43113,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -55593,6 +55880,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -55614,7 +55908,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -55802,6 +56099,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -55823,7 +56127,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -59395,6 +59702,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -59416,7 +59730,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -59604,6 +59921,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -59625,7 +59949,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -86374,6 +86701,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -86395,7 +86729,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -86583,6 +86920,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -86604,7 +86948,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -150794,6 +151141,22 @@
                       "type": "string",
                       "readOnly": true
                     },
+                    "kind": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "rack, table, cabinet, shelf or generic."
+                    },
+                    "default_rack_units": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "Rack height in units (U) copied to a new station of this type when it has none."
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -150807,7 +151170,9 @@
                   },
                   "required": [
                     "created_at",
+                    "default_rack_units",
                     "id",
+                    "kind",
                     "name",
                     "updated_at"
                   ],
@@ -150831,6 +151196,8 @@
               {
                 "id": 1,
                 "name": "string",
+                "kind": {},
+                "default_rack_units": 1,
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z"
               }
@@ -150971,6 +151338,29 @@
             "name": {
               "type": "string",
               "maxLength": 255
+            },
+            "kind": {
+              "allOf": [
+                {
+                  "enum": [
+                    "rack",
+                    "table",
+                    "cabinet",
+                    "shelf",
+                    "generic"
+                  ],
+                  "type": "string",
+                  "description": "* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
+                }
+              ],
+              "description": "Physical kind. When omitted on create, it is read from the name (e.g. 'Rack').\n\n* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
+            },
+            "default_rack_units": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "nullable": true,
+              "description": "Rack height in U given to new stations of this type. Rack kind only."
             }
           },
           "required": [
@@ -150978,7 +151368,9 @@
           ]
         },
         "example_payload": {
-          "name": "string"
+          "name": "string",
+          "kind": {},
+          "default_rack_units": 1
         }
       },
       "responses": {
@@ -151001,6 +151393,22 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "rack, table, cabinet, shelf or generic."
+                  },
+                  "default_rack_units": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Rack height in units (U) copied to a new station of this type when it has none."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -151014,7 +151422,9 @@
                 },
                 "required": [
                   "created_at",
+                  "default_rack_units",
                   "id",
+                  "kind",
                   "name",
                   "updated_at"
                 ],
@@ -151029,6 +151439,8 @@
             "data": {
               "id": 1,
               "name": "string",
+              "kind": {},
+              "default_rack_units": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -151503,6 +151915,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -151524,7 +151943,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -151712,6 +152134,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -151733,7 +152162,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -151939,6 +152371,22 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "rack, table, cabinet, shelf or generic."
+                  },
+                  "default_rack_units": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Rack height in units (U) copied to a new station of this type when it has none."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -151952,7 +152400,9 @@
                 },
                 "required": [
                   "created_at",
+                  "default_rack_units",
                   "id",
+                  "kind",
                   "name",
                   "updated_at"
                 ],
@@ -151967,6 +152417,8 @@
             "data": {
               "id": 1,
               "name": "string",
+              "kind": {},
+              "default_rack_units": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -152063,11 +152515,36 @@
             "name": {
               "type": "string",
               "maxLength": 255
+            },
+            "kind": {
+              "allOf": [
+                {
+                  "enum": [
+                    "rack",
+                    "table",
+                    "cabinet",
+                    "shelf",
+                    "generic"
+                  ],
+                  "type": "string",
+                  "description": "* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
+                }
+              ],
+              "description": "Physical kind. When omitted on create, it is read from the name (e.g. 'Rack').\n\n* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
+            },
+            "default_rack_units": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "nullable": true,
+              "description": "Rack height in U given to new stations of this type. Rack kind only."
             }
           }
         },
         "example_payload": {
-          "name": "string"
+          "name": "string",
+          "kind": {},
+          "default_rack_units": 1
         }
       },
       "responses": {
@@ -152090,6 +152567,22 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "rack, table, cabinet, shelf or generic."
+                  },
+                  "default_rack_units": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Rack height in units (U) copied to a new station of this type when it has none."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -152103,7 +152596,9 @@
                 },
                 "required": [
                   "created_at",
+                  "default_rack_units",
                   "id",
+                  "kind",
                   "name",
                   "updated_at"
                 ],
@@ -152118,6 +152613,8 @@
             "data": {
               "id": 1,
               "name": "string",
+              "kind": {},
+              "default_rack_units": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -152684,6 +153181,17 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "kind": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+                    },
                     "room": {
                       "allOf": [
                         {
@@ -152905,6 +153413,7 @@
                     "height_mm",
                     "id",
                     "image_url",
+                    "kind",
                     "label",
                     "last_audit",
                     "lifecycle_status",
@@ -152960,6 +153469,7 @@
                 "remark": "string",
                 "label": "string",
                 "type": {},
+                "kind": {},
                 "room": {},
                 "slot": {},
                 "position": {},
@@ -153379,6 +153889,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+                  },
                   "room": {
                     "allOf": [
                       {
@@ -153600,6 +154121,7 @@
                   "height_mm",
                   "id",
                   "image_url",
+                  "kind",
                   "label",
                   "last_audit",
                   "lifecycle_status",
@@ -153646,6 +154168,7 @@
               "remark": "string",
               "label": "string",
               "type": {},
+              "kind": {},
               "room": {},
               "slot": {},
               "position": {},
@@ -154675,6 +155198,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -154696,7 +155226,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -154884,6 +155417,13 @@
                     "type": "string",
                     "nullable": true,
                     "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                   }
                 },
                 "required": [
@@ -154905,7 +155445,10 @@
               "name": "string",
               "visual_model_id": 1,
               "effective_visual_model_id": 1,
-              "origin": "string"
+              "origin": "string",
+              "warnings": [
+                "string"
+              ]
             }
           }
         },
@@ -155540,6 +156083,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+                  },
                   "room": {
                     "allOf": [
                       {
@@ -155761,6 +156315,7 @@
                   "height_mm",
                   "id",
                   "image_url",
+                  "kind",
                   "label",
                   "last_audit",
                   "lifecycle_status",
@@ -155807,6 +156362,7 @@
               "remark": "string",
               "label": "string",
               "type": {},
+              "kind": {},
               "room": {},
               "slot": {},
               "position": {},
@@ -156182,6 +156738,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+                  },
                   "room": {
                     "allOf": [
                       {
@@ -156403,6 +156970,7 @@
                   "height_mm",
                   "id",
                   "image_url",
+                  "kind",
                   "label",
                   "last_audit",
                   "lifecycle_status",
@@ -156449,6 +157017,7 @@
               "remark": "string",
               "label": "string",
               "type": {},
+              "kind": {},
               "room": {},
               "slot": {},
               "position": {},
@@ -156980,6 +157549,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+                  },
                   "room": {
                     "allOf": [
                       {
@@ -157201,6 +157781,7 @@
                   "height_mm",
                   "id",
                   "image_url",
+                  "kind",
                   "label",
                   "last_audit",
                   "lifecycle_status",
@@ -157247,6 +157828,7 @@
               "remark": "string",
               "label": "string",
               "type": {},
+              "kind": {},
               "room": {},
               "slot": {},
               "position": {},
@@ -157722,6 +158304,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+                  },
                   "room": {
                     "allOf": [
                       {
@@ -157943,6 +158536,7 @@
                   "height_mm",
                   "id",
                   "image_url",
+                  "kind",
                   "label",
                   "last_audit",
                   "lifecycle_status",
@@ -157989,6 +158583,7 @@
               "remark": "string",
               "label": "string",
               "type": {},
+              "kind": {},
               "room": {},
               "slot": {},
               "position": {},
@@ -158696,6 +159291,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+                  },
                   "room": {
                     "allOf": [
                       {
@@ -158917,6 +159523,7 @@
                   "height_mm",
                   "id",
                   "image_url",
+                  "kind",
                   "label",
                   "last_audit",
                   "lifecycle_status",
@@ -158963,6 +159570,7 @@
               "remark": "string",
               "label": "string",
               "type": {},
+              "kind": {},
               "room": {},
               "slot": {},
               "position": {},
@@ -159359,6 +159967,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+                  },
                   "room": {
                     "allOf": [
                       {
@@ -159580,6 +160199,7 @@
                   "height_mm",
                   "id",
                   "image_url",
+                  "kind",
                   "label",
                   "last_audit",
                   "lifecycle_status",
@@ -159626,6 +160246,7 @@
               "remark": "string",
               "label": "string",
               "type": {},
+              "kind": {},
               "room": {},
               "slot": {},
               "position": {},
@@ -177828,6 +178449,14 @@
                       "type": "string",
                       "nullable": true,
                       "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                     }
                   },
                   "required": [
@@ -177858,7 +178487,10 @@
                 "name": "string",
                 "visual_model_id": 1,
                 "effective_visual_model_id": 1,
-                "origin": "string"
+                "origin": "string",
+                "warnings": [
+                  {}
+                ]
               }
             ]
           }
@@ -178056,6 +178688,14 @@
                       "type": "string",
                       "nullable": true,
                       "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                     }
                   },
                   "required": [
@@ -178086,7 +178726,10 @@
                 "name": "string",
                 "visual_model_id": 1,
                 "effective_visual_model_id": 1,
-                "origin": "string"
+                "origin": "string",
+                "warnings": [
+                  {}
+                ]
               }
             ]
           }
@@ -178284,6 +178927,14 @@
                       "type": "string",
                       "nullable": true,
                       "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                     }
                   },
                   "required": [
@@ -178314,7 +178965,10 @@
                 "name": "string",
                 "visual_model_id": 1,
                 "effective_visual_model_id": 1,
-                "origin": "string"
+                "origin": "string",
+                "warnings": [
+                  {}
+                ]
               }
             ]
           }
@@ -178512,6 +179166,14 @@
                       "type": "string",
                       "nullable": true,
                       "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                     }
                   },
                   "required": [
@@ -178542,7 +179204,10 @@
                 "name": "string",
                 "visual_model_id": 1,
                 "effective_visual_model_id": 1,
-                "origin": "string"
+                "origin": "string",
+                "warnings": [
+                  {}
+                ]
               }
             ]
           }
@@ -178740,6 +179405,14 @@
                       "type": "string",
                       "nullable": true,
                       "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                     }
                   },
                   "required": [
@@ -178770,7 +179443,10 @@
                 "name": "string",
                 "visual_model_id": 1,
                 "effective_visual_model_id": 1,
-                "origin": "string"
+                "origin": "string",
+                "warnings": [
+                  {}
+                ]
               }
             ]
           }
@@ -178968,6 +179644,14 @@
                       "type": "string",
                       "nullable": true,
                       "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
                     }
                   },
                   "required": [
@@ -178998,7 +179682,10 @@
                 "name": "string",
                 "visual_model_id": 1,
                 "effective_visual_model_id": 1,
-                "origin": "string"
+                "origin": "string",
+                "warnings": [
+                  {}
+                ]
               }
             ]
           }

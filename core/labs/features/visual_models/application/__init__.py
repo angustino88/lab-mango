@@ -225,6 +225,33 @@ def delete_asset(asset_id: int, *, expected_version: int, actor, storage: ModelS
             transaction.on_commit(lambda: storage.delete(name))
 
 
+def select_reference_model(segment: str, pk: int, reference_key: str) -> bool:
+    """Maintenance commands only (no user): show the built-in model ``reference_key`` on one resource.
+
+    Returns False when the library has no such model (run ``seed_reference_models`` first). Race guard: the row
+    lock, as in ``select_visual_model``; idempotent.
+    """
+    target = TARGETS.get(segment)
+    if target is None:
+        raise ModelNotFound
+    with transaction.atomic():
+        asset_id = (
+            VisualModelAsset.objects.select_for_update()
+            .filter(reference_key=reference_key)
+            .values_list("pk", flat=True)
+            .first()
+        )
+        if asset_id is None:
+            return False
+        row = target.queryset().select_for_update(of=("self",)).filter(pk=pk).first()
+        if row is None:
+            raise ModelNotFound
+        if row.visual_model_id != asset_id:
+            row.visual_model_id = asset_id
+            row.save(update_fields=["visual_model"])
+    return True
+
+
 def select_visual_model(segment: str, pk: int, asset_id: int | None, *, actor) -> ModelSelection:
     """Store ``asset_id`` (or clear it with None) on one resource. Last write wins; the row lock serializes writers."""
     ensure_editor(actor)
@@ -245,6 +272,6 @@ def select_visual_model(segment: str, pk: int, asset_id: int | None, *, actor) -
                 row.save(update_fields=fields, actor=actor)
             else:
                 row.save(update_fields=fields)
-    selection = get_selection(segment, pk)
+    selection = get_selection(segment, pk)  # carries a warning when a rack shows a non-rack model
     assert selection is not None
     return selection

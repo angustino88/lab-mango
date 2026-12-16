@@ -6,7 +6,6 @@ References between collections use the id form (REL-16): the client joins them i
 from rest_framework import serializers
 
 from core.common.api.summary_serializers import embedded_resource
-from core.labs.features.base.serializers import NamedReferenceSerializer
 
 
 class FloorplanQuerySerializer(serializers.Serializer):
@@ -95,6 +94,24 @@ class MappingRackItemSerializer(serializers.Serializer):
 
 
 @embedded_resource
+class MappingStationTypeSerializer(serializers.Serializer):
+    """The station's type in the mapping graph, with the physical kind the dashboard draws from."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    kind = serializers.CharField(
+        required=False, help_text="rack, table, cabinet, shelf or generic. Only rack stations have rack units."
+    )
+    default_rack_units = serializers.IntegerField(allow_null=True, required=False)
+
+
+class MappingBenchRackSerializer(serializers.Serializer):
+    rack_unit = serializers.IntegerField(help_text="Lowest unit of the shelf, 1 = bottom.")
+    rack_unit_height = serializers.IntegerField()
+    rack_face = serializers.CharField(help_text="front or rear.")
+
+
+@embedded_resource
 class MappingStationSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     uid = serializers.UUIDField(label="UID")
@@ -105,7 +122,7 @@ class MappingStationSerializer(serializers.Serializer):
     visual_model_id = serializers.IntegerField(
         allow_null=True, required=False, help_text="3D library model shown for this resource, after catalog defaults."
     )
-    type = NamedReferenceSerializer(allow_null=True, required=False)
+    type = MappingStationTypeSerializer(allow_null=True, required=False)
     layout = MappingStationLayoutSerializer(required=False)
     capacity = MappingStationCapacitySerializer(required=False)
     conditions = MappingConditionsSerializer(allow_null=True, required=False)
@@ -169,6 +186,11 @@ class MappingBenchSerializer(serializers.Serializer):
     )
     surfaces = SurfaceSerializer(many=True)
     layout_version = serializers.IntegerField()
+    rack = MappingBenchRackSerializer(
+        allow_null=True,
+        required=False,
+        help_text="Unit position when the bench is a shelf in a rack station; null when not set.",
+    )
 
 
 class MappingEquipmentCategorySerializer(serializers.Serializer):

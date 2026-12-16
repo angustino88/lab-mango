@@ -59336,6 +59336,21 @@
             "readOnly": true,
             "nullable": true
           },
+          "rack_unit": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rack_face": {
+            "type": "string",
+            "readOnly": true,
+            "description": "front or rear; blank when not a shelf."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -59385,6 +59400,9 @@
           "lifecycle_status",
           "name",
           "owner",
+          "rack_face",
+          "rack_unit",
+          "rack_unit_height",
           "remark",
           "requested_cooling_w",
           "requested_load_kg",
@@ -60362,6 +60380,29 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "rack_unit": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face."
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true
+          },
+          "rack_face": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RackFaceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
           }
         },
         "required": [
@@ -61870,6 +61911,21 @@
             "readOnly": true,
             "nullable": true
           },
+          "rack_unit": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rack_face": {
+            "type": "string",
+            "readOnly": true,
+            "description": "front or rear; blank when not a shelf."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -61919,6 +61975,9 @@
           "lifecycle_status",
           "name",
           "owner",
+          "rack_face",
+          "rack_unit",
+          "rack_unit_height",
           "remark",
           "requested_cooling_w",
           "requested_load_kg",
@@ -63199,6 +63258,29 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "rack_unit": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face."
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true
+          },
+          "rack_face": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RackFaceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
           }
         },
         "required": [
@@ -82945,6 +83027,15 @@
           },
           "layout_version": {
             "type": "integer"
+          },
+          "rack": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MappingBenchRack"
+              }
+            ],
+            "nullable": true,
+            "description": "Unit position when the bench is a shelf in a rack station; null when not set."
           }
         },
         "required": [
@@ -82958,6 +83049,27 @@
           "uid"
         ],
         "x-embedded-resource": true
+      },
+      "MappingBenchRack": {
+        "type": "object",
+        "properties": {
+          "rack_unit": {
+            "type": "integer",
+            "description": "Lowest unit of the shelf, 1 = bottom."
+          },
+          "rack_unit_height": {
+            "type": "integer"
+          },
+          "rack_face": {
+            "type": "string",
+            "description": "front or rear."
+          }
+        },
+        "required": [
+          "rack_face",
+          "rack_unit",
+          "rack_unit_height"
+        ]
       },
       "MappingConditions": {
         "type": "object",
@@ -83407,7 +83519,7 @@
           "type": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/MappingStationType"
               }
             ],
             "nullable": true
@@ -83556,6 +83668,31 @@
           "position_index",
           "slot_code",
           "station_id"
+        ],
+        "x-embedded-resource": true
+      },
+      "MappingStationType": {
+        "type": "object",
+        "description": "The station's type in the mapping graph, with the physical kind the dashboard draws from.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "rack, table, cabinet, shelf or generic. Only rack stations have rack units."
+          },
+          "default_rack_units": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "x-embedded-resource": true
       },
@@ -85311,6 +85448,29 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "rack_unit": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face."
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true
+          },
+          "rack_face": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RackFaceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
           }
         }
       },
@@ -86285,6 +86445,21 @@
           "name": {
             "type": "string",
             "maxLength": 255
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StationTypeWriteKindEnum"
+              }
+            ],
+            "description": "Physical kind. When omitted on create, it is read from the name (e.g. 'Rack').\n\n* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
+          },
+          "default_rack_units": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Rack height in U given to new stations of this type. Rack kind only."
           }
         }
       },
@@ -86697,7 +86872,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation or unmeasured."
+            "description": "outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation, unmeasured, rack_without_units or rack_model_not_rack."
           },
           "severity": {
             "allOf": [
@@ -93150,6 +93325,13 @@
             "type": "string",
             "nullable": true,
             "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
           }
         },
         "required": [
@@ -94166,6 +94348,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+          },
           "room": {
             "allOf": [
               {
@@ -94378,6 +94570,7 @@
           "height_mm",
           "id",
           "image_url",
+          "kind",
           "label",
           "last_audit",
           "lifecycle_status",
@@ -95520,6 +95713,21 @@
             "type": "string",
             "readOnly": true
           },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "rack, table, cabinet, shelf or generic."
+          },
+          "default_rack_units": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Rack height in units (U) copied to a new station of this type when it has none."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -95533,7 +95741,9 @@
         },
         "required": [
           "created_at",
+          "default_rack_units",
           "id",
+          "kind",
           "name",
           "updated_at"
         ],
@@ -95760,11 +95970,37 @@
           "name": {
             "type": "string",
             "maxLength": 255
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StationTypeWriteKindEnum"
+              }
+            ],
+            "description": "Physical kind. When omitted on create, it is read from the name (e.g. 'Rack').\n\n* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
+          },
+          "default_rack_units": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Rack height in U given to new stations of this type. Rack kind only."
           }
         },
         "required": [
           "name"
         ]
+      },
+      "StationTypeWriteKindEnum": {
+        "enum": [
+          "rack",
+          "table",
+          "cabinet",
+          "shelf",
+          "generic"
+        ],
+        "type": "string",
+        "description": "* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
       },
       "StationUpdate": {
         "type": "object",

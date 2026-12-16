@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F
 
 from core.labs.models import Bench, Equipment
 
@@ -99,6 +100,15 @@ def place_equipment(command: PlaceEquipmentInput, *, actor):
             )
         if top > station.rack_units:
             raise ValidationError({"rack_unit": f"The unit does not fit: this rack has {station.rack_units} U."})
+        # Rack shelves (benches with a unit position) hold their units too. Race guard: the station row lock,
+        # which the bench commands also take before they set a shelf position.
+        if Bench.objects.filter(
+            setup_location_id=station.pk,
+            rack_unit__isnull=False,
+            rack_unit__lte=top,
+            rack_unit__gt=command.rack_unit - F("rack_unit_height"),
+        ).exists():
+            raise ValidationError({"rack_unit": "These rack units are already used by a rack shelf."})
         rack_position = (command.rack_unit, command.rack_unit_height, command.rack_face)
     if compartment and station is not None:
         _, _, spec = resolve_station_storage_spec(station)

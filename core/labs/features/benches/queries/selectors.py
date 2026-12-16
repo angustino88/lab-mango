@@ -146,6 +146,9 @@ def bench_mapping_rows(*, bench_ids=(), station_ids=(), room_ids=()):
         "layout_version",
         "station_slot__width_mm",
         "station_slot__depth_mm",
+        "rack_unit",
+        "rack_unit_height",
+        "rack_face",
     )
 
 

@@ -1,12 +1,15 @@
+from dataclasses import replace
 from typing import Any, cast
 
 from django.db.models import Count, IntegerField, Model, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
 
 from core.infrastructure.storage.urls import get_media_url
+from core.labs.models.resource.location.station import Station, StationKind, StationType
 from core.labs.models.visual_models import VisualModelAsset
 
 from .contracts import ModelSelection, VisualRenderAsset
+from .rack_models import rack_model_warning
 from .targets import TARGETS
 
 
@@ -95,9 +98,59 @@ def list_selections(segment: str) -> SelectionList:
     return SelectionList(segment)
 
 
+def _is_rack_resource(segment: str, pk: int) -> bool:
+    if segment == "station-types":
+        return StationType.objects.filter(pk=pk, kind=StationKind.RACK).exists()
+    if segment == "stations":
+        return Station.objects.filter(pk=pk, type__kind=StationKind.RACK).exists()
+    return False
+
+
+def rack_warnings(segment: str, pk: int, asset_id: int | None) -> tuple[str, ...]:
+    """Warn when a rack station or rack type shows a built-in model that is not a rack (two small queries)."""
+    if asset_id is None or segment not in ("station-types", "stations") or not _is_rack_resource(segment, pk):
+        return ()
+    asset = VisualModelAsset.objects.filter(pk=asset_id).values("name", "reference_key").first()
+    warning = rack_model_warning(asset["name"], asset["reference_key"]) if asset else None
+    return (warning,) if warning else ()
+
+
+def station_rack_model_warnings(station_ids) -> dict[int, str]:
+    """For rack-kind stations among ``station_ids``: a warning when the shown model is a built-in non-rack model.
+
+    Two queries, whatever the number of stations.
+    """
+    if not station_ids:
+        return {}
+    shown = {
+        station_id: asset_id
+        for station_id, asset_id in TARGETS["stations"]
+        .queryset()
+        .filter(pk__in=station_ids, type__kind=StationKind.RACK)
+        .annotate(effective=TARGETS["stations"].effective())
+        .values_list("id", "effective")
+        if asset_id is not None
+    }
+    assets = {
+        row["id"]: row
+        for row in VisualModelAsset.objects.filter(pk__in=set(shown.values())).values("id", "name", "reference_key")
+    }
+    warnings = {}
+    for station_id, asset_id in shown.items():
+        asset = assets.get(asset_id)
+        warning = rack_model_warning(asset["name"], asset["reference_key"]) if asset else None
+        if warning:
+            warnings[station_id] = warning
+    return warnings
+
+
 def get_selection(segment: str, pk: int) -> ModelSelection | None:
     row = _selection_rows(segment).filter(pk=pk).first()
-    return _shape(segment, row) if row else None
+    if not row:
+        return None
+    selection = _shape(segment, row)
+    warnings = rack_warnings(segment, pk, selection.effective_visual_model_id)
+    return replace(selection, warnings=warnings) if warnings else selection
 
 
 def effective_visual_models(segment: str, ids) -> dict[int, int | None]:

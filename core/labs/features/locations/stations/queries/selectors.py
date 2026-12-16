@@ -71,7 +71,8 @@ def get_station_for_mapping(*, station_id):
 
 #: Size, orientation and capacity the floor plan and capacity views draw from.
 STATION_LAYOUT_FIELDS = (
-    "type_id", "type__name", "width_mm", "depth_mm", "height_mm", "orientation_degrees", "bench_capacity", "rack_units",
+    "type_id", "type__name", "type__kind", "type__default_rack_units",
+    "width_mm", "depth_mm", "height_mm", "orientation_degrees", "bench_capacity", "rack_units",
     "power_capacity_w", "power_reserved_w", "max_load_kg", "network_port_capacity",
 )
 

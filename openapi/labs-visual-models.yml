@@ -1095,6 +1095,12 @@ components:
           description: '''own'', or the catalog the shown model is inherited from
             (station_type, product_model, equipment_category); null when no model
             applies.'
+        warnings:
+          type: array
+          items:
+            type: string
+          description: Problems with the shown model that do not block saving, e.g.
+            a cabinet model on a rack station.
       required:
       - effective_visual_model_id
       - id

@@ -321,6 +321,9 @@ def list_bench_mappings(
             "layout_version",
             "station_slot__width_mm",
             "station_slot__depth_mm",
+            "rack_unit",
+            "rack_unit_height",
+            "rack_face",
         )[offset : offset + page_size]
     )
     bench_ids = [bench["id"] for bench in benches]
@@ -402,6 +405,12 @@ def _attach_dcim(data: dict[str, list[dict[str, Any]]]) -> None:
                 "rack_face": item["rack_face"],
             }
         )
+    shelf_units: dict[int, int] = {}
+    for bench in data.get("benches", []):
+        if bench.get("rack") and bench["setup_location_id"] is not None:
+            shelf_units[bench["setup_location_id"]] = (
+                shelf_units.get(bench["setup_location_id"], 0) + bench["rack"]["rack_unit_height"]
+            )
     for row in data["stations"]:
         totals = installed.get(row["id"], {})
         items = rack_items.get(row["id"], [])
@@ -410,7 +419,8 @@ def _attach_dcim(data: dict[str, list[dict[str, Any]]]) -> None:
             power_installed_w=round(totals.get("power_w", 0.0), 1),
             load_installed_kg=round(totals.get("weight_kg", 0.0), 2),
             installed_units=totals.get("units", 0),
-            rack_units_used=sum(item["rack_unit_height"] for item in items),
+            # Mounted equipment plus rack shelves (benches with a unit position) loaded on this page.
+            rack_units_used=sum(item["rack_unit_height"] for item in items) + shelf_units.get(row["id"], 0),
         )
         row["rack"] = items
         row["storage_items_count"] = int(totals.get("storage_units", 0))
@@ -442,7 +452,16 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
         }
     if collection == "stations":
         shaped = {key: row[key] for key in ("id", "uid", "sku", "name", "room_id", "slot_id")}
-        shaped["type"] = {"id": row["type_id"], "name": row["type__name"]} if row["type_id"] is not None else None
+        shaped["type"] = (
+            {
+                "id": row["type_id"],
+                "name": row["type__name"],
+                "kind": row["type__kind"],
+                "default_rack_units": row["type__default_rack_units"],
+            }
+            if row["type_id"] is not None
+            else None
+        )
         shaped["layout"] = {
             key: row[key] for key in ("width_mm", "depth_mm", "height_mm", "orientation_degrees")
         }
@@ -469,6 +488,16 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
                 row["station_slot__width_mm"],
                 row["station_slot__depth_mm"],
                 default_mm=settings.BENCH_SURFACE_DEFAULT_MM,
+            ),
+            # A bench at a rack station is a shelf at this unit range; None when no position is set.
+            "rack": (
+                {
+                    "rack_unit": row["rack_unit"],
+                    "rack_unit_height": row["rack_unit_height"],
+                    "rack_face": row["rack_face"],
+                }
+                if row.get("rack_unit") is not None
+                else None
             ),
         }
     if collection == "equipment":

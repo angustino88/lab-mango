@@ -250,7 +250,8 @@ class RoomPlacementReviewQuerySerializer(serializers.Serializer):
 class PlacementFindingSerializer(serializers.Serializer):
     code = serializers.CharField(
         help_text="outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, "
-        "intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation or unmeasured."
+        "intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation, unmeasured, "
+        "rack_without_units or rack_model_not_rack."
     )
     severity = choice_field((("error", "Error"), ("warning", "Warning"), ("info", "Info")))
     message = serializers.CharField()

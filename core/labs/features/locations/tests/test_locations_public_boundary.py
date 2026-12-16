@@ -50,6 +50,8 @@ def test_public_module_is_the_room_station_command_and_query_facade():
         "update_station_slot", "update_station_type",
         # Floor geometry, shared with the DCIM topology bootstrap.
         "Footprint", "overlaps", "station_footprint",
+        # Rack station audit, used by the audit_rack_stations command.
+        "RackAuditRow", "audit_rack_stations",
     }
     imports = {
         ("." * node.level + (node.module or "")): {alias.name for alias in node.names}

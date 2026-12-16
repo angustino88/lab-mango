@@ -342,7 +342,12 @@ def test_dashboard_room_only_returns_models_referenced_by_visible_rows(operator,
     response = member.get(url, {"page_size": 1})
     assert response.status_code == 200, response.data
     floorplan = response.json()["data"]
-    assert floorplan["stations"][0]["type"] == {"id": station_type.pk, "name": station_type.name}
+    assert floorplan["stations"][0]["type"] == {
+        "id": station_type.pk,
+        "name": station_type.name,
+        "kind": "generic",
+        "default_rack_units": None,
+    }
     assert floorplan["stations"][0]["layout"]["width_mm"] == 1950
     [model] = floorplan["visual_models"]
     assert model == {

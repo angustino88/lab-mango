@@ -16,7 +16,7 @@ from rest_framework.exceptions import ValidationError as DRFValidationError
 
 from core.labs.features.base.immutable import drop_unchanged_immutable_fields
 from core.labs.features.benches.exceptions import BenchConflict
-from core.labs.features.equipment.public import close_placements_for_location
+from core.labs.features.equipment.public import close_placements_for_location, rack_mounted_rows
 from core.labs.models import (
     Bench,
     BenchBooking,
@@ -40,7 +40,7 @@ from core.labs.models.resource.base.status import ensure_lifecycle_transition
 from core.labs.models.resource.equipment.assignment import EquipmentAssignment
 from core.users.public import LabsPermission, users_with_permission
 
-from .policies import validate_capacity, validate_slot
+from .policies import validate_capacity, validate_rack_shelf, validate_slot
 
 FORCE_DELETE_REASON_MIN_LENGTH = 3
 FORCE_DELETE_REASON_MAX_LENGTH = 500
@@ -67,7 +67,11 @@ WRITE_FIELDS = (
     "requested_cooling_w",
     "required_utilities",
     "commissioning_date",
+    "rack_unit",
+    "rack_unit_height",
+    "rack_face",
 )
+RACK_FIELDS = ("rack_unit", "rack_unit_height", "rack_face")
 PLACEMENT_FIELDS = ("setup_location_id", "station_slot_id")
 
 
@@ -148,11 +152,21 @@ def _save(bench, stations, *, old_slot_id, data, actor):
         bench.setup_location = stations[bench.setup_location_id]
         if bench.setup_location.lifecycle_status == ResourceLifecycleStatus.RETIRED:
             raise BenchConflict("The setup station is retired.")
-        validate_capacity(
-            bench,
-            bench.setup_location,
-            list(Bench.objects.filter(setup_location_id=bench.setup_location_id).exclude(pk=bench.pk)),
-        )
+        others = list(Bench.objects.filter(setup_location_id=bench.setup_location_id).exclude(pk=bench.pk))
+        validate_capacity(bench, bench.setup_location, others)
+        if bench.rack_unit is not None:
+            # Race guard: the station row lock, which place_equipment also takes before mounting a unit.
+            validate_rack_shelf(
+                bench,
+                bench.setup_location,
+                mounted=[
+                    (row["rack_unit"], row["rack_unit_height"])
+                    for row in rack_mounted_rows(station_ids=[bench.setup_location_id])
+                ],
+                other_shelves=[(item.rack_unit, item.rack_unit_height) for item in others if item.rack_unit],
+            )
+    elif bench.rack_unit is not None:
+        raise ValidationError({"rack_unit": "A rack shelf needs a setup location."})
     if bench.station_slot_id is not None:
         bench.station_slot = slots[bench.station_slot_id]
         if bench.setup_location_id is None:
@@ -223,6 +237,9 @@ def update_bench(*, bench_id, actor, **data):
     data = drop_unchanged_immutable_fields(bench, data)
     _take_lifecycle(bench, data)
     _apply(bench, data, WRITE_FIELDS)
+    if bench.setup_location_id != old_station_id and not set(RACK_FIELDS) & set(data):
+        # A shelf position belongs to one rack; moving the bench clears it unless a new one is given.
+        bench.rack_unit, bench.rack_unit_height, bench.rack_face = None, None, ""
     if bench.setup_location_id is not None and bench.setup_location_id != old_station_id:
         _ensure_bookings_fit_new_station(bench, stations[bench.setup_location_id])
     bench = _save(bench, stations, old_slot_id=old_slot_id, data=data, actor=actor)

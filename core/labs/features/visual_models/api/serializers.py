@@ -55,6 +55,11 @@ class SelectionSerializer(serializers.Serializer):
         help_text="'own', or the catalog the shown model is inherited from (station_type, product_model, "
         "equipment_category); null when no model applies.",
     )
+    warnings = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+        help_text="Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station.",
+    )
 
 
 @extend_schema_field(OpenApiTypes.BINARY)

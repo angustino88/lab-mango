@@ -663,19 +663,6 @@ components:
       required:
       - data
       - meta
-    LabsNamedReference:
-      type: object
-      description: Compact `{id, name}` object representation of a related entity.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        name:
-          type: string
-          readOnly: true
-      required:
-      - id
-      - name
     MappingBench:
       type: object
       properties:
@@ -704,6 +691,12 @@ components:
             $ref: '#/components/schemas/Surface'
         layout_version:
           type: integer
+        rack:
+          allOf:
+          - $ref: '#/components/schemas/MappingBenchRack'
+          nullable: true
+          description: Unit position when the bench is a shelf in a rack station;
+            null when not set.
       required:
       - id
       - layout_version
@@ -714,6 +707,21 @@ components:
       - surfaces
       - uid
       x-embedded-resource: true
+    MappingBenchRack:
+      type: object
+      properties:
+        rack_unit:
+          type: integer
+          description: Lowest unit of the shelf, 1 = bottom.
+        rack_unit_height:
+          type: integer
+        rack_face:
+          type: string
+          description: front or rear.
+      required:
+      - rack_face
+      - rack_unit
+      - rack_unit_height
     MappingConditions:
       type: object
       description: Current conditions from fresh telemetry placed in the room or station;
@@ -1037,7 +1045,7 @@ components:
           description: 3D library model shown for this resource, after catalog defaults.
         type:
           allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
+          - $ref: '#/components/schemas/MappingStationType'
           nullable: true
         layout:
           $ref: '#/components/schemas/MappingStationLayout'
@@ -1145,6 +1153,26 @@ components:
       - position_index
       - slot_code
       - station_id
+      x-embedded-resource: true
+    MappingStationType:
+      type: object
+      description: The station's type in the mapping graph, with the physical kind
+        the dashboard draws from.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        kind:
+          type: string
+          description: rack, table, cabinet, shelf or generic. Only rack stations
+            have rack units.
+        default_rack_units:
+          type: integer
+          nullable: true
+      required:
+      - id
+      - name
       x-embedded-resource: true
     MappingVisualModel:
       type: object

@@ -68,3 +68,30 @@ The Locations feature represents geographic and facility real-estate topology: c
 | `GET /api/labs/stations/{station_id}/history` | `StationHistoryAPIView` | Lifecycle records as for rooms; each row has `actor` (`{id, username, display_name}`, null when unknown). |
 | `GET` / `PUT` / `DELETE /api/labs/stations/{station_id}/image` | `StationImageAPIView` | As for rooms; station reads return `image_url`. |
 | `GET /api/labs/station-slots/options` | `StationSlotSelectAPIView` | Selector `{id, sku, name}`. |
+
+## Rack stations
+
+- A station type has a `kind` (`rack`, `table`, `cabinet`, `shelf`, `generic`) and, for racks only, a
+  `default_rack_units`. A new type without a kind gets both from its name ("42U Test Rack" → `rack`, 42);
+  migration `0002_station_kind_rack_shelves` filled existing types the same way.
+- A station created with, or moved to, a rack type and no `rack_units` takes the type's height. A set height is
+  never replaced, and it never shrinks below mounted equipment or rack shelves.
+- A bench at a rack station can be a rack shelf: `rack_unit`, `rack_unit_height` and `rack_face`, set together.
+  It must fit inside `rack_units` and must not overlap mounted equipment (checked under the station lock) or
+  another shelf (`bench_rack_no_overlap` exclusion constraint). Moving the bench to another station clears it.
+  Equipment on the shelf already counts toward the station's power and load; the shelf's units count in
+  `rack_units_used` of the mapping payload.
+- Placement review adds `rack_without_units` and `rack_model_not_rack`. Choosing a built-in non-rack model for a
+  rack type or rack station is saved, and the selection response carries a `warnings` entry.
+
+### Repairing existing rack stations
+
+```
+python manage.py audit_rack_stations --place-shelves          # list only, changes nothing
+python manage.py audit_rack_stations --fix --place-shelves    # repair
+```
+
+`--fix` sets the rack height from the type (or `--units N`), shows the sized rack shell that matches the
+station's width, depth and units (run `seed_reference_models` first), and gives each bench with no position the
+lowest free units as a shelf (`--shelf-units`, default 2). A rack-mountable device can instead be mounted at a U
+position from the rack inspector.

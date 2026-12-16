@@ -1,9 +1,13 @@
+from django.contrib.postgres.constraints import ExclusionConstraint
+from django.contrib.postgres.fields import RangeOperators
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import F, Q
 
 from core.labs.models.resource.base.resource import ResourceModel
 from core.labs.models.resource.base.status import ResourceLifecycleStatus
+from core.labs.models.resource.equipment.assignment import Int4Range, RackFace
 from core.labs.models.resource.location.station_slot import StationSlotStatus
 
 
@@ -81,9 +85,23 @@ class Bench(ResourceModel):
     )
     shelf_count = models.PositiveSmallIntegerField(default=0, db_default=0, validators=[MaxValueValidator(4)])
     layout_version = models.PositiveIntegerField(default=0, db_default=0, editable=False)
+    # A bench at a rack station is a rack shelf: lowest unit (1 = bottom), height in units and face; all or none.
+    # Checked against the station's rack units and its mounted equipment by the bench commands.
+    rack_unit = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(60)]
+    )
+    rack_unit_height = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(60)]
+    )
+    rack_face = models.CharField(max_length=8, choices=RackFace.choices, blank=True, default="")
 
     def clean(self) -> None:
         super().clean()
+        rack = (self.rack_unit, self.rack_unit_height, self.rack_face or None)
+        if any(value is not None for value in rack) and None in rack:
+            raise ValidationError({"rack_unit": "Rack unit, height and face are set together."})
+        if self.rack_unit is not None and self.setup_location_id is None:
+            raise ValidationError({"rack_unit": "A rack shelf needs a setup location."})
         if (self.surface_width_mm is None) != (self.surface_depth_mm is None):
             raise ValidationError({"surface_width_mm": "Set both surface dimensions together or clear both."})
         self.criticality = self.criticality.strip()
@@ -150,6 +168,28 @@ class Bench(ResourceModel):
             models.CheckConstraint(
                 condition=models.Q(lifecycle_status__in=ResourceLifecycleStatus.values),
                 name="bench_lifecycle_valid",
+            ),
+            # Rack shelf position: all three fields or none, only with a setup location, within 1..60 U.
+            models.CheckConstraint(
+                condition=(
+                    Q(rack_unit__isnull=True, rack_unit_height__isnull=True, rack_face="")
+                    | Q(
+                        setup_location__isnull=False,
+                        rack_unit__range=(1, 60),
+                        rack_unit_height__range=(1, 60),
+                        rack_face__in=RackFace.values,
+                    )
+                ),
+                name="bench_rack_position",
+            ),
+            # Two live shelves never share a unit of the same rack.
+            ExclusionConstraint(
+                name="bench_rack_no_overlap",
+                expressions=[
+                    ("setup_location", RangeOperators.EQUAL),
+                    (Int4Range("rack_unit", F("rack_unit") + F("rack_unit_height")), RangeOperators.OVERLAPS),
+                ],
+                condition=Q(deleted_at__isnull=True, rack_unit__isnull=False),
             ),
         ]
         indexes = [
