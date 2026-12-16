@@ -1301,9 +1301,18 @@ BOARDS = {
 }
 
 
-def _locker(b: Builder, w: float, h: float, d: float, bottom: float, doors: dict[str, int]) -> None:
+def _locker(
+    b: Builder,
+    w: float,
+    h: float,
+    d: float,
+    bottom: float,
+    doors: dict[str, int],
+    panels: dict[str, float] | None = None,
+) -> None:
+    """One equipment bay behind hinged doors; ``panels`` are side panels that lift off (storage_spec v2)."""
     b.storage_spec = {
-        "schema_version": STORAGE_SPEC_SCHEMA_VERSION,
+        "schema_version": 2 if panels else STORAGE_SPEC_SCHEMA_VERSION,
         "compartments": [
             {
                 "id": "rack_bay",
@@ -1320,6 +1329,10 @@ def _locker(b: Builder, w: float, h: float, d: float, bottom: float, doors: dict
         "actuators": [
             {"node": node, "kind": "hinge", "axis": "y", "open_angle_deg": angle, "covers_compartments": ["rack_bay"]}
             for node, angle in doors.items()
+        ]
+        + [
+            {"node": node, "kind": "detach", "axis": "x", "travel_m": travel}
+            for node, travel in (panels or {}).items()
         ],
     }
 
@@ -1411,7 +1424,7 @@ def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
                 door.box("cavity", (latch, 0.084, face * 0.0101), (0.0012, 0.0062, 0.0002))
     if b.detail == "detail":
         _roof_cable_entries(b, w, h, d)
-    _locker(b, 0.4826, span, d - 0.12, cap, doors)
+    _locker(b, 0.4826, span, d - 0.12, cap, doors, {"panel_left": -0.35, "panel_right": 0.35})
     return b
 
 

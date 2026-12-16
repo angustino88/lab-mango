@@ -2,6 +2,12 @@
 
 A ``storage_spec`` describes the compartments (drawers, shelves, lockers, trays) and moving parts
 (slide drawers, hinged doors) of a 3D storage asset in the asset's own local metre coordinates.
+
+Version 2 adds, and version 1 refuses:
+- ``detach`` actuators: a part that lifts away along an axis (a rack side panel), with ``travel_m``;
+- ``snap_deg`` on hinges: angles the part may rest at besides closed and ``open_angle_deg``;
+- ``requires`` on any actuator: actuators that must be open first (a KVM screen needs its drawer out);
+- models with moving parts and no compartments (a laptop lid), and hinges that cover no compartment.
 Kept free of Django/DRF imports so models, visual_models, and equipment geometry share one source.
 """
 
@@ -15,9 +21,12 @@ from collections.abc import Mapping
 from typing import Any, TypeGuard
 
 STORAGE_SPEC_SCHEMA_VERSION = 1
+STORAGE_SPEC_SCHEMA_VERSIONS = frozenset({1, 2})
 COMPARTMENT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 COMPARTMENT_KINDS = frozenset({"drawer", "shelf", "locker", "tray"})
 ACTUATOR_KINDS = frozenset({"slide", "hinge"})
+ACTUATOR_KINDS_V2 = ACTUATOR_KINDS | {"detach"}
+MAX_SNAP_ANGLES = 4
 AXES = frozenset({"x", "y", "z"})
 MAX_COMPARTMENTS = 32
 MAX_ACTUATORS = 32
@@ -44,13 +53,17 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
         return {}
     if not isinstance(spec, Mapping):
         raise InvalidStorageSpec("storage_spec must be an object.")
-    if spec.get("schema_version") != STORAGE_SPEC_SCHEMA_VERSION:
-        raise InvalidStorageSpec(f"storage_spec.schema_version must be {STORAGE_SPEC_SCHEMA_VERSION}.")
+    version = spec.get("schema_version")
+    if version not in STORAGE_SPEC_SCHEMA_VERSIONS or isinstance(version, bool):
+        raise InvalidStorageSpec("storage_spec.schema_version must be 1 or 2.")
+    v2 = version == 2
 
-    raw_compartments = spec.get("compartments")
+    raw_compartments = spec.get("compartments", [] if v2 else None)
     raw_actuators = spec.get("actuators", [])
-    if not isinstance(raw_compartments, list) or not raw_compartments:
+    if not isinstance(raw_compartments, list) or (not raw_compartments and not v2):
         raise InvalidStorageSpec("storage_spec.compartments must be a non-empty list.")
+    if v2 and not raw_compartments and not raw_actuators:
+        raise InvalidStorageSpec("storage_spec needs compartments or actuators.")
     if len(raw_compartments) > MAX_COMPARTMENTS:
         raise InvalidStorageSpec(f"storage_spec supports at most {MAX_COMPARTMENTS} compartments.")
     if not isinstance(raw_actuators, list) or len(raw_actuators) > MAX_ACTUATORS:
@@ -128,14 +141,32 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
             raise InvalidStorageSpec(f"actuators[{index}].node '{node}' not in GLB nodes.")
 
         kind = raw.get("kind")
-        if kind not in ACTUATOR_KINDS:
-            raise InvalidStorageSpec(f"actuators[{index}].kind must be one of {sorted(ACTUATOR_KINDS)}.")
+        kinds = ACTUATOR_KINDS_V2 if v2 else ACTUATOR_KINDS
+        if kind not in kinds:
+            raise InvalidStorageSpec(f"actuators[{index}].kind must be one of {sorted(kinds)}.")
         axis = raw.get("axis")
         if axis not in AXES:
             raise InvalidStorageSpec(f"actuators[{index}].axis must be x, y, or z.")
+        extra: dict[str, Any] = {}
+        if v2:
+            requires = raw.get("requires", [])
+            if not isinstance(requires, list) or not all(isinstance(n, str) and n.strip() for n in requires):
+                raise InvalidStorageSpec(f"actuators[{index}].requires must be a list of actuator nodes.")
+            if node in requires:
+                raise InvalidStorageSpec(f"actuators[{index}] cannot require itself.")
+            extra["requires"] = list(requires)
+        elif "requires" in raw or "snap_deg" in raw:
+            raise InvalidStorageSpec(f"actuators[{index}]: requires and snap_deg need schema_version 2.")
 
         actuator_nodes[node] = kind
-        if kind == "slide":
+        if kind == "detach":
+            travel_m = raw.get("travel_m")
+            if not _is_finite_number(travel_m) or travel_m == 0 or abs(float(travel_m)) > 2.0:
+                raise InvalidStorageSpec(f"actuators[{index}].travel_m must be non-zero within [-2, 2].")
+            actuators.append(
+                {"node": node, "kind": "detach", "axis": axis, "travel_m": round(float(travel_m), 6), **extra}
+            )
+        elif kind == "slide":
             travel_m = raw.get("travel_m")
             if not _is_finite_number(travel_m) or travel_m == 0 or abs(float(travel_m)) > 2.0:
                 raise InvalidStorageSpec(f"actuators[{index}].travel_m must be non-zero within [-2, 2].")
@@ -149,6 +180,7 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
                     "axis": axis,
                     "travel_m": round(float(travel_m), 6),
                     "compartment_id": comp_id,
+                    **extra,
                 }
             )
         else:
@@ -160,6 +192,19 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
                 raise InvalidStorageSpec(
                     f"actuators[{index}].covers_compartments must reference known compartment IDs."
                 )
+            if v2 and "snap_deg" in raw:
+                snaps = raw["snap_deg"]
+                if (
+                    not isinstance(snaps, list)
+                    or not 1 <= len(snaps) <= MAX_SNAP_ANGLES
+                    or not all(_is_finite_number(a) and a != 0 and abs(float(a)) <= 180.0 for a in snaps)
+                ):
+                    raise InvalidStorageSpec(
+                        f"actuators[{index}].snap_deg must be 1..{MAX_SNAP_ANGLES} non-zero angles within [-180, 180]."
+                    )
+                if any((float(a) > 0) != (float(open_angle_deg) > 0) for a in snaps):
+                    raise InvalidStorageSpec(f"actuators[{index}].snap_deg must turn the same way as open_angle_deg.")
+                extra["snap_deg"] = sorted({round(float(a), 4) for a in snaps}, key=abs)
             actuators.append(
                 {
                     "node": node,
@@ -167,8 +212,14 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
                     "axis": axis,
                     "open_angle_deg": round(float(open_angle_deg), 4),
                     "covers_compartments": list(covers),
+                    **extra,
                 }
             )
+
+    for actuator in actuators:
+        for needed in actuator.get("requires", []):
+            if needed not in actuator_nodes:
+                raise InvalidStorageSpec(f"Actuator '{actuator['node']}' requires unknown actuator '{needed}'.")
 
     for comp in compartments:
         for door_node in comp["door_nodes"]:
@@ -181,7 +232,7 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
                 )
 
     return {
-        "schema_version": STORAGE_SPEC_SCHEMA_VERSION,
+        "schema_version": version,
         "compartments": compartments,
         "actuators": actuators,
     }

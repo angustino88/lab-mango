@@ -566,7 +566,7 @@ def test_dcim_dimensions_and_nodes(model):
             "u_top_m": pytest.approx(RACK_SHELL_CAP + u * 0.04445),
         }
         assert {"door_front", "panel_left", "panel_right"} <= names
-        assert len(spec["actuators"]) == (3 if w == 0.8 else 2)
+        assert len(spec["actuators"]) == (3 if w == 0.8 else 2) + 2  # doors, then the two side panels
         rail = next(i for i, m in enumerate(data["materials"]) if m["name"] == "rail")
         prim = next(p for p in data["meshes"][0]["primitives"] if p["material"] == rail)
         bounds = data["accessors"][prim["attributes"]["POSITION"]]
