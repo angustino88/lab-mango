@@ -102,14 +102,16 @@ _ROLE_LABELS = {
     "member": _("Lab Member"),
     "": _("No role"),
 }
-_ROLE_COLORS = {
-    "admin": "#b42318",
-    "coord": "#175cd3",
-    "storekeeper": "#b54708",
-    "finance": "#0e7090",
-    "member": "#067647",
-    "": "#667085",
-    "superuser": "#6941c6",
+# Badge styles: (background, text, border). Soft tints with dark text; main roles in cool tones, the extra roles
+# in warm and green tones so they read as additions.
+_ROLE_STYLES = {
+    "admin": ("#eef2ff", "#3730a3", "#c7d2fe"),
+    "coord": ("#eff6ff", "#1e40af", "#bfdbfe"),
+    "member": ("#f1f5f9", "#334155", "#cbd5e1"),
+    "storekeeper": ("#fffbeb", "#92400e", "#fde68a"),
+    "finance": ("#ecfdf5", "#065f46", "#a7f3d0"),
+    "": ("#ffffff", "#64748b", "#e2e8f0"),
+    "superuser": ("#1e293b", "#ffffff", "#1e293b"),
 }
 _ROLE_RIGHTS = (
     ("admin", _("Everything a coordinator can do, plus the user directory (groups and members).")),
@@ -151,17 +153,21 @@ def _granted_roles(user) -> tuple[list[str], list[str]]:
 _SYNC_ICONS = {"applied": ("✔", "#067647"), "blocked": ("⏸", "#b54708"), "failed": ("✖", "#b42318")}
 
 
-def _badge(label, color: str):
+def _badge(label, style: tuple[str, str, str]):
+    background, text, border = style
     return format_html(
-        '<span style="display:inline-block;padding:1px 8px;border-radius:10px;background:{};color:#fff;'
-        'font-size:11px;font-weight:600;white-space:nowrap">{}</span>',
-        color,
+        '<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border:1px solid {};'
+        "border-radius:4px;background:{};color:{};font-size:11px;font-weight:600;line-height:16px;"
+        'letter-spacing:.2px;white-space:nowrap;vertical-align:middle">{}</span>',
+        border,
+        background,
+        text,
         label,
     )
 
 
 def _role_badge(role: str):
-    return _badge(_ROLE_LABELS.get(role, role), _ROLE_COLORS.get(role, "#667085"))
+    return _badge(_ROLE_LABELS.get(role, role), _ROLE_STYLES.get(role, _ROLE_STYLES[""]))
 
 
 def _ago(moment) -> str:
@@ -324,7 +330,7 @@ class UserAdmin(auth_admin.UserAdmin):
     @admin.display(description=_("Labs roles"))
     def role_badges(self, user):
         if user.is_superuser:
-            return _badge(_("Superuser"), _ROLE_COLORS["superuser"])
+            return _badge(_("Superuser"), _ROLE_STYLES["superuser"])
         roles, _dormant = _granted_roles(user)
         if not roles:
             return _role_badge("")
@@ -354,7 +360,7 @@ class UserAdmin(auth_admin.UserAdmin):
         if user is None or user.pk is None:
             return "-"
         if user.is_superuser:
-            return format_html("{} {}", _badge(_("Superuser"), _ROLE_COLORS["superuser"]), _("holds every role."))
+            return format_html("{} {}", _badge(_("Superuser"), _ROLE_STYLES["superuser"]), _("holds every role."))
         rows = [(g, g.labs_role) for g in _role_groups(user)]
         extras = sorted(user.extra_labs_roles or (), key=_ROLE_ORDER.index)
         if not rows and not extras:
