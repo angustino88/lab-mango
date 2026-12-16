@@ -62,7 +62,7 @@ EMAIL_THEMES = {
     "warning": ("#b45309", "#fffbeb", "#fde68a"),
     "danger": ("#b91c1c", "#fef2f2", "#fecaca"),
     "neutral": ("#475569", "#f8fafc", "#e2e8f0"),
-    "info": ("#1d4ed8", "#eff6ff", "#bfdbfe"),
+    "info": ("#6d3fd6", "#f5f1ff", "#ddd3fb"),  # Lab Mango brand purple
 }
 
 

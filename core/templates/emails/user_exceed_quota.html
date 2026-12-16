@@ -1,82 +1,46 @@
-{% load static %}
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f7fb;padding:24px 0;">
-  <tr>
-    <td align="center">
-      <table width="800" cellpadding="0" cellspacing="0" border="0" style="max-width:800px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
-        
-        <!-- Header -->
-        <tr>
-          <td style="padding:28px;border-bottom:1px solid #e5e7eb;">
-            <h1 style="margin:0;font-size:24px;font-weight:800;color:#dc2626;">
-              Storage Quota Alert
-            </h1>
-            <p style="margin:12px 0 8px 0;font-size:16px;font-weight:600;color:#0f172a;">
-              Hello {{ user }},
-            </p>
-            <p style="margin:0;font-size:14px;color:#475569;">
-              You have exceeded the storage quota on one or more lab computers. Please review the details below and take action to free up space or request a quota increase.
-            </p>
-          </td>
-        </tr>
-
-        <!-- Table -->
-        <tr>
-          <td style="padding:24px;overflow-x:auto;">
-            <table style="border-collapse: collapse; width: 100%; margin-top: 15px;">
-                <thead>
-                    <tr>
-                        <th style="border: 1px solid #ddd; padding: 8px;">ID</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Computer</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">User</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Display Name</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Used [GiB]</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Quota [GiB]</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Exceeded [GiB]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for quota in quotas %}
-                        <tr>
-                            <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ forloop.counter }}</td>
-                            <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ quota.computer_identifier }}</td>
-                            <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ quota.account_identifier }}</td>
-                            <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ quota.account_display_name }}</td>
-                            <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ quota.used_gibibytes|floatformat:2 }}</td>
-                            <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ quota.quota_gibibytes|floatformat:2 }}</td>
-                            <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ quota.exceeded_gibibytes|floatformat:2 }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-          </td>
-        </tr>
-
-        <tr>
-            <td style="padding:20px 24px;">
-                <table width="100%" cellpadding="4" cellspacing="0" border="0" style="font-size:14px; line-height:1.6;">
-                <tr>
-                    <td style="color:#dc2626; font-weight:600;">Recommended Actions</td>
-                </tr>
-                <tr>
-                    <td style="color:#475569; font-weight:600;">
-                    + Delete unnecessary files<br>
-                    + Move files to another storage location<br>
-                    + Contact lab support for quota increase
-                    </td>
-                </tr>
+{% extends "emails/email_base.html" %}
+{% block title %}Storage quota exceeded{% endblock %}
+{% block preheader %}You are over your storage quota on {{ quotas|length }} lab computer{{ quotas|length|pluralize }}. Please free up space.{% endblock %}
+{% block accent %}#b91c1c{% endblock %}
+{% block badge %}<span style="display:inline-block;font-size:12px;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:999px;padding:2px 10px;">Action needed</span>{% endblock %}
+{% block heading %}Storage quota exceeded{% endblock %}
+{% block intro %}
+                <p style="margin:0 0 8px;">Hello {{ user }},</p>
+                <p style="margin:0;">You have exceeded your storage quota on {{ quotas|length }} lab computer{{ quotas|length|pluralize }}. Please free up space to avoid disruption to your work.</p>
+{% endblock %}
+{% block content %}
+            <tr>
+              <td style="padding:16px 32px 4px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e7eb;border-radius:10px;font-size:13px;line-height:1.5;">
+                  <tr style="background:#f9fafb;">
+                    <td style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Computer</td>
+                    <td style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Account</td>
+                    <td align="right" style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Used (GiB)</td>
+                    <td align="right" style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Quota (GiB)</td>
+                    <td align="right" style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Over by (GiB)</td>
+                  </tr>
+                  {% for quota in quotas %}
+                  <tr>
+                    <td style="padding:10px 12px;border-top:1px solid #f3f4f6;color:#111827;font-weight:600;">{{ quota.computer_identifier }}</td>
+                    <td style="padding:10px 12px;border-top:1px solid #f3f4f6;color:#374151;">{{ quota.account_identifier }}{% if quota.account_display_name %}<br><span style="color:#6b7280;">{{ quota.account_display_name }}</span>{% endif %}</td>
+                    <td align="right" style="padding:10px 12px;border-top:1px solid #f3f4f6;color:#374151;">{{ quota.used_gibibytes|floatformat:2 }}</td>
+                    <td align="right" style="padding:10px 12px;border-top:1px solid #f3f4f6;color:#374151;">{{ quota.quota_gibibytes|floatformat:2 }}</td>
+                    <td align="right" style="padding:10px 12px;border-top:1px solid #f3f4f6;color:#b91c1c;font-weight:700;">{{ quota.exceeded_gibibytes|floatformat:2 }}</td>
+                  </tr>
+                  {% endfor %}
                 </table>
-            </td>
-        </tr>
-
-        <!-- Footer -->
-        <tr>
-          <td style="padding:18px 24px 24px;border-top:1px dashed #e5e7eb;font-size:13px;color:#475569;">
-            <p style="margin:0;">© {% now "Y" %} Lab Management System</p>
-            <p style="margin:12px 0 0 0;font-size:12px;">This is an automated message. Please do not reply.</p>
-          </td>
-        </tr>
-
-      </table>
-    </td>
-  </tr>
-</table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 32px 0;">
+                <p style="margin:0 0 6px;color:#111827;font-size:14px;font-weight:700;">What you can do</p>
+                <ul style="margin:0;padding-left:20px;color:#4b5563;font-size:14px;line-height:1.7;">
+                  <li>Delete files you no longer need.</li>
+                  <li>Move data to another storage location.</li>
+                  <li>Contact lab support if you need a higher quota.</li>
+                </ul>
+                <p style="margin:12px 0 0;color:#6b7280;font-size:13px;line-height:1.5;">A calendar reminder is attached to help you complete the cleanup within the next 7 days.</p>
+              </td>
+            </tr>
+{% endblock %}
+{% block footer_reason %}You're receiving this because your storage usage on a lab computer is above its quota.{% endblock %}

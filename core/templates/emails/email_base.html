@@ -1,76 +1,52 @@
-{% load static %}<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block email_title %}{% endblock %}</title>
-    <style>
-        /* Email-specific styles */
-        body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            margin: 0;
-            padding: 0;
-            background-color: #f9f9f9;
-        }
-        .email-container {
-            max-width: 600px;
-            margin: 0 auto;
-            background-color: #f9f9f9;
-            padding: 20px;
-        }
-        .header {
-            background-color: #005eb8;
-            padding: 15px;
-            text-align: center;
-        }
-        .header h1 {
-            color: #ffffff;
-            margin: 0;
-            font-size: 24px;
-        }
-        .content {
-            padding: 20px;
-        }
-        .list-details {
-            margin: 20px 0;
-            padding: 15px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            background-color: #f9f9f9;
-        }
-        .button {
-            display: inline-block;
-            padding: 10px 15px;
-            background-color: #005eb8;
-            color: white !important;
-            text-decoration: none;
-            border-radius: 3px;
-        }
-        .footer {
-            margin-top: 30px;
-            padding-top: 15px;
-            border-top: 1px solid #ddd;
-            font-size: 12px;
-            color: #777;
-            text-align: center;
-        }
-    </style>
-</head>
-<body>
-    <div class="email-container">
-        
-        <div class="content">
-            {% block email_content %}{% endblock %}
-        </div>
-        
-        <div class="footer">
-            {% block footer %}
-            <p>© {% now "Y" %} EDS-XC-Core. All rights reserved.</p>
-            <p>This is an automated message. Please do not reply to this email.</p>
-            {% endblock %}
-        </div>
-    </div>
-</body>
+{% comment %}
+Shared Lab Mango email layout. Inline styles and tables only, so it renders in Outlook and webmail.
+Blocks: title, preheader, accent (top bar colour), badge, heading, intro, content, footer_reason, footer_extra.
+Children reuse the same inline styles for badges, detail cards, tables and buttons (see booking_notification.html).
+{% endcomment %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>{% block title %}Lab Mango{% endblock %}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f4f5f7;color:#111827;font-family:'Segoe UI',Arial,Helvetica,sans-serif;">
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">{% block preheader %}{% endblock %}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f7;padding:32px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;width:100%;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
+            <tr>
+              <td style="height:4px;line-height:4px;font-size:0;background:{% block accent %}#6d3fd6{% endblock %};border-radius:12px 12px 0 0;">&nbsp;</td>
+            </tr>
+            <tr>
+              <td style="padding:24px 32px 0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="font-size:14px;font-weight:700;color:#6d3fd6;letter-spacing:.02em;">Lab Mango</td>
+                    <td align="right">{% block badge %}{% endblock %}</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 32px 8px;">
+                <h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;color:#111827;font-weight:700;">{% block heading %}{% endblock %}</h1>
+                <div style="color:#4b5563;font-size:15px;line-height:1.6;">{% block intro %}{% endblock %}</div>
+              </td>
+            </tr>
+            {% block content %}{% endblock %}
+            <tr>
+              <td style="padding:24px 32px;">
+                <p style="margin:0;padding-top:16px;border-top:1px solid #f3f4f6;color:#9ca3af;font-size:12px;line-height:1.6;">
+                  {% block footer_reason %}{% endblock %}
+                  This is an automated message from Lab Mango; please do not reply.{% block footer_extra %}{% endblock %}
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
 </html>
