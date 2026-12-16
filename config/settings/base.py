@@ -326,6 +326,9 @@ ADMIN_URL = "admin/"
 ADMINS = []
 MANAGERS = ADMINS
 DJANGO_ADMIN_FORCE_ALLAUTH = env.bool("DJANGO_ADMIN_FORCE_ALLAUTH", default=False)
+# Production only: staff may sign in to the Django admin form with a password saved in the database.
+# config/settings/production.py reads it from the environment; outside production the form uses LDAP.
+ADMIN_PASSWORD_LOGIN = False
 
 # LOGGING
 # ------------------------------------------------------------------------------

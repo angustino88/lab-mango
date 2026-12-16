@@ -66,6 +66,13 @@ per-IP backstop ([throttles.py](../throttles.py)):
 | `POST /api/refresh-token` | `auth_refresh` (30/min) per user, from the signature-verified cookie; unverifiable cookies count against the IP | `auth_ip` (300/min) |
 | `POST /api/login` (non-SSO only) | `auth_login` (10/min) per submitted username | `auth_ip` (300/min) |
 | `POST /api/send-otp` (non-SSO only) | `auth_otp` (5/min) per caller | — |
+| `POST /admin/login/` (production, `ADMIN_PASSWORD_LOGIN` on) | `auth_login` (10/min) per submitted username | `auth_ip` (300/min) |
+
+- **Admin password sign-in (`ADMIN_PASSWORD_LOGIN`, production only, off by default).** Production sends
+  `/admin/login/` to Entra. With `ADMIN_PASSWORD_LOGIN=true`, `production.py` adds `ModelBackend` and the admin
+  form checks the password saved in the database; only active staff users get in. `users.E005` accepts
+  `ModelBackend` only while the flag is on. Turning the flag off ends those admin sessions, because Django
+  cannot restore a session whose backend is no longer configured. Password tries fail closed on a cache outage.
 
 - The client IP comes from `REST_FRAMEWORK["NUM_PROXIES"]` (`DJANGO_NUM_PROXIES`). Production defaults to 1,
   the `labmango-router` Nginx, so the last `X-Forwarded-For` entry is the caller and per-IP budgets cannot be

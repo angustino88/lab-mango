@@ -22,8 +22,17 @@ def check_entra_configuration(app_configs, **kwargs):
         errors.append(Error("Entra signing-key URL must match the configured tenant.", id="users.E003"))
     if not settings.AAD_AUDIENCE:
         errors.append(Error("AAD_AUDIENCE is required.", id="users.E004"))
-    if settings.AUTHENTICATION_BACKENDS != ["core.users.backends.EntraSessionBackend"]:
-        errors.append(Error("Production must use only the Entra session backend.", id="users.E005"))
+    allowed_backends = ["core.users.backends.EntraSessionBackend"]
+    if getattr(settings, "ADMIN_PASSWORD_LOGIN", False):
+        # Admin password sign-in: the admin form checks staff passwords saved in the database.
+        allowed_backends.append("django.contrib.auth.backends.ModelBackend")
+    if settings.AUTHENTICATION_BACKENDS != allowed_backends:
+        errors.append(
+            Error(
+                "Production must use only the Entra session backend, plus ModelBackend when ADMIN_PASSWORD_LOGIN is on.",
+                id="users.E005",
+            )
+        )
     if settings.REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"] != (
         "core.users.features.auth.authentication.EntraJWTAuthentication",
     ):

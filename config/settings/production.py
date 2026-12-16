@@ -6,13 +6,19 @@ from urllib3.exceptions import InsecureRequestWarning
 from .base import *  # noqa
 from .base import env
 
-# No LDAP, local password, allauth signup or password-reset authentication in production.
+# No LDAP, local password, allauth signup or password-reset authentication in production, except the
+# opt-in admin password sign-in below.
 ENTRA_SSO_ONLY = True
 ENTRA_STUB_ISSUER_ENABLED = False  # The local stub issuer is never trusted in production.
 # API keys are for API testing only (owner decisions M11, D4): off unless explicitly enabled, never writing.
 API_KEY_ACCESS_ENABLED = env.bool("API_KEY_ACCESS_ENABLED", default=False)
 API_KEY_WRITE_ACCESS_ENABLED = False
+# Opt-in: staff sign in to the Django admin form (/admin/login/) with a password saved in the database. Off by
+# default. ModelBackend checks that password and restores those sessions; turning the flag off ends them.
+ADMIN_PASSWORD_LOGIN = env.bool("ADMIN_PASSWORD_LOGIN", default=False)
 AUTHENTICATION_BACKENDS = ["core.users.backends.EntraSessionBackend"]
+if ADMIN_PASSWORD_LOGIN:
+    AUTHENTICATION_BACKENDS.append("django.contrib.auth.backends.ModelBackend")
 ACCOUNT_ALLOW_REGISTRATION = False
 DJANGO_ADMIN_FORCE_ALLAUTH = False
 LOGIN_URL = ENTRA_FRONTEND_LOGIN_URL
