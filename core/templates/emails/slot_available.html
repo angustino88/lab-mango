@@ -13,8 +13,14 @@
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
             <tr>
               <td style="padding:24px 32px 0;">
-                <span style="font-size:13px;font-weight:700;color:#6b7280;letter-spacing:.02em;">Lab Mango</span>
-                <span style="float:right;font-size:12px;font-weight:600;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:2px 10px;">Slot alert</span>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="font-size:13px;font-weight:700;color:#6b7280;letter-spacing:.02em;">Lab Mango</td>
+                    <td align="right">
+                      <span style="display:inline-block;font-size:12px;font-weight:600;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:2px 10px;">Slot alert</span>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
             <tr>
@@ -55,7 +61,8 @@
               <td style="padding:20px 32px 24px;border-top:1px solid #f3f4f6;">
                 <p style="margin:12px 0 0;color:#9ca3af;font-size:12px;line-height:1.5;">
                   You're receiving this because you set up a slot alert in Lab Mango.
-                  {% if alerts_url %}<a href="{{ alerts_url }}" style="color:#6b7280;">Manage your alerts</a>{% else %}Manage your alerts on the Lab Mango dashboard.{% endif %}
+                  {% if alerts_url %}<a href="{{ alerts_url }}" style="color:#6b7280;">Manage your alerts</a>.{% else %}Manage your alerts on the Lab Mango dashboard.{% endif %}
+                  This is an automated message; please do not reply.
                 </p>
               </td>
             </tr>
