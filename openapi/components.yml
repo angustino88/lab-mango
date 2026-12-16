@@ -6965,6 +6965,71 @@ components:
       required:
       - amount
       - currency
+    CurrencyOption:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+          description: ISO 4217 code, uppercase.
+          pattern: ^[A-Z]{3}$
+        name:
+          type: string
+          readOnly: true
+        symbol:
+          type: string
+          readOnly: true
+          description: Display symbol; may be empty.
+        minor_units:
+          type: integer
+          readOnly: true
+          description: Decimal places to show for amounts in this currency (0 for
+            JPY and VND).
+        exchange_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,8})?$
+          readOnly: true
+          nullable: true
+          description: Units of this currency per 1 unit of the default currency,
+            entered by an administrator. For showing amounts in another currency only
+            (approximate); null when no rate is set.
+        rate_source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        rate_updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        is_default:
+          type: boolean
+          readOnly: true
+          description: Used when a record is created without a currency.
+      required:
+      - code
+      - exchange_rate
+      - is_active
+      - is_default
+      - minor_units
+      - name
+      - rate_source
+      - rate_updated_at
+      - symbol
+    CurrencyOptionsSerializersCurrencyOptionListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrencyOption'
+      required:
+      - data
     CurrentUserSerializersUserWithPermissionDetailResponse:
       type: object
       description: Base serializer for successful API responses.

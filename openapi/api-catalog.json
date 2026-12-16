@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 663,
+  "total_endpoints": 664,
   "generated_at": "2026-12-16",
   "endpoints": [
     {
@@ -45304,6 +45304,188 @@
       }
     },
     {
+      "endpoint": "/api/labs/currencies",
+      "method": "GET",
+      "operation_id": "labs_currencies_retrieve",
+      "summary": "Get Currencies",
+      "description": "The currencies requisitions, expenses and finance reports may use, default first (admin-managed list).",
+      "tags": [
+        "Currencies"
+      ],
+      "parameters": [
+        {
+          "name": "include_inactive",
+          "in": "query",
+          "required": false,
+          "description": "* `true` - true\n* `false` - false",
+          "schema": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string",
+            "default": "false",
+            "minLength": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "readOnly": true,
+                      "description": "ISO 4217 code, uppercase.",
+                      "pattern": "^[A-Z]{3}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "symbol": {
+                      "type": "string",
+                      "readOnly": true,
+                      "description": "Display symbol; may be empty."
+                    },
+                    "minor_units": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Decimal places to show for amounts in this currency (0 for JPY and VND)."
+                    },
+                    "exchange_rate": {
+                      "type": "string",
+                      "format": "decimal",
+                      "pattern": "^-?\\d{0,12}(?:\\.\\d{0,8})?$",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "Units of this currency per 1 unit of the default currency, entered by an administrator. For showing amounts in another currency only (approximate); null when no rate is set."
+                    },
+                    "rate_source": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "rate_updated_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "is_active": {
+                      "type": "boolean",
+                      "readOnly": true
+                    },
+                    "is_default": {
+                      "type": "boolean",
+                      "readOnly": true,
+                      "description": "Used when a record is created without a currency."
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "exchange_rate",
+                    "is_active",
+                    "is_default",
+                    "minor_units",
+                    "name",
+                    "rate_source",
+                    "rate_updated_at",
+                    "symbol"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": [
+              {
+                "code": "string",
+                "name": "string",
+                "symbol": "string",
+                "minor_units": 1,
+                "exchange_rate": "string",
+                "rate_source": {},
+                "rate_updated_at": "2026-10-20T12:00:00Z",
+                "is_active": true,
+                "is_default": true
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/dashboard",
       "method": "GET",
       "operation_id": "labs_dashboard_retrieve",
@@ -89183,10 +89365,9 @@
           "name": "currency",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "ISO 4217 code; defaults to the default currency.",
           "schema": {
             "type": "string",
-            "default": "EUR",
             "minLength": 1
           }
         },
@@ -148132,10 +148313,9 @@
           "name": "currency",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "ISO 4217 code; defaults to the default currency.",
           "schema": {
             "type": "string",
-            "default": "EUR",
             "minLength": 1
           }
         },

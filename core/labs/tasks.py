@@ -19,6 +19,9 @@ from core.labs.features.bench_bookings.tasks import (
     reconcile_bench_booking_statuses_task,
 )
 
+# Currency exchange rates
+from core.labs.features.currencies.tasks import sync_exchange_rates_task
+
 # Computing activity tasks
 from core.labs.features.equipment.categories.computing.tasks import (
     mark_stale_computing_activities_offline_task,
@@ -50,6 +53,7 @@ from core.labs.features.telemetry.tasks import (
 )
 
 __all__ = [
+    "sync_exchange_rates_task",
     "poll_key_devices_task",
     "process_key_device_observations_task",
     "collect_overdue_reminders_task",

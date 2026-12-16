@@ -4,6 +4,7 @@ Hand-written: the pg_trgm and btree_gist extensions (first; reverse is a no-op b
 database-wide).
 Hand-written (last): append-only and immutability triggers for requisition audit events, documents and goods
 receipts; the four default requisition priorities; the v1 telemetry metrics.
+Hand-written (end): the seeded currency list with its default (core/labs/features/currencies/docs/architecture.md).
 Hand-written (after those): the range-partitioned `labs_telemetryreading` table (the model is `managed = False`;
 partitions for the last 2 days and the next 7, a default partition, no foreign keys: an append-only snapshot
 written only by ingest), the default telemetry thresholds and the `energy_wh` metric
@@ -337,6 +338,35 @@ def unseed_energy_metric(apps, schema_editor):
     if not apps.get_model("labs", "TelemetryChannel").objects.filter(metric_id="energy_wh").exists():
         apps.get_model("labs", "MetricDefinition").objects.filter(key="energy_wh").delete()
     schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+
+# The currencies the forms offered before the list existed, plus Vietnamese dong.
+# (code, name, symbol, minor units shown)
+CURRENCIES = (
+    ("EUR", "Euro", "€", 2),
+    ("USD", "US Dollar", "$", 2),
+    ("GBP", "Pound Sterling", "£", 2),
+    ("JPY", "Japanese Yen", "¥", 0),
+    ("CHF", "Swiss Franc", "Fr", 2),
+    ("VND", "Vietnamese Dong", "₫", 0),
+)
+
+
+def seed_currencies(apps, schema_editor):
+    """Seed the currency list and mark the configured default (``LABS_DEFAULT_CURRENCY``, else EUR) with rate 1."""
+    Currency = apps.get_model("labs", "Currency")
+    manager = Currency.objects.using(schema_editor.connection.alias)
+    for code, name, symbol, minor_units in CURRENCIES:
+        manager.get_or_create(code=code, defaults={"name": name, "symbol": symbol, "minor_units": minor_units})
+    default_code = getattr(settings, "LABS_DEFAULT_CURRENCY", "EUR")
+    manager.get_or_create(code=default_code, defaults={"name": default_code})
+    manager.filter(code=default_code).update(
+        is_default=True, is_active=True, exchange_rate=1, rate_updated_at=django.utils.timezone.now()
+    )
+
+
+def unseed_currencies(apps, schema_editor):
+    """Nothing to undo: the table is dropped by the reverse of CreateModel."""
 
 
 class Migration(migrations.Migration):
@@ -15588,4 +15618,135 @@ class Migration(migrations.Migration):
                 fields=("vendor", "tag"), name="key_tag_binding_uniq"
             ),
         ),
+        migrations.CreateModel(
+            name="Currency",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "code",
+                    models.CharField(
+                        help_text="ISO 4217 code, e.g. EUR, USD, VND.",
+                        max_length=3,
+                        unique=True,
+                        validators=[
+                            django.core.validators.RegexValidator(
+                                "^[A-Z]{3}$",
+                                "Use a three-letter upper-case ISO 4217 code, e.g. EUR.",
+                            )
+                        ],
+                    ),
+                ),
+                (
+                    "name",
+                    models.CharField(help_text="Display name, e.g. Euro.", max_length=64),
+                ),
+                (
+                    "symbol",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Display symbol, e.g. €.",
+                        max_length=8,
+                    ),
+                ),
+                (
+                    "minor_units",
+                    models.PositiveSmallIntegerField(
+                        default=2,
+                        help_text="Decimal places shown for amounts (ISO 4217 minor units): 2 for EUR, 0 for JPY and VND.",
+                        validators=[django.core.validators.MaxValueValidator(2)],
+                    ),
+                ),
+                (
+                    "exchange_rate",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=8,
+                        help_text="Units of this currency per 1 unit of the default currency (e.g. 27500 for VND when EUR is default). Display conversion only; leave empty to never convert this currency.",
+                        max_digits=20,
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(Decimal("1E-8"))],
+                    ),
+                ),
+                (
+                    "rate_source",
+                    models.CharField(
+                        choices=[
+                            ("feed", "Daily feed"),
+                            (
+                                "manual",
+                                "Entered by an administrator (the feed leaves it alone)",
+                            ),
+                        ],
+                        default="feed",
+                        help_text="Daily feed: updated from the exchange-rate API each day. Manual: keeps the rate typed here.",
+                        max_length=8,
+                    ),
+                ),
+                (
+                    "rate_updated_at",
+                    models.DateTimeField(blank=True, editable=False, null=True),
+                ),
+                (
+                    "is_active",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Offered for new requisitions and expenses.",
+                    ),
+                ),
+                (
+                    "is_default",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Used when a record is created without a currency.",
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+            ],
+            options={
+                "verbose_name_plural": "currencies",
+                "ordering": ("-is_default", "code"),
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(("code__regex", "^[A-Z]{3}$")),
+                        name="currency_code_iso_format",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("minor_units__lte", 2)),
+                        name="currency_minor_units_lte_2",
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("is_default", True)),
+                        fields=("is_default",),
+                        name="currency_single_default",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("is_default", False), ("is_active", True), _connector="OR"),
+                        name="currency_default_is_active",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("exchange_rate__isnull", True),
+                            ("exchange_rate__gt", 0),
+                            _connector="OR",
+                        ),
+                        name="currency_exchange_rate_positive",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("is_default", False), ("exchange_rate", 1), _connector="OR"),
+                        name="currency_default_rate_is_one",
+                    ),
+                ],
+            },
+        ),
+        migrations.RunPython(seed_currencies, unseed_currencies),
     ]

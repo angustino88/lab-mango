@@ -366,6 +366,8 @@ paths:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1stations~1reference-data
   /api/labs/stations/status-summary:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1stations~1status-summary
+  /api/labs/currencies:
+    $ref: ./labs-currencies.yml#/paths/~1api~1labs~1currencies
   /api/labs/dashboard:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard
   /api/labs/dashboard/benches/{bench_id}:
@@ -1010,6 +1012,8 @@ tags:
   description: Bench Setup Templates endpoints
 - name: Benches
   description: Benches endpoints
+- name: Currencies
+  description: Currencies endpoints
 - name: Dashboard
   description: Dashboard endpoints
 - name: Dcim Topology

@@ -279,8 +279,8 @@ paths:
         name: currency
         schema:
           type: string
-          default: EUR
           minLength: 1
+        description: ISO 4217 code; defaults to the default currency.
       - in: query
         name: expense_type
         schema:
@@ -517,8 +517,8 @@ paths:
         name: currency
         schema:
           type: string
-          default: EUR
           minLength: 1
+        description: ISO 4217 code; defaults to the default currency.
       - in: query
         name: expense_type
         schema:

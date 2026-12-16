@@ -8,6 +8,7 @@ from decimal import Decimal
 from django.db.models import QuerySet
 from django.utils import timezone
 
+from core.labs.features.currencies.public import get_default_currency
 from core.labs.models import (
     Bench,
     Equipment,
@@ -101,9 +102,14 @@ def get_financial_report(
     status: str | None = None,
     from_date: Date | str | None = None,
     to_date: Date | str | None = None,
-    currency: str = "EUR",
+    currency: str | None = None,
 ) -> dict:
-    """Generate a comprehensive financial report with derived payment statuses and metrics."""
+    """Generate a comprehensive financial report with derived payment statuses and metrics.
+
+    Every amount is in ``currency`` (default: the admin-chosen default currency); nothing is converted.
+    """
+    if currency is None:
+        currency = get_default_currency()
     effective_kind = resource_kind
     effective_resource_id = resource_id
     if room_id is not None:
