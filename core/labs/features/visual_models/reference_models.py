@@ -86,7 +86,7 @@ MATERIALS: dict[str, tuple[tuple[float, float, float, float], float, float, tupl
     "embedded_rack_grey": ((0.17, 0.18, 0.185, 1), 0.22, 0.56, (0, 0, 0)),
     "esd_mat_green": ((0.002, 0.052, 0.020, 1), 0.0, 0.88, (0, 0, 0)),
     "test_rack_frame": ((0.68, 0.63, 0.53, 1), 0.12, 0.58, (0, 0, 0)),
-    "safety_orange": ((0.90, 0.30, 0.012, 1), 0.03, 0.58, (0, 0, 0)),
+    "safety_orange": ((0.80, 0.15, 0.005, 1), 0.03, 0.58, (0, 0, 0)),
     "start_green": ((0.02, 0.44, 0.14, 1), 0.08, 0.42, (0, 0, 0)),
     "caster_red": ((0.56, 0.014, 0.028, 1), 0.04, 0.58, (0.02, 0.0, 0.004)),
 }
@@ -3425,24 +3425,42 @@ def toellner_toe8952() -> Builder:
     return b
 
 
-def _din_energy_meter(b: Builder, x: float, y: float, z: float) -> None:
-    """Single-phase DIN-rail energy meter (2 modules, 36 × 100 × 65 mm) facing +Z, rail face at z.
+def _din_power_box(b: Builder, x: float, y: float, z: float, face: int) -> None:
+    """Small DIN-rail power box: a single-phase energy meter and a 2-pole breaker on one rail.
 
-    Generic: no maker name or logo. LCD window, pulse LED, sealable terminal covers top and bottom.
+    The box's back is at z and it opens toward ``face`` (+1 = +Z, -1 = -Z). Box 200 × 260 × 90 mm with a
+    module cover; the meter (2 modules, 36 × 100 mm: LCD, pulse LED, terminal covers) and the breaker stand
+    through the cover's cut-out. Mains enters through a gland underneath. Generic: no maker name or logo.
     """
-    b.box("rail", (x, y, z + 0.0037), (0.060, 0.035, 0.0075))  # 35 mm top-hat DIN rail
-    zb = z + 0.0075
-    b.beveled_box("light_grey", (x, y, zb + 0.022), (0.036, 0.100, 0.044), bevel=0.002)  # base body
-    b.beveled_box("light_grey", (x, y + 0.004, zb + 0.055), (0.036, 0.048, 0.022), bevel=0.002)  # front step
-    b.box("screen", (x, y + 0.014, zb + 0.0662), (0.026, 0.012, 0.0006))  # LCD window
-    b.cylinder("led_red", (x + 0.011, y - 0.006, zb + 0.0663), 0.0015, 0.0008, axis="z", segments=10)
-    b.box("cavity", (x - 0.006, y - 0.007, zb + 0.0663), (0.012, 0.005, 0.0006))  # scroll button
+
+    def zf(depth: float) -> float:
+        return z + face * depth
+
+    b.beveled_box("light_grey", (x, y, zf(0.040)), (0.200, 0.260, 0.080), bevel=0.004)  # back box
+    b.box("bezel_dark", (x, y, zf(0.0805)), (0.150, 0.052, 0.002))  # module cut-out in the cover
+    b.box("rail", (x, y, zf(0.045)), (0.180, 0.035, 0.0075))  # 35 mm top-hat rail inside
+    # Energy meter, 2 modules, left of centre.
+    mx = x - 0.040
+    b.beveled_box("light_grey", (mx, y, zf(0.060)), (0.036, 0.100, 0.026), bevel=0.002)
+    b.beveled_box("light_grey", (mx, y + 0.004, zf(0.080)), (0.036, 0.048, 0.016), bevel=0.002)
+    b.box("screen", (mx, y + 0.014, zf(0.0883)), (0.026, 0.012, 0.0006))
+    b.cylinder("led_red", (mx + 0.011, y - 0.006, zf(0.0884)), 0.0015, 0.0008, axis="z", segments=10)
+    b.box("cavity", (mx - 0.006, y - 0.007, zf(0.0884)), (0.012, 0.005, 0.0006))
     for sy in (-1, 1):
-        b.box("bezel_dark", (x, y + sy * 0.044, zb + 0.0445), (0.034, 0.010, 0.0006))  # terminal cover seam
-        if b.detail == "detail":
-            for sx in (-1, 1):
+        b.box("bezel_dark", (mx, y + sy * 0.044, zf(0.0732)), (0.034, 0.010, 0.0006))
+    # 2-pole breaker with its toggle.
+    bx = x + 0.040
+    b.beveled_box("light_grey", (bx, y, zf(0.064)), (0.036, 0.085, 0.032), bevel=0.002)
+    b.box("bezel_dark", (bx, y + 0.006, zf(0.083)), (0.020, 0.012, 0.008))
+    # Cable gland underneath.
+    b.cylinder("bezel_dark", (x, y - 0.140, zf(0.040)), 0.012, 0.020, axis="y", segments=14)
+    if b.detail == "detail":
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                b.cylinder("steel", (x + sx * 0.088, y + sy * 0.118, zf(0.0805)), 0.003, 0.001, axis="z", segments=12)
+            for sy in (-1, 1):
                 b.cylinder(
-                    "steel", (x + sx * 0.008, y + sy * 0.040, zb + 0.0446), 0.0025, 0.0006, axis="z", segments=12
+                    "steel", (mx + sx * 0.008, y + sy * 0.040, zf(0.0735)), 0.0025, 0.0006, axis="z", segments=12
                 )
 
 
@@ -3452,8 +3470,8 @@ def embedded_test_rack() -> Builder:
     Open-front carcass (50 mm walls, roof and base) on four red-wheel locking casters (80 mm), three fixed
     shelves, two green ESD mat trays, a keyboard tray, and a monitor rail with two carriages that slide out
     on guide rails, each carrying a VESA 100 mount. Above the rail, a control crossbar with an orange e-stop
-    and timer box (left) and a start button and e-stop box (right). A single-phase DIN-rail energy meter sits
-    front-facing at the top-left of the top bay, at eye level beside the controls. Rear perforated double
+    and timer box (left) and a start button and e-stop box (right). Power enters at the bottom rear through a
+    DIN-rail box (single-phase energy meter and breaker) that faces the rear doors. Rear perforated double
     doors with external hinges, swing handles and locks; side louvres. Shelves, trays and the rail are
     1280 × 550 mm, set 150 mm in from the back. No labels or site-specific fittings.
     """
@@ -3545,12 +3563,11 @@ def embedded_test_rack() -> Builder:
                         axis="z",
                     )
 
-    # Single-phase energy meter on a front-facing DIN-rail bracket, top-left of the top bay (eye level).
-    meter_x, meter_y, plate_z = -0.605, y(1.66), front_z - 0.08
-    b.box("steel", (meter_x, meter_y, plate_z - 0.002), (0.070, 0.16, 0.004))  # mounting plate
-    b.box("steel", (-w / 2 + wall + 0.002, meter_y, plate_z - 0.030), (0.004, 0.16, 0.060))  # wall flange
-    b.box("steel", ((meter_x - 0.035 + (-w / 2 + wall)) / 2, meter_y, plate_z - 0.002), (0.016, 0.16, 0.004))
-    _din_energy_meter(b, meter_x, meter_y, plate_z)
+    # Power entry at the bottom rear, in the 150 mm cable zone behind the decks: two mounting rails between
+    # the side walls carry a DIN-rail power box (energy meter + breaker) that faces the rear doors.
+    for rail_y in (0.12, 0.42):
+        b.box("steel", (0.0, y(rail_y), back_z + 0.140), (w - 2 * wall, 0.030, 0.020))
+    _din_power_box(b, -0.40, y(0.27), back_z + 0.130, face=-1)
 
     # Two monitor carriages: a plate between its guide rails, a front post and a VESA 100 mount.
     for name, sx in (("monitor_left", -1), ("monitor_right", 1)):
