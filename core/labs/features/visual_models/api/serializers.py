@@ -14,6 +14,9 @@ from ..validation import MAX_BYTES
 
 class AssetSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
+    detail_url = serializers.SerializerMethodField(
+        help_text="Close-up GLB with smoother curves, or an empty string when only the main file exists."
+    )
     source_url = serializers.CharField(read_only=True, allow_blank=True)
     storage_spec = serializers.JSONField(
         read_only=True,
@@ -27,6 +30,7 @@ class AssetSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "url",
+            "detail_url",
             "sha256",
             "size",
             "source_url",
@@ -41,6 +45,11 @@ class AssetSerializer(serializers.ModelSerializer):
 
     def get_url(self, obj) -> str:
         return get_media_url(obj.file, request=self.context.get("request")) or ""
+
+    def get_detail_url(self, obj) -> str:
+        if not obj.detail_file:
+            return ""
+        return get_media_url(obj.detail_file, request=self.context.get("request")) or ""
 
 
 class SelectionSerializer(serializers.Serializer):

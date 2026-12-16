@@ -16,7 +16,7 @@ from core.labs.models.resource.location.station import StationKind, StationType
 from ..contracts import AssetDetails, ModelStorage
 from ..rack_models import sized_rack_shell_key
 from ..reference_models import REFERENCE_MODELS, build_reference_asset
-from . import upsert_reference_asset
+from . import store_detail_file, upsert_reference_asset
 from .adapters import DjangoModelStorage
 
 LICENSE = "Built-in LabMango reference model (original work, no third-party content)"
@@ -380,6 +380,9 @@ def seed_reference_models(*, storage: ModelStorage | None = None, assign_default
         details = AssetDetails(name=model.name, license=LICENSE, surface=model.surface)
         content, spec = build_reference_asset(model)
         asset, status = upsert_reference_asset(model.key, content, details, storage=storage, storage_spec=spec)
+        detail_content, _ = build_reference_asset(model, detail="detail")
+        if store_detail_file(asset.pk, detail_content, storage=storage, bump_version=status == "existing"):
+            status = "updated" if status == "existing" else status
         asset_ids[model.key] = asset.pk
         if status == "created":
             report.created.append(model.name)

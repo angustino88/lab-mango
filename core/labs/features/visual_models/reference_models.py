@@ -8,7 +8,9 @@ to find the same asset by its sha256.
 import json
 import math
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
@@ -139,6 +141,33 @@ def _axis_frame(
     return (lambda u, v, b: (cx + b, cy + u, cz + v)), (lambda u, v, b: (b, u, v))
 
 
+DETAIL_LEVELS = ("room", "detail")
+# How far a straight facet may sit inside the true circle in the "detail" level, in metres.
+DETAIL_CHORD_TOLERANCE = 0.00005
+DETAIL_MAX_SEGMENTS = 64
+_DETAIL_LEVEL: ContextVar[str] = ContextVar("labmango_detail_level", default="room")
+
+
+@contextmanager
+def detail_level(level: str) -> Iterator[None]:
+    """Build every Builder in this block at ``level``; "room" keeps today's exact geometry."""
+    if level not in DETAIL_LEVELS:
+        raise ValueError(f"Unknown detail level: {level}")
+    token = _DETAIL_LEVEL.set(level)
+    try:
+        yield
+    finally:
+        _DETAIL_LEVEL.reset(token)
+
+
+def adaptive_segments(segments: int, radius: float, level: str) -> int:
+    """Segments for a circle: the given count in "room", enough for a smooth outline in "detail"."""
+    if level == "room" or radius <= DETAIL_CHORD_TOLERANCE:
+        return segments
+    needed = math.ceil(math.pi / math.acos(1.0 - DETAIL_CHORD_TOLERANCE / radius))
+    return max(segments, min(DETAIL_MAX_SEGMENTS, needed + needed % 2))
+
+
 class Builder:
     """Collects boxes, rounded extrusions, collars, cylinders and textured decals into a single GLB v2."""
 
@@ -149,6 +178,11 @@ class Builder:
         self.storage_spec: dict[str, Any] | None = None
         # Extra ``asset.extras`` entries besides ``labmango_storage``, e.g. ``labmango_rack``.
         self.extras: dict[str, Any] = {}
+        # Detail level, read once from the context so model functions need no change.
+        self.detail = _DETAIL_LEVEL.get()
+
+    def _segments(self, segments: int, radius: float) -> int:
+        return adaptive_segments(segments, radius, self.detail)
 
     def part(self, name: str, pivot: Vec = (0.0, 0.0, 0.0)) -> "Builder":
         """Create an independently articulated child glTF node positioned at ``pivot``."""
@@ -341,6 +375,7 @@ class Builder:
     ) -> None:
         """Extrude a rounded-rectangle cross-section along axis ('x', 'y' or 'z')."""
         mesh = self._mesh(material)
+        corner_segs = max(corner_segs, self._segments(4 * corner_segs, radius) // 4)
         sx, sy, sz = size
         if axis == "z":
             pw, ph, length = sx, sy, sz
@@ -386,6 +421,7 @@ class Builder:
     ) -> None:
         """Hollow rounded-rectangle bumper ring (e.g. Vector crimson rubber protective collars)."""
         mesh = self._mesh(material)
+        corner_segs = max(corner_segs, self._segments(4 * corner_segs, radius) // 4)
         sx, sy, sz = outer_size
         if axis == "z":
             ow, oh, length = sx, sy, sz
@@ -492,6 +528,7 @@ class Builder:
     ) -> None:
         """A Y-axis capped cylinder rotated around its centre by Euler angles (radians, XYZ order)."""
         mesh = self._mesh(material)
+        segments = self._segments(segments, radius)
         cx, cy, cz = centre
         cxr, sxr = math.cos(rx), math.sin(rx)
         cyr, syr = math.cos(ry), math.sin(ry)
@@ -575,6 +612,7 @@ class Builder:
     def cylinder(self, material: str, centre: Vec, radius: float, length: float, axis: str = "y", segments: int = 20):
         """A capped cylinder along ``axis`` ("x", "y" or "z")."""
         mesh = self._mesh(material)
+        segments = self._segments(segments, radius)
 
         def orient(a: float, b: float, c: float) -> Vec:
             # (a, c) is the circle plane, b runs along the axis.
@@ -621,6 +659,7 @@ class Builder:
     ) -> None:
         """Capped tapered cylinder/cone along ``axis`` ('x', 'y', or 'z') with exact smooth slope normals."""
         mesh = self._mesh(material)
+        segments = self._segments(segments, max(r0, r1))
         orient, direction = _axis_frame(centre, axis)
         half = length / 2
         inv = 1.0 / math.hypot(length, r0 - r1)
@@ -662,6 +701,7 @@ class Builder:
     ) -> None:
         """A Y-axis capped frustum/cone rotated around its centre by Euler angles (radians, XYZ order)."""
         mesh = self._mesh(material)
+        segments = self._segments(segments, max(r0, r1))
         cx, cy, cz = centre
         cxr, sxr = math.cos(rx), math.sin(rx)
         cyr, syr = math.cos(ry), math.sin(ry)
@@ -715,6 +755,8 @@ class Builder:
     ) -> None:
         """Smooth UV sphere for ball tips, mushroom safety buttons, and status domes."""
         mesh = self._mesh(material)
+        lon_segs = self._segments(lon_segs, radius)
+        lat_segs = max(lat_segs, lon_segs // 2) if self.detail != "room" else lat_segs
         cx, cy, cz = centre
         base = len(mesh.positions)
         stride = lon_segs + 1
@@ -750,6 +792,7 @@ class Builder:
         if len(points) < 2:
             return
         mesh = self._mesh(material)
+        segments = self._segments(segments, radius)
 
         def sub(a: Vec, b: Vec) -> Vec:
             return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -9401,9 +9444,13 @@ REFERENCE_MODELS: tuple[ReferenceModel, ...] = (
 )
 
 
-def build_reference_asset(model: ReferenceModel) -> tuple[bytes, dict[str, Any]]:
-    """Build deterministic GLB bytes together with the normalized storage_spec (or ``{}``)."""
-    builder = model.build()
+def build_reference_asset(model: ReferenceModel, detail: str = "room") -> tuple[bytes, dict[str, Any]]:
+    """Build deterministic GLB bytes together with the normalized storage_spec (or ``{}``).
+
+    ``detail="room"`` is the light file the room scene loads; ``"detail"`` is the close-up file.
+    """
+    with detail_level(detail):
+        builder = model.build()
     content = builder.glb(model.key)
     spec = validate_storage_spec(builder.storage_spec) if builder.storage_spec else {}
     return content, spec

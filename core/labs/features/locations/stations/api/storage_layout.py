@@ -95,6 +95,9 @@ class StorageLayoutActorSerializer(serializers.Serializer):
 class StorageVisualModelSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     url = serializers.SerializerMethodField()
+    detail_url = serializers.SerializerMethodField(
+        help_text="Close-up GLB with smoother curves, or an empty string: then use url for close-ups too."
+    )
     sha256 = serializers.CharField()
     rotation = serializers.FloatField()
     surface = serializers.FloatField()
@@ -103,6 +106,11 @@ class StorageVisualModelSerializer(serializers.Serializer):
     def get_url(self, asset) -> str:
         request = self.context.get("request")
         return request.build_absolute_uri(asset["url"]) if request else asset["url"]
+
+    def get_detail_url(self, asset) -> str:
+        detail = asset.get("detail_url") or ""
+        request = self.context.get("request")
+        return request.build_absolute_uri(detail) if request and detail else detail
 
 
 class StationStorageLayoutSerializer(serializers.Serializer):

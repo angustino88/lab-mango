@@ -168,7 +168,7 @@ def visual_render_assets(ids: set[int]) -> list[VisualRenderAsset]:
         return []
     assets = (
         VisualModelAsset.objects.filter(pk__in=ids)
-        .only("file", "sha256", "rotation", "surface", "storage_spec")
+        .only("file", "detail_file", "sha256", "rotation", "surface", "storage_spec")
         .order_by("pk")
     )
     result: list[VisualRenderAsset] = []
@@ -179,6 +179,7 @@ def visual_render_assets(ids: set[int]) -> list[VisualRenderAsset]:
                 {
                     "id": asset.pk,
                     "url": url,
+                    "detail_url": (get_media_url(asset.detail_file) or "") if asset.detail_file else "",
                     "sha256": asset.sha256,
                     "rotation": asset.rotation,
                     "surface": asset.surface,

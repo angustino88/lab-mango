@@ -944,6 +944,11 @@ components:
         url:
           type: string
           readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: Close-up GLB with smoother curves, or an empty string when
+            only the main file exists.
         sha256:
           type: string
           maxLength: 64
@@ -980,6 +985,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - detail_url
       - id
       - name
       - sha256

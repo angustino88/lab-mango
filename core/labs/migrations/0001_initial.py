@@ -9496,6 +9496,9 @@ class Migration(migrations.Migration):
                 ("file", models.FileField(upload_to="visual_models")),
                 ("sha256", models.CharField(max_length=64, unique=True)),
                 ("size", models.PositiveIntegerField()),
+                ("detail_file", models.FileField(blank=True, upload_to="visual_models")),
+                ("detail_sha256", models.CharField(blank=True, default="", max_length=64)),
+                ("detail_size", models.PositiveIntegerField(default=0)),
                 ("source_url", models.URLField(blank=True)),
                 ("license", models.CharField(blank=True, max_length=255)),
                 ("rotation", models.FloatField(default=0)),
@@ -9510,6 +9513,10 @@ class Migration(migrations.Migration):
                     models.CheckConstraint(
                         condition=models.Q(("sha256__regex", "^[0-9a-f]{64}$")),
                         name="visual_model_asset_sha256_valid",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("detail_sha256__regex", "^([0-9a-f]{64})?$")),
+                        name="visual_model_asset_detail_sha256_valid",
                     ),
                     models.CheckConstraint(
                         condition=models.Q(

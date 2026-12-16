@@ -58,7 +58,9 @@ class MappingRoomSlotSerializer(serializers.Serializer):
     width_mm = serializers.IntegerField(allow_null=True)
     depth_mm = serializers.IntegerField(allow_null=True)
     orientation_degrees = serializers.IntegerField()
-    slot_type = serializers.CharField(required=False, help_text="station, storage, aisle, safety, utility or reserved.")
+    slot_type = serializers.CharField(
+        required=False, help_text="station, storage, aisle, safety, utility or reserved."
+    )
     status = serializers.CharField(required=False, help_text="usable, blocked or retired.")
 
 
@@ -155,6 +157,7 @@ class SurfaceSerializer(serializers.Serializer):
     height_mm = serializers.IntegerField()
     origin_x_mm = serializers.IntegerField()
     origin_y_mm = serializers.IntegerField()
+
     def get_fields(self):
         fields = super().get_fields()
         fields["source"] = serializers.CharField()
@@ -275,6 +278,9 @@ class ResourceMappingMetaSerializer(serializers.Serializer):
 class MappingVisualModelSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     url = serializers.SerializerMethodField()
+    detail_url = serializers.SerializerMethodField(
+        help_text="Close-up GLB with smoother curves, or an empty string: then use url for close-ups too."
+    )
     sha256 = serializers.CharField()
     rotation = serializers.FloatField()
     surface = serializers.FloatField()
@@ -287,6 +293,11 @@ class MappingVisualModelSerializer(serializers.Serializer):
     def get_url(self, asset) -> str:
         request = self.context.get("request")
         return request.build_absolute_uri(asset["url"]) if request else asset["url"]
+
+    def get_detail_url(self, asset) -> str:
+        detail = asset.get("detail_url") or ""
+        request = self.context.get("request")
+        return request.build_absolute_uri(detail) if request and detail else detail
 
 
 class FloorplanDataSerializer(serializers.Serializer):

@@ -35,6 +35,8 @@ class VisualRenderAsset(TypedDict):
 
     id: int
     url: str
+    # Close-up file with smoother curves, or "" when the main file is the only one.
+    detail_url: str
     sha256: str
     rotation: float
     surface: float

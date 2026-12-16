@@ -238,6 +238,38 @@ Spaces → 3D models.
 
 The dashboard draws mounted rack units over any rack model, and bench contents on any work-table model.
 
+## Two detail levels (room and close-up)
+
+Every reference model is built at two levels from the same model function:
+
+- `room`: the light file the room scene loads for many stations. It is the default, and it is byte for
+  byte the file earlier releases built, so the legacy `server-rack` hash and every existing sha256 stay
+  the same.
+- `detail`: the close-up file for the rack, bench and storage inspectors. Round parts get enough
+  segments that a facet sits at most 0.05 mm inside the true circle, up to 64 segments
+  (`adaptive_segments`). Boxes, decals, textures and `storage_spec` are the same as in `room`.
+
+How it is built: `detail_level("detail")` sets a context variable that every `Builder` reads when it is
+created, so model functions need no change. `build_reference_asset(model, detail="detail")` wraps this.
+
+Storage choice: one `VisualModelAsset` row keeps both files. `file`, `sha256` and `size` stay the room
+file, so every existing reader, unique hash and upload keeps working. `detail_file`, `detail_sha256` and
+`detail_size` hold the optional close-up file. A second asset row per model was rejected: resources,
+catalog defaults and the room mapping would need to choose between two rows.
+
+- The API adds `detail_url` to the library asset, the room mapping `visual_models` and the station
+  storage layout. It is an empty string when there is no close-up file; clients then use `url`.
+- `seed_reference_models` stores the close-up file with `store_detail_file`. It saves nothing when the
+  close-up equals the room file, and it is idempotent. A seed that changes either file raises `version`
+  once. Deleting an asset deletes both files.
+- Budgets, checked by `test_detail_file_is_valid_deterministic_and_within_budget`: the close-up is at most
+  40,000 triangles and 2 MB, it has the same outline within 0.5 mm, the same `storage_spec` and the same
+  rack zone. The room file keeps the existing 512 KB limit. Lower room budgets (3,000 triangles for a
+  typical device) need the later phases to simplify today's room geometry.
+- Visual review: `scripts/visual_models/export_reference_models.py` writes both files for each model, a
+  `stats.csv` with bytes, triangles and the largest texture, and an `index.html` that shows the two
+  levels side by side with the inspectors' tone mapping and lighting.
+
 ## Deployment
 
 Browsers download GLB files from the media URL. When media is served from another origin (MinIO, or

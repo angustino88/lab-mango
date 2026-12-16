@@ -1182,6 +1182,11 @@ components:
         url:
           type: string
           readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: 'Close-up GLB with smoother curves, or an empty string: then
+            use url for close-ups too.'
         sha256:
           type: string
         rotation:
@@ -1194,6 +1199,7 @@ components:
           description: Interactive compartment and actuator metadata for 3D storage
             cabinets and shelves.
       required:
+      - detail_url
       - id
       - rotation
       - sha256

@@ -176999,6 +176999,11 @@
                       "type": "string",
                       "readOnly": true
                     },
+                    "detail_url": {
+                      "type": "string",
+                      "readOnly": true,
+                      "description": "Close-up GLB with smoother curves, or an empty string when only the main file exists."
+                    },
                     "sha256": {
                       "type": "string",
                       "maxLength": 64
@@ -177045,6 +177050,7 @@
                     }
                   },
                   "required": [
+                    "detail_url",
                     "id",
                     "name",
                     "sha256",
@@ -177075,6 +177081,7 @@
                 "id": 1,
                 "name": "string",
                 "url": "string",
+                "detail_url": "string",
                 "sha256": "string",
                 "size": 1,
                 "source_url": "string",
@@ -177286,6 +177293,11 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "detail_url": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Close-up GLB with smoother curves, or an empty string when only the main file exists."
+                  },
                   "sha256": {
                     "type": "string",
                     "maxLength": 64
@@ -177332,6 +177344,7 @@
                   }
                 },
                 "required": [
+                  "detail_url",
                   "id",
                   "name",
                   "sha256",
@@ -177353,6 +177366,7 @@
               "id": 1,
               "name": "string",
               "url": "string",
+              "detail_url": "string",
               "sha256": "string",
               "size": 1,
               "source_url": "string",
@@ -177388,6 +177402,11 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "detail_url": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Close-up GLB with smoother curves, or an empty string when only the main file exists."
+                  },
                   "sha256": {
                     "type": "string",
                     "maxLength": 64
@@ -177434,6 +177453,7 @@
                   }
                 },
                 "required": [
+                  "detail_url",
                   "id",
                   "name",
                   "sha256",
@@ -177455,6 +177475,7 @@
               "id": 1,
               "name": "string",
               "url": "string",
+              "detail_url": "string",
               "sha256": "string",
               "size": 1,
               "source_url": "string",
@@ -177722,6 +177743,11 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "detail_url": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Close-up GLB with smoother curves, or an empty string when only the main file exists."
+                  },
                   "sha256": {
                     "type": "string",
                     "maxLength": 64
@@ -177768,6 +177794,7 @@
                   }
                 },
                 "required": [
+                  "detail_url",
                   "id",
                   "name",
                   "sha256",
@@ -177789,6 +177816,7 @@
               "id": 1,
               "name": "string",
               "url": "string",
+              "detail_url": "string",
               "sha256": "string",
               "size": 1,
               "source_url": "string",
