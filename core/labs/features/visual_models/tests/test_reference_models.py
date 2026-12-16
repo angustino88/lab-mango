@@ -10,6 +10,7 @@ from core.labs.features.visual_models.application.reference import match_referen
 from core.labs.features.visual_models.reference_models import (
     BOARDS,
     DESKTOPS,
+    EMBEDDED_BATCH_3,
     FACILITIES,
     RACK_DEVICE_UNITS,
     RACK_DEVICES,
@@ -88,6 +89,8 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("vibration-isolation-table", 0.860),
         ("perforated-cleanroom-table", 0.900),
         ("mobile-tool-drawer-cabinet", 0.839),
+        ("hil-operator-workstation", 0.743),
+        ("mobile-hil-rack-cart-16u", 0.907),
     ],
 )
 def test_work_surface_models_align_with_their_deck_height(key, expected_surface_m):
@@ -185,6 +188,15 @@ def test_water_bath_models_preserve_liquid_translucency(key):
         ("Mobile instrument cart", "mobile-lab-cart"),
         ("Overhead power gantry", "cable-tray-overhead"),
         ("ESD lab stool", "lab-chair"),
+        ("Tabletop rack", "tabletop-rack-6u"),
+        ("Mobile HIL rack", "mobile-hil-rack-cart-16u"),
+        ("HIL operator workstation", "hil-operator-workstation"),
+        ("ECU harness test board", "ecu-harness-test-board"),
+        ("Battery test cabinet", "battery-test-cabinet"),
+        ("Pegboard", "pegboard-tool-wall"),
+        ("Cable rack", "cable-harness-rack"),
+        ("DUT charging locker", "device-charging-locker"),
+        ("PLC test panel", "din-rail-test-panel"),
         ("Cleanroom airlock", None),
     ],
 )
@@ -396,6 +408,7 @@ def test_command_sets_equipment_category_defaults(monkeypatch):
         ("safety-cabinet", 4, 2),
         ("ventilated-equipment-locker", 6, 6),
         ("embedded-test-rack", 7, 4),
+        ("battery-test-cabinet", 3, 2),
     ],
 )
 def test_storage_reference_models_have_articulated_nodes_and_valid_storage_spec(
@@ -624,3 +637,97 @@ def test_only_generated_rack_shells_carry_a_rack_zone():
     legacy = next(m for m in REFERENCE_MODELS if m.key == "server-rack")
     data, _, _ = _bounds(build_glb(legacy))
     assert "extras" not in data["asset"]
+
+
+# --- Batch 3: embedded lab devices, stations and embedded racks ---------------------------------------------
+
+
+def _triangles(data) -> int:
+    return sum(
+        data["accessors"][prim["indices"]]["count"] // 3 for mesh in data["meshes"] for prim in mesh["primitives"]
+    )
+
+
+def _texture_sizes(content: bytes, data) -> list[int]:
+    offset = 28 + struct.unpack_from("<I", content, 12)[0]
+    sizes = []
+    for image in data.get("images", []):
+        view = data["bufferViews"][image["bufferView"]]
+        start = offset + view.get("byteOffset", 0)
+        with Image.open(io.BytesIO(content[start : start + view["byteLength"]])) as png:
+            sizes.append(max(png.size))
+    return sizes
+
+
+BATCH_3_KEYS = [key for key, _name, _build in EMBEDDED_BATCH_3] + ["hil-operator-workstation"]
+
+
+def test_batch_3_adds_at_least_twenty_original_models():
+    keys = {model.key for model in REFERENCE_MODELS}
+    assert len(BATCH_3_KEYS) >= 20 and set(BATCH_3_KEYS) <= keys
+    names = [model.name for model in REFERENCE_MODELS if model.key in BATCH_3_KEYS]
+    # Original designs: no vendor or product names in the library names.
+    for word in ("vector", "keysight", "fluke", "rigol", "segger", "raspberry", "nucleo", "dspace"):
+        assert not any(word in name.lower() for name in names)
+
+
+@pytest.mark.parametrize("key", BATCH_3_KEYS)
+def test_batch_3_models_are_detailed_and_textured(key):
+    model = next(item for item in REFERENCE_MODELS if item.key == key)
+    content = build_glb(model)
+    data, _low, _high = _bounds(content)
+    assert _triangles(data) >= 1000
+    sizes = _texture_sizes(content, data)
+    assert sizes and max(sizes) >= 1024
+
+
+@pytest.mark.parametrize(
+    ("key", "units"), [("open-frame-rack-12u", 12), ("tabletop-rack-6u", 6), ("mobile-hil-rack-cart-16u", 16)]
+)
+def test_small_racks_record_a_rack_zone_that_matches_their_rails(key, units):
+    from core.labs.features.visual_models.rack_models import RACK_MODEL_KEYS
+
+    model = next(item for item in REFERENCE_MODELS if item.key == key)
+    data, _low, _high = _bounds(build_glb(model))
+    zone = data["asset"]["extras"]["labmango_rack"]
+    assert zone["units"] == units
+    assert zone["u_top_m"] - zone["u_bottom_m"] == pytest.approx(units * 0.04445, abs=1e-6)
+    rail = next(i for i, m in enumerate(data["materials"]) if m["name"] == "rail")
+    prim = next(p for p in data["meshes"][0]["primitives"] if p["material"] == rail)
+    bounds = data["accessors"][prim["attributes"]["POSITION"]]
+    assert bounds["min"][1] == pytest.approx(zone["u_bottom_m"], abs=1e-6)
+    assert bounds["max"][1] == pytest.approx(zone["u_top_m"], abs=1e-6)
+    assert key in RACK_MODEL_KEYS
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Bench multimeter", "bench-digital-multimeter"),
+        ("USB oscilloscope", "usb-oscilloscope-module"),
+        ("CAN FD interface", "multi-channel-can-interface"),
+        ("Automotive Ethernet media converter", "automotive-ethernet-converter"),
+        ("Relay board", "din-relay-module"),
+        ("Power strip", "switched-bench-power-strip"),
+        ("USB serial hub", "usb-serial-console-hub"),
+        ("Vehicle battery emulator", "vehicle-battery-emulator"),
+        ("Wireless router", "wireless-test-router"),
+        ("Remote I/O module", "din-remote-io-module"),
+        ("SBC cluster", "sbc-cluster-tray"),
+        ("Thermocouple logger", "thermocouple-data-logger"),
+        ("Inspection camera", "inspection-camera-arm"),
+        ("HIL I/O chassis", "hil-io-chassis"),
+        ("Power shelf", "programmable-power-shelf"),
+        ("CAN gateway", "can-gateway"),
+        ("Console server", "serial-console-server"),
+        ("Relay matrix", "relay-switch-matrix"),
+        # General words still reach the older models.
+        ("Multimeter", "fluke-multimeter"),
+        ("Data logger", "data-acquisition-mainframe"),
+        ("Router", "network-switch"),
+    ],
+)
+def test_batch_3_category_names_match_reference_models(name, expected):
+    from core.labs.features.visual_models.application.reference import CATEGORY_WORDS
+
+    assert match_reference(name, CATEGORY_WORDS) == expected

@@ -163,6 +163,11 @@ def test_rack_types_default_to_a_sized_rack_shell():
     assert station_type_reference_key("48U Rack", "rack", 48) == "server-rack-48u-600x1200"
     assert station_type_reference_key("Network rack", "rack", 45) == "network-rack-45u-800x1000"
     assert station_type_reference_key("12U rack", "rack", 12) == "open-frame-rack-12u"
+    # Small racks take the smallest frame that holds their units.
+    assert station_type_reference_key("Bench rack", "rack", 4) == "tabletop-rack-6u"
+    assert station_type_reference_key("Wall rack", "rack", 9) == "open-frame-rack-12u"
+    assert station_type_reference_key("Test rack", "rack", 15) == "mobile-hil-rack-cart-16u"
+    assert station_type_reference_key("Tabletop rack", "rack", None) == "tabletop-rack-6u"
     assert station_type_reference_key("HIL simulator", "rack", None) == "hil-test-rack"
     assert station_type_reference_key("Embedded testbench", "rack", None) == "server-rack-42u-600x1200"
     # Other kinds keep their word match.

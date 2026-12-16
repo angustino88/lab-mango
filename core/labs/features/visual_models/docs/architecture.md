@@ -210,6 +210,24 @@ configuration. The thermal image illustrates the display using synthetic data.
 | `mobile-tool-drawer-cabinet` | Six drawers, casters, push handle and recessed utility top | [LISTA mobile drawer cabinets](https://www.lista.com/en/products/drawer-cabinets/stationary-and-mobile/) |
 | `electronics-dry-cabinet` | See-through doors, interior shelves, desiccant unit and glowing digital RH% controller | [Totech electronics dry cabinet](https://www.totechglobal.com/products/Stainless-steel-dry-cabinet-SUS-702-02_163692.html) |
 
+### Embedded lab batch 3 (original designs)
+
+Twenty-two models for an embedded and HIL lab, plus five 19-inch rack devices. They are original designs:
+no vendor names, logos or product shapes. Ports sit where `textures.lab_panel` prints their labels
+(`textures.legend_x`), and each model carries at least one texture with a 1024 px or longer edge and at least
+1,000 triangles (`test_batch_3_models_are_detailed_and_textured`).
+
+| Group | Model keys |
+|---|---|
+| Bench devices | `bench-digital-multimeter`, `usb-oscilloscope-module`, `multi-channel-can-interface`, `automotive-ethernet-converter`, `din-relay-module`, `switched-bench-power-strip`, `usb-serial-console-hub`, `vehicle-battery-emulator`, `wireless-test-router`, `din-remote-io-module`, `sbc-cluster-tray`, `thermocouple-data-logger`, `inspection-camera-arm` |
+| Stations | `hil-operator-workstation`, `ecu-harness-test-board`, `battery-test-cabinet` (hinged doors, three shelves), `pegboard-tool-wall`, `cable-harness-rack`, `device-charging-locker`, `din-rail-test-panel` |
+| Embedded racks | `tabletop-rack-6u`, `open-frame-rack-12u`, `mobile-hil-rack-cart-16u` |
+| Rack devices | `hil-io-chassis` (3U), `programmable-power-shelf` (2U), `can-gateway` (1U), `serial-console-server` (1U), `relay-switch-matrix` (2U) |
+
+The three embedded racks record `asset.extras.labmango_rack`, and their rails span exactly U × 44.45 mm,
+so mounted units line up with the printed unit scale. A rack-kind station type with up to 6, 12 or 16 units
+gets the smallest of these frames that holds its units; larger racks get a sized shell.
+
 The bytes are deterministic, so the sha256 identifies them.
 
 `python manage.py seed_reference_models` adds them to the library and sets them as the default of station

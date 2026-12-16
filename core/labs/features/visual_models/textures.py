@@ -3873,3 +3873,99 @@ def facility_door(key: str) -> bytes:
         [(410, 1097), (384, 1157), (411, 1157), (395, 1200), (445, 1140), (416, 1140), (436, 1097)], "#0d121a"
     )
     return _to_png(img)
+
+
+# --- Embedded lab devices and stations (original artwork, no vendor marks) --------------------------------
+
+
+def legend_x(index: int, count: int) -> float:
+    """Centre of legend ``index`` of ``count`` as a fraction of the panel width, from -0.5 to 0.5.
+
+    ``lab_panel`` prints its labels here, so the builders place the matching ports at the same spots.
+    """
+    return 0.08 + 0.84 * (index + 0.5) / count - 0.5
+
+
+@functools.lru_cache(maxsize=64)
+def lab_panel(
+    title: str,
+    subtitle: str,
+    labels: tuple[str, ...],
+    accent: str,
+    *,
+    light: bool = False,
+    aspect: float = 4.0,
+) -> bytes:
+    """2K front or top panel: title band, accent stripe, fine graduations and one label per port.
+
+    ``aspect`` is the panel's width over its height, so the artwork is not stretched on the model.
+    """
+    width = 2048
+    height = max(256, round(width / aspect))
+    bg, fg, muted, line = (
+        ("#d6dce2", "#17212c", "#3c4a58", "#9aa7b4") if light else ("#18212c", "#e9f0f6", "#9fb1c2", "#324253")
+    )
+    img = Image.new("RGB", (width, height), bg)
+    draw = ImageDraw.Draw(img)
+    band = max(48, height // 7)
+    draw.rectangle((0, 0, width - 1, band), "#0f1720" if not light else "#c3cbd3")
+    draw.rectangle((0, band, width - 1, band + 6), accent)
+    draw.rectangle((28, band // 4, 44, band - band // 4), accent)
+    draw.text((70, band // 2), title.upper(), font=_font(max(22, band // 2), bold=True), anchor="lm", fill=fg)
+    draw.text((width - 40, band // 2), subtitle, font=_font(max(16, band // 3)), anchor="rm", fill=muted)
+    # Fine sheet-metal graduations along the lower edge.
+    for x in range(40, width - 40, 32):
+        draw.line((x, height - 18, x, height - (30 if x % 160 == 40 else 24)), fill=line, width=2)
+    label_font = _font(max(16, height // 14), bold=True)
+    for i, label in enumerate(labels):
+        cx = round((legend_x(i, len(labels)) + 0.5) * width)
+        draw.text((cx, height - 52), label, font=label_font, anchor="mm", fill=muted)
+        draw.rectangle((cx - 40, height - 74 - height // 40, cx + 40, height - 72 - height // 40), fill=accent)
+    draw.rectangle((0, 0, width - 1, height - 1), outline=line, width=4)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=32)
+def lab_screen(title: str, rows: tuple[str, ...], accent: str) -> bytes:
+    """1K display: header, readout rows and a deterministic trace."""
+    w, h = 1024, 576
+    img = Image.new("RGB", (w, h), "#06121c")
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((0, 0, w - 1, 62), "#10283a")
+    draw.text((28, 31), title.upper(), font=_font(30, bold=True), anchor="lm", fill="#eaf4fb")
+    draw.text((w - 28, 31), "● LIVE", font=_font(24, bold=True), anchor="rm", fill="#5ff0b2")
+    for i, row in enumerate(rows):
+        y = 96 + i * 62
+        draw.text((32, y), row, font=_font(34, mono=True), fill=accent if i == 0 else "#c9dbe8")
+    top = 96 + len(rows) * 62 + 12
+    for x in range(32, w - 32, 48):
+        draw.line((x, top, x, h - 24), "#14303f", 1)
+    for y in range(top, h - 23, 40):
+        draw.line((32, y, w - 32, y), "#14303f", 1)
+    mid = (top + h - 24) / 2
+    amp = (h - 24 - top) * 0.32
+    points = [(x, mid - amp * math.sin(x / 47.0) * (0.6 + 0.4 * math.cos(x / 151.0))) for x in range(32, w - 32, 4)]
+    draw.line(points, fill=accent, width=4)
+    return _to_png(img)
+
+
+@functools.lru_cache(maxsize=16)
+def lab_pcb(label: str, mask: str) -> bytes:
+    """2K circuit board top: solder mask, routed traces, vias and an original silkscreen label."""
+    w, h = 2048, 1280
+    img = Image.new("RGB", (w, h), mask)
+    draw = ImageDraw.Draw(img)
+    trace = "#c9a64a"
+    for i in range(18):
+        y = 120 + i * 58
+        x0 = 90 + (i * 137) % 600
+        x1 = x0 + 500 + (i * 211) % 700
+        draw.line((x0, y, x1, y, x1 + 60, y + 60), fill=trace, width=6)
+        draw.ellipse((x1 + 52, y + 52, x1 + 70, y + 70), fill="#e8d48a", outline="#5a4a1a", width=2)
+    for i in range(40):
+        x = 120 + (i * 389) % (w - 240)
+        y = 140 + (i * 263) % (h - 280)
+        draw.ellipse((x - 9, y - 9, x + 9, y + 9), fill="#e8d48a")
+    draw.rectangle((40, 40, w - 41, h - 41), outline="#f4f4f0", width=5)
+    draw.text((80, h - 110), label.upper(), font=_font(54, bold=True), fill="#f4f4f0")
+    return _to_png(img)

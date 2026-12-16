@@ -23,6 +23,20 @@ LICENSE = "Built-in LabMango reference model (original work, no third-party cont
 
 # Catalog name words → reference model key. Specific types come before general fallbacks.
 STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (
+    # Embedded lab stations (batch 3): their phrases come before the single words they contain (hil, mobile,
+    # cart, battery, dut, locker, rack).
+    (frozenset({"tabletop rack", "benchtop rack", "6u rack", "6u open frame"}), "tabletop-rack-6u"),
+    (frozenset({"hil rack cart", "mobile hil rack", "mobile rack", "16u rack"}), "mobile-hil-rack-cart-16u"),
+    (
+        frozenset({"hil operator workstation", "hil workstation", "hil desk", "operator desk"}),
+        "hil-operator-workstation",
+    ),
+    (frozenset({"harness board", "harness test board", "ecu test board"}), "ecu-harness-test-board"),
+    (frozenset({"battery test cabinet", "battery test station", "cell test cabinet"}), "battery-test-cabinet"),
+    (frozenset({"pegboard", "tool wall", "tool board"}), "pegboard-tool-wall"),
+    (frozenset({"cable rack", "harness rack", "cable cart"}), "cable-harness-rack"),
+    (frozenset({"charging locker", "device locker", "dut locker"}), "device-charging-locker"),
+    (frozenset({"control test panel", "din rail panel", "plc test panel", "test panel"}), "din-rail-test-panel"),
     # Facility enclosures: multi-word names first. The bare acronyms UPS, PDU and RPP follow the general
     # furniture words at the end, so "Lab bench with UPS" stays a workbench. CRAH (perimeter unit) has no
     # reference model; it is not mapped to the in-row cooler.
@@ -78,6 +92,28 @@ STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"pdu", "pdus", "rpp", "rpps"}), "power-distribution-cabinet"),
 )
 CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
+    # Embedded lab devices (batch 3): specific phrases before the general words further down.
+    (frozenset({"hil io chassis", "hil i o chassis", "hil io"}), "hil-io-chassis"),
+    (frozenset({"programmable power shelf", "power shelf"}), "programmable-power-shelf"),
+    (frozenset({"can gateway", "bus gateway"}), "can-gateway"),
+    (frozenset({"console server", "console servers"}), "serial-console-server"),
+    (frozenset({"relay matrix", "switch matrix"}), "relay-switch-matrix"),
+    (frozenset({"bench multimeter", "benchtop multimeter", "6 5 digit"}), "bench-digital-multimeter"),
+    (frozenset({"usb oscilloscope", "pc oscilloscope"}), "usb-oscilloscope-module"),
+    (frozenset({"can interface", "can fd interface", "bus interface"}), "multi-channel-can-interface"),
+    (
+        frozenset({"media converter", "automotive ethernet", "100base t1", "1000base t1"}),
+        "automotive-ethernet-converter",
+    ),
+    (frozenset({"relay module", "relay board"}), "din-relay-module"),
+    (frozenset({"power strip", "outlet strip", "switched outlets"}), "switched-bench-power-strip"),
+    (frozenset({"serial hub", "console hub", "usb serial"}), "usb-serial-console-hub"),
+    (frozenset({"battery emulator", "vehicle battery"}), "vehicle-battery-emulator"),
+    (frozenset({"access point", "wireless router", "wifi router", "wi fi router"}), "wireless-test-router"),
+    (frozenset({"remote io", "remote i o", "io module", "i o module", "fieldbus"}), "din-remote-io-module"),
+    (frozenset({"sbc cluster", "board cluster", "compute cluster"}), "sbc-cluster-tray"),
+    (frozenset({"thermocouple", "temperature logger"}), "thermocouple-data-logger"),
+    (frozenset({"inspection camera", "microscope camera"}), "inspection-camera-arm"),
     (frozenset({"blade", "blades"}), "blade-chassis"),
     (frozenset({"tape library", "tape libraries"}), "tape-library"),
     (
@@ -294,14 +330,22 @@ def match_reference(name: str, words: Iterable[tuple[frozenset[str], str]]) -> s
     return next((key for aliases, key in words if any(f" {alias} " in label for alias in aliases)), None)
 
 
+# Rack models below the sized 42U shells, by the units their rails hold.
+SMALL_RACKS = ((6, "tabletop-rack-6u"), (12, "open-frame-rack-12u"), (16, "mobile-hil-rack-cart-16u"))
+SMALL_RACK_KEYS = frozenset(key for _, key in SMALL_RACKS)
+
+
 def station_type_reference_key(name: str, kind: str, default_rack_units: int | None) -> str | None:
     """The default model for a station type. A rack-kind type gets a sized rack shell (from its units, and 800 mm
-    wide for a network rack), never a storage cabinet or bench model; the 12U frame and HIL cabinet stay."""
+    wide for a network rack), never a storage cabinet or bench model; the small frames and HIL cabinet stay."""
     key = match_reference(name, STATION_TYPE_WORDS)
-    if kind != StationKind.RACK or key in {"hil-test-rack", "open-frame-rack-12u"}:
+    if kind != StationKind.RACK or key in SMALL_RACK_KEYS | {"hil-test-rack"}:
         return key
-    if key == "open-frame-rack-12u" or (default_rack_units is not None and default_rack_units <= 12):
-        return "open-frame-rack-12u"
+    if default_rack_units is not None:
+        # The smallest frame that holds the units: 6U tabletop, 12U open frame, 16U mobile cart.
+        small = next((small_key for units, small_key in SMALL_RACKS if default_rack_units <= units), None)
+        if small:
+            return small
     network = key is not None and key.startswith("network-rack")
     return sized_rack_shell_key(
         units=default_rack_units, width_mm=800 if network else None, depth_mm=1000 if network else None
