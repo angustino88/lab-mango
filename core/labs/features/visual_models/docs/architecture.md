@@ -67,7 +67,27 @@ are rejected. CAD conversion happens before upload. No third-party assets are bu
 
 ## Reference models
 
-`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 94 original GLB models
+The [preset mapping and future schema requests](../../../../../docs/reference-models-pr85-mapping.md)
+list the 55 DCIM additions. Empty shells face +Z and stand at a realistic height: the U span plus a 90 mm
+plinth and roof (42U: 2047 mm, 45U: 2180 mm, 48U: 2313 mm). Each records its rail span in
+`asset.extras.labmango_rack` as `{"schema_version": 1, "units", "u_bottom_m", "u_top_m"}` (metres from
+the floor), so the dashboard draws mounted units on the rails. A rack GLB without that entry, such as the
+original `server-rack`, keeps the dashboard's fallback of 7%–93% of the model height.
+The glazed front and rear doors hinge about Y, with split rear leaves on 800 mm frames.
+Standalone rack devices have 482.6 mm flanges at z = 0. The body extends toward −Z and its height
+is U × 44.45 mm minus 0.8 mm. Placement data determines the occupied units and face.
+
+Each DCIM asset carries at least one procedural PNG with a 2048 px long edge. Smaller decals
+cover individual displays, legends and hardware. The largest texture stays within 2048 px and
+the complete GLB stays below 512 KiB. Inspect the [rendered catalog](dcim-catalog.webp) or
+[compare six models before and after the detail pass](dcim-comparison.webp). The comparison
+uses the same camera and lighting in both columns. Screen readings are decorative.
+
+Run `python manage.py seed_reference_models --library-only` to refresh the built-ins without
+assigning catalog defaults. The seed command uses the existing reference keys and updates
+changed assets in place.
+
+`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 149 original GLB models
 in code (no third-party content, no binary GLB files in the repository):
 - **Core lab & IT**: server rack 42U, lab workbench, storage cabinet, storage shelving, 6.5-digit benchtop
   multimeter (`benchtop-instrument`), desktop computer, monitor, 1U rackmount KVM console, fanless

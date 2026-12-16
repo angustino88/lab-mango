@@ -22,6 +22,25 @@ LICENSE = "Built-in LabMango reference model (original work, no third-party cont
 
 # Catalog name words → reference model key. Specific types come before general fallbacks.
 STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (
+    # Facility enclosures: multi-word names first. The bare acronyms UPS, PDU and RPP follow the general
+    # furniture words at the end, so "Lab bench with UPS" stays a workbench. CRAH (perimeter unit) has no
+    # reference model; it is not mapped to the in-row cooler.
+    (frozenset({"battery cabinet", "battery cabinets"}), "battery-cabinet"),
+    (
+        frozenset({"power distribution cabinet", "power distribution cabinets"}),
+        "power-distribution-cabinet",
+    ),
+    (frozenset({"in row cooler", "in row coolers"}), "in-row-cooler"),
+    (frozenset({"cdu", "cdus", "liquid cooling"}), "liquid-cooling-cdu"),
+    (frozenset({"transfer switch", "transfer switches"}), "automatic-transfer-switch"),
+    (frozenset({"load bank", "load banks"}), "load-bank"),
+    (frozenset({"fan wall", "fan walls"}), "fan-wall"),
+    (frozenset({"heat exchanger", "heat exchangers"}), "heat-exchanger"),
+    (frozenset({"coolant manifold", "coolant manifolds"}), "coolant-manifold"),
+    (frozenset({"telecom rectifier", "telecom rectifiers"}), "telecom-rectifier"),
+    (frozenset({"plc control cabinet", "plc control cabinets"}), "plc-control-cabinet"),
+    (frozenset({"instrument stack", "instrument stacks"}), "instrument-stack"),
+    (frozenset({"timing reference", "timing references"}), "timing-reference"),
     (frozenset({"testbench", "embedded", "dut"}), "embedded-test-rack"),
     (frozenset({"hil", "simulator"}), "hil-test-rack"),
     (frozenset({"chamber", "climatic", "thermal", "environmental", "oven"}), "thermal-chamber"),
@@ -49,12 +68,57 @@ STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"gantry", "bridge", "overhead", "cableway"}), "cable-tray-overhead"),
     (frozenset({"corner"}), "esd-corner-bench"),
     (frozenset({"chair", "stool", "seating"}), "lab-chair"),
+    (frozenset({"network rack", "network racks", "800 mm rack", "800 mm racks"}), "network-rack-42u-800x1000"),
     (frozenset({"rack", "racks"}), "server-rack"),
     (frozenset({"table", "desk", "bench", "workbench", "workstation"}), "lab-workbench"),
     (frozenset({"cabinet", "enclosure", "locker"}), "storage-cabinet"),
     (frozenset({"shelf", "shelves", "shelving"}), "storage-shelving"),
+    (frozenset({"ups", "upss"}), "modular-ups"),
+    (frozenset({"pdu", "pdus", "rpp", "rpps"}), "power-distribution-cabinet"),
 )
 CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
+    (frozenset({"blade", "blades"}), "blade-chassis"),
+    (frozenset({"tape library", "tape libraries"}), "tape-library"),
+    (
+        frozenset({"fiber patch panel", "fiber patch panels", "fibre patch panel", "fibre patch panels"}),
+        "fiber-patch-panel",
+    ),
+    (frozenset({"patch panel", "patch panels"}), "copper-patch-panel"),
+    (frozenset({"optical transport", "dwdm"}), "dwdm-shelf"),
+    (frozenset({"gpu server", "gpu servers"}), "gpu-server"),
+    (frozenset({"rack server", "rack servers"}), "rack-server"),
+    (frozenset({"multi node chassis"}), "multi-node-chassis"),
+    (frozenset({"optical router", "optical routers"}), "optical-router"),
+    (frozenset({"spine switch", "spine switches"}), "spine-switch"),
+    (frozenset({"nvme"}), "nvme-shelf"),
+    (frozenset({"disk enclosure", "disk enclosures"}), "disk-enclosure"),
+    (frozenset({"rack instrument", "rack instruments"}), "rack-instrument"),
+    (frozenset({"rack battery", "rack batteries"}), "rack-battery"),
+    (frozenset({"rectifier shelf", "rectifier shelves"}), "rectifier-shelf"),
+    (
+        frozenset({"workstation laptop", "workstation laptops", "16 inch laptop", "16 inch laptops"}),
+        "workstation-laptop-16",
+    ),
+    (frozenset({"laptop", "laptops"}), "laptop-13"),
+    (frozenset({"mini pc", "mini pcs"}), "mini-pc"),
+    (frozenset({"compact workstation", "compact workstations"}), "compact-workstation"),
+    (
+        frozenset({"sff desktop", "sff desktops", "small form factor desktop", "small form factor desktops"}),
+        "sff-desktop",
+    ),
+    (frozenset({"fpga", "fpgas"}), "fpga-development-kit"),
+    (
+        frozenset(
+            {
+                "motor control board",
+                "motor control boards",
+                "motor control development board",
+                "motor control development boards",
+            }
+        ),
+        "motor-control-development-board",
+    ),
+    (frozenset({"sensor development kit", "sensor development kits"}), "sensor-development-kit"),
     (frozenset({"esd parts bin", "stackable parts bin", "esd storage bin"}), "esd-parts-bin"),
     (frozenset({"instrument transit case", "instrument transport case"}), "instrument-transit-case"),
     (frozenset({"source measure unit"}), "source-measure-unit"),
@@ -129,6 +193,11 @@ CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
 )
 # Specific hardware product model keywords (matched against "<manufacturer> <model name>").
 PRODUCT_MODEL_WORDS: tuple[tuple[frozenset[str], str], ...] = (
+    (frozenset({"thinkpad p16", "precision 7680"}), "workstation-laptop-16"),
+    (frozenset({"macbook air 13", "xps 13"}), "laptop-13"),
+    (frozenset({"intel nuc", "mac mini"}), "mini-pc"),
+    (frozenset({"mac studio"}), "compact-workstation"),
+    (frozenset({"optiplex sff"}), "sff-desktop"),
     (frozenset({"vn1640a", "vn 1640a"}), "vector-vn1640a"),
     (frozenset({"vn5610a", "vn 5610a", "vn5610", "vn 5610"}), "vector-vn5610a"),
     (frozenset({"vn5650", "vn 5650", "vn5240", "vn 5240"}), "vector-vn5650"),

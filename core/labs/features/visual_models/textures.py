@@ -3542,3 +3542,334 @@ def tex_rack_perforated_door() -> bytes:
                 d.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=(16, 18, 22), outline=(80, 83, 86), width=1)
     return _to_png(img)
 
+
+@functools.lru_cache
+def rack_scale(units: int) -> bytes:
+    """Three cage nut holes and a pitch mark per numbered rack unit."""
+    img = Image.new("RGB", (22, 42 * units), "#788896")
+    draw = ImageDraw.Draw(img)
+    for i in range(units):
+        y = 42 * i
+        draw.line((0, y, 21, y), fill="#dde3eb")
+        for offset in (6, 21, 36):
+            draw.rectangle((2, y + offset - 4, 9, y + offset + 4), "#111927", "#495969")
+        draw.text((15, y + 21), str(units - i), font=_font(9, mono=True), anchor="mm", fill="white")
+    return _to_png(img)
+
+
+def _slots(draw: ImageDraw.ImageDraw, bounds: tuple[int, int, int, int], pitch: int, *, silver: bool = False) -> None:
+    """Rows of stamped cooling slots with a narrow specular lip."""
+    left, top, right, bottom = bounds
+    for y in range(top, bottom - pitch + 1, pitch):
+        for x in range(left, right - pitch * 3 + 1, pitch * 3):
+            draw.rounded_rectangle(
+                (x, y, x + pitch * 2.5, y + pitch * 0.7), pitch * 0.3, "#e1e9ef" if silver else "#566371"
+            )
+            draw.rounded_rectangle(
+                (x, y, x + pitch * 2.5, y + pitch * 0.58), pitch * 0.28, "#394554" if silver else "#080e16"
+            )
+
+
+@functools.lru_cache
+def service_panel(kind: str) -> bytes:
+    """Vented sheet metal with captive fasteners and recessed service handles."""
+    silver = kind == "chassis"
+    img = Image.new("RGB", (1024, 2048), "#b3c1ce" if silver else "#293647")
+    draw = ImageDraw.Draw(img)
+    for y in (22, 2026):
+        for x in (24, 512, 1000):
+            draw.ellipse((x - 10, y - 10, x + 10, y + 10), "#697583", "#d2ddea", 2)
+            draw.line((x - 6, y, x + 6, y), fill="#18212b", width=3)
+            draw.line((x, y - 6, x, y + 6), fill="#18212b", width=3)
+    if kind == "side":
+        for y in (40, 1028):
+            draw.rounded_rectangle((18, y, 1006, y + 980), 12, "#263344", "#111927", 5)
+            draw.rounded_rectangle((360, y + 86, 664, y + 145), 12, "#0a1119", "#586678", 4)
+            draw.rectangle((380, y + 94, 644, y + 109), "#465565")
+            _slots(draw, (60, y + 746, 964, y + 943), 16)
+    elif silver:
+        for x in (68, 552):
+            _slots(draw, (x, 156, x + 405, 730), 14, silver=True)
+        draw.rectangle((65, 1720, 450, 1960), "#ebeef0", "#627485", 3)
+        draw.text((88, 1740), "FIELD SERVICE", font=_font(32, bold=True), fill="#192536")
+        for i in range(73):
+            draw.rectangle((88 + i * 4, 1810, 89 + i * 4 + i % 3, 1888), "#101a21")
+        draw.text((88, 1896), "01   /   SYSTEM ENCLOSURE", font=_font(20, mono=True), fill="#192536")
+        draw.polygon([(885, 1800), (820, 1920), (950, 1920)], "#ffd338", "#13191e", 5)
+        draw.text((885, 1880), "!", font=_font(68, bold=True), anchor="mm", fill="#111827")
+    else:
+        for y in (74, 726, 1378):
+            draw.rounded_rectangle((38, y, 986, y + 598), 14, "#354455", "#647484", 4)
+            _slots(draw, (68, y + 25, 966, y + 580), 14)
+    return _to_png(img)
+
+
+@functools.lru_cache
+def equipment_face(key: str, units: int, style: str) -> bytes:
+    """2K face artwork. Keep legends clear of the modeled bezels and controls."""
+    h = units * 210 - 50
+    img = Image.new("RGB", (2048, h), "#1c2734")
+    draw = ImageDraw.Draw(img)
+    color = {
+        "gpu-server": "#b3ed47",
+        "rack-battery": "#ef9652",
+        "dwdm-shelf": "#b899ff",
+        "blade-chassis": "#fa8668",
+        "nvme-shelf": "#62ebca",
+        "fiber-patch-panel": "#f7c743",
+    }.get(key, "#57c8f2")
+    draw.rectangle((0, 0, 2047, 58), "#101925")
+    draw.rectangle((24, 12, 40, 46), color)
+    draw.text((66, 29), key.replace("-", " ").upper(), font=_font(31, bold=True), anchor="lm", fill="#ebf3fa")
+    draw.text((1660, 29), "SYS     LINK     ID", font=_font(20, mono=True), fill="#aabeca", anchor="rm")
+    for i, c in enumerate(("#53efad", "#8fcaff", "#ffc566")):
+        draw.ellipse((1700 + i * 46, 18, 1722 + i * 46, 40), c)
+    draw.line((0, 58, 2047, 58), color, 3)
+    if style == "header":
+        _slots(draw, (36, 76, 2016, 153), 15)
+    elif style == "ports":
+        copper = key == "copper-patch-panel"
+        fiber = key == "fiber-patch-panel"
+        cols = 24 if copper or fiber else 16
+        for row in range(units):
+            for i in range(cols):
+                x = round(64 + (i + 0.5) * 1920 / cols)
+                y = round(60 + (row + 0.5) * (h - 60) / units)
+                width = 32 if cols == 24 else 48
+                draw.rounded_rectangle((x - width, y - 35, x + width, y + 13), 4, "#060b13", "#9daebd", 4)
+                if copper:
+                    for j in range(8):
+                        draw.rectangle((x - 23 + j * 6, y - 29, x - 21 + j * 6, y - 13), "#ffca62")
+                    draw.rectangle((x - 12, y + 6, x + 12, y + 16), "#080e15")
+                else:
+                    for sign in (-1, 1):
+                        xx = x + sign * (width // 2)
+                        draw.rectangle((xx - 12, y - 29, xx + 12, y + 7), "#237fee" if fiber else "#556479")
+                        draw.ellipse((xx - 8, y - 19, xx + 8, y - 3), "#080d16", "#b1bbc4")
+                draw.text(
+                    (x, y + 30), f"{row * cols + i + 1:02}", font=_font(19, mono=True), anchor="mm", fill="#c5d3df"
+                )
+                draw.rectangle((x - width, y + 25, x - width + 8, y + 33), color if i % 3 else "#66ff98")
+    elif style == "bays":
+        cols, rows = bay_layout(key)
+        for row in range(rows):
+            for col in range(cols):
+                x0, x1 = round(56 + 1936 * col / cols) + 5, round(56 + 1936 * (col + 1) / cols) - 5
+                y0, y1 = round(68 + (h - 80) * row / rows) + 4, round(68 + (h - 80) * (row + 1) / rows) - 4
+                draw.rounded_rectangle((x0, y0, x1, y1), 9, "#0a101a", "#748599", 3)
+                draw.rounded_rectangle((x0 + 7, y0 + 7, x1 - 7, y1 - 7), 6, "#354152")
+                draw.text((x0 + 14, y0 + 12), f"{1 + row * cols + col:02}", font=_font(20, mono=True), fill="#e3edf6")
+                _slots(draw, (x0 + 13, y0 + 42, x1 - 10, y1 - 24), 10)
+                draw.rectangle((x1 - 38, y0 + 18, x1 - 17, y0 + 26), color)
+                draw.rectangle((x1 - 66, y0 + 18, x1 - 48, y0 + 26), "#59ed9f")
+                draw.rectangle((x0 + 12, y1 - 22, x1 - 12, y1 - 12), "#101820")
+    elif style == "instrument":
+        draw.text((1300, 112), "VERTICAL     TIMEBASE", font=_font(34, bold=True), fill="white")
+        for i in range(4):
+            draw.text((334 + i * 300, h - 99), f"CH {i + 1}", font=_font(30, mono=True), fill=color)
+    else:
+        for i in range(4):
+            x = 66 + i * 484
+            draw.rounded_rectangle((x, 85, x + 466, h - 24), 16, "#263343", "#546779", 4)
+            _slots(draw, (x + 16, 104, x + 452, h - 76), 14)
+            draw.rectangle((x + 18, h - 64, x + 45, h - 48), color)
+            draw.text(
+                (x + 63, h - 57), f"{i + 1:02}    /    ONLINE", font=_font(20, mono=True), anchor="lm", fill="#d9e7f1"
+            )
+    return _to_png(img)
+
+
+def bay_layout(key: str) -> tuple[int, int]:
+    """Shared columns and rows for the printed legends and raised eject levers."""
+    return {
+        "blade-chassis": (10, 1),
+        "multi-node-chassis": (4, 2),
+        "tape-library": (2, 2),
+        "nvme-shelf": (12, 2),
+        "disk-enclosure": (8, 4),
+        "rack-server": (8, 2),
+    }[key]
+
+
+@functools.lru_cache
+def telemetry(label: str) -> bytes:
+    """Instrument screen with original scope traces and channel readouts."""
+    img = Image.new("RGB", (1024, 544), "#081725")
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((0, 0, 1023, 66), "#1c374b")
+    draw.text((35, 33), label.upper(), font=_font(32, bold=True), anchor="lm", fill="#eef6ff")
+    draw.text((982, 33), "●  RUN", font=_font(26, bold=True), anchor="rm", fill="#63f3be")
+    for x in range(36, 800, 48):
+        draw.line((x, 96, x, 480), "#203e50", 2)
+    for y in range(96, 481, 48):
+        draw.line((36, y, 804, y), "#203e50", 2)
+    for i, (c, value) in enumerate((("#ffc45a", "24.08 V"), ("#45deed", "1.24 A"))):
+        draw.line(
+            [
+                (36 + x, 195 + i * 180 + round(68 * math.sin(x * 0.026 + i) * math.cos(x * 0.006 + i)))
+                for x in range(769)
+            ],
+            c,
+            5,
+        )
+        draw.text((835, 145 + i * 180), f"CH {i + 1}", font=_font(23, mono=True), fill=c)
+        draw.text((835, 195 + i * 180), value, font=_font(34, mono=True), fill=c)
+    draw.text(
+        (36, 495),
+        "AC     5.00 V/div           1.00 ms/div            100 kSa/s",
+        font=_font(22, mono=True),
+        fill="#b4cde0",
+    )
+    return _to_png(img)
+
+
+@functools.lru_cache
+def board_silkscreen(key: str) -> bytes:
+    """Solder mask, routed traces, vias and reference designators in board coordinates."""
+    mask, trace, label = {
+        "fpga-development-kit": ("#562d85", "#9958c2", "FPGA   /   LOGIC"),
+        "motor-control-development-board": ("#a52b42", "#d85564", "MOTOR   /   CTRL"),
+        "sensor-development-kit": ("#125ba4", "#3887d3", "IMU   /   SENSOR"),
+    }[key]
+    img = Image.new("RGB", (2048, 1408), mask)
+    draw = ImageDraw.Draw(img)
+    for side in (-1, 1):
+        for sign in (-1, 1):
+            for n in range(22):
+                x = 1024 + sign * (n * 11 + 8)
+                y = 704 + side * (228 + n * 6)
+                end = x + sign * (100 + n * 21)
+                draw.line([(x, 704), (x, y), (end, y + side * 116), (end, 704 + side * 614)], trace, 4)
+                draw.ellipse((end - 6, y + side * 116 - 6, end + 6, y + side * 116 + 6), "#253448", "#d9c486", 2)
+                draw.line(
+                    [
+                        (1024, 704 + side * n * 10),
+                        (1390 if sign > 0 else 658, 704 + side * n * 10),
+                        (1024 + sign * 550, 704 + side * (80 + n * 14)),
+                        (1024 + sign * 887, 704 + side * (80 + n * 14)),
+                    ],
+                    trace,
+                    4,
+                )
+    draw.rectangle((741, 420, 1307, 988), outline="white", width=5)
+    for i in range(28):
+        for y in (53, 1355):
+            x = round(1024 + (i - 13.5) * 2048 / 32)
+            draw.rectangle((x - 22, y - 21, x + 22, y + 21), "#ddb755")
+    for i in range(10):
+        draw.text((1700, 215 + i * 98), f"R{i + 1}", font=_font(23, mono=True), fill="white")
+    draw.text((140, 137), label, font=_font(48, bold=True), fill="white")
+    draw.text((1530, 138), "J2   /   GPIO", font=_font(35, mono=True), fill="white")
+    draw.text((170, 1200), "REV  01    3V3   GND   CLK", font=_font(32, mono=True), fill="white")
+    draw.text((1340, 974), "U1", font=_font(32, mono=True), fill="white")
+    return _to_png(img)
+
+
+@functools.lru_cache
+def desktop_display() -> bytes:
+    """Layered contour wallpaper and a small desktop dock for the open notebooks."""
+    img = Image.new("RGB", (2048, 1280), "#11203d")
+    draw = ImageDraw.Draw(img)
+    for i, color in enumerate(
+        ("#233677", "#3446a7", "#3c67d4", "#4f9ff0", "#55dce0", "#118bae", "#10385b", "#0a213b")
+    ):
+        ridge = [
+            (x, round(420 + i * 99 + 245 * math.sin(x / 450 + i * 0.35) + 90 * math.cos(x / 240 - i * 0.6)))
+            for x in range(0, 2050, 2)
+        ]
+        draw.polygon([*ridge, (2048, 1280), (0, 1280)], color)
+        draw.line(ridge, fill="#94dbff", width=2)
+    draw.rounded_rectangle((660, 1158, 1388, 1256), 35, "#162945", "#617c9a", 3)
+    for i, color in enumerate(
+        ("#42aeeb", "#12baab", "#ff9263", "#7496fc", "#c784ec", "#ffc264", "#3a9aff", "#657a98")
+    ):
+        x = 687 + i * 87
+        draw.rounded_rectangle((x, 1175, x + 64, 1239), 15, color)
+        draw.ellipse((x + 15, 1190, x + 49, 1224), outline="white", width=6)
+    return _to_png(img)
+
+
+@functools.lru_cache
+def notebook_keys() -> bytes:
+    """Keyboard with staggered rows, key legends and a full space bar."""
+    img = Image.new("RGB", (2048, 748), "#0c1118")
+    draw = ImageDraw.Draw(img)
+    rows = [
+        "ESC F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12",
+        "1 2 3 4 5 6 7 8 9 0 - = DEL",
+        "TAB Q W E R T Y U I O P [ ]",
+        "CAPS A S D F G H J K L ; ENTER",
+        "SHIFT Z X C V B N M , . / SHIFT",
+        "CTRL FN ALT SPACE ALT ← ↑ ↓ →",
+    ]
+    for row, keys in enumerate(rows):
+        labels = keys.split()
+        weights = [5.5 if s == "SPACE" else 1.55 if len(s) > 3 else 1 for s in labels]
+        x = 10.0
+        for label, weight in zip(labels, weights, strict=True):
+            end = x + 2028 * weight / sum(weights)
+            y = 10 + row * 122
+            draw.rounded_rectangle((x, y, end - 8, y + 110), 16, "#252e3a", "#566473", 3)
+            if label != "SPACE":
+                draw.text(((x + end) / 2 - 4, y + 55), label, font=_font(33, mono=True), anchor="mm", fill="#f4f8fa")
+            x = end
+    return _to_png(img)
+
+
+@functools.lru_cache
+def chip_marking(key: str) -> bytes:
+    """Laser-etched part number on the controller package."""
+    img = Image.new("RGB", (320, 176), "#1b2028")
+    draw = ImageDraw.Draw(img)
+    code = {
+        "fpga-development-kit": "FPGA  78K",
+        "sensor-development-kit": "IMU  6AX",
+        "motor-control-development-board": "MC  32F",
+    }
+    draw.text((20, 29), code[key], font=_font(42, mono=True), fill="#cad1d5")
+    draw.text((22, 99), "LM    0248    A1", font=_font(25, mono=True), fill="#8f9ba7")
+    return _to_png(img)
+
+
+@functools.lru_cache
+def fan_rotor() -> bytes:
+    """Seven impeller blades under concentric wire finger guards."""
+    img = Image.new("RGB", (512, 512), "#222d3c")
+    draw = ImageDraw.Draw(img)
+    for radius, c in ((255, "#627286"), (249, "#131a25"), (236, "#080e17")):
+        draw.ellipse((256 - radius, 256 - radius, 256 + radius, 256 + radius), c)
+    for i in range(7):
+        angle = 2 * math.pi * i / 7
+        points = [
+            (256 + r * math.cos(angle + a), 256 + r * math.sin(angle + a))
+            for r, a in ((55, 0), (117, 0.1), (206, 0.37), (230, 0.54), (228, 0.9), (161, 0.8), (60, 0.56))
+        ]
+        draw.polygon(points, "#53647a", "#8b9baa", 2)
+    for r in range(72, 234, 23):
+        draw.ellipse((256 - r, 256 - r, 256 + r, 256 + r), outline="#8895a3", width=4)
+    for x in (25, 487):
+        for y in (25, 487):
+            draw.ellipse((x - 9, y - 9, x + 9, y + 9), "#738397", "#b5c1ce", 2)
+    return _to_png(img)
+
+
+@functools.lru_cache
+def facility_door(key: str) -> bytes:
+    """Printed metering strip and powder-coated louver panels on a hinged door."""
+    power = key == "power-distribution-cabinet"
+    img = Image.new("RGB", (820, 2048), "#d2dae1" if power else "#263445")
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle((56, 88, 764, 454), 18, "#121c29", "#768296", 6)
+    draw.text((94, 125), "DISTRIBUTION" if power else "BATTERY SYSTEM", fill="#e2e8ef", font=_font(44, bold=True))
+    for i, name in enumerate(("L1", "L2", "L3") if power else ("A", "B", "C")):
+        x = 96 + i * 218
+        draw.rectangle((x, 225, x + 184, 376), "#27364a")
+        draw.text((x + 18, 244), name, font=_font(22, mono=True), fill="#a1b4c6")
+        draw.text((x + 18, 299), "230 V" if power else "100 %", font=_font(44, mono=True), fill="#6ffff1")
+    for y in (528, 1492):
+        _slots(draw, (72, y, 748, y + 397), 25, silver=power)
+    draw.polygon([(410, 1060), (315, 1224), (505, 1224)], "#ffca31", "#101720", 7)
+    draw.polygon(
+        [(410, 1097), (384, 1157), (411, 1157), (395, 1200), (445, 1140), (416, 1140), (436, 1097)], "#0d121a"
+    )
+    return _to_png(img)
