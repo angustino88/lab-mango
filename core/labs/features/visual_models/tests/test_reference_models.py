@@ -87,7 +87,7 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("mobile-lab-cart", 0.878),
         ("fume-hood", 0.922),
         ("hil-test-rack", 0.983),
-        ("embedded-test-rack", 0.777),
+        ("embedded-test-rack", 0.857),
         ("cable-tray-overhead", 0.900),
         ("esd-assembly-table", 0.900),
         ("two-tier-instrument-bench", 0.900),

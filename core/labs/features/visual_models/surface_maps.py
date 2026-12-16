@@ -83,6 +83,7 @@ SURFACE_OF_MATERIAL: dict[str, str] = {
     "yellow_safety": "powder_coat",
     "red_safety": "powder_coat",
     "test_rack_frame": "powder_coat",
+    "safety_orange": "textured_plastic",
 }
 
 
