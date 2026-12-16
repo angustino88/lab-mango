@@ -5,6 +5,7 @@ differs. Typical use (from the repository root):
 
     python -m tools.stubs entra init            # create a key, print the .env block
     python -m tools.stubs entra serve           # keep running: serves the JWKS on 127.0.0.1:8765
+    python -m tools.stubs entra serve --browser-login   # also lets the local frontend sign in as a persona
     python -m tools.stubs entra login alice     # POST /api/aad-login, store alice's Lab Mango token
     python -m tools.stubs entra call alice GET /api/bench-bookings
     python -m tools.stubs entra app-token       # Routing.Sync.Read application token for the router
@@ -301,13 +302,132 @@ def call_as(
 # JWKS server -----------------------------------------------------------------------------------------------
 
 
-def serve(issuer: StubIssuer, *, port: int = DEFAULT_JWKS_PORT) -> None:
+BROWSER_PREFIX = "/browser"
+_LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "[::1]", "::1"}
+
+
+def is_loopback_origin(origin: str | None) -> bool:
+    """``http://localhost:3000``, ``http://olivia.localhost:3000``, ``http://127.0.0.1:5173``: yes; anything else: no.
+
+    ``*.localhost`` always resolves to loopback in browsers (RFC 6761), and each name has its own cookie jar, which
+    is what lets several personas stay signed in side by side in one browser.
+    """
+    if not origin:
+        return False
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(origin)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return False
+    if parts.scheme not in {"http", "https"} or parts.path not in {"", "/"}:
+        return False
+    return host in _LOOPBACK_HOSTS or host.endswith(".localhost")
+
+
+def _is_loopback_host_header(host: str | None) -> bool:
+    """Refuse DNS-rebinding: the request must be addressed to a loopback name, not to an attacker's domain."""
+    if not host:
+        return False
+    name = host.rsplit(":", 1)[0] if not host.startswith("[") else host.split("]", 1)[0] + "]"
+    name = name.lower()
+    return name in _LOOPBACK_HOSTS or name.endswith(".localhost")
+
+
+def browser_personas(issuer: StubIssuer) -> list[dict[str, Any]]:
+    return [
+        {
+            "key": p.key,
+            "name": p.name,
+            "username": p.username,
+            "labs_role": p.labs_role,
+            "backend": p.backend,
+            "bound": p.bound,
+            "active": p.active,
+        }
+        for p in issuer.manifest.personas.values()
+    ]
+
+
+def make_server(
+    issuer: StubIssuer, *, port: int = DEFAULT_JWKS_PORT, browser_login: bool = False
+) -> ThreadingHTTPServer:
+    """The JWKS server, bound to 127.0.0.1 (``port=0`` picks a free port). See ``serve``."""
+    return ThreadingHTTPServer(("127.0.0.1", port), _handler(issuer, browser_login=browser_login))
+
+
+def serve(issuer: StubIssuer, *, port: int = DEFAULT_JWKS_PORT, browser_login: bool = False) -> None:
+    """Serve the JWKS on loopback. With ``browser_login``, also let the local frontend sign in as a persona.
+
+    Browser login (development only): ``GET /browser/personas`` lists the personas and ``POST /browser/id-token``
+    with ``{"persona": "<key>"}`` returns ``{"id_token", "nonce_secret"}``, exactly what the frontend gets from a
+    Microsoft redirect. The frontend then calls the unchanged ``POST /api/aad-login``, so the backend validates
+    the token with its production validators and the users.E014 / E015 checks still guard the configuration.
+    Only loopback origins (``localhost``, ``*.localhost``, ``127.0.0.1``) get CORS headers, and requests must
+    be addressed to a loopback host name.
+    """
+    server = make_server(issuer, port=port, browser_login=browser_login)  # loopback only, by design
+    print(f"Serving stub JWKS on http://127.0.0.1:{port}{jwks_path(issuer.tenant)} (Ctrl+C to stop)")
+    if browser_login:
+        print(f"Browser persona login on http://127.0.0.1:{port}{BROWSER_PREFIX}/ (set VITE_STUB_ENTRA_URL)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+def _handler(issuer: StubIssuer, *, browser_login: bool) -> type[BaseHTTPRequestHandler]:
     body = json.dumps(issuer.jwks()).encode()
     paths = {jwks_path(issuer.tenant), "/keys"}
 
     class Handler(BaseHTTPRequestHandler):
+        def _send_json(self, status: int, payload: Any) -> None:
+            data = json.dumps(payload).encode()
+            self.send_response(status)
+            self._cors()
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _cors(self) -> None:
+            origin = self.headers.get("Origin")
+            if browser_login and origin and is_loopback_origin(origin):
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
+
+        def _browser_request_allowed(self) -> bool:
+            if not browser_login:
+                self.send_error(404)
+                return False
+            origin = self.headers.get("Origin")
+            if not _is_loopback_host_header(self.headers.get("Host")) or (origin and not is_loopback_origin(origin)):
+                self._send_json(403, {"detail": "Browser login accepts loopback origins only."})
+                return False
+            return True
+
+        def do_OPTIONS(self) -> None:  # noqa: N802 (http.server API)
+            if not self.path.startswith(BROWSER_PREFIX + "/") or not self._browser_request_allowed():
+                return
+            self.send_response(204)
+            self._cors()
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.send_header("Access-Control-Max-Age", "600")
+            self.end_headers()
+
         def do_GET(self) -> None:  # noqa: N802 (http.server API)
-            if self.path.split("?", 1)[0] not in paths:
+            path = self.path.split("?", 1)[0]
+            if path == f"{BROWSER_PREFIX}/personas":
+                if self._browser_request_allowed():
+                    self._send_json(200, {"personas": browser_personas(issuer)})
+                return
+            if path not in paths:
                 self.send_error(404)
                 return
             self.send_response(200)
@@ -316,17 +436,26 @@ def serve(issuer: StubIssuer, *, port: int = DEFAULT_JWKS_PORT) -> None:
             self.end_headers()
             self.wfile.write(body)
 
+        def do_POST(self) -> None:  # noqa: N802 (http.server API)
+            if self.path.split("?", 1)[0] != f"{BROWSER_PREFIX}/id-token":
+                self.send_error(404)
+                return
+            if not self._browser_request_allowed():
+                return
+            try:
+                length = min(int(self.headers.get("Content-Length") or 0), 4096)
+                key = json.loads(self.rfile.read(length) or b"{}").get("persona")
+                persona = issuer.manifest.personas[key]
+            except ValueError, KeyError, TypeError, AttributeError:
+                self._send_json(400, {"detail": "Unknown persona."})
+                return
+            id_token, nonce_secret = issuer.id_token(persona)
+            self._send_json(200, {"id_token": id_token, "nonce_secret": nonce_secret, "persona": persona.key})
+
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             sys.stderr.write(f"jwks: {self.address_string()} {format % args}\n")
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)  # loopback only, by design
-    print(f"Serving stub JWKS on http://127.0.0.1:{port}{jwks_path(issuer.tenant)} (Ctrl+C to stop)")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
+    return Handler
 
 
 # CLI -------------------------------------------------------------------------------------------------------
@@ -379,6 +508,11 @@ def main(argv: list[str] | None = None) -> int:
 
     serve_parser = commands.add_parser("serve", help="serve the JWKS on 127.0.0.1 (stop it to simulate an outage)")
     serve_parser.add_argument("--port", type=int, default=DEFAULT_JWKS_PORT)
+    serve_parser.add_argument(
+        "--browser-login",
+        action="store_true",
+        help="also let the local frontend sign in as any persona (VITE_STUB_ENTRA_URL); loopback origins only",
+    )
 
     rotate = commands.add_parser("rotate", help="new signing key; restart serve afterwards")
     rotate.add_argument("--keep-old", action="store_true", help="keep publishing the old key (rotation overlap)")
@@ -439,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "env":
         print(env_block(issuer, port=args.port, backend_id=args.backend_id))
     elif args.command == "serve":
-        serve(issuer, port=args.port)
+        serve(issuer, port=args.port, browser_login=args.browser_login)
     elif args.command == "rotate":
         issuer.keys = [_new_key(), *(issuer.keys if args.keep_old else [])]
         issuer.save()
