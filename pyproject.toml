@@ -1,5 +1,5 @@
 [project]
-name = "prj-labmango-backend-refactor"
+name = "labmango-backend"
 version = "0.1.0"
 description = "LabMango Backend — Django 5.2 LTS"
 readme = "README.md"
