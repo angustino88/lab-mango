@@ -72,8 +72,8 @@ The Locations feature represents geographic and facility real-estate topology: c
 ## Rack stations
 
 - A station type has a `kind` (`rack`, `table`, `cabinet`, `shelf`, `generic`) and, for racks only, a
-  `default_rack_units`. A new type without a kind gets both from its name ("42U Test Rack" → `rack`, 42);
-  migration `0002_station_kind_rack_shelves` filled existing types the same way.
+  `default_rack_units`. A new type without a kind gets both from its name ("42U Test Rack" → `rack`, 42).
+  A type created outside the API (admin, fixtures) keeps `generic` until its kind is set.
 - A station created with, or moved to, a rack type and no `rack_units` takes the type's height. A set height is
   never replaced, and it never shrinks below mounted equipment or rack shelves.
 - A bench at a rack station can be a rack shelf: `rack_unit`, `rack_unit_height` and `rack_face`, set together.

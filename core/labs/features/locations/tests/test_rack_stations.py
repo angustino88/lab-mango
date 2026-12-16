@@ -5,7 +5,6 @@ The scenario is the one seen on "Test Station 001": type "ST-TYPE-001 42U Test R
 storage-cabinet model, and its only device placed through a bench.
 """
 
-import importlib
 from decimal import Decimal
 from io import StringIO
 from typing import Any
@@ -105,23 +104,8 @@ def _mount(actor, station, unit, height):
         ("Test", ("generic", None)),
     ],
 )
-def test_classify_station_type_matches_the_migration(name, expected):
-    migration = importlib.import_module("core.labs.migrations.0002_station_kind_rack_shelves")
+def test_classify_station_type_reads_kind_and_units_from_the_name(name, expected):
     assert classify_station_type(name) == expected
-    assert migration.classify(name) == expected
-
-
-def test_migration_fills_kind_and_units_from_the_name():
-    migration = importlib.import_module("core.labs.migrations.0002_station_kind_rack_shelves")
-    rack = StationType.objects.create(name=RACK_TYPE_NAME)
-    table = StationType.objects.create(name="Lab workbench")
-    from django.apps import apps
-
-    migration.fill_station_type_kind(apps, None)
-    rack.refresh_from_db()
-    table.refresh_from_db()
-    assert (rack.kind, rack.default_rack_units) == ("rack", 42)
-    assert (table.kind, table.default_rack_units) == ("table", None)
 
 
 def test_type_kind_is_read_from_the_name_unless_given(actor, rack_type):

@@ -68,6 +68,12 @@ constraint uses the btree_gist extension created first in this file. Verified by
 before and after the fold, and comparing `pg_dump --schema-only`: identical; `makemigrations --check` is clean.
 A local database that applied those two files only needs their `django_migrations` rows deleted (the schema is
 the same). Rollback: restore the two files from git history.
+
+Written plan (AGENTS.md rule 6), 2026-12-16: `0002_station_kind_rack_shelves` (StationType `kind` and
+`default_rack_units`, Bench `rack_unit`, `rack_unit_height` and `rack_face`, and their four constraints) is folded in
+at the end under ADR 005, operations unchanged, without its data step: the database is blank, so there are no station
+types to classify (new types are classified by `create_station_type`). Verified by migrating two fresh databases,
+before and after the fold, and comparing `pg_dump --schema-only`: identical. Rollback: restore 0002 from git history.
 """
 
 import uuid
@@ -15586,6 +15592,127 @@ class Migration(migrations.Migration):
             model_name="keytagbinding",
             constraint=models.UniqueConstraint(
                 fields=("vendor", "tag"), name="key_tag_binding_uniq"
+            ),
+        ),
+        migrations.AddField(
+            model_name="bench",
+            name="rack_face",
+            field=models.CharField(
+                blank=True,
+                choices=[("front", "Front"), ("rear", "Rear")],
+                default="",
+                max_length=8,
+            ),
+        ),
+        migrations.AddField(
+            model_name="bench",
+            name="rack_unit",
+            field=models.PositiveSmallIntegerField(
+                blank=True,
+                null=True,
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(60),
+                ],
+            ),
+        ),
+        migrations.AddField(
+            model_name="bench",
+            name="rack_unit_height",
+            field=models.PositiveSmallIntegerField(
+                blank=True,
+                null=True,
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(60),
+                ],
+            ),
+        ),
+        migrations.AddField(
+            model_name="stationtype",
+            name="default_rack_units",
+            field=models.PositiveSmallIntegerField(
+                blank=True,
+                help_text="Rack height in units (U) copied to a new station of this type when it has none.",
+                null=True,
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(60),
+                ],
+            ),
+        ),
+        migrations.AddField(
+            model_name="stationtype",
+            name="kind",
+            field=models.CharField(
+                choices=[
+                    ("rack", "Rack"),
+                    ("table", "Table / workbench"),
+                    ("cabinet", "Cabinet"),
+                    ("shelf", "Shelving"),
+                    ("generic", "Other / unspecified"),
+                ],
+                db_default="generic",
+                default="generic",
+                help_text="Physical kind of stations of this type. Only rack-kind stations get rack units.",
+                max_length=16,
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("rack_face", ""),
+                        ("rack_unit__isnull", True),
+                        ("rack_unit_height__isnull", True),
+                    ),
+                    models.Q(
+                        ("rack_face__in", ["front", "rear"]),
+                        ("rack_unit__range", (1, 60)),
+                        ("rack_unit_height__range", (1, 60)),
+                        ("setup_location__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="bench_rack_position",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(("deleted_at__isnull", True), ("rack_unit__isnull", False)),
+                expressions=[
+                    ("setup_location", "="),
+                    (
+                        core.labs.models.resource.equipment.assignment.Int4Range(
+                            "rack_unit",
+                            django.db.models.expressions.CombinedExpression(
+                                models.F("rack_unit"), "+", models.F("rack_unit_height")
+                            ),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="bench_rack_no_overlap",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="stationtype",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("kind__in", ["rack", "table", "cabinet", "shelf", "generic"])),
+                name="station_type_kind_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="stationtype",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("default_rack_units__isnull", True),
+                    models.Q(("default_rack_units__range", (1, 60)), ("kind", "rack")),
+                    _connector="OR",
+                ),
+                name="station_type_rack_units_rack_only",
             ),
         ),
     ]
