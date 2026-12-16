@@ -85,10 +85,11 @@ MATERIALS: dict[str, tuple[tuple[float, float, float, float], float, float, tupl
     "water_bath": ((0.36, 0.72, 0.84, 0.30), 0.05, 0.08, (0.01, 0.04, 0.06)),
     "embedded_rack_grey": ((0.17, 0.18, 0.185, 1), 0.22, 0.56, (0, 0, 0)),
     "esd_mat_green": ((0.002, 0.052, 0.020, 1), 0.0, 0.88, (0, 0, 0)),
-    "test_rack_frame": ((0.68, 0.63, 0.53, 1), 0.12, 0.58, (0, 0, 0)),
+    "test_rack_frame": ((0.34, 0.33, 0.29, 1), 0.12, 0.58, (0, 0, 0)),
     "safety_orange": ((0.80, 0.15, 0.005, 1), 0.03, 0.58, (0, 0, 0)),
-    "start_green": ((0.02, 0.44, 0.14, 1), 0.08, 0.42, (0, 0, 0)),
+    "start_green": ((0.01, 0.32, 0.07, 1), 0.05, 0.30, (0.0, 0.08, 0.015)),
     "caster_red": ((0.56, 0.014, 0.028, 1), 0.04, 0.58, (0.02, 0.0, 0.004)),
+    "estop_red": ((0.50, 0.010, 0.010, 1), 0.05, 0.32, (0.015, 0.0, 0.0)),
 }
 
 Vec = tuple[float, float, float]
@@ -3425,53 +3426,13 @@ def toellner_toe8952() -> Builder:
     return b
 
 
-def _din_power_box(b: Builder, x: float, y: float, z: float, face: int) -> None:
-    """Small DIN-rail power box: a single-phase energy meter and a 2-pole breaker on one rail.
-
-    The box's back is at z and it opens toward ``face`` (+1 = +Z, -1 = -Z). Box 200 × 260 × 90 mm with a
-    module cover; the meter (2 modules, 36 × 100 mm: LCD, pulse LED, terminal covers) and the breaker stand
-    through the cover's cut-out. Mains enters through a gland underneath. Generic: no maker name or logo.
-    """
-
-    def zf(depth: float) -> float:
-        return z + face * depth
-
-    b.beveled_box("light_grey", (x, y, zf(0.040)), (0.200, 0.260, 0.080), bevel=0.004)  # back box
-    b.box("bezel_dark", (x, y, zf(0.0805)), (0.150, 0.052, 0.002))  # module cut-out in the cover
-    b.box("rail", (x, y, zf(0.045)), (0.180, 0.035, 0.0075))  # 35 mm top-hat rail inside
-    # Energy meter, 2 modules, left of centre.
-    mx = x - 0.040
-    b.beveled_box("light_grey", (mx, y, zf(0.060)), (0.036, 0.100, 0.026), bevel=0.002)
-    b.beveled_box("light_grey", (mx, y + 0.004, zf(0.080)), (0.036, 0.048, 0.016), bevel=0.002)
-    b.box("screen", (mx, y + 0.014, zf(0.0883)), (0.026, 0.012, 0.0006))
-    b.cylinder("led_red", (mx + 0.011, y - 0.006, zf(0.0884)), 0.0015, 0.0008, axis="z", segments=10)
-    b.box("cavity", (mx - 0.006, y - 0.007, zf(0.0884)), (0.012, 0.005, 0.0006))
-    for sy in (-1, 1):
-        b.box("bezel_dark", (mx, y + sy * 0.044, zf(0.0732)), (0.034, 0.010, 0.0006))
-    # 2-pole breaker with its toggle.
-    bx = x + 0.040
-    b.beveled_box("light_grey", (bx, y, zf(0.064)), (0.036, 0.085, 0.032), bevel=0.002)
-    b.box("bezel_dark", (bx, y + 0.006, zf(0.083)), (0.020, 0.012, 0.008))
-    # Cable gland underneath.
-    b.cylinder("bezel_dark", (x, y - 0.140, zf(0.040)), 0.012, 0.020, axis="y", segments=14)
-    if b.detail == "detail":
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                b.cylinder("steel", (x + sx * 0.088, y + sy * 0.118, zf(0.0805)), 0.003, 0.001, axis="z", segments=12)
-            for sy in (-1, 1):
-                b.cylinder(
-                    "steel", (mx + sx * 0.008, y + sy * 0.040, zf(0.0735)), 0.0025, 0.0006, axis="z", segments=12
-                )
-
-
 def embedded_test_rack() -> Builder:
     """1400 × 1980 × 700 mm standard embedded test rack, following the frame of the lab's rack.glb.
 
     Open-front carcass (50 mm walls, roof and base) on four red-wheel locking casters (80 mm), three fixed
     shelves, two green ESD mat trays, a keyboard tray, and a monitor rail with two carriages that slide out
     on guide rails, each carrying a VESA 100 mount. Above the rail, a control crossbar with an orange e-stop
-    and timer box (left) and a start button and e-stop box (right). Power enters at the bottom rear through a
-    DIN-rail box (single-phase energy meter and breaker) that faces the rear doors. Rear perforated double
+    and timer box (left) and an illuminated start button and e-stop box (right). Rear perforated double
     doors with external hinges, swing handles and locks; side louvres. Shelves, trays and the rail are
     1280 × 550 mm, set 150 mm in from the back. No labels or site-specific fittings.
     """
@@ -3537,37 +3498,68 @@ def embedded_test_rack() -> Builder:
     # Control crossbar between the rail and the top shelf (1.378-1.438 m), with the two orange boxes.
     bar_y = y(1.408)
     b.beveled_box(frame, (0.0, bar_y, front_z - 0.018), (inner_w, 0.060, 0.036), bevel=0.003)
-    # Left box: red mushroom e-stop and black rotary timer dial.
-    b.box("bezel_dark", (-0.555, bar_y, front_z + 0.002), (0.181, 0.064, 0.008))
-    b.beveled_box("safety_orange", (-0.555, bar_y, front_z + 0.021), (0.175, 0.060, 0.030), bevel=0.004)
-    b.cylinder("bezel_dark", (-0.600, bar_y, front_z + 0.040), 0.020, 0.008, axis="z", segments=16)
-    b.cylinder("red_safety", (-0.600, bar_y, front_z + 0.051), 0.023, 0.014, axis="z", segments=18)
-    b.cylinder("bezel_dark", (-0.510, bar_y, front_z + 0.044), 0.024, 0.016, axis="z", segments=18)
-    b.box("steel", (-0.510, bar_y, front_z + 0.0535), (0.008, 0.030, 0.003))
-    # Right box: green start button and red mushroom e-stop.
-    b.box("bezel_dark", (0.565, bar_y, front_z + 0.002), (0.161, 0.064, 0.008))
-    b.beveled_box("safety_orange", (0.565, bar_y, front_z + 0.021), (0.155, 0.060, 0.030), bevel=0.004)
-    b.cylinder("chrome", (0.530, bar_y, front_z + 0.040), 0.017, 0.008, axis="z", segments=16)
-    b.cylinder("start_green", (0.530, bar_y, front_z + 0.047), 0.013, 0.006, axis="z", segments=16)
-    b.cylinder("bezel_dark", (0.600, bar_y, front_z + 0.040), 0.019, 0.008, axis="z", segments=16)
-    b.cylinder("red_safety", (0.600, bar_y, front_z + 0.051), 0.022, 0.014, axis="z", segments=18)
-    if b.detail == "detail":
-        for bx, bw in ((-0.555, 0.175), (0.565, 0.155)):
+    face = front_z + 0.036  # front face of the orange boxes
+
+    def control_box(cx: float, width: float) -> None:
+        b.box("bezel_dark", (cx, bar_y, front_z + 0.002), (width + 0.006, 0.064, 0.008))
+        b.beveled_box("safety_orange", (cx, bar_y, front_z + 0.021), (width, 0.060, 0.030), bevel=0.004)
+        b.box("bezel_dark", (cx, bar_y + 0.024, face + 0.0003), (width - 0.012, 0.0015, 0.0006))  # lid seam
+        b.cylinder("bezel_dark", (cx + width / 2 - 0.022, bar_y - 0.033, front_z + 0.021), 0.006, 0.008)  # gland
+        if b.detail == "detail":
             for sx in (-1, 1):
                 for sy in (-1, 1):
                     b.cylinder(
                         "chrome",
-                        (bx + sx * (bw / 2 - 0.010), bar_y + sy * 0.022, front_z + 0.0365),
+                        (cx + sx * (width / 2 - 0.010), bar_y + sy * 0.021, face + 0.0005),
                         0.0035,
-                        0.002,
+                        0.001,
                         axis="z",
                     )
 
-    # Power entry at the bottom rear, in the 150 mm cable zone behind the decks: two mounting rails between
-    # the side walls carry a DIN-rail power box (energy meter + breaker) that faces the rear doors.
-    for rail_y in (0.12, 0.42):
-        b.box("steel", (0.0, y(rail_y), back_z + 0.140), (w - 2 * wall, 0.030, 0.020))
-    _din_power_box(b, -0.40, y(0.27), back_z + 0.130, face=-1)
+    def estop(cx: float) -> None:
+        """22 mm mushroom emergency stop: black collar, red stem, red head with a domed top."""
+        b.cylinder("bezel_dark", (cx, bar_y, face + 0.003), 0.017, 0.006, axis="z", segments=20)
+        b.cylinder("estop_red", (cx, bar_y, face + 0.009), 0.010, 0.006, axis="z", segments=16)
+        b.cylinder("estop_red", (cx, bar_y, face + 0.017), 0.021, 0.010, axis="z", segments=24)
+        b.sphere("estop_red", (cx, bar_y, face + 0.010), 0.0195, lat_segs=8, lon_segs=24)
+
+    def timer_dial(cx: float) -> None:
+        """Rotary timer: dark scale plate with ticks, ribbed black knob, metal pointer."""
+        b.cylinder("bezel_dark", (cx, bar_y, face + 0.001), 0.026, 0.002, axis="z", segments=28)
+        b.cylinder("bezel_dark", (cx, bar_y, face + 0.005), 0.019, 0.006, axis="z", segments=24)
+        b.cylinder("rubber", (cx, bar_y, face + 0.013), 0.014, 0.010, axis="z", segments=20)
+        b.box("steel", (cx, bar_y + 0.006, face + 0.0185), (0.003, 0.016, 0.001))
+        if b.detail == "detail":
+            for k in range(12):
+                ang = math.radians(-135 + k * 24.5)
+                b.box(
+                    "steel",
+                    (cx + 0.023 * math.sin(ang), bar_y + 0.023 * math.cos(ang), face + 0.0022),
+                    (0.0012, 0.004, 0.0004),
+                )
+            for k in range(16):
+                ang = math.radians(k * 22.5)
+                b.box(
+                    "rubber",
+                    (cx + 0.0145 * math.sin(ang), bar_y + 0.0145 * math.cos(ang), face + 0.013),
+                    (0.002, 0.002, 0.010),
+                )
+
+    def start_button(cx: float) -> None:
+        """22 mm illuminated flush push button: chrome bezel, glowing green lens."""
+        b.cylinder("chrome", (cx, bar_y, face + 0.003), 0.016, 0.006, axis="z", segments=24)
+        b.cylinder("start_green", (cx, bar_y, face + 0.006), 0.0125, 0.003, axis="z", segments=24)
+        if b.detail == "detail":
+            b.cylinder("bezel_dark", (cx, bar_y, face + 0.0062), 0.0128, 0.0026, axis="z", segments=24)
+            b.cylinder("start_green", (cx, bar_y, face + 0.0066), 0.0118, 0.0026, axis="z", segments=24)
+
+    # Left box: emergency stop and timer dial. Right box: start button and emergency stop.
+    control_box(-0.555, 0.175)
+    estop(-0.600)
+    timer_dial(-0.510)
+    control_box(0.565, 0.155)
+    start_button(0.530)
+    estop(0.600)
 
     # Two monitor carriages: a plate between its guide rails, a front post and a VESA 100 mount.
     for name, sx in (("monitor_left", -1), ("monitor_right", 1)):
