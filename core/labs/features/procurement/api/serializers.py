@@ -7,6 +7,7 @@ from core.common.api import AppModelSerializer
 from core.common.api.money import MoneyField
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
+from core.labs.features.currencies.public import get_default_currency
 from core.labs.features.procurement import public
 from core.labs.models import (
     RECEIPT_EVIDENCE_TYPES,
@@ -23,7 +24,6 @@ from core.labs.models import (
     RequisitionTransaction,
     SourcingChannel,
 )
-from core.labs.models.finance.billing import default_currency
 from core.labs.models.procurement.requisition import REQUISITION_RESOURCE_MODELS
 
 RESOURCE_KIND_MODELS = {
@@ -749,7 +749,7 @@ class RequisitionSerializer(SourceUnitFieldsMixin, AppModelSerializer):
             first_line_currency = next(
                 (item.get("currency") for item in attrs.get("items", ()) if item.get("currency")), None
             )
-            attrs["currency"] = first_line_currency or default_currency()
+            attrs["currency"] = first_line_currency or get_default_currency()
         currency = attrs.get("currency")
         for index, item in enumerate(attrs.get("items", ())):
             if item.pop("currency", currency) != currency:

@@ -15,6 +15,7 @@ urlpatterns = [
     path("labs/", include("core.labs.features.telemetry.urls")),
     path("labs/", include("core.labs.features.procurement.urls")),
     path("labs/", include("core.labs.features.expense.urls")),
+    path("labs/", include("core.labs.features.currencies.urls")),
     path("labs/", include("core.labs.features.resource_audit.urls")),
     path("labs/", include("core.labs.features.lab_sessions.urls")),
     # path("labs/", include("core.labs.features.lab_management.urls")),

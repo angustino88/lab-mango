@@ -22,7 +22,7 @@ from core.labs.admin.equipment import (
     EquipmentProductModelAdmin,
     EquipmentTypeAdmin,
 )
-from core.labs.admin.organisation import RequisitionPriorityAdmin
+from core.labs.admin.organisation import CurrencyAdmin, RequisitionPriorityAdmin
 
 __all__ = [
     "EquipmentCategoryAdmin",
@@ -30,5 +30,6 @@ __all__ = [
     "EquipmentManufacturerAdmin",
     "EquipmentProductModelAdmin",
     "EquipmentTypeAdmin",
+    "CurrencyAdmin",
     "RequisitionPriorityAdmin",
 ]

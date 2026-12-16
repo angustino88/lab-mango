@@ -1,0 +1,165 @@
+openapi: 3.0.3
+info:
+  title: LabMango API
+  version: 1.0.0
+  description: LabMango Backend REST API
+paths:
+  /api/labs/currencies:
+    get:
+      operationId: labs_currencies_retrieve
+      description: The currencies requisitions, expenses and finance reports may use,
+        default first (admin-managed list).
+      parameters:
+      - in: query
+        name: include_inactive
+        schema:
+          enum:
+          - 'true'
+          - 'false'
+          type: string
+          default: 'false'
+          minLength: 1
+        description: '* `true` - true
+
+          * `false` - false'
+      tags:
+      - Currencies
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrencyOptionsSerializersCurrencyOptionListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Currencies
+components:
+  schemas:
+    Choice:
+      type: object
+      description: ENU-1 ``{value, label}``.
+      properties:
+        value:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+      required:
+      - label
+      - value
+    CurrencyOption:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+          description: ISO 4217 code, uppercase.
+          pattern: ^[A-Z]{3}$
+        name:
+          type: string
+          readOnly: true
+        symbol:
+          type: string
+          readOnly: true
+          description: Display symbol; may be empty.
+        minor_units:
+          type: integer
+          readOnly: true
+          description: Decimal places to show for amounts in this currency (0 for
+            JPY and VND).
+        exchange_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,8})?$
+          readOnly: true
+          nullable: true
+          description: Units of this currency per 1 unit of the default currency,
+            entered by an administrator. For showing amounts in another currency only
+            (approximate); null when no rate is set.
+        rate_source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        rate_updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        is_default:
+          type: boolean
+          readOnly: true
+          description: Used when a record is created without a currency.
+      required:
+      - code
+      - exchange_rate
+      - is_active
+      - is_default
+      - minor_units
+      - name
+      - rate_source
+      - rate_updated_at
+      - symbol
+    CurrencyOptionsSerializersCurrencyOptionListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrencyOption'
+      required:
+      - data
+    ProblemDetail:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        request_id:
+          type: string
+      required:
+      - code
+      - details
+      - message
+      - request_id
+    ProblemResponseEnvelope:
+      type: object
+      description: Document the envelope emitted by ResponseContract.respond_problem().
+      properties:
+        error:
+          $ref: '#/components/schemas/ProblemDetail'
+      required:
+      - error
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+- url: ''
+  description: Local Development Server
+tags:
+- name: Currencies
+  description: Currencies endpoints

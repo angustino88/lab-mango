@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from core.common.domain.money import check_currency
+from core.labs.features.currencies.public import resolve_new_record_currency
 from core.labs.models import Bench, Equipment, Expense, ExpensePayment, License, Room, Station
 from core.labs.models.finance.expense import EXPENSE_RESOURCE_MODELS
 
@@ -30,7 +31,7 @@ class CreateExpenseInput:
     resource_kind: str = "room"
     resource_id: int | None = None
     room_id: int | None = None
-    currency: str = "EUR"
+    currency: str | None = None  # None: the admin-chosen default currency
     billing_period: str = "one_time"
     supplier: str = ""
     reference: str = ""
@@ -75,6 +76,7 @@ def _resolve_target_resource(command: CreateExpenseInput):
 
 @transaction.atomic
 def create_expense(command: CreateExpenseInput, *, actor) -> Expense:
+    currency = resolve_new_record_currency(command.currency, field="cost")
     resource_type, resource = _resolve_target_resource(command)
     expense = Expense(
         resource_type=resource_type,
@@ -82,7 +84,7 @@ def create_expense(command: CreateExpenseInput, *, actor) -> Expense:
         name=command.name,
         expense_type=command.expense_type,
         amount=command.amount,
-        currency=command.currency,
+        currency=currency,
         billing_period=command.billing_period,
         supplier=command.supplier,
         reference=command.reference,

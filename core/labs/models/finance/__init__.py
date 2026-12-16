@@ -5,6 +5,7 @@ from .billing import (
     validate_currency_code,
     yearly_equivalent,
 )
+from .currency import Currency, ExchangeRateSource
 from .expense import (
     EXPENSE_RESOURCE_MODELS,
     Expense,
@@ -14,6 +15,8 @@ from .expense import (
 
 __all__ = [
     "BillingPeriod",
+    "Currency",
+    "ExchangeRateSource",
     "EXPENSE_RESOURCE_MODELS",
     "Expense",
     "ExpensePayment",

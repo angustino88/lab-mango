@@ -63,6 +63,8 @@ from .dcim_topology import (
 )
 from .finance import (
     BillingPeriod,
+    Currency,
+    ExchangeRateSource,
     Expense,
     ExpensePayment,
     ExpenseType,
@@ -258,6 +260,8 @@ __all__ = [
     "BookingStatus",
     "BookingVolumeObservation",
     "BillingPeriod",
+    "Currency",
+    "ExchangeRateSource",
     "Building",
     "City",
     "ComputingActivity",

@@ -12,7 +12,7 @@ The Expense feature manages ongoing operational costs (facility rent, utilities,
   - `resource_type` (FK `ContentType`, restricted to `EXPENSE_RESOURCE_MODELS`: `labs.room`, `labs.station`, `labs.bench`, `labs.equipment`, `labs.license`), `resource_id` (PositiveBigIntegerField).
   - `name` (CharField(255)).
   - `expense_type`: Enum (`rent`, `utilities`, `maintenance`, `calibration`, `repair`, `service_contract`, `license_fee`, `insurance`, `service`, `other`).
-  - `amount` (DecimalField, min 0.01), `currency` (default "EUR").
+  - `amount` (DecimalField, min 0.01), `currency` (an active admin-managed currency; default: the default currency, see `core/labs/features/currencies/docs/architecture.md`).
   - `billing_period`: Enum (`one_time`, `monthly`, `quarterly`, `annual`).
   - `valid_from` (DateField), `valid_until` (DateField, nullable).
 - **Constraints:**
