@@ -81,6 +81,19 @@ The Locations feature represents geographic and facility real-estate topology: c
   another shelf (`bench_rack_no_overlap` exclusion constraint). Moving the bench to another station clears it.
   Equipment on the shelf already counts toward the station's power and load; the shelf's units count in
   `rack_units_used` of the mapping payload.
+- Mounted equipment (`PUT /equipment/{id}/placement` with `rack_unit`, `rack_unit_height`, `rack_face`) also takes
+  mount details: `mount_type` (`rails` by default, `shelf`, `ears`, `zero_u`), `zero_u_side` (`left` or `right`,
+  required for `zero_u` only), `depth_mm` (from the mounting face) and `shelf_offset_mm` (`shelf` only). They are
+  stored on the placement, because the same unit can sit differently in different racks.
+  - Units on the same face never share a rack unit (`equipment_placement_rack_no_overlap`, now per face).
+  - Units on opposite faces may share one only when the rack's `depth_mm` and both unit depths are known and
+    `depth + shelf offset` of both fit in the usable depth: rack depth minus 120 mm for posts, doors and cables.
+    Checked under the station lock. A single unit deeper than the usable depth is refused.
+  - A `zero_u` unit sits in a side channel along the rack: it uses no rack units, is not blocked by shelves, and
+    two never overlap in the same channel (`equipment_placement_zero_u_no_overlap`).
+  - The mapping payload's `stations[].rack[]` carries `mount_type`, `zero_u_side`, `depth_mm`, `shelf_offset_mm`
+    and `visual_model_id` (equipment, then product model, then category; the asset is in `visual_models` on a room
+    read). `rack_units_used` counts each unit once, whatever its faces, and leaves out 0U units.
 - Placement review adds `rack_without_units` and `rack_model_not_rack`. Choosing a built-in non-rack model for a
   rack type or rack station is saved, and the selection response carries a `warnings` entry.
 

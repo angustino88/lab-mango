@@ -162,6 +162,7 @@ def _save(bench, stations, *, old_slot_id, data, actor):
                 mounted=[
                     (row["rack_unit"], row["rack_unit_height"])
                     for row in rack_mounted_rows(station_ids=[bench.setup_location_id])
+                    if row["rack_mount_type"] != "zero_u"  # 0U units sit in a side channel, beside shelves
                 ],
                 other_shelves=[(item.rack_unit, item.rack_unit_height) for item in others if item.rack_unit],
             )

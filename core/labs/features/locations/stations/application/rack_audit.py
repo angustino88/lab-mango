@@ -98,7 +98,11 @@ def _audit_shelves(station, row, *, fix, shelf_units, actor):
     if not rack_units:
         row.fixes.append("skipped shelves: the rack has no height")
         return
-    used = [(item["rack_unit"], item["rack_unit_height"]) for item in rack_mounted_rows(station_ids=[station.pk])]
+    used = [
+        (item["rack_unit"], item["rack_unit_height"])
+        for item in rack_mounted_rows(station_ids=[station.pk])
+        if item["rack_mount_type"] != "zero_u"  # side channel, not rack units
+    ]
     used += [(bench.rack_unit, bench.rack_unit_height) for bench in benches if bench.rack_unit is not None]
     for bench in unplaced:
         low = _lowest_free_unit(rack_units, used, shelf_units)

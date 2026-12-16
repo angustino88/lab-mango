@@ -72893,6 +72893,28 @@
             "type": "string",
             "readOnly": true
           },
+          "mount_type": {
+            "type": "string",
+            "readOnly": true,
+            "description": "rails, shelf, ears or zero_u; blank when not rack-mounted."
+          },
+          "zero_u_side": {
+            "type": "string",
+            "readOnly": true,
+            "description": "left or right, for a 0U unit."
+          },
+          "depth_mm": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Depth from the mounting face."
+          },
+          "shelf_offset_mm": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true,
+            "description": "For a unit on a shelf: how far behind the mounting face its front sits."
+          },
           "placed_at": {
             "type": "string",
             "format": "date-time",
@@ -72901,8 +72923,10 @@
         },
         "required": [
           "bench",
+          "depth_mm",
           "id",
           "location_note",
+          "mount_type",
           "placed_at",
           "position",
           "rack_face",
@@ -72910,9 +72934,11 @@
           "rack_unit_height",
           "role",
           "room",
+          "shelf_offset_mm",
           "station",
           "storage_compartment",
-          "target_type"
+          "target_type",
+          "zero_u_side"
         ],
         "x-embedded-resource": true
       },
@@ -72998,6 +73024,44 @@
                 "$ref": "#/components/schemas/BlankEnum"
               }
             ]
+          },
+          "mount_type": {
+            "default": "",
+            "description": "Rack placements: how the unit is held. Defaults to rails.\n\n* `rails` - rails\n* `shelf` - shelf\n* `ears` - ears\n* `zero_u` - zero_u",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MountTypeEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "zero_u_side": {
+            "default": "",
+            "description": "Required for a 0U unit: its side channel.\n\n* `left` - left\n* `right` - right",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ZeroUSideEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 1500,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Rack placements: depth from the mounting face. Needed for units on both faces of a unit."
+          },
+          "shelf_offset_mm": {
+            "type": "integer",
+            "maximum": 1500,
+            "minimum": 0,
+            "nullable": true,
+            "description": "A unit on a shelf: how far behind the mounting face its front sits."
           },
           "storage_compartment": {
             "type": "string",
@@ -83463,17 +83527,46 @@
           },
           "rack_face": {
             "type": "string"
+          },
+          "mount_type": {
+            "type": "string",
+            "description": "rails, shelf, ears or zero_u."
+          },
+          "zero_u_side": {
+            "type": "string",
+            "nullable": true,
+            "description": "left or right for a 0U unit, else null."
+          },
+          "depth_mm": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Depth from the mounting face, when known."
+          },
+          "shelf_offset_mm": {
+            "type": "integer",
+            "nullable": true,
+            "description": "A unit on a shelf: how far behind the mounting face its front sits."
+          },
+          "visual_model_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "3D library model of the unit (equipment, then product model, then category). Its asset is in visual_models on a room read."
           }
         },
         "required": [
           "category",
+          "depth_mm",
           "equipment_id",
+          "mount_type",
           "name",
           "power_draw_w",
           "rack_face",
           "rack_unit",
           "rack_unit_height",
-          "sku"
+          "shelf_offset_mm",
+          "sku",
+          "visual_model_id",
+          "zero_u_side"
         ]
       },
       "MappingRoom": {
@@ -84449,6 +84542,16 @@
           "name",
           "type"
         ]
+      },
+      "MountTypeEnum": {
+        "enum": [
+          "rails",
+          "shelf",
+          "ears",
+          "zero_u"
+        ],
+        "type": "string",
+        "description": "* `rails` - rails\n* `shelf` - shelf\n* `ears` - ears\n* `zero_u` - zero_u"
       },
       "NetworkingProtocolCatalogCreate": {
         "type": "object",
@@ -101492,6 +101595,14 @@
         "required": [
           "file"
         ]
+      },
+      "ZeroUSideEnum": {
+        "enum": [
+          "left",
+          "right"
+        ],
+        "type": "string",
+        "description": "* `left` - left\n* `right` - right"
       },
       "ZoneTypeEnum": {
         "enum": [

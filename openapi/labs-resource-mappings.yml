@@ -927,15 +927,41 @@ components:
           type: integer
         rack_face:
           type: string
+        mount_type:
+          type: string
+          description: rails, shelf, ears or zero_u.
+        zero_u_side:
+          type: string
+          nullable: true
+          description: left or right for a 0U unit, else null.
+        depth_mm:
+          type: integer
+          nullable: true
+          description: Depth from the mounting face, when known.
+        shelf_offset_mm:
+          type: integer
+          nullable: true
+          description: 'A unit on a shelf: how far behind the mounting face its front
+            sits.'
+        visual_model_id:
+          type: integer
+          nullable: true
+          description: 3D library model of the unit (equipment, then product model,
+            then category). Its asset is in visual_models on a room read.
       required:
       - category
+      - depth_mm
       - equipment_id
+      - mount_type
       - name
       - power_draw_w
       - rack_face
       - rack_unit
       - rack_unit_height
+      - shelf_offset_mm
       - sku
+      - visual_model_id
+      - zero_u_side
     MappingRoom:
       type: object
       properties:

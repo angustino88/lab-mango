@@ -93,6 +93,17 @@ class MappingRackItemSerializer(serializers.Serializer):
     rack_unit = serializers.IntegerField()
     rack_unit_height = serializers.IntegerField()
     rack_face = serializers.CharField()
+    mount_type = serializers.CharField(help_text="rails, shelf, ears or zero_u.")
+    zero_u_side = serializers.CharField(allow_null=True, help_text="left or right for a 0U unit, else null.")
+    depth_mm = serializers.IntegerField(allow_null=True, help_text="Depth from the mounting face, when known.")
+    shelf_offset_mm = serializers.IntegerField(
+        allow_null=True, help_text="A unit on a shelf: how far behind the mounting face its front sits."
+    )
+    visual_model_id = serializers.IntegerField(
+        allow_null=True,
+        help_text="3D library model of the unit (equipment, then product model, then category). Its asset is in "
+        "visual_models on a room read.",
+    )
 
 
 @embedded_resource

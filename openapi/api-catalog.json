@@ -83343,6 +83343,28 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "mount_type": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "rails, shelf, ears or zero_u; blank when not rack-mounted."
+                  },
+                  "zero_u_side": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "left or right, for a 0U unit."
+                  },
+                  "depth_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Depth from the mounting face."
+                  },
+                  "shelf_offset_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "For a unit on a shelf: how far behind the mounting face its front sits."
+                  },
                   "placed_at": {
                     "type": "string",
                     "format": "date-time",
@@ -83351,8 +83373,10 @@
                 },
                 "required": [
                   "bench",
+                  "depth_mm",
                   "id",
                   "location_note",
+                  "mount_type",
                   "placed_at",
                   "position",
                   "rack_face",
@@ -83360,9 +83384,11 @@
                   "rack_unit_height",
                   "role",
                   "room",
+                  "shelf_offset_mm",
                   "station",
                   "storage_compartment",
-                  "target_type"
+                  "target_type",
+                  "zero_u_side"
                 ],
                 "x-embedded-resource": true
               }
@@ -83385,6 +83411,10 @@
               "rack_unit": 1,
               "rack_unit_height": 1,
               "rack_face": "string",
+              "mount_type": "string",
+              "zero_u_side": "string",
+              "depth_mm": 1,
+              "shelf_offset_mm": 1,
               "placed_at": "2026-10-20T12:00:00Z"
             }
           }
@@ -83539,6 +83569,60 @@
                 }
               ]
             },
+            "mount_type": {
+              "default": "",
+              "description": "Rack placements: how the unit is held. Defaults to rails.\n\n* `rails` - rails\n* `shelf` - shelf\n* `ears` - ears\n* `zero_u` - zero_u",
+              "oneOf": [
+                {
+                  "enum": [
+                    "rails",
+                    "shelf",
+                    "ears",
+                    "zero_u"
+                  ],
+                  "type": "string",
+                  "description": "* `rails` - rails\n* `shelf` - shelf\n* `ears` - ears\n* `zero_u` - zero_u"
+                },
+                {
+                  "enum": [
+                    ""
+                  ]
+                }
+              ]
+            },
+            "zero_u_side": {
+              "default": "",
+              "description": "Required for a 0U unit: its side channel.\n\n* `left` - left\n* `right` - right",
+              "oneOf": [
+                {
+                  "enum": [
+                    "left",
+                    "right"
+                  ],
+                  "type": "string",
+                  "description": "* `left` - left\n* `right` - right"
+                },
+                {
+                  "enum": [
+                    ""
+                  ]
+                }
+              ]
+            },
+            "depth_mm": {
+              "type": "integer",
+              "maximum": 1500,
+              "minimum": 1,
+              "nullable": true,
+              "description": "Rack placements: depth from the mounting face. Needed for units on both faces of a unit."
+            },
+            "shelf_offset_mm": {
+              "type": "integer",
+              "maximum": 1500,
+              "minimum": 0,
+              "nullable": true,
+              "description": "A unit on a shelf: how far behind the mounting face its front sits."
+            },
             "storage_compartment": {
               "type": "string",
               "default": "",
@@ -83557,6 +83641,10 @@
           "rack_unit": 1,
           "rack_unit_height": 1,
           "rack_face": "front",
+          "mount_type": "rails",
+          "zero_u_side": "left",
+          "depth_mm": 1,
+          "shelf_offset_mm": 1,
           "storage_compartment": ""
         }
       },
@@ -83648,6 +83736,28 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "mount_type": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "rails, shelf, ears or zero_u; blank when not rack-mounted."
+                  },
+                  "zero_u_side": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "left or right, for a 0U unit."
+                  },
+                  "depth_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Depth from the mounting face."
+                  },
+                  "shelf_offset_mm": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "For a unit on a shelf: how far behind the mounting face its front sits."
+                  },
                   "placed_at": {
                     "type": "string",
                     "format": "date-time",
@@ -83656,8 +83766,10 @@
                 },
                 "required": [
                   "bench",
+                  "depth_mm",
                   "id",
                   "location_note",
+                  "mount_type",
                   "placed_at",
                   "position",
                   "rack_face",
@@ -83665,9 +83777,11 @@
                   "rack_unit_height",
                   "role",
                   "room",
+                  "shelf_offset_mm",
                   "station",
                   "storage_compartment",
-                  "target_type"
+                  "target_type",
+                  "zero_u_side"
                 ],
                 "x-embedded-resource": true
               }
@@ -83690,6 +83804,10 @@
               "rack_unit": 1,
               "rack_unit_height": 1,
               "rack_face": "string",
+              "mount_type": "string",
+              "zero_u_side": "string",
+              "depth_mm": 1,
+              "shelf_offset_mm": 1,
               "placed_at": "2026-10-20T12:00:00Z"
             }
           }

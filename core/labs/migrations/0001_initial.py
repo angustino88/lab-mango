@@ -11774,46 +11774,6 @@ class Migration(migrations.Migration):
             model_name="equipmentassignment",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    models.Q(
-                        ("rack_face", ""),
-                        ("rack_unit__isnull", True),
-                        ("rack_unit_height__isnull", True),
-                    ),
-                    models.Q(
-                        ("rack_face__in", ["front", "rear"]),
-                        ("rack_unit__gte", 1),
-                        ("rack_unit_height__gte", 1),
-                        ("rack_unit_height__lte", 60),
-                        ("station__isnull", False),
-                    ),
-                    _connector="OR",
-                ),
-                name="equipment_placement_rack_position",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
-                condition=models.Q(("rack_unit__isnull", False), ("unassigned_at__isnull", True)),
-                expressions=[
-                    ("station", "="),
-                    (
-                        core.labs.models.resource.equipment.assignment.Int4Range(
-                            "rack_unit",
-                            django.db.models.expressions.CombinedExpression(
-                                models.F("rack_unit"), "+", models.F("rack_unit_height")
-                            ),
-                        ),
-                        "&&",
-                    ),
-                ],
-                name="equipment_placement_rack_no_overlap",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
                     ("layout_x_mm__isnull", True),
                     models.Q(("bench__isnull", False), ("unassigned_at__isnull", True)),
                     _connector="OR",
@@ -15883,4 +15843,119 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.RunPython(seed_currencies, unseed_currencies),
+        migrations.AddField(
+            model_name="equipmentassignment",
+            name="rack_depth_mm",
+            field=models.PositiveSmallIntegerField(blank=True, null=True),
+        ),
+        migrations.AddField(
+            model_name="equipmentassignment",
+            name="rack_mount_type",
+            field=models.CharField(
+                blank=True,
+                choices=[("rails", "Rails"), ("shelf", "Shelf"), ("ears", "Ears"), ("zero_u", "0U side channel")],
+                default="",
+                max_length=8,
+            ),
+        ),
+        migrations.AddField(
+            model_name="equipmentassignment",
+            name="rack_shelf_offset_mm",
+            field=models.PositiveSmallIntegerField(blank=True, null=True),
+        ),
+        migrations.AddField(
+            model_name="equipmentassignment",
+            name="rack_zero_u_side",
+            field=models.CharField(
+                blank=True, choices=[("left", "Left"), ("right", "Right")], default="", max_length=8
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("rack_depth_mm__isnull", True),
+                        ("rack_face", ""),
+                        ("rack_mount_type", ""),
+                        ("rack_shelf_offset_mm__isnull", True),
+                        ("rack_unit__isnull", True),
+                        ("rack_unit_height__isnull", True),
+                        ("rack_zero_u_side", ""),
+                    ),
+                    models.Q(
+                        ("rack_face__in", ["front", "rear"]),
+                        ("rack_mount_type__in", ["rails", "shelf", "ears", "zero_u"]),
+                        ("rack_unit__gte", 1),
+                        ("rack_unit_height__gte", 1),
+                        ("rack_unit_height__lte", 60),
+                        ("station__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="equipment_placement_rack_position",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        models.Q(("rack_mount_type", "zero_u"), ("rack_zero_u_side__in", ["left", "right"])),
+                        models.Q(models.Q(("rack_mount_type", "zero_u"), _negated=True), ("rack_zero_u_side", "")),
+                        _connector="OR",
+                    ),
+                    models.Q(("rack_shelf_offset_mm__isnull", True), ("rack_mount_type", "shelf"), _connector="OR"),
+                    models.Q(
+                        ("rack_shelf_offset_mm__isnull", True), ("rack_shelf_offset_mm__lte", 1500), _connector="OR"
+                    ),
+                    models.Q(("rack_depth_mm__isnull", True), ("rack_depth_mm__range", (1, 1500)), _connector="OR"),
+                ),
+                name="equipment_placement_rack_mount",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(
+                    ("rack_unit__isnull", False),
+                    ("unassigned_at__isnull", True),
+                    models.Q(("rack_mount_type", "zero_u"), _negated=True),
+                ),
+                expressions=[
+                    ("station", "="),
+                    ("rack_face", "="),
+                    (
+                        core.labs.models.resource.equipment.assignment.Int4Range(
+                            "rack_unit",
+                            django.db.models.expressions.CombinedExpression(
+                                models.F("rack_unit"), "+", models.F("rack_unit_height")
+                            ),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="equipment_placement_rack_no_overlap",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(("rack_mount_type", "zero_u"), ("unassigned_at__isnull", True)),
+                expressions=[
+                    ("station", "="),
+                    ("rack_zero_u_side", "="),
+                    (
+                        core.labs.models.resource.equipment.assignment.Int4Range(
+                            "rack_unit",
+                            django.db.models.expressions.CombinedExpression(
+                                models.F("rack_unit"), "+", models.F("rack_unit_height")
+                            ),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="equipment_placement_zero_u_no_overlap",
+            ),
+        ),
     ]
