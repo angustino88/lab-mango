@@ -60,7 +60,11 @@ def seed(
             continue
         result = users.ensure_stub_user(
             users.StubUserInput(
-                username=persona.username, name=persona.name, email=persona.email, labs_role=persona.labs_role
+                username=persona.username,
+                name=persona.name,
+                email=persona.email,
+                labs_role=persona.labs_role,
+                extra_labs_roles=persona.extra_labs_roles,
             )
         )
         changed = result.changed

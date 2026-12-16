@@ -4,8 +4,9 @@ Design: ``docs/proposals/role-based-access-redesign.md``. Three layers, each wit
 
 * **Role** (``core.users.roles``): who a person is. Assigned through their URS group
   (``URSGroup.labs_role``, edited by superusers in Django admin). A user's roles are the ``labs_role``
-  values of the URS groups whose Django group they belong to, their ``User.manual_labs_role`` (a role a
-  superuser gave them directly; Lab Storekeeper only), plus the roles those imply.
+  values of the URS groups whose Django group they belong to and their ``User.extra_labs_roles`` (extra roles
+  a superuser gave them directly), plus the roles those imply. Extra roles (Lab Storekeeper, Lab Finance)
+  count only for people who also hold Lab Coordinator or Lab Administrator.
 * **Permission** (``core.users.permissions``): what can be done. ``ROLE_PERMISSIONS`` maps roles to
   permissions; it is the access matrix.
 * **Check** (this module): features call ``has_permission`` and endpoints declare a
@@ -26,14 +27,14 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from django.conf import settings
-from django.db.models import Q, QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet
 
 from core.common.api.permissions import CapabilityPermission, is_authenticated
 from core.common.cache import get_namespace_version, safe_cache_delete, safe_cache_get, safe_cache_set
 from core.common.domain.errors import Forbidden
 from core.users.models import URSGroup, User
 from core.users.permissions import ALL_PERMISSIONS, LabsPermission, permissions_for_roles, roles_granting
-from core.users.roles import LabsRole
+from core.users.roles import EXTRA_LABS_ROLES, EXTRA_ROLE_ELIGIBLE_ROLES, LabsRole, apply_extra_role_eligibility
 
 _ROLES_CACHE_ATTR = "_labs_roles_cache"
 _VALID_ROLES = frozenset(LabsRole.values)
@@ -73,8 +74,8 @@ def effective_labs_roles(user: Any) -> frozenset[str]:
                 return roles
 
     assigned_roles = URSGroup.objects.filter(group__user=user).values_list("labs_role", flat=True).distinct()
-    manual_role = getattr(user, "manual_labs_role", "")
-    roles = frozenset(role for role in (*assigned_roles, manual_role) if role in _VALID_ROLES)
+    extra_roles = getattr(user, "extra_labs_roles", None) or ()
+    roles = apply_extra_role_eligibility(role for role in (*assigned_roles, *extra_roles) if role in _VALID_ROLES)
     setattr(user, _ROLES_CACHE_ATTR, roles)
     if cache_key is not None:
         ttl = int(getattr(settings, "API_AUTH_CACHE_TTL", 120) or 120)
@@ -144,13 +145,26 @@ def lab_access_for_username(username: str) -> LabAccessSummary:
 
 
 def users_with_permission(permission: LabsPermission) -> QuerySet[User]:
-    """Active users who hold ``permission`` through a role (URS or manual), or as superusers. One query."""
+    """Active users who hold ``permission`` through a role, or as superusers. One query; usable as a subquery.
+
+    An extra role (from a URS group or ``User.extra_labs_roles``) counts only with Lab Coordinator or Lab
+    Administrator from a URS group, as in ``effective_labs_roles``.
+    """
     granting = roles_granting(permission)
-    return (
-        User.objects.filter(is_active=True)
-        .filter(Q(is_superuser=True) | Q(groups__ursgroup__labs_role__in=granting) | Q(manual_labs_role__in=granting))
-        .distinct()
-    )
+    main_roles = sorted(granting - set(EXTRA_LABS_ROLES))
+    extra_roles = sorted(granting & set(EXTRA_LABS_ROLES))
+
+    def urs_role(roles: list[str]) -> Q:
+        return Q(Exists(URSGroup.objects.filter(group__user=OuterRef("pk"), labs_role__in=roles)))
+
+    holds = Q(is_superuser=True)
+    if main_roles:
+        holds |= urs_role(main_roles)
+    if extra_roles:
+        holds |= urs_role(list(EXTRA_ROLE_ELIGIBLE_ROLES)) & (
+            urs_role(extra_roles) | Q(extra_labs_roles__overlap=extra_roles)
+        )
+    return User.objects.filter(is_active=True).filter(holds)
 
 
 def clear_labs_roles_cache(user: Any) -> None:

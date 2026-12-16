@@ -102,11 +102,15 @@ def test_granting_superuser_in_admin_is_recorded(root_client):
     assert event.changes["is_staff"] == {"before": False, "after": True}
 
 
-def test_giving_storekeeper_manually_in_admin_is_recorded(root_client):
-    target = UserFactory(username="manual_keeper_audit")
+def test_giving_extra_roles_in_admin_is_recorded(root_client):
+    coords = Group.objects.create(name="audit-extra-coords")
+    URSGroup.objects.create(group=coords, urs_group_id=78100, labs_role="coord")
+    target = UserFactory(username="extra_keeper_audit")
+    target.groups.add(coords)
     form = {
-        "username": "manual_keeper_audit",
-        "manual_labs_role": "storekeeper",
+        "username": "extra_keeper_audit",
+        "extra_labs_roles": ["storekeeper", "finance"],
+        "groups": [str(coords.pk)],
         "is_urs_managed": "on",
         "date_joined_0": "2026-01-01",
         "date_joined_1": "00:00:00",
@@ -118,9 +122,7 @@ def test_giving_storekeeper_manually_in_admin_is_recorded(root_client):
 
     assert response.status_code == 302, response.content.decode()[:2000]
     (event,) = _events("user_privileges_changed")
-    assert event.changes == {"manual_labs_role": {"before": "", "after": "storekeeper"}}
-    target.refresh_from_db()
-    assert target.manual_labs_role == "storekeeper"
+    assert event.changes == {"extra_labs_roles": {"before": [], "after": ["finance", "storekeeper"]}}
 
 
 def test_urs_sync_records_membership_and_deactivation(settings):

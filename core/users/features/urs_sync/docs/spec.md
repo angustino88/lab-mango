@@ -3,9 +3,10 @@
 ## 1. Purpose
 Synchronizes membership of Bosch URS (User Rights Service) groups into the linked Django groups, creates
 stub accounts for new members, and activates or deactivates URS-managed users. Labs roles follow from the
-`URSGroup.labs_role` of each group (`core/users/access.py`); this feature never changes a role mapping. A role a
-superuser gave one person directly (`User.manual_labs_role`, Lab Storekeeper only) is never read or changed by the
-sync; it adds to the URS roles. Activity still follows URS alone (3.2).
+`URSGroup.labs_role` of each group (`core/users/access.py`); this feature never changes a role mapping. Extra roles
+a superuser gave one person directly (`User.extra_labs_roles`: Lab Storekeeper, Lab Finance) are never read or
+changed by the sync; they add to the URS roles and count only while the person is a Lab Coordinator or Lab
+Administrator. Activity still follows URS alone (3.2).
 
 ## 2. Configuration
 | Setting | Default | Meaning |
@@ -76,10 +77,14 @@ deactivated user. See section 6.
   granting them, last sign-in and whether a Microsoft account is linked, with a *Labs role* filter. The user
   page groups fields into Profile, Access (role and its URS source), Admin rights, and collapsed advanced and
   legacy sections.
-- **Manual Lab Storekeeper (2026-12-16):** few people receive goods, so a superuser can give Lab Storekeeper to one
-  person on their user page (*Manual Labs role*) instead of mapping a URS group. It is superuser-only, recorded as
-  `user_privileges_changed` in the role audit log, shown on the user page as "given manually" and matched by the
-  *Labs role* filter. The person still needs a URS group (or a non-URS-managed account) to stay active.
+- **Main and extra roles (2026-12-16, owner decision):** Lab Member < Lab Coordinator < Lab Administrator are the
+  main roles, from URS groups. Lab Storekeeper and Lab Finance are extra roles: one duty each, held only by Lab
+  Coordinators and Lab Administrators (Lab Members are not eligible) and ignored for anyone else. Few people hold
+  them, so a superuser can tick them on a person's user page (*Extra Labs roles*) instead of mapping a URS group; a
+  URS group can also map one. The form refuses extra roles for someone who is not a Lab Coordinator or Lab
+  Administrator; if that main role is later lost, the user page shows the extra roles as "Not in effect". Changes
+  are superuser-only and recorded as `user_privileges_changed`. `finance.manage` belongs to Lab Finance, no longer
+  to Lab Coordinator. The person still needs a URS group (or a non-URS-managed account) to stay active.
 - **Roles are configured on the URS group** (URS id, name, Labs role, active). Saving it creates and
   names its Django group and, for an active group, queues a sync of that group right away; the Django group only stores membership. A URS group without a Django group gets
   one at its next sync. The Django group screen is visible to superusers only.

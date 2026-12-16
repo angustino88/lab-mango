@@ -94,7 +94,9 @@ def test_personas_list_includes_the_procurement_roles(browser_server):
     assert headers["Access-Control-Allow-Origin"] == "http://olivia.localhost:3000"
     roles = {p["key"]: p["labs_role"] for p in payload["personas"]}
     assert roles["olivia"] == "coord" and roles["eddie"] == "coord"
-    assert roles["paul"] == "admin" and roles["priya"] == "admin" and roles["sam"] == "storekeeper"
+    assert roles["paul"] == "admin" and roles["priya"] == "admin" and roles["sam"] == "coord"
+    extras = {p["key"]: p["extra_labs_roles"] for p in payload["personas"]}
+    assert extras["sam"] == ["storekeeper"] and extras["fiona"] == ["finance"] and extras["olivia"] == []
 
 
 def test_unknown_persona_is_a_bad_request(browser_server):
@@ -118,7 +120,8 @@ def test_browser_token_logs_in_through_the_unchanged_aad_login(stub_env, browser
     assert response.json()["data"]["username"] == "stub.sam"
     sam = User.objects.get(username="stub.sam")
     assert has_permission(sam, LabsPermission.PROCUREMENT_RECEIVE)
-    assert not has_permission(sam, LabsPermission.PROCUREMENT_REQUEST)
+    assert not has_permission(sam, LabsPermission.FINANCE_MANAGE)
+    assert has_permission(User.objects.get(username="stub.fiona"), LabsPermission.FINANCE_MANAGE)
 
 
 def test_seeded_approvers_hold_requisition_approve(stub_env):

@@ -36,13 +36,13 @@ from core.labs.features.analytics.public import get_finance_summary
 
 @pytest.fixture()
 def user(db):
-    """Finance reports are for lab coordinators and admins: the default caller holds ``coord``."""
+    """Finance reports need Lab Finance on top of coord or admin: the default caller holds both."""
     from django.contrib.auth.models import Group
 
     from core.users.models import URSGroup
     from tests.factories import UserFactory
 
-    caller = UserFactory(username="finance-coordinator")
+    caller = UserFactory(username="finance-coordinator", extra_labs_roles=["finance"])
     group = Group.objects.create(name="finance-coordinators")
     URSGroup.objects.create(group=group, urs_group_id=320001, labs_role="coord")
     caller.groups.add(group)

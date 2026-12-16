@@ -13,7 +13,8 @@
     {"key": "ella",  "name": "Ella Editor",        "backend": "dept_a", "labs_role": "coord", "bound": true,  "active": true},
     {"key": "paul",  "name": "Paul Approver",      "backend": "dept_a", "labs_role": "admin", "bound": true,  "active": true},
     {"key": "priya", "name": "Priya Approver",     "backend": "dept_a", "labs_role": "admin", "bound": true,  "active": true},
-    {"key": "sam",   "name": "Sam Storekeeper",    "backend": "dept_a", "labs_role": "storekeeper", "bound": true, "active": true},
+    {"key": "sam",   "name": "Sam Storekeeper",    "backend": "dept_a", "labs_role": "coord", "extra_labs_roles": ["storekeeper"], "bound": true, "active": true},
+    {"key": "fiona", "name": "Fiona Finance",      "backend": "dept_a", "labs_role": "coord", "extra_labs_roles": ["finance"], "bound": true, "active": true},
     {"key": "bob",   "name": "Bob Stub",    "backend": "dept_b", "labs_role": "member",  "bound": true,  "active": true}
   ]
 }

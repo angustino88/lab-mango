@@ -36,15 +36,15 @@ def test_sync_urs_group_adds_new_user_to_group(db):
 
 
 @pytest.mark.django_db
-def test_sync_keeps_a_manual_storekeeper_role(db):
-    """URS sync rewrites group membership but never the role a superuser gave one person directly."""
+def test_sync_keeps_extra_roles_given_directly(db):
+    """URS sync rewrites group membership but never the extra roles a superuser gave one person directly."""
     from core.users.access import effective_labs_roles
     from core.users.features.urs_sync.sync_group.service import sync_urs_group
     from core.users.models import URSGroup, User
 
-    grp = GroupFactory(name="lab-members-manual")
-    urs_group = URSGroupFactory(group=grp, labs_role="member")
-    keeper = UserFactory(username="keeper_manual", is_urs_managed=True, manual_labs_role="storekeeper")
+    grp = GroupFactory(name="lab-coords-extra")
+    urs_group = URSGroupFactory(group=grp, labs_role="coord")
+    keeper = UserFactory(username="keeper_manual", is_urs_managed=True, extra_labs_roles=["finance", "storekeeper"])
     grp.user_set.add(keeper)
 
     mock_response = MagicMock()
@@ -62,8 +62,8 @@ def test_sync_keeps_a_manual_storekeeper_role(db):
         sync_urs_group(URSGroup.objects.filter(pk=urs_group.pk))
 
     keeper = User.objects.get(pk=keeper.pk)
-    assert keeper.is_active and keeper.manual_labs_role == "storekeeper"
-    assert effective_labs_roles(keeper) == {"member", "storekeeper"}
+    assert keeper.is_active and keeper.extra_labs_roles == ["finance", "storekeeper"]
+    assert effective_labs_roles(keeper) == {"coord", "finance", "storekeeper"}
 
 
 @pytest.mark.django_db
