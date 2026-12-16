@@ -1,0 +1,228 @@
+{
+  "version": "2.0.0",
+  "inputs": [
+    {
+      "id": "featureDomain",
+      "type": "promptString",
+      "description": "Domain folder under core/ (for example: labs)",
+      "default": "labs"
+    },
+    {
+      "id": "featureName",
+      "type": "promptString",
+      "description": "Feature name in plural snake_case (for example: benches)"
+    },
+    {
+      "id": "featureEntity",
+      "type": "promptString",
+      "description": "Main entity name in singular snake_case (for example: bench)"
+    },
+    {
+      "id": "featureWith",
+      "type": "promptString",
+      "description": "Optional modules, comma-separated (policies,repositories,adapters,permissions,schema,tasks,handlers). Leave empty for none.",
+      "default": ""
+    }
+  ],
+  "tasks": [
+    {
+      "label": "Scaffold: Preview feature",
+      "type": "process",
+      "command": ".venv/Scripts/python.exe",
+      "args": [
+        "${workspaceFolder}/scripts/scaffolding/scaffold_feature.py",
+        "${input:featureDomain}",
+        "${input:featureName}",
+        "--entity",
+        "${input:featureEntity}",
+        "--with",
+        "${input:featureWith}",
+        "--dry-run"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "eye", "color": "terminal.ansiCyan" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Scaffold: Create feature",
+      "type": "process",
+      "command": ".venv/Scripts/python.exe",
+      "args": [
+        "${workspaceFolder}/scripts/scaffolding/scaffold_feature.py",
+        "${input:featureDomain}",
+        "${input:featureName}",
+        "--entity",
+        "${input:featureEntity}",
+        "--with",
+        "${input:featureWith}"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "new-file", "color": "terminal.ansiGreen" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Django: Run server",
+      "type": "shell",
+      "command": "uv run python manage.py collectstatic --noinput; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; & \"${workspaceFolder}/.venv/Scripts/python.exe\" -m uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": {
+          "executable": "powershell.exe",
+          "args": ["-NoProfile", "-Command"]
+        }
+      },
+      "isBackground": true,
+      "icon": { "id": "server", "color": "terminal.ansiGreen" },
+      "problemMatcher": {
+        "owner": "django-runserver",
+        "pattern": { "regexp": "^(?!)$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Started server process|Uvicorn running",
+          "endsPattern": "Application startup complete|Uvicorn running on"
+        }
+      }
+    },
+    {
+      "label": "Django: Make migrations",
+      "type": "process",
+      "command": ".venv/Scripts/python.exe",
+      "args": ["${workspaceFolder}/manage.py", "makemigrations"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "database", "color": "terminal.ansiYellow" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Django: Migrate database",
+      "type": "process",
+      "command": ".venv/Scripts/python.exe",
+      "args": ["${workspaceFolder}/manage.py", "migrate"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "database", "color": "terminal.ansiBlue" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Django: Provision reference data",
+      "type": "process",
+      "command": ".venv/Scripts/python.exe",
+      "args": [
+        "${workspaceFolder}/manage.py",
+        "provision_reference_data",
+        "--database",
+        "default"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "database", "color": "terminal.ansiGreen" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Django: Run tests",
+      "type": "process",
+      "command": ".venv/Scripts/python.exe",
+      "args": ["-m", "pytest"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "icon": { "id": "beaker", "color": "terminal.ansiGreen" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Celery: Run worker",
+      "type": "process",
+      "command": ".venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "celery",
+        "-A",
+        "config.celery_app",
+        "worker",
+        "-l",
+        "INFO",
+        "--pool=solo"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "icon": { "id": "gear", "color": "terminal.ansiMagenta" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: Backend stack up",
+      "type": "process",
+      "command": "docker",
+      "args": ["compose", "-f", "docker-compose.dev.yml", "up", "--build"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "icon": { "id": "package", "color": "terminal.ansiBlue" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: Backend stack down",
+      "type": "process",
+      "command": "docker",
+      "args": ["compose", "-f", "docker-compose.dev.yml", "down"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "debug-stop", "color": "terminal.ansiRed" },
+      "problemMatcher": []
+    },
+    {
+      "label": "SOPS: Encrypt environment files",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/sops/sops-env.ps1",
+        "encrypt"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "lock", "color": "terminal.ansiYellow" },
+      "problemMatcher": []
+    },
+    {
+      "label": "SOPS: Decrypt environment files",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/sops/sops-env.ps1",
+        "decrypt"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "unlock", "color": "terminal.ansiCyan" },
+      "problemMatcher": []
+    },
+    {
+      "label": "OpenAPI: Preview generation",
+      "type": "process",
+      "command": ".venv/Scripts/python.exe",
+      "args": [
+        "${workspaceFolder}/manage.py",
+        "spectacular_modules",
+        "--output-dir",
+        "openapi",
+        "--dry-run"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "eye", "color": "terminal.ansiCyan" },
+      "problemMatcher": []
+    },
+    {
+      "label": "OpenAPI: Generate modules",
+      "type": "process",
+      "command": ".venv/Scripts/python.exe",
+      "args": [
+        "${workspaceFolder}/manage.py",
+        "spectacular_modules",
+        "--output-dir",
+        "openapi"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "file-code", "color": "terminal.ansiMagenta" },
+      "problemMatcher": []
+    }
+  ]
+}
