@@ -33,7 +33,7 @@ services:
       UVICORN_PORT: ${UVICORN_PORT:-9001}
       TENANT_NGINX_PORT: ${TENANT_NGINX_PORT:-8443}
     volumes:
-      - ./nginx/tenant:/etc/nginx/templates:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ${TENANT_SSL_CERT:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.pem}:/etc/nginx/ssl/tenant.pem:ro
       - ${TENANT_SSL_KEY:-./ssl_certifactes/hc-c-008c0.hc.apac.bosch.com.key}:/etc/nginx/ssl/tenant.key:ro
       - staticfiles:/static:ro
