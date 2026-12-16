@@ -61,6 +61,14 @@
       "problemMatcher": []
     },
     {
+      "label": "Python: Set up .venv",
+      "type": "shell",
+      "command": "python setup_venv.py",
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "tools", "color": "terminal.ansiYellow" },
+      "problemMatcher": []
+    },
+    {
       "label": "Django: Run server",
       "type": "shell",
       "command": "uv run python manage.py collectstatic --noinput; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; & \"${workspaceFolder}/.venv/Scripts/python.exe\" -m uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload",
