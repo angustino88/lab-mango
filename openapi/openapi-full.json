@@ -90779,7 +90779,7 @@
           "withdrawn"
         ],
         "type": "string",
-        "description": "* `fixed` - Fixed\n* `workaround` - Workaround\n* `cannot_reproduce` - Cannot Reproduce\n* `duplicate` - Duplicate\n* `wont_fix` - Wont Fix\n* `user_error` - User Error\n* `vendor` - Vendor\n* `fulfilled` - Fulfilled\n* `partially_fulfilled` - Partially Fulfilled\n* `guidance_provided` - Guidance Provided\n* `change_implemented` - Change Implemented\n* `declined` - Declined\n* `withdrawn` - Withdrawn"
+        "description": "* `fixed` - Fixed\n* `workaround` - Workaround\n* `cannot_reproduce` - Cannot Reproduce\n* `duplicate` - Duplicate\n* `wont_fix` - Won't Fix\n* `user_error` - User Error\n* `vendor` - Vendor\n* `fulfilled` - Fulfilled\n* `partially_fulfilled` - Partially Fulfilled\n* `guidance_provided` - Guidance Provided\n* `change_implemented` - Change Implemented\n* `declined` - Declined\n* `withdrawn` - Withdrawn"
       },
       "ResourceAuditDetailSerializersResourceAuditItemDetailResponse": {
         "type": "object",

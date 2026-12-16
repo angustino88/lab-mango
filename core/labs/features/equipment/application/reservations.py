@@ -182,7 +182,7 @@ def cancel_reservation(command: CancelReservationInput, *, actor) -> EquipmentLo
     """Cancel the reserved lines of a slip (all, or the listed items) with a reason."""
     reason = _text(command.reason, "reason", 2000)
     if not reason:
-        raise ValidationError({"reason": "Give a reason for the cancellation."})
+        raise ValidationError({"reason": "Provide a reason for the cancellation."})
     lines_by_item = {
         line.equipment_id: line for line in EquipmentBooking.objects.filter(batch_id=command.batch_id).order_by("pk")
     }

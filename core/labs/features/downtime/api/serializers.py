@@ -148,7 +148,7 @@ class DowntimeListQuerySerializer(serializers.Serializer):
 
     def validate(self, attrs):
         if "resource_id" in attrs and "resource_type" not in attrs:
-            raise serializers.ValidationError({"resource_type": "Give resource_type with resource_id."})
+            raise serializers.ValidationError({"resource_type": "Provide resource_type together with resource_id."})
         return attrs
 
 

@@ -622,7 +622,7 @@ class TestInAppTicketNotifications:
             recipient=requester_user,
             channel="in_app",
             payload={
-                "subject": "[SUP-9] Ticket Created: Printer",
+                "subject": "[SUP-9] Ticket created: Printer",
                 "message": "Submitted.",
                 "deep_link": "/service-desk/SUP-9",
             },
@@ -633,7 +633,7 @@ class TestInAppTicketNotifications:
         ):
             assert process_notification_outbox() == 1
         notification = Notification.objects.get(target_user=requester_user)
-        assert notification.message == "[SUP-9] Ticket Created: Printer"
+        assert notification.message == "[SUP-9] Ticket created: Printer"
         assert notification.action_path == "/service-desk/SUP-9"
         private.assert_called_once()
         assert private.call_args.args[0] == requester_user.pk

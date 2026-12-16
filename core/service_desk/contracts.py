@@ -6,10 +6,13 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Protocol
 
+#: Labels that title-casing the member name cannot spell correctly.
+_LABEL_OVERRIDES: dict[str, str] = {"WONT_FIX": "Won't Fix"}
+
 
 def _label(name: str) -> str:
     """Human label for an enum member name (``STATUS_CHANGED`` -> ``Status Changed``)."""
-    return name.replace("_", " ").title()
+    return _LABEL_OVERRIDES.get(name) or name.replace("_", " ").title()
 
 
 class SystemState(StrEnum):

@@ -126,7 +126,7 @@ def queue_ticket_notifications(
                 [ticket.requester],
                 BOTH_CHANNELS,
                 payload(
-                    f"Ticket Created: {ticket.subject}", f"Your ticket [{ticket.key}] has been submitted successfully."
+                    f"Ticket created: {ticket.subject}", f"Your ticket [{ticket.key}] has been submitted successfully."
                 ),
                 notify_actor=True,  # confirmation goes to the requester even when they filed it themselves
             )
@@ -134,14 +134,14 @@ def queue_ticket_notifications(
                 send(
                     [assignee],
                     BOTH_CHANNELS,
-                    payload(f"Ticket Assigned: {ticket.subject}", f"You have been assigned to ticket [{ticket.key}]."),
+                    payload(f"Ticket assigned: {ticket.subject}", f"You have been assigned to ticket [{ticket.key}]."),
                     notify_actor=True,
                 )
             send(
                 _team_or_all_agents(ticket),
                 IN_APP_ONLY,
                 payload(
-                    f"New Service Desk Ticket: {ticket.subject}",
+                    f"New service desk ticket: {ticket.subject}",
                     f"A new service desk ticket [{ticket.key}] has been opened.",
                 ),
             )
@@ -156,14 +156,14 @@ def queue_ticket_notifications(
                 send(
                     [assignee],
                     BOTH_CHANNELS,
-                    payload(f"Ticket Assigned: {ticket.subject}", f"You have been assigned to ticket [{ticket.key}]."),
+                    payload(f"Ticket assigned: {ticket.subject}", f"You have been assigned to ticket [{ticket.key}]."),
                     notify_actor=True,  # self-assignment still gets a confirmation
                 )
             send(
                 [ticket.requester, *_watchers(ticket)],
                 BOTH_CHANNELS,
                 payload(
-                    f"Assignee Updated: {ticket.subject}",
+                    f"Assignee updated: {ticket.subject}",
                     f"Ticket [{ticket.key}] is now assigned to {actor_display_name(ticket.assignee, default='nobody')}.",
                 ),
             )
@@ -191,14 +191,14 @@ def queue_ticket_notifications(
                     [r for r in recipients if is_service_desk_agent(r)],
                     IN_APP_ONLY,
                     payload(
-                        f"New Internal Note: {ticket.subject}", f"A new internal note was added to [{ticket.key}]."
+                        f"New internal note: {ticket.subject}", f"A new internal note was added to [{ticket.key}]."
                     ),
                 )
             else:
                 send(
                     [ticket.requester, assignee, *_watchers(ticket)],
                     BOTH_CHANNELS,
-                    payload(f"New Comment: {ticket.subject}", f"A new comment was added to ticket [{ticket.key}]."),
+                    payload(f"New comment: {ticket.subject}", f"A new comment was added to ticket [{ticket.key}]."),
                 )
 
         elif event_name == "status_changed":
@@ -206,7 +206,7 @@ def queue_ticket_notifications(
                 [ticket.requester, assignee, *_watchers(ticket)],
                 BOTH_CHANNELS,
                 payload(
-                    f"Status Changed to {ticket.status.name}: {ticket.subject}",
+                    f"Status changed to {ticket.status.name}: {ticket.subject}",
                     f"Ticket [{ticket.key}] status changed to {ticket.status.name}.",
                 ),
             )
@@ -217,7 +217,7 @@ def queue_ticket_notifications(
                 BOTH_CHANNELS,
                 payload(
                     f"Resolved: {ticket.subject}",
-                    f"Your ticket [{ticket.key}] has been marked Resolved.\n\nResolution:\n{ticket.resolution_summary}",
+                    f"Your ticket [{ticket.key}] has been marked as resolved.\n\nResolution:\n{ticket.resolution_summary}",
                     reopen_link=f"/support/tickets/{ticket.key}/reopen",
                     csat_link=f"/support/tickets/{ticket.key}/csat",
                 ),
@@ -229,7 +229,7 @@ def queue_ticket_notifications(
             send(
                 [*recipients, *_watchers(ticket)],
                 BOTH_CHANNELS,
-                payload(f"Ticket Reopened: {ticket.subject}", f"Ticket [{ticket.key}] has been reopened."),
+                payload(f"Ticket reopened: {ticket.subject}", f"Ticket [{ticket.key}] has been reopened."),
             )
 
         elif event_name == "sla_breached":
@@ -239,7 +239,7 @@ def queue_ticket_notifications(
                 [assignee, lead] if assignee or lead else _team_or_all_agents(ticket),
                 BOTH_CHANNELS,
                 payload(
-                    f"SLA Breached ({sla_kind}): {ticket.subject}",
+                    f"SLA breached ({sla_kind}): {ticket.subject}",
                     f"Ticket [{ticket.key}] has breached its {sla_kind} SLA.",
                 ),
             )

@@ -22,5 +22,10 @@ core/media/
 
 # Docker deployment: collected static files and TLS/CA certificates are host-managed
 /staticfiles/
-/ssl_certifactes/*
-!/ssl_certifactes/README.md
+/ssl_certificates/*
+!/ssl_certificates/README.md
+# Former misspelled folder name: keep local certificates there out of git.
+/ssl_certifactes/
+
+# Redis snapshots
+*.rdb

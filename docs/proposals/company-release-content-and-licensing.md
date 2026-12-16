@@ -1,7 +1,7 @@
 # Company release: user-facing content and licensing review
 
-Status: proposal. The text fixes listed under "Changed in this branch" are applied; every item under
-"Needs an owner decision" is a recommendation that is not applied.
+Status: applied in this branch, except the items under "Open" at the end. The owner decided that no
+repository license notice is needed.
 
 Scope: the backend repository only (email and Teams templates, API error and validation messages,
 notification titles, admin texts, workbook import hints, OpenAPI title, repository licensing). The React
@@ -41,58 +41,31 @@ templates or docs. The problems were concentrated in the email templates and in 
 | Permission description (admin, access matrix) | "…lookups equipment points at (OD12)" (internal design-note code) | "…lookups equipment points at" |
 | Product name in API docs and email defaults | "LabMango API", "LabMango Backend REST API", `[LabMango]` subject prefix, `LabMango <noreply@…>` sender | "Lab Mango" (OpenAPI regenerated; production `.env` values override the defaults) |
 
-## Needs an owner decision
+## Second pass (owner: "fix all, no license needed")
 
-### Content
+| Item | Change |
+| --- | --- |
+| Unused email templates | Deleted `email_base.html`, `booking_notification.html`, `borrow_return_reminder.html`, `license_expiry_reminder.html`, `maintenance_due_reminder.html` and `monitoring_report.html`; no code referenced them. |
+| "Wont Fix" resolution label | Now "Won't Fix" (`core/service_desk/contracts.py`, label override). Migration `service_desk/0002_resolution_code_wont_fix_label` changes choices only; `sqlmigrate` reports a no-op. OpenAPI regenerated. |
+| Hard-coded OTP email domain | `send_otp` uses the existing `EMAIL_USER_DOMAIN` setting (default `bosch.com`, so deployed behavior is unchanged). |
+| Terse messages | "Give …" / "Say …" validation messages now read "Provide …", "Describe …", "Explain …", "Specify …" (for example "Explain why the remaining units will not be delivered."). |
+| Service desk subjects | Sentence case, matching booking mails ("Ticket created: …", "Status changed to …", "SLA breached (…)", "Service desk notification"); "marked Resolved" → "marked as resolved". |
+| Third-party trademarks in 3D textures | Removed vendor wordmarks and logos (Vector, Lauterbach, Saleae, Segger, Keysight, Rigol, Toellner, Itech, Fluke), the Segger slogan "It simply works!", `www.segger.com` and the "CE UKCA UL FCC RoHS" certification marks from `core/labs/features/visual_models/textures.py`. Model designations that identify the lab's own equipment (for example "J-Link PRO", "VN1630A") stay. Existing libraries pick up the new textures when `manage.py seed_reference_models` is run again (it updates built-in models whose content changed). |
+| `dump.rdb` | Removed; `*.rdb` added to `.gitignore`. |
+| README | Removed the paragraph about the non-existent `test_email.py`; product name "Lab Mango". |
+| `ssl_certifactes/` | Renamed to `ssl_certificates/` in the Dockerfiles, `scripts/deploy/backend.sh`, `.gitignore`, `.dockerignore` and the nginx template comment. The old name stays in `.gitignore` and `.dockerignore` so certificates left in an old local folder are neither committed nor sent to a Docker build. Developers with local CA certificates must move them to `ssl_certificates/`. Servers are unaffected: `backend.sh deploy` copies them from `/srv/labmango/ca-certificates/` on every deploy. |
 
-1. **Unused email templates.** `email_base.html`, `booking_notification.html`, `borrow_return_reminder.html`,
-   `license_expiry_reminder.html`, `maintenance_due_reminder.html` and `monitoring_report.html` are not
-   referenced by any code. Their text was corrected, but they still describe behavior that is not implemented
-   (for example "Reminder schedule: 30 days before expiry…"). Recommendation: delete them.
-2. **"Wont Fix" ticket resolution label.** `core/service_desk/contracts.py:119` generates the label "Wont Fix"
-   (shown in the API and admin). Correct spelling is "Won't Fix". Changing it needs a migration (choices
-   label only, no schema change) and an OpenAPI regeneration, so it is T2 under `AGENTS.md`.
-3. **User performance ratings.** The leaderboard assessment rates named people ("Below expectations",
-   "Meets expectations"). Before company-wide release, confirm with HR / the works council that rating
-   individual users is permitted and that its visibility (owner and coordinators only today) is acceptable.
-4. **Hard-coded email domain.** `core/users/features/auth/send_otp/service.py:26` sends OTP codes to
-   `<username>@bosch.com`. Move the domain to a setting if other legal entities or domains will use Lab Mango.
-5. **Style nits (optional).** Some messages start with "Give …" / "Say …" ("Give a borrower: …",
-   "Say why the units will not come."). They are clear but terse; "Provide …" / "Explain …" reads more
-   formally. Service desk email subjects use Title Case ("Ticket Created: …") while booking mails use
-   sentence case ("Booking created").
+## Licensing (no change, by owner decision)
 
-### Licensing
+For reference only. Third-party dependencies (from `uv.lock`, 140 packages): 63 MIT, 43 BSD, 13 Apache-2.0
+and other permissive licenses. Weak copyleft: LGPL-3.0 (`psycopg`, `psycopg-binary`, `psycopg-pool`,
+`ldap3`, `python-crontab`), MPL-2.0 (`certifi`, `pathspec`), Artistic/GPL dual (`text-unidecode`). All are
+used unmodified in a server application that stays inside the company. The bundled DejaVu fonts ship with
+their license file. `packages/drf-api-contracts` still declares MIT.
 
-1. **No license or terms for the repository.** There is no `LICENSE`, `NOTICE` or copyright statement at the
-   root, and `pyproject.toml` declares no license. For an internal product, add a proprietary notice naming
-   the legal entity that owns the code (for example "Copyright © 2026 <legal entity>. All rights reserved.
-   For internal use only."). The exact entity name and wording must come from Legal; it is not invented here.
-2. **`packages/drf-api-contracts` is marked MIT** (`packages/drf-api-contracts/pyproject.toml:11`). MIT lets
-   anyone who receives the code reuse it. If the package is company code that is not meant to be open source,
-   change it to the same proprietary notice; if open-sourcing is intended, that needs the company's
-   open-source approval process.
-3. **Third-party dependencies** (from `uv.lock`, 140 packages): 63 MIT, 43 BSD, 13 Apache-2.0 and other
-   permissive licenses (ISC, PSF, MIT-CMU). Copyleft or weak-copyleft:
-   - LGPL-3.0: `psycopg`, `psycopg-binary`, `psycopg-pool`, `ldap3`, `python-crontab`
-   - MPL-2.0: `certifi`, `pathspec`
-   - Artistic or GPL (dual, Artistic chosen): `text-unidecode` (via `python-slugify`)
+## Open
 
-   All are used unmodified as libraries in a server application that is not distributed outside the
-   company, which normally triggers no source-disclosure obligation. Confirm with the company's open-source
-   compliance process, and re-check if the software (including the Docker images) is ever given to third
-   parties. `matplotlib-inline` (BSD-3-Clause) and `mypy-extensions` (MIT) declare no license on PyPI;
-   their licenses come from their source repositories.
-4. **Bundled fonts.** `core/labs/features/procurement/api/fonts/` ships DejaVu Sans with its license file
-   (`LICENSE-DejaVu.txt`); this is compliant as is.
-5. **Third-party trademarks in 3D model textures.** `core/labs/features/visual_models/textures.py` draws vendor
-   names and logos (Fluke, Keysight, Rigol, Segger, Lauterbach, Saleae, Itech, Toellner, Vector) and the
-   Segger slogan "It simply works!" (line 293) onto generated equipment textures. Naming the equipment the lab
-   owns is usually fine for internal use; reproducing slogans and logo-style artwork is not needed and should
-   be cleared with Legal or replaced by plain model names.
-
-### Repository hygiene before wider visibility
-
-- `dump.rdb` (an empty 89-byte Redis dump) is committed at the root; remove it and add it to `.gitignore`.
-- `README.md` describes a root `test_email.py` that does not exist.
-- The folder name `ssl_certifactes/` is misspelled (`certificates`); renaming it touches deployment scripts.
+- **User performance ratings.** The leaderboard assessment rates named people ("Below expectations").
+  This is a policy question for HR / the works council, not a code fix.
+- `core/users/features/auth/login/ldap_service.py:77` still builds the LDAP user principal as
+  `<username>@bosch.com`. It is the directory sign-in suffix, not an email address, so it was left as is.

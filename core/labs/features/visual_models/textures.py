@@ -44,26 +44,6 @@ def _to_png(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
-def _draw_vector_logo(
-    draw: ImageDraw.ImageDraw, x: int, y: int, scale: float = 1.0, *, text_fill: tuple[int, int, int] = (35, 38, 44)
-) -> None:
-    """Crisp VECTOR wordmark with signature crimson chevron arrow."""
-    f = _font(int(36 * scale), bold=True)
-    draw.text((x, y), "VECTOR", fill=text_fill, font=f)
-    cx = x + int(172 * scale)
-    cy = y + int(20 * scale)
-    r = int(20 * scale)
-    pts_outer = [
-        (cx, cy - r),
-        (cx + int(34 * scale), cy),
-        (cx, cy + r),
-        (cx, cy + int(11 * scale)),
-        (cx + int(19 * scale), cy),
-        (cx, cy - int(11 * scale)),
-    ]
-    draw.polygon(pts_outer, fill=(196, 16, 46))
-
-
 # --- Vector & Lauterbach automotive interfaces -------------------------------------------------------------
 
 
@@ -74,7 +54,6 @@ def tex_vn1630a_top() -> bytes:
     img = Image.new("RGB", (w, h), (242, 244, 246))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    _draw_vector_logo(d, 56, 44, scale=1.05)
     d.rectangle([48, 134, w - 48, 236], fill=(122, 126, 132))
     d.text((70, 152), "VN1630A", fill=(250, 251, 252), font=_font(62, bold=True))
     d.rectangle([48, 236, w - 48, 314], fill=(196, 16, 46))
@@ -112,7 +91,6 @@ def tex_vn5620_top() -> bytes:
     img = Image.new("RGB", (w, h), (242, 244, 246))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    _draw_vector_logo(d, 58, 42, scale=1.08)
     d.rectangle([42, 134, w - 42, 314], fill=(196, 16, 46))
     d.text((76, 162), "VN5620", fill=(252, 252, 253), font=_font(64, bold=True))
     d.text((76, 246), "Ethernet/CAN Interface", fill=(246, 238, 240), font=_font(30, bold=False))
@@ -163,7 +141,6 @@ def tex_vt_system_front() -> bytes:
     # Top Vector header bar with crimson accent stripe.
     d.rectangle([0, 0, w, 46], fill=(22, 26, 32))
     d.rectangle([0, 46, w, 54], fill=(196, 16, 46))
-    _draw_vector_logo(d, 20, 8, scale=0.72, text_fill=(238, 242, 246))
     d.text(
         (220, 13), "VT SYSTEM  ·  VT8012A Modular HIL Test Chassis", fill=(208, 216, 226), font=_font(18, bold=True)
     )
@@ -202,7 +179,7 @@ def tex_vt_system_front() -> bytes:
 
 @functools.lru_cache(maxsize=32)
 def tex_lauterbach_top() -> bytes:
-    """Lauterbach TRACE32 PowerDebug pearl-white top deck with crisp LED legends, wordmark & port silkscreen."""
+    """Lauterbach TRACE32 PowerDebug pearl-white top deck with crisp LED legends & port silkscreen."""
     w, h = 480, 920
     img = Image.new("RGB", (w, h), (234, 236, 239))
     d = ImageDraw.Draw(img)
@@ -214,7 +191,6 @@ def tex_lauterbach_top() -> bytes:
     d.text((84, 168), "B", fill=(52, 58, 66), font=f_sm)
     d.text((126, 122), "TRACE32  DEBUG / TRACE", fill=(62, 68, 76), font=f_xs)
     d.rectangle([62, 286, w - 62, 620], fill=(208, 212, 218), outline=(172, 178, 186), width=2)
-    d.text((136, 642), "LAUTERBACH", fill=(32, 36, 42), font=_font(30, bold=True))
     d.text((140, 678), "POWERDEBUG  USB 3.0", fill=(68, 74, 84), font=_font(17, bold=True))
     leds = (
         ("POWER", (32, 195, 92), 728),
@@ -246,7 +222,6 @@ def tex_saleae_logic_top() -> bytes:
     d.rounded_rectangle([12, 12, w - 12, h - 12], radius=24, fill=(38, 42, 50), outline=(66, 74, 86), width=3)
     # Subtle brushed diagonal highlight stripe.
     d.line([36, 98, w - 36, 98], fill=(64, 72, 84), width=2)
-    d.text((48, 40), "SALEAE", fill=(238, 244, 250), font=_font(38, bold=True))
     d.text((246, 48), "LOGIC PRO 16", fill=(95, 198, 245), font=_font(28, bold=True))
     d.text((48, 124), "16-Channel Digital & Analog Logic Analyzer", fill=(176, 186, 200), font=_font(20, bold=False))
     d.text(
@@ -289,16 +264,13 @@ def tex_segger_jlink_top() -> bytes:
     d.rounded_rectangle([24, 24, w - 24, h - 24], radius=24, fill=(244, 247, 249), outline=(42, 48, 56), width=4)
     # Signature diagonal green upper banner.
     d.rectangle([28, 28, w - 28, 178], fill=(14, 138, 68))
-    d.text((56, 52), "SEGGER", fill=(252, 254, 253), font=_font(54, bold=True))
-    d.text((58, 120), "It simply works!", fill=(208, 244, 222), font=_font(22, bold=True))
     # Main J-Link PRO designation.
     d.text((56, 206), "J-Link PRO", fill=(24, 30, 38), font=_font(52, bold=True))
     d.text((58, 274), "JTAG / SWD  ·  USB & 100M Ethernet Debug Probe", fill=(72, 80, 92), font=_font(20, bold=True))
-    # Bottom status LED legends & URL.
+    # Bottom status LED legends.
     d.line([54, 326, w - 54, 326], fill=(195, 204, 212), width=2)
     d.ellipse([60, 344, 80, 364], fill=(42, 215, 110), outline=(72, 80, 88), width=2)
     d.text((92, 344), "TARGET / LINK", fill=(58, 66, 76), font=_font(17, bold=True))
-    d.text((394, 344), "www.segger.com", fill=(14, 138, 68), font=_font(19, bold=True))
     return _to_png(img)
 
 
@@ -314,7 +286,6 @@ def tex_keysight_psu_front() -> bytes:
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=16, fill=(46, 51, 59), outline=(92, 98, 110), width=4)
     # Keysight signature top header with subtle crimson accent pulse bar.
     d.rectangle([28, 22, 168, 28], fill=(214, 28, 48))
-    d.text((28, 34), "KEYSIGHT", fill=(238, 242, 248), font=_font(24, bold=True))
     d.text(
         (178, 36), "E36312A   Triple Output Programmable DC Supply", fill=(184, 194, 208), font=_font(18, bold=True)
     )
@@ -369,7 +340,6 @@ def tex_rigol_dp831_front() -> bytes:
     img = Image.new("RGB", (w, h), (42, 46, 54))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=18, fill=(52, 57, 66), outline=(88, 95, 108), width=4)
-    d.text((34, 22), "RIGOL", fill=(235, 240, 248), font=_font(30, bold=True))
     d.text((152, 28), "DP831", fill=(245, 195, 45), font=_font(24, bold=True))
     d.text((248, 31), "Programmable DC Power Supply", fill=(168, 178, 192), font=_font(18, bold=False))
     d.rounded_rectangle([32, 68, 434, 304], radius=8, fill=(10, 16, 26), outline=(22, 26, 32), width=4)
@@ -422,7 +392,6 @@ def tex_toellner_8952_front() -> bytes:
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([6, 6, w - 6, h - 6], radius=10, fill=(216, 219, 222), outline=(145, 150, 158), width=4)
     d.rectangle([18, 16, w - 18, 56], fill=(38, 44, 54))
-    d.text((34, 24), "TOELLNER", fill=(245, 248, 252), font=_font(24, bold=True))
     d.text((206, 26), "TOE 8952", fill=(248, 195, 45), font=_font(22, bold=True))
     d.text((352, 28), "Laboratory Power Supply   0 - 32 V / 0 - 5 A", fill=(190, 200, 212), font=_font(17, bold=False))
     d.rounded_rectangle([24, 72, 464, 228], radius=8, fill=(18, 22, 28), outline=(72, 78, 88), width=3)
@@ -460,7 +429,6 @@ def tex_dc_load_front() -> bytes:
     img = Image.new("RGB", (w, h), (34, 38, 44))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=14, fill=(40, 45, 52), outline=(84, 92, 104), width=4)
-    d.text((30, 22), "ITECH", fill=(242, 246, 250), font=_font(26, bold=True))
     d.text(
         (132, 25),
         "IT8512A+   Programmable DC Electronic Load   150V / 30A / 300W",
@@ -525,7 +493,6 @@ def tex_awg_front() -> bytes:
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=16, fill=(46, 52, 60), outline=(92, 100, 114), width=4)
     d.rectangle([28, 20, 152, 25], fill=(214, 28, 48))
-    d.text((28, 30), "KEYSIGHT", fill=(240, 244, 250), font=_font(22, bold=True))
     d.text((168, 32), "33522B   30 MHz Trueform Waveform Generator", fill=(186, 196, 210), font=_font(17, bold=True))
     # Dual-channel waveform preview TFT.
     d.rounded_rectangle([28, 66, 464, 286], radius=8, fill=(9, 15, 26), outline=(24, 28, 36), width=4)
@@ -568,7 +535,6 @@ def tex_dmm_front() -> bytes:
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=14, fill=(46, 52, 60), outline=(92, 100, 114), width=4)
     d.rectangle([28, 18, 146, 23], fill=(214, 28, 48))
-    d.text((28, 28), "KEYSIGHT", fill=(240, 244, 250), font=_font(21, bold=True))
     d.text(
         (156, 30),
         "34461A   6\u00bd Digit Truevolt Digital Multimeter",
@@ -636,7 +602,6 @@ def tex_fluke_dmm_front() -> bytes:
     d.rounded_rectangle([14, 14, w - 14, h - 14], radius=28, fill=(58, 62, 70), outline=(36, 40, 46), width=4)
     # Iconic Fluke yellow brand badge top-left.
     d.rectangle([38, 38, 180, 74], fill=(245, 192, 18))
-    d.text((48, 42), "FLUKE", fill=(22, 25, 28), font=_font(28, bold=True))
     d.text((196, 44), "87V", fill=(242, 246, 250), font=_font(26, bold=True))
     d.text((258, 50), "TRUE RMS", fill=(190, 198, 210), font=_font(15, bold=True))
     # Backlit LCD display.
@@ -1313,7 +1278,6 @@ def tex_vn1640a_top() -> bytes:
     img = Image.new("RGB", (w, h), (242, 244, 246))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    _draw_vector_logo(d, 56, 40, scale=1.05)
     d.rectangle([48, 128, w - 48, 228], fill=(122, 126, 132))
     d.text((70, 145), "VN1640A", fill=(250, 251, 252), font=_font(60, bold=True))
     d.rectangle([48, 228, w - 48, 304], fill=(196, 16, 46))
@@ -1366,7 +1330,6 @@ def tex_vn5610a_top() -> bytes:
     img = Image.new("RGB", (w, h), (242, 244, 246))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    _draw_vector_logo(d, 56, 38, scale=1.05)
     d.rectangle([44, 126, w - 44, 294], fill=(196, 16, 46))
     d.text((74, 150), "VN5610A", fill=(252, 252, 253), font=_font(62, bold=True))
     d.text((74, 232), "Ethernet/CAN Interface", fill=(246, 238, 240), font=_font(30, bold=False))
@@ -1420,7 +1383,6 @@ def tex_vn7640_top() -> bytes:
     img = Image.new("RGB", (w, h), (242, 244, 246))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    _draw_vector_logo(d, 56, 38, scale=1.05)
     d.rectangle([48, 126, w - 48, 224], fill=(122, 126, 132))
     d.text((70, 142), "VN7640", fill=(250, 251, 252), font=_font(60, bold=True))
     d.rectangle([48, 224, w - 48, 300], fill=(196, 16, 46))
@@ -1477,7 +1439,6 @@ def tex_vn4610_top() -> bytes:
     img = Image.new("RGB", (w, h), (242, 244, 246))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    _draw_vector_logo(d, 56, 44, scale=1.08)
     d.rectangle([48, 138, w - 48, 242], fill=(122, 126, 132))
     d.text((70, 156), "VN4610", fill=(250, 251, 252), font=_font(62, bold=True))
     d.rectangle([48, 242, w - 48, 324], fill=(196, 16, 46))
@@ -1537,7 +1498,6 @@ def tex_vn8914_top() -> bytes:
     img = Image.new("RGB", (w, h), (242, 244, 246))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    _draw_vector_logo(d, 44, 24, scale=0.96)
     d.text((430, 34), "RT MODULAR BASE", fill=(102, 108, 118), font=_font(20, bold=True))
     d.rectangle([40, 96, 310, 178], fill=(122, 126, 132))
     d.text((62, 110), "VN8914", fill=(250, 251, 252), font=_font(48, bold=True))
@@ -1603,7 +1563,6 @@ def tex_vn5650_top() -> bytes:
     img = Image.new("RGB", (w, h), (242, 244, 246))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=5)
-    _draw_vector_logo(d, 60, 40, scale=1.22)
     d.rectangle([48, 136, w - 48, 308], fill=(196, 16, 46))
     d.text((80, 158), "VN5650", fill=(252, 252, 253), font=_font(68, bold=True))
     d.text((80, 244), "Multi-Channel Ethernet / CAN Interface", fill=(246, 238, 240), font=_font(31, bold=False))
@@ -3123,8 +3082,7 @@ def tex_rear_compliance_plate(model_code: str, spec_line: str, rating: str, port
         fill=(182, 194, 208),
         font=_font(13, bold=True),
     )
-    # Compliance marks + crisp deterministic serial barcode.
-    d.text((22, 152), "CE   UKCA   UL   FCC   RoHS", fill=(214, 224, 236), font=_font(18, bold=True))
+    # Serial barcode.
     d.text(
         (22, 182),
         "S/N: LM-2026-048291   ·   ISO/IEC 17025 TRACEABLE",

@@ -18,7 +18,7 @@ from ..reference_models import REFERENCE_MODELS, build_reference_asset
 from . import upsert_reference_asset
 from .adapters import DjangoModelStorage
 
-LICENSE = "Built-in LabMango reference model (original work, no third-party content)"
+LICENSE = "Built-in Lab Mango reference model (original work, no third-party content)"
 
 # Catalog name words → reference model key. Specific types come before general fallbacks.
 STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (

@@ -235,7 +235,7 @@ class BorrowerInputMixin(serializers.Serializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
         if attrs.get("borrower_id") is None and not attrs.get("borrower_name", "").strip():
-            raise serializers.ValidationError({"borrower_name": "Give a borrower: borrower_id or borrower_name."})
+            raise serializers.ValidationError({"borrower_name": "Provide a borrower: borrower_id or borrower_name."})
         return attrs
 
 

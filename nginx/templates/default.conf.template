@@ -2,7 +2,7 @@
 # and proxies to Uvicorn on this host (host networking, see docker-compose.prod.yml).
 # Rendered by the nginx image at start-up: ${UVICORN_PORT}, ${NGINX_HTTP_PORT} and ${NGINX_HTTPS_PORT}
 # come from the backend's backend.env; nginx's own $variables are left untouched.
-# Certificates: server.crt and server.key in SSL_DIR (default ssl_certifactes/), mounted at /etc/nginx/ssl.
+# Certificates: server.crt and server.key in SSL_DIR (default ssl_certificates/), mounted at /etc/nginx/ssl.
 
 upstream web_app {
     server 127.0.0.1:${UVICORN_PORT};

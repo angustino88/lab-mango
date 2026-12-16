@@ -436,7 +436,7 @@ class KeyDeviceObservationResolveSerializer(serializers.Serializer):
 
     def validate_note(self, value: str) -> str:
         if not value.strip():
-            raise serializers.ValidationError("Say what was checked or corrected.")
+            raise serializers.ValidationError("Describe what was checked or corrected.")
         return value
 
 
