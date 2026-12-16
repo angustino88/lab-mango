@@ -3,7 +3,9 @@
 ## 1. Purpose
 Synchronizes membership of Bosch URS (User Rights Service) groups into the linked Django groups, creates
 stub accounts for new members, and activates or deactivates URS-managed users. Labs roles follow from the
-`URSGroup.labs_role` of each group (`core/users/access.py`); this feature never changes a role mapping.
+`URSGroup.labs_role` of each group (`core/users/access.py`); this feature never changes a role mapping. A role a
+superuser gave one person directly (`User.manual_labs_role`, Lab Storekeeper only) is never read or changed by the
+sync; it adds to the URS roles. Activity still follows URS alone (3.2).
 
 ## 2. Configuration
 | Setting | Default | Meaning |
@@ -74,7 +76,11 @@ deactivated user. See section 6.
   granting them, last sign-in and whether a Microsoft account is linked, with a *Labs role* filter. The user
   page groups fields into Profile, Access (role and its URS source), Admin rights, and collapsed advanced and
   legacy sections.
-- **One place to configure roles: the URS group** (URS id, name, Labs role, active). Saving it creates and
+- **Manual Lab Storekeeper (2026-12-16):** few people receive goods, so a superuser can give Lab Storekeeper to one
+  person on their user page (*Manual Labs role*) instead of mapping a URS group. It is superuser-only, recorded as
+  `user_privileges_changed` in the role audit log, shown on the user page as "given manually" and matched by the
+  *Labs role* filter. The person still needs a URS group (or a non-URS-managed account) to stay active.
+- **Roles are configured on the URS group** (URS id, name, Labs role, active). Saving it creates and
   names its Django group and, for an active group, queues a sync of that group right away; the Django group only stores membership. A URS group without a Django group gets
   one at its next sync. The Django group screen is visible to superusers only.
 - **URS groups** list shows the linked group, Labs role, active flag, member count, and the last sync time,

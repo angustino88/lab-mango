@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from model_utils.fields import MonitorField
 
 from core.infrastructure.storage.uploads import ResourceImageUploadPath
+from core.users.roles import MANUAL_LABS_ROLES, LabsRole
 
 
 class User(AbstractUser):
@@ -41,6 +42,19 @@ class User(AbstractUser):
     display_name = CharField(max_length=255, blank=True)
     department = CharField(max_length=255, blank=True)
     is_urs_managed = BooleanField(default=True)
+    # A Labs role given to this person directly, on top of their URS groups. URS sync never changes it.
+    manual_labs_role = CharField(
+        _("Manual Labs role"),
+        max_length=20,
+        blank=True,
+        default="",
+        choices=[(role, LabsRole(role).label) for role in MANUAL_LABS_ROLES],
+        help_text=_(
+            "Granted to this person directly, in addition to the roles of their URS groups. URS sync does not "
+            "change it. Only Lab Storekeeper can be given this way. URS still decides whether the account is "
+            "active: a URS-managed person in no URS group is deactivated."
+        ),
+    )
     avatar = models.ImageField(
         upload_to=ResourceImageUploadPath("avatars/"),
         blank=True,
@@ -59,6 +73,10 @@ class User(AbstractUser):
             models.CheckConstraint(
                 condition=models.Q(status__in=["ONLINE", "OFFLINE"]),
                 name="users_user_valid_presence",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(manual_labs_role__in=["", "storekeeper"]),
+                name="users_user_valid_manual_labs_role",
             ),
         ]
 

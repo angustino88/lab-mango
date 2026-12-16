@@ -1,6 +1,8 @@
 """Labs roles: who a person is in the lab. Design: ``docs/proposals/role-based-access-redesign.md``.
 
-A role is assigned to people through their URS group (``URSGroup.labs_role``, edited in Django admin).
+A role is assigned to people through their URS group (``URSGroup.labs_role``, edited in Django admin). Roles in
+``MANUAL_LABS_ROLES`` (today Lab Storekeeper only, held by a handful of people) can also be given to one person by a
+superuser (``User.manual_labs_role``); URS sync never changes that, so it adds to whatever the URS groups grant.
 Roles say nothing about endpoints or features: what a role may do is the set of permissions it grants
 (``core.users.permissions.ROLE_PERMISSIONS``). Code outside ``core.users`` never checks a role.
 
@@ -44,4 +46,9 @@ LABS_ROLE_HIERARCHY = RoleHierarchy(
 )
 
 
-__all__ = ["LABS_ROLE_HIERARCHY", "LabsRole"]
+# Roles a superuser may give one person directly, besides URS groups. Lab Administrator and Lab Coordinator stay
+# URS-only so elevated access always follows the directory.
+MANUAL_LABS_ROLES: tuple[str, ...] = (LabsRole.STOREKEEPER.value,)
+
+
+__all__ = ["LABS_ROLE_HIERARCHY", "MANUAL_LABS_ROLES", "LabsRole"]

@@ -14,7 +14,7 @@ from core.users.tests.factories import GroupFactory, URSGroupFactory, UserFactor
 
 pytestmark = pytest.mark.django_db
 
-_ROLE_FIELDS = {"is_staff", "is_superuser", "is_urs_managed", "groups", "user_permissions"}
+_ROLE_FIELDS = {"is_staff", "is_superuser", "is_urs_managed", "manual_labs_role", "groups", "user_permissions"}
 
 
 def _staff_with_all_user_and_urs_permissions():
@@ -94,6 +94,23 @@ def test_labs_role_filter_lists_only_that_role():
 
     assert "filter_plain" in plain and "filter_nobody" not in plain
     assert "filter_nobody" in nobody and "filter_plain" not in nobody
+
+
+def test_manual_storekeeper_shows_in_the_list_filter_and_user_page():
+    group = GroupFactory(name="manual-filter-group")
+    URSGroup.objects.create(group=group, urs_group_id=98003, labs_role="member")
+    keeper = UserFactory(username="manual_keeper_admin", manual_labs_role="storekeeper")
+    keeper.groups.add(group)
+    UserFactory(username="manual_plain_admin").groups.add(group)
+    client = Client()
+    client.force_login(UserFactory(username="manual_root", is_staff=True, is_superuser=True))
+
+    keepers = client.get("/admin/users/user/?labs_role=storekeeper").content.decode()
+    detail = client.get(f"/admin/users/user/{keeper.pk}/change/").content.decode()
+
+    assert "manual_keeper_admin" in keepers and "manual_plain_admin" not in keepers
+    assert "Lab Storekeeper" in keepers
+    assert "given manually" in detail and "Manual Labs role" in detail
 
 
 def test_urs_group_page_lists_members_role_rights_and_readable_sync_result():

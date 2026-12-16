@@ -1,11 +1,12 @@
 """Django admin for users, URS groups and role mapping.
 
-Roles are configured in one place: the URS group (URS id, name, Labs role). Saving a URS group creates and
-names its Django group, which only stores membership written by URS sync. The Django group screen is shown
-to superusers only.
+Roles are configured on the URS group (URS id, name, Labs role). Saving a URS group creates and names its
+Django group, which only stores membership written by URS sync. The Django group screen is shown to superusers
+only. Lab Storekeeper can also be given to one person on their user page (``manual_labs_role``); URS sync never
+changes it.
 
-Role-granting fields (``is_staff``, ``is_superuser``, ``is_urs_managed``, ``groups``, ``user_permissions``,
-URS groups) are editable by superusers only. Every other staff user sees them read-only. Django admin
+Role-granting fields (``is_staff``, ``is_superuser``, ``is_urs_managed``, ``manual_labs_role``, ``groups``,
+``user_permissions``, URS groups) are editable by superusers only. Every other staff user sees them read-only. Django admin
 records each change in its log.
 """
 
@@ -41,13 +42,21 @@ User = get_user_model()
 if settings.DJANGO_ADMIN_FORCE_ALLAUTH:
     admin.site.login = decorators.login_required(admin.site.login)  # type: ignore[method-assign]
 
-_ROLE_GRANTING_USER_FIELDS = ("is_staff", "is_superuser", "is_urs_managed", "groups", "user_permissions")
+_ROLE_GRANTING_USER_FIELDS = (
+    "is_staff",
+    "is_superuser",
+    "is_urs_managed",
+    "manual_labs_role",
+    "groups",
+    "user_permissions",
+)
 _URS_GROUP_AUDIT_FIELDS = ("urs_group_name", "urs_group_id", "labs_role", "active")
 # A new account starts with model defaults; only privileges granted on creation are recorded.
 _NEW_USER_PRIVILEGES = {
     "is_staff": False,
     "is_superuser": False,
     "is_urs_managed": True,
+    "manual_labs_role": "",
     "groups": [],
     "user_permissions": [],
 }
@@ -58,7 +67,10 @@ def _privilege_snapshot(user) -> dict[str, Any]:
     if user is None or user.pk is None:
         return {}
     row: dict[str, Any] = dict(
-        User.objects.filter(pk=user.pk).values("is_staff", "is_superuser", "is_urs_managed").first() or {}
+        User.objects.filter(pk=user.pk)
+        .values("is_staff", "is_superuser", "is_urs_managed", "manual_labs_role")
+        .first()
+        or {}
     )
     row["groups"] = sorted(Group.objects.filter(user__pk=user.pk).values_list("name", flat=True))
     row["user_permissions"] = sorted(
@@ -108,6 +120,7 @@ _ROLE_RIGHTS = (
     ("member", _("Reads the dashboard and the leaderboard; creates and changes their own bookings.")),
     ("", _("Grants nothing. Members without any other role cannot use Labs.")),
 )
+_ROLE_ORDER = ["admin", "coord", "storekeeper", "member"]
 _SYNC_ICONS = {"applied": ("✔", "#067647"), "blocked": ("⏸", "#b54708"), "failed": ("✖", "#b42318")}
 
 
@@ -166,10 +179,12 @@ class LabsRoleFilter(admin.SimpleListFilter):
     def queryset(self, request, queryset):
         value = self.value()
         if value in LabsRole.values:
-            return queryset.filter(groups__ursgroup__labs_role=value).distinct()
+            return queryset.filter(Q(groups__ursgroup__labs_role=value) | Q(manual_labs_role=value)).distinct()
         if value == "none":
-            return queryset.exclude(groups__ursgroup__labs_role__in=LabsRole.values).exclude(
-                is_superuser=True
+            return (
+                queryset.exclude(groups__ursgroup__labs_role__in=LabsRole.values)
+                .exclude(manual_labs_role__in=LabsRole.values)
+                .exclude(is_superuser=True)
             )
         return queryset
 
@@ -183,10 +198,19 @@ class UserAdmin(auth_admin.UserAdmin):
         (
             _("Access"),
             {
-                "fields": ("access_summary", "is_active", "entra_status", "last_login", "date_joined"),
+                "fields": (
+                    "access_summary",
+                    "manual_labs_role",
+                    "is_active",
+                    "entra_status",
+                    "last_login",
+                    "date_joined",
+                ),
                 "description": _(
-                    "Labs roles come from the URS groups this person belongs to; change a role on the URS "
-                    "group, not here. Membership and activity are kept in step with URS by the sync."
+                    "Labs roles come from the URS groups this person belongs to; change those on the URS "
+                    "group, not here. Lab Storekeeper can also be given here (“Manual Labs role”), for the "
+                    "few people who receive goods; URS sync never changes it. Membership and activity are "
+                    "kept in step with URS by the sync."
                 ),
             },
         ),
@@ -256,6 +280,7 @@ class UserAdmin(auth_admin.UserAdmin):
                 "is_staff": _("Staff (can open this admin site)"),
                 "is_superuser": _("Superuser"),
                 "is_urs_managed": _("URS-managed"),
+                "manual_labs_role": _("Manual Labs role"),
             },
             {"is_urs_managed": _("URS sync keeps this account's groups and activity in step with URS.")},
         )
@@ -267,7 +292,8 @@ class UserAdmin(auth_admin.UserAdmin):
     def role_badges(self, user):
         if user.is_superuser:
             return _badge(_("Superuser"), _ROLE_COLORS["superuser"])
-        roles = sorted({g.labs_role for g in _role_groups(user) if g.labs_role}, key=["admin", "coord", "member"].index)
+        granted = {g.labs_role for g in _role_groups(user) if g.labs_role} | {user.manual_labs_role} - {""}
+        roles = sorted(granted, key=_ROLE_ORDER.index)
         if not roles:
             return _role_badge("")
         return format_html_join(" ", "{}", ((_role_badge(role),) for role in roles))
@@ -298,13 +324,26 @@ class UserAdmin(auth_admin.UserAdmin):
         if user.is_superuser:
             return format_html("{} {}", _badge(_("Superuser"), _ROLE_COLORS["superuser"]), _("holds every role."))
         rows = [(g, g.labs_role) for g in _role_groups(user)]
-        if not rows:
+        if not rows and not user.manual_labs_role:
             return format_html("{} {}", _role_badge(""), _("Not in any URS group."))
-        return format_html_join(
-            format_html("<br>"),
-            '{} <span style="color:var(--body-quiet-color)">from</span> <a href="{}">{}</a>',
-            ((_role_badge(role), reverse("admin:users_ursgroup_change", args=[g.pk]), str(g)) for g, role in rows),
-        )
+        lines = [
+            format_html(
+                '{} <span style="color:var(--body-quiet-color)">from</span> <a href="{}">{}</a>',
+                _role_badge(role),
+                reverse("admin:users_ursgroup_change", args=[g.pk]),
+                str(g),
+            )
+            for g, role in rows
+        ]
+        if user.manual_labs_role:
+            lines.append(
+                format_html(
+                    '{} <span style="color:var(--body-quiet-color)">{}</span>',
+                    _role_badge(user.manual_labs_role),
+                    _("given manually"),
+                )
+            )
+        return format_html_join(format_html("<br>"), "{}", ((line,) for line in lines))
 
     @admin.display(description=_("Microsoft account"))
     def entra_status(self, user):

@@ -4,7 +4,8 @@ Design: ``docs/proposals/role-based-access-redesign.md``. Three layers, each wit
 
 * **Role** (``core.users.roles``): who a person is. Assigned through their URS group
   (``URSGroup.labs_role``, edited by superusers in Django admin). A user's roles are the ``labs_role``
-  values of the URS groups whose Django group they belong to, plus the roles those imply.
+  values of the URS groups whose Django group they belong to, their ``User.manual_labs_role`` (a role a
+  superuser gave them directly; Lab Storekeeper only), plus the roles those imply.
 * **Permission** (``core.users.permissions``): what can be done. ``ROLE_PERMISSIONS`` maps roles to
   permissions; it is the access matrix.
 * **Check** (this module): features call ``has_permission`` and endpoints declare a
@@ -44,7 +45,7 @@ def _roles_cache_key(user_id: Any, version: int) -> str:
 
 
 def effective_labs_roles(user: Any) -> frozenset[str]:
-    """The Labs roles assigned to ``user`` through URS groups (or ``admin`` for superusers).
+    """The Labs roles assigned to ``user`` through URS groups and directly (or ``admin`` for superusers).
 
     Hierarchy expansion happens in ``permissions_for_roles`` when computing ``effective_permissions``, so an
     administrator's ``effective_roles.labs`` lists ``["admin"]`` while their ``effective_permissions.labs``
@@ -72,7 +73,8 @@ def effective_labs_roles(user: Any) -> frozenset[str]:
                 return roles
 
     assigned_roles = URSGroup.objects.filter(group__user=user).values_list("labs_role", flat=True).distinct()
-    roles = frozenset(role for role in assigned_roles if role in _VALID_ROLES)
+    manual_role = getattr(user, "manual_labs_role", "")
+    roles = frozenset(role for role in (*assigned_roles, manual_role) if role in _VALID_ROLES)
     setattr(user, _ROLES_CACHE_ATTR, roles)
     if cache_key is not None:
         ttl = int(getattr(settings, "API_AUTH_CACHE_TTL", 120) or 120)
@@ -142,11 +144,11 @@ def lab_access_for_username(username: str) -> LabAccessSummary:
 
 
 def users_with_permission(permission: LabsPermission) -> QuerySet[User]:
-    """Active users who hold ``permission`` through a role, or as superusers. One query; usable as a subquery."""
+    """Active users who hold ``permission`` through a role (URS or manual), or as superusers. One query."""
     granting = roles_granting(permission)
     return (
         User.objects.filter(is_active=True)
-        .filter(Q(is_superuser=True) | Q(groups__ursgroup__labs_role__in=granting))
+        .filter(Q(is_superuser=True) | Q(groups__ursgroup__labs_role__in=granting) | Q(manual_labs_role__in=granting))
         .distinct()
     )
 

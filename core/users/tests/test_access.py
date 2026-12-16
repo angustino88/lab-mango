@@ -174,6 +174,39 @@ class TestLabsAccessPolicy:
         assert self.POLICY.__doc__ == "Reads: dashboard.read. Writes: lab_operations.manage."
 
 
+class TestManualLabsRole:
+    def test_manual_storekeeper_grants_receiving_without_a_urs_group(self):
+        keeper = UserFactory(username="manual-keeper", manual_labs_role="storekeeper")
+
+        assert effective_labs_roles(keeper) == {"storekeeper"}
+        assert has_permission(keeper, LabsPermission.PROCUREMENT_RECEIVE)
+        assert has_permission(keeper, LabsPermission.DASHBOARD_READ)  # storekeeper implies member
+        assert not has_permission(keeper, LabsPermission.PROCUREMENT_REQUEST)
+
+    def test_manual_role_adds_to_urs_roles(self):
+        coord = _user_with_roles("manual-coord", "coord")
+        coord.manual_labs_role = "storekeeper"
+        coord.save(update_fields=["manual_labs_role"])
+
+        assert effective_labs_roles(coord) == {"coord", "storekeeper"}
+
+    @pytest.mark.parametrize("role", ["admin", "coord", "member", "unknown"])
+    def test_only_storekeeper_can_be_given_manually(self, role):
+        user = UserFactory(username=f"manual-{role}")
+        with pytest.raises(IntegrityError), transaction.atomic():
+            type(user).objects.filter(pk=user.pk).update(manual_labs_role=role)
+
+    def test_users_with_permission_includes_manual_holders(self, django_assert_num_queries):
+        manual = UserFactory(username="manual-holder", manual_labs_role="storekeeper")
+        urs = _user_with_roles("urs-holder", "storekeeper")
+        _user_with_roles("manual-none", "member")
+
+        with django_assert_num_queries(1):
+            holders = list(users_with_permission(LabsPermission.PROCUREMENT_RECEIVE))
+
+        assert sorted(u.pk for u in holders) == sorted([manual.pk, urs.pk])
+
+
 class TestUsersWithPermission:
     def test_includes_implied_roles_and_superusers_only_once(self, django_assert_num_queries):
         admin = _user_with_roles("holder-admin", "admin", "coord")
