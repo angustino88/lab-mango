@@ -6,7 +6,14 @@ from rest_framework import serializers
 from core.common.api import AppModelSerializer
 from core.common.api.money import MoneyField
 from core.common.api.pagination import PageNumberQuerySerializer
-from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
+from core.common.api.summary_serializers import (
+    ChoiceSerializer,
+    UserReferenceSerializer,
+    choice_field,
+    embedded_resource,
+    to_choice,
+    user_reference,
+)
 from core.labs.features.procurement import public
 from core.labs.models import (
     RECEIPT_EVIDENCE_TYPES,
@@ -288,17 +295,9 @@ def receiving_summary_payload(summary) -> dict[str, int | str]:
     }
 
 
-class RequisitionPersonSerializer(serializers.Serializer):
-    """A lab coordinator or administrator taking part in a requisition (relation, REL-3)."""
-
-    id = serializers.IntegerField(read_only=True)
-    name = serializers.CharField(read_only=True)
-
-
 def person_payload(user) -> dict[str, int | str] | None:
-    if user is None:
-        return None
-    return {"id": user.pk, "name": getattr(user, "display_name", "") or user.get_full_name() or user.get_username()}
+    """A person on a requisition as the standard user relation ``{id, username, display_name}`` (REL-3)."""
+    return user_reference(user) if user is not None else None
 
 
 ACCESS_ROLE_CHOICES = (
@@ -355,13 +354,13 @@ class RequisitionApprovalSummarySerializer(serializers.Serializer):
     is_required = serializers.BooleanField(read_only=True, help_text="Committing needs an approved current version.")
     can_request = serializers.BooleanField(read_only=True)
     can_decide = serializers.BooleanField(read_only=True)
-    requested_by = RequisitionPersonSerializer(read_only=True, allow_null=True)
+    requested_by = UserReferenceSerializer(read_only=True, allow_null=True)
     requested_at = serializers.DateTimeField(read_only=True, allow_null=True)
-    approvers = RequisitionPersonSerializer(
+    approvers = UserReferenceSerializer(
         many=True, read_only=True, help_text="People asked to approve; only they may decide."
     )
     note = serializers.CharField(read_only=True)
-    decided_by = RequisitionPersonSerializer(read_only=True, allow_null=True)
+    decided_by = UserReferenceSerializer(read_only=True, allow_null=True)
     decided_at = serializers.DateTimeField(read_only=True, allow_null=True)
     reason = serializers.CharField(read_only=True)
 
@@ -430,7 +429,7 @@ class SourceUnitFieldsMixin(serializers.Serializer):
         read_only=True, help_text="A team or person outside Lab Mango, typed in (empty otherwise)."
     )
 
-    @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
+    @extend_schema_field(UserReferenceSerializer(allow_null=True))
     def get_source_user(self, obj) -> dict[str, int | str] | None:
         return person_payload(obj.source_user)
 
@@ -562,7 +561,7 @@ class RequisitionDetailSerializer(SourceUnitFieldsMixin, serializers.ModelSerial
     def get_can_amend_order(self, obj) -> bool:
         return obj.status in public.AMENDABLE_STATUSES and self._access(obj).can_act
 
-    @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
+    @extend_schema_field(UserReferenceSerializer(allow_null=True))
     def get_owner(self, obj) -> dict[str, int | str] | None:
         """The creator who owns it; null when it has no active owner (an auditor may share it with a new owner)."""
         return person_payload(public.draft_owner(obj))
@@ -889,18 +888,8 @@ class RequisitionTransactionSerializer(AppModelSerializer):
 # --- Receiving, evidence documents, lifecycle and audit -----------------------------------------------------
 
 
-def _user_ref(user) -> dict[str, int | str] | None:
-    if user is None:
-        return None
-    return {"id": user.pk, "name": getattr(user, "display_name", "") or user.get_username()}
-
-
-_USER_REF_SCHEMA = {
-    "type": "object",
-    "nullable": True,
-    "properties": {"id": {"type": "integer"}, "name": {"type": "string"}},
-    "required": ["id", "name"],
-}
+_user_ref = person_payload
+_USER_REF_SCHEMA = UserReferenceSerializer(allow_null=True)
 _REF_SCHEMA = {
     "type": "object",
     "nullable": True,
@@ -1290,17 +1279,17 @@ class RequisitionCollaboratorSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField(read_only=True)
     updated_at = serializers.DateTimeField(read_only=True)
 
-    @extend_schema_field(RequisitionPersonSerializer)
+    @extend_schema_field(UserReferenceSerializer)
     def get_user(self, obj) -> dict[str, int | str] | None:
         return person_payload(obj.user)
 
-    @extend_schema_field(RequisitionPersonSerializer(allow_null=True))
+    @extend_schema_field(UserReferenceSerializer(allow_null=True))
     def get_invited_by(self, obj) -> dict[str, int | str] | None:
         return person_payload(obj.invited_by)
 
 
 class RequisitionCollaboratorListSerializer(serializers.Serializer):
-    owner = RequisitionPersonSerializer(allow_null=True, read_only=True)
+    owner = UserReferenceSerializer(allow_null=True, read_only=True)
     access = RequisitionAccessSerializer(read_only=True)
     collaborators = RequisitionCollaboratorSerializer(many=True, read_only=True)
 
@@ -1351,7 +1340,7 @@ class RequisitionPresenceInputSerializer(serializers.Serializer):
 
 
 class RequisitionEditingSerializer(serializers.Serializer):
-    user = RequisitionPersonSerializer(read_only=True)
+    user = UserReferenceSerializer(read_only=True)
     item_id = serializers.IntegerField(read_only=True)
     field = choice_field(SHEET_FIELDS)
     is_typing = serializers.BooleanField(read_only=True, help_text="Typing in the cell, not only selecting it.")
@@ -1359,7 +1348,7 @@ class RequisitionEditingSerializer(serializers.Serializer):
 
 class RequisitionPresenceSerializer(serializers.Serializer):
     version = serializers.IntegerField(read_only=True, help_text="Current requisition version; refetch when it moves.")
-    online = RequisitionPersonSerializer(many=True, read_only=True, help_text="Seen in the last 30 seconds.")
+    online = UserReferenceSerializer(many=True, read_only=True, help_text="Seen in the last 30 seconds.")
     editing = RequisitionEditingSerializer(
         many=True, read_only=True, help_text="Line cells that people online have selected or are typing in."
     )

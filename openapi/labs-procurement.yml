@@ -2744,7 +2744,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequisitionSourcePeopleSerializersRequisitionPersonListResponse'
+                $ref: '#/components/schemas/RequisitionSourcePeopleSummarySerializersUserReferenceListResponse'
           description: ''
         '400':
           content:
@@ -3283,16 +3283,9 @@ components:
           type: string
           readOnly: true
         recorded_by:
-          type: object
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
           readOnly: true
         recorded_at:
           type: string
@@ -3307,16 +3300,9 @@ components:
           readOnly: true
           nullable: true
         voided_by:
-          type: object
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
           readOnly: true
         void_reason:
           type: string
@@ -3548,16 +3534,9 @@ components:
           type: string
           readOnly: true
         recorded_by:
-          type: object
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
           readOnly: true
         recorded_at:
           type: string
@@ -3572,16 +3551,9 @@ components:
           readOnly: true
           nullable: true
         voided_by:
-          type: object
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
           readOnly: true
         void_reason:
           type: string
@@ -3701,16 +3673,9 @@ components:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
         actor:
-          type: object
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
           readOnly: true
           description: Who saved it; null for an API key or a removed account.
         changed_at:
@@ -4236,7 +4201,7 @@ components:
           readOnly: true
         source_user:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
           readOnly: true
         source_name:
@@ -4367,7 +4332,7 @@ components:
           readOnly: true
         requested_by:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           readOnly: true
           nullable: true
         requested_at:
@@ -4378,7 +4343,7 @@ components:
         approvers:
           type: array
           items:
-            $ref: '#/components/schemas/RequisitionPerson'
+            $ref: '#/components/schemas/UserReference'
           readOnly: true
           description: People asked to approve; only they may decide.
         note:
@@ -4386,7 +4351,7 @@ components:
           readOnly: true
         decided_by:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           readOnly: true
           nullable: true
         decided_at:
@@ -4458,16 +4423,9 @@ components:
           readOnly: true
           nullable: true
         actor:
-          type: object
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
           readOnly: true
         actor_ref:
           type: string
@@ -4555,7 +4513,7 @@ components:
       properties:
         user:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           readOnly: true
         role:
           allOf:
@@ -4563,7 +4521,7 @@ components:
           readOnly: true
         invited_by:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
           readOnly: true
         created_at:
@@ -4623,7 +4581,7 @@ components:
       properties:
         owner:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           readOnly: true
           nullable: true
         access:
@@ -4817,7 +4775,7 @@ components:
           readOnly: true
         source_user:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
           readOnly: true
         source_name:
@@ -4826,7 +4784,7 @@ components:
           description: A team or person outside Lab Mango, typed in (empty otherwise).
         owner:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
           readOnly: true
         access:
@@ -4980,16 +4938,9 @@ components:
           - name
           readOnly: true
         uploaded_by:
-          type: object
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
           readOnly: true
         uploaded_at:
           type: string
@@ -5004,16 +4955,9 @@ components:
           readOnly: true
           nullable: true
         voided_by:
-          type: object
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
-          properties:
-            id:
-              type: integer
-            name:
-              type: string
-          required:
-          - id
-          - name
           readOnly: true
         void_reason:
           type: string
@@ -5224,7 +5168,7 @@ components:
           readOnly: true
         source_user:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           nullable: true
           readOnly: true
         source_name:
@@ -5312,7 +5256,7 @@ components:
       properties:
         user:
           allOf:
-          - $ref: '#/components/schemas/RequisitionPerson'
+          - $ref: '#/components/schemas/UserReference'
           readOnly: true
         item_id:
           type: integer
@@ -5873,20 +5817,6 @@ components:
           $ref: '#/components/schemas/RequisitionListSerializersRequisitionPagination'
       required:
       - pagination
-    RequisitionPerson:
-      type: object
-      description: A lab coordinator or administrator taking part in a requisition
-        (relation, REL-3).
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        name:
-          type: string
-          readOnly: true
-      required:
-      - id
-      - name
     RequisitionPresence:
       type: object
       properties:
@@ -5897,7 +5827,7 @@ components:
         online:
           type: array
           items:
-            $ref: '#/components/schemas/RequisitionPerson'
+            $ref: '#/components/schemas/UserReference'
           readOnly: true
           description: Seen in the last 30 seconds.
         editing:
@@ -6213,14 +6143,14 @@ components:
       - unit_price
       - version
       x-embedded-resource: true
-    RequisitionSourcePeopleSerializersRequisitionPersonListResponse:
+    RequisitionSourcePeopleSummarySerializersUserReferenceListResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/RequisitionPerson'
+            $ref: '#/components/schemas/UserReference'
       required:
       - data
     RequisitionSourceUnitOptionsSerializersSourceUnitOptionListResponse:
@@ -6481,6 +6411,32 @@ components:
       description: '* `payment` - Payment
 
         * `refund` - Refund'
+    UserReference:
+      type: object
+      description: 'REL-3 user relation ``{id, username, display_name}``.
+
+
+        Every user field (owner, creator, actor, auditor, borrower, ...) has this
+        one shape, so a client can show the
+
+        display name and still offer the username. ``display_name`` is the display
+        name, then the full name, then the
+
+        username. Duck-typed so any feature may use it without importing users.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+      required:
+      - display_name
+      - id
+      - username
   securitySchemes:
     cookieAuth:
       type: apiKey

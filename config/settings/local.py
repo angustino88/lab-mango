@@ -16,7 +16,9 @@ ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "0.
 
 CSRF_TRUSTED_ORIGINS = env.list(
     "CSRF_TRUSTED_ORIGINS",
-    default=["http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:3000"],
+    # *.localhost:3000: one browser origin per stub persona (alice.localhost:3000, ...), each with its own cookies,
+    # so several personas can be signed in side by side (tools/stubs/README.md, "Several users in one browser").
+    default=["http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:3000", "http://*.localhost:3000"],
 )
 
 # CACHES

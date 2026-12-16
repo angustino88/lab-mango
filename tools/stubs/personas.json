@@ -8,6 +8,12 @@
     {"key": "dave",  "name": "Dave Stub",   "backend": "dept_a", "labs_role": "member",  "bound": false, "active": true},
     {"key": "ivy",   "name": "Ivy Stub",    "backend": "dept_a", "labs_role": "member",  "bound": true,  "active": false},
     {"key": "nora",  "name": "Nora Stub",   "backend": "dept_a", "labs_role": "",      "bound": true,  "active": true},
+    {"key": "olivia", "name": "Olivia Owner",      "backend": "dept_a", "labs_role": "coord", "bound": true,  "active": true},
+    {"key": "eddie", "name": "Eddie Editor",       "backend": "dept_a", "labs_role": "coord", "bound": true,  "active": true},
+    {"key": "ella",  "name": "Ella Editor",        "backend": "dept_a", "labs_role": "coord", "bound": true,  "active": true},
+    {"key": "paul",  "name": "Paul Approver",      "backend": "dept_a", "labs_role": "admin", "bound": true,  "active": true},
+    {"key": "priya", "name": "Priya Approver",     "backend": "dept_a", "labs_role": "admin", "bound": true,  "active": true},
+    {"key": "sam",   "name": "Sam Storekeeper",    "backend": "dept_a", "labs_role": "storekeeper", "bound": true, "active": true},
     {"key": "bob",   "name": "Bob Stub",    "backend": "dept_b", "labs_role": "member",  "bound": true,  "active": true}
   ]
 }

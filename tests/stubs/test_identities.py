@@ -85,7 +85,7 @@ def test_stub_groups_are_invisible_to_the_scheduled_urs_sync(stub_env):
     identities.seed()
     stub_groups = URSGroup.objects.filter(urs_group_id__gte=9_000_000_000_001)
 
-    assert stub_groups.count() == 3
+    assert stub_groups.count() == 4  # admin, coord, member, storekeeper
     assert not stub_groups.filter(active=True).exists()  # core/users/tasks.py syncs active groups only
 
 
