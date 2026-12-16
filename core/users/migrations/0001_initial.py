@@ -410,7 +410,7 @@ class Migration(migrations.Migration):
                         choices=[
                             ("admin", "Lab Administrator"),
                             ("coord", "Lab Coordinator"),
-                            ("store", "Storekeeper"),
+                            ("store", "Lab Storekeeper"),
                             ("member", "Lab Member"),
                         ],
                         default="",

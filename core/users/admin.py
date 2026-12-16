@@ -84,7 +84,7 @@ def _group_permission_snapshot(group) -> list[str]:
 _ROLE_LABELS = {
     "admin": _("Lab Administrator"),
     "coord": _("Lab Coordinator"),
-    "store": _("Storekeeper"),
+    "store": _("Lab Storekeeper"),
     "member": _("Lab Member"),
     "": _("No role"),
 }
