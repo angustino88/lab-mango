@@ -490,6 +490,10 @@ SOCIALACCOUNT_ADAPTER = "core.users.adapters.SocialAccountAdapter"
 API_KEY_ACCESS_ENABLED = env.bool("API_KEY_ACCESS_ENABLED", default=True)
 API_KEY_WRITE_ACCESS_ENABLED = env.bool("API_KEY_WRITE_ACCESS_ENABLED", default=False)
 
+# Key locker devices: webhook signing secret per device, keyed "<vendor>:<external_id>"
+# (core/labs/features/keys/docs/locker-integration.md). JSON object in the environment; never in the database.
+KEY_DEVICE_WEBHOOK_SECRETS = env.json("KEY_DEVICE_WEBHOOK_SECRETS", default={})
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",

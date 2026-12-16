@@ -13,6 +13,7 @@ marked below (higher roles hold everything lower roles hold). Superusers hold ev
 | `leaderboard.read` | Read the leaderboard, bench and user profiles and usage, and one's own assessment | yes | yes | yes | yes |
 | `bench_booking.manage_own` | Create, change and cancel one's own bench bookings; read the bench picker and lab projects for booking | yes | yes | yes | yes |
 | `organization.read` | Read the organization lookups (departments, groups) other screens use | yes | yes | yes | yes |
+| `key_booking.manage_own` | Read key lockers and availability; reserve keys and cancel one's own key reservations | yes | yes | yes | yes |
 | `lab_operations.manage` | Read and manage lab resources and operations: rooms, stations, benches, equipment, licenses, downtime, monitoring, telemetry, resource mappings, resource audit, lab sessions and analytics |  |  | yes | yes |
 | `finance.manage` | Read and manage expenses and finance reports |  |  | yes | yes |
 | `procurement.request` | Raise requisitions and be shared on them; see and act on one's own requisitions and those shared with one |  |  | yes | yes |
