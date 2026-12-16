@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
 
-from . import textures
+from . import surface_maps, textures
 from .storage_spec import STORAGE_SPEC_SCHEMA_VERSION, validate_storage_spec
 
 # name: (base colour RGBA, metallic, roughness, emissive RGB)
@@ -166,6 +166,10 @@ def adaptive_segments(segments: int, radius: float, level: str) -> int:
         return segments
     needed = math.ceil(math.pi / math.acos(1.0 - DETAIL_CHORD_TOLERANCE / radius))
     return max(segments, min(DETAIL_MAX_SEGMENTS, needed + needed % 2))
+
+
+def _float32(value: float) -> float:
+    return struct.unpack("<f", struct.pack("<f", value))[0]
 
 
 class Builder:
@@ -929,6 +933,10 @@ class Builder:
         }
         blob = bytearray()
         material_indices: dict[str, int] = {}
+        # The close-up level gives plain materials a tiling finish (see ``surface_maps``); the room level
+        # writes exactly what it always did.
+        surfaced = self.detail == "detail"
+        surface_textures: dict[str, tuple[int, int]] = {}
 
         def view(data: bytes, target: int | None = None) -> int:
             offset = len(blob)
@@ -940,20 +948,60 @@ class Builder:
             gltf["bufferViews"].append(bv)
             return len(gltf["bufferViews"]) - 1
 
+        def ensure_samplers() -> None:
+            if "samplers" not in gltf:
+                gltf["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}]
+                gltf["images"] = []
+                gltf["textures"] = []
+            if surfaced and len(gltf["samplers"]) == 1:
+                # Surface maps tile: repeat, with mipmaps.
+                gltf["samplers"].append({"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497})
+
+        def surface_texture(kind: str) -> tuple[int, int]:
+            existing = surface_textures.get(kind)
+            if existing is not None:
+                return existing
+            ensure_samplers()
+            indices = []
+            for suffix, png in zip(("normal", "orm"), surface_maps.surface_maps(kind), strict=True):
+                gltf["images"].append({"bufferView": view(png), "mimeType": "image/png", "name": f"{kind}_{suffix}"})
+                gltf["textures"].append({"sampler": 1, "source": len(gltf["images"]) - 1})
+                indices.append(len(gltf["textures"]) - 1)
+            surface_textures[kind] = (indices[0], indices[1])
+            return surface_textures[kind]
+
+        def bounds(pick: Callable[..., float], positions: list[Vec]) -> list[float]:
+            if not surfaced:
+                # Room files keep their bytes (rounded bounds; the validator flags them).
+                return [round(pick(p[k] for p in positions), 6) for k in range(3)]
+            # The exact float32 values stored, as the glTF validator requires.
+            return [_float32(pick(p[k] for p in positions)) for k in range(3)]
+
+        def surface_of(material: str) -> str | None:
+            return surface_maps.SURFACE_OF_MATERIAL.get(material) if surfaced else None
+
         def ensure_material(material: str) -> int:
             existing = material_indices.get(material)
             if existing is not None:
                 return existing
             colour, metallic, roughness, emissive = MATERIALS[material]
+            pbr: dict[str, Any] = {
+                "baseColorFactor": list(colour),
+                "metallicFactor": metallic,
+                "roughnessFactor": roughness,
+            }
+            maps: dict[str, Any] = {}
+            kind = surface_of(material)
+            if kind is not None:
+                normal_tex, orm_tex = surface_texture(kind)
+                pbr["metallicRoughnessTexture"] = {"index": orm_tex}
+                maps = {"normalTexture": {"index": normal_tex}, "occlusionTexture": {"index": orm_tex}}
             idx = len(gltf["materials"])
             gltf["materials"].append(
                 {
                     "name": material,
-                    "pbrMetallicRoughness": {
-                        "baseColorFactor": list(colour),
-                        "metallicFactor": metallic,
-                        "roughnessFactor": roughness,
-                    },
+                    "pbrMetallicRoughness": pbr,
+                    **maps,
                     **({"emissiveFactor": list(emissive)} if any(emissive) else {}),
                     **({"alphaMode": "BLEND"} if colour[3] < 1 else {}),
                 }
@@ -975,8 +1023,8 @@ class Builder:
                         "componentType": 5126,
                         "count": len(mesh.positions),
                         "type": "VEC3",
-                        "min": [round(min(p[k] for p in mesh.positions), 6) for k in range(3)],
-                        "max": [round(max(p[k] for p in mesh.positions), 6) for k in range(3)],
+                        "min": bounds(min, mesh.positions),
+                        "max": bounds(max, mesh.positions),
                     }
                 )
                 accessors.append(
@@ -985,19 +1033,32 @@ class Builder:
                 accessors.append(
                     {"bufferView": indices, "componentType": 5125, "count": len(mesh.indices), "type": "SCALAR"}
                 )
+                attributes = {"POSITION": len(accessors) - 3, "NORMAL": len(accessors) - 2}
+                kind = surface_of(material)
+                if kind is not None:
+                    tile = surface_maps.SURFACES[kind].tile_m
+                    uvs = [
+                        surface_maps.planar_uv(p, n, tile) for p, n in zip(mesh.positions, mesh.normals, strict=True)
+                    ]
+                    uv_view = view(b"".join(struct.pack("<2f", *uv) for uv in uvs), 34962)
+                    accessors.append({"bufferView": uv_view, "componentType": 5126, "count": len(uvs), "type": "VEC2"})
+                    attributes["TEXCOORD_0"] = len(accessors) - 1
+                    tangents = [surface_maps.planar_tangent(n) for n in mesh.normals]
+                    tangent_view = view(b"".join(struct.pack("<4f", *t) for t in tangents), 34962)
+                    accessors.append(
+                        {"bufferView": tangent_view, "componentType": 5126, "count": len(tangents), "type": "VEC4"}
+                    )
+                    attributes["TANGENT"] = len(accessors) - 1
                 gltf["meshes"][mesh_idx]["primitives"].append(
                     {
-                        "attributes": {"POSITION": len(accessors) - 3, "NORMAL": len(accessors) - 2},
-                        "indices": len(accessors) - 1,
+                        "attributes": attributes,
+                        "indices": len(accessors) - (3 if kind is not None else 1),
                         "material": mat_idx,
                     }
                 )
 
             if builder.textured:
-                if "samplers" not in gltf:
-                    gltf["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}]
-                    gltf["images"] = []
-                    gltf["textures"] = []
+                ensure_samplers()
                 for tex_name in sorted(builder.textured):
                     tm = builder.textured[tex_name]
                     img_bv = view(tm.png_bytes)
@@ -1029,8 +1090,8 @@ class Builder:
                             "componentType": 5126,
                             "count": len(tm.positions),
                             "type": "VEC3",
-                            "min": [round(min(p[k] for p in tm.positions), 6) for k in range(3)],
-                            "max": [round(max(p[k] for p in tm.positions), 6) for k in range(3)],
+                            "min": bounds(min, tm.positions),
+                            "max": bounds(max, tm.positions),
                         }
                     )
                     accessors.append(
@@ -1303,12 +1364,16 @@ def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
         name = "panel_left" if sign < 0 else "panel_right"
         panel = b.part(name, (sign * (w / 2 - 0.0102), h / 2, 0))
         panel.beveled_box("panel", (0, 0, 0), (0.02, span, d - 0.04), 0.003)
+        if b.detail == "detail":
+            _side_panel_pulls(panel, sign, span, d)
         for z in (-d / 2 + 0.042, d / 2 - 0.042):
             b.box("frame", (sign * (w / 2 - 0.025), h / 2, z), (0.049, span, 0.044))
         for face in (-1, 1):
             x = sign * 0.254
             z = face * (d / 2 - 0.06)
             b.box("rail", (x, h / 2, z), (0.024, span, 0.03))
+            if b.detail == "detail":
+                _cage_nut_holes(b, x - sign * 0.012, z, cap, units, sign)
             b.decal(
                 "scale",
                 textures.rack_scale(units),
@@ -1329,7 +1394,10 @@ def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
             door = b.part(name, (side * w / 2, h / 2, face * (d / 2 - 0.01)))
             door.box("smoked_glass", (-side * leaf / 2, 0, 0), (leaf - 0.004, span, 0.008))
             door.box("frame", (-side * (leaf - 0.009), 0, 0), (0.014, span, 0.02))
-            door.box("frame", (-side * 0.009, 0, 0), (0.018, span, 0.02))
+            if b.detail == "detail":
+                _door_hardware(door, side, face, leaf, span, units)
+            else:
+                door.box("frame", (-side * 0.009, 0, 0), (0.018, span, 0.02))
             for edge in (-1, 1):
                 door.box("frame", (-side * leaf / 2, edge * (span / 2 - 0.009), 0), (leaf, 0.018, 0.019))
                 door.cylinder("heatsink", (-side * 0.010, edge * span * 0.4, 0), 0.009, 0.095)
@@ -1337,8 +1405,92 @@ def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
             door.rounded_box("bezel_dark", (latch, 0, face * 0.005), (0.038, 0.26, 0.008), 0.012)
             door.box("aluminum_brushed", (latch, -0.025, face * 0.009), (0.011, 0.15, 0.002))
             door.cylinder("satin_alloy", (latch, 0.084, face * 0.009), 0.009, 0.002, "z")
+            if b.detail == "detail":
+                # Cylinder lock: chrome plug with its keyway, flush with the escutcheon.
+                door.cylinder("chrome", (latch, 0.084, face * 0.0098), 0.0055, 0.0006, "z")
+                door.box("cavity", (latch, 0.084, face * 0.0101), (0.0012, 0.0062, 0.0002))
+    if b.detail == "detail":
+        _roof_cable_entries(b, w, h, d)
     _locker(b, 0.4826, span, d - 0.12, cap, doors)
     return b
+
+
+# --- Close-up hardware ("detail" level only). Every part stays inside the room level's bounds. ---------------
+
+# EIA-310 square holes: three per U, 6.35 mm, 22.25 mm and 38.1 mm above the unit's bottom.
+EIA_HOLE_OFFSETS = (0.00635, 0.02225, 0.0381)
+
+
+def _cage_nut_holes(b: Builder, x_face: float, z: float, bottom: float, units: int, sign: int) -> None:
+    """9.5 mm square holes on the inner face of a mounting rail, with a cage nut every fourth unit."""
+    for unit in range(units):
+        for offset in EIA_HOLE_OFFSETS:
+            y = bottom + unit * U_PITCH + offset
+            b.box("cavity", (x_face - sign * 0.0002, y, z), (0.0006, 0.0095, 0.0095))
+        if unit % 4 == 0:
+            y = bottom + unit * U_PITCH + EIA_HOLE_OFFSETS[1]
+            b.box("steel", (x_face - sign * 0.0005, y, z), (0.0008, 0.0112, 0.0112))
+            b.cylinder("chrome", (x_face - sign * 0.0009, y, z), 0.0028, 0.0004, "x", segments=12)
+
+
+def _door_hardware(door: Builder, side: int, face: int, leaf: float, span: float, units: int) -> None:
+    """Hinge stile with three knuckles, and one ventilation bar per unit across the glass."""
+    door.box("frame", (-side * 0.009, 0, 0), (0.018, span, 0.016))
+    for y in (-span * 0.42, 0.0, span * 0.42):
+        door.cylinder("satin_alloy", (-side * 0.0095, y, 0), 0.0094, 0.07, "y", segments=20)
+        door.cylinder("chrome", (-side * 0.0095, y + 0.0365, 0), 0.0035, 0.003, "y", segments=12)
+    inner = leaf - 0.034
+    for unit in range(1, units):
+        y = -span / 2 + unit * U_PITCH
+        door.box("mesh_dark", (-side * (0.018 + inner / 2), y, face * 0.0048), (inner, 0.004, 0.0016))
+
+
+def _side_panel_pulls(panel: Builder, sign: int, span: float, d: float) -> None:
+    """Recessed finger pulls and quarter-turn latches near the top and bottom of a side panel."""
+    for y in (span * 0.38, -span * 0.38):
+        panel.rounded_box("bezel_dark", (sign * 0.0101, y, 0), (0.0006, 0.032, 0.12), 0.006, axis="x")
+        panel.box("cavity", (sign * 0.0103, y, 0), (0.0002, 0.012, 0.09))
+        for z in (-d / 2 + 0.07, d / 2 - 0.07):
+            panel.cylinder("chrome", (sign * 0.0102, y, z), 0.006, 0.0004, "x", segments=16)
+            panel.box("cavity", (sign * 0.01045, y, z), (0.0001, 0.0015, 0.008))
+
+
+def _roof_cable_entries(b: Builder, w: float, h: float, d: float) -> None:
+    """Two rear cable entries in the roof, each a frame with a brush strip."""
+    for sign in (-1, 1):
+        x, z = sign * w * 0.25, -d / 2 + 0.12
+        size_x, size_z = min(0.16, w * 0.3), 0.07
+        for dz in (-1, 1):
+            b.box("bezel_dark", (x, h + 0.0002, z + dz * (size_z / 2 - 0.004)), (size_x, 0.0004, 0.008))
+        for dx in (-1, 1):
+            b.box("bezel_dark", (x + dx * (size_x / 2 - 0.004), h + 0.0002, z), (0.008, 0.0004, size_z))
+        b.box("cavity", (x, h + 0.00005, z), (size_x - 0.016, 0.0001, size_z - 0.016))
+        for i in range(24):
+            bx = x - (size_x - 0.02) / 2 + i * (size_x - 0.02) / 23
+            b.box("rubber", (bx, h + 0.0002, z), (0.0018, 0.0003, size_z - 0.018))
+
+
+def _rack_device_hardware(b: Builder, h: float, d: float) -> None:
+    """Captive thumbscrews in the ears, lid screws and a rear earthing stud."""
+    for sign in (-1, 1):
+        for y in (h / 2 - h * 0.36, h / 2 + h * 0.36):
+            b.knurled_cylinder("satin_alloy", (sign * 0.2313, y, 0.003), 0.0042, 0.005, flutes=12, depth=0.0005)
+            b.cylinder("cavity", (sign * 0.2313, y, 0.0056), 0.0016, 0.0002, "z", segments=8)
+    for x in (-0.2, 0.2):
+        for z in (-0.03, -d + 0.04):
+            b.cylinder("chrome", (x, h + 0.0001, z), 0.0024, 0.0004, "y", segments=10)
+    b.cylinder("rail", (0.19, h * 0.25, -d + 0.0062), 0.0035, 0.0036, "z", segments=12)
+    b.cylinder("chrome", (0.19, h * 0.25, -d + 0.0028), 0.0018, 0.0032, "z", segments=10)
+
+
+def _facility_module_screws(b: Builder, w: float, y: float, pitch: float, z: float) -> None:
+    """Four captive screws holding a front module."""
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.cylinder(
+                "chrome", (sx * (w / 2 - 0.055), y + sy * (pitch / 2 - 0.016), z), 0.0035, 0.0012, "z", segments=12
+            )
+            b.box("cavity", (sx * (w / 2 - 0.055), y + sy * (pitch / 2 - 0.016), z + 0.0007), (0.0045, 0.0008, 0.0002))
 
 
 def rack_device(key: str) -> Builder:
@@ -1359,6 +1511,8 @@ def rack_device(key: str) -> Builder:
     for x in (-0.08, 0, 0.08):
         _fan_grille(b, x, h / 2, -d + 0.0045, min(0.033, h * 0.4), compact=True)
     b.decal("lid", textures.service_panel("chassis"), (0, h, -d / 2), 0.433, d - 0.025, face="+y", metallic=0.25)
+    if b.detail == "detail":
+        _rack_device_hardware(b, h, d)
     for x in (-0.042, 0.042):
         _vector_rj45(b, x, h / 2, -d + 0.0082, face=-1, compact=True)
     face = b.part("media_tray") if sliding else b
@@ -1444,6 +1598,11 @@ def facility(key: str) -> Builder:
         door.rounded_box("bezel_dark", (w - 0.052, 0, 0.012), (0.052, 0.31, 0.003), 0.018)
         door.box("satin_alloy", (w - 0.052, -0.025, 0.014), (0.016, 0.2, 0.002))
         door.cylinder("rail", (w - 0.052, 0.109, 0.014), 0.011, 0.002, "z")
+        if b.detail == "detail":
+            for y in (-(h - 0.17) * 0.4, (h - 0.17) * 0.4):
+                door.cylinder("satin_alloy", (0.008, y, 0), 0.0075, 0.08, "y", segments=20)
+            door.cylinder("chrome", (w - 0.052, 0.109, 0.0152), 0.0055, 0.0006, "z")
+            door.box("cavity", (w - 0.052, 0.109, 0.0155), (0.0012, 0.0062, 0.0002))
         _locker(b, w - 0.05, h - 0.16, d - 0.06, 0.08, {"door_front": -110})
     elif key in {"coolant-manifold", "liquid-cooling-cdu"}:
         cdu = key == "liquid-cooling-cdu"
@@ -1496,6 +1655,8 @@ def facility(key: str) -> Builder:
         for i in range(rows):
             y = 0.09 + (i + 0.5) * pitch
             b.beveled_box(finish, (0, y, d / 2 - 0.03), (w - 0.05, pitch - 0.008, 0.05), 0.006)
+            if b.detail == "detail":
+                _facility_module_screws(b, w, y, pitch, d / 2 - 0.0045)
             b.decal(
                 "module",
                 textures.equipment_face(key, 2 if ports else 3, "ports" if ports else "vent"),

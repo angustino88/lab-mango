@@ -2,17 +2,20 @@ import hashlib
 import io
 import json
 import struct
+from pathlib import Path
 
 import pytest
 from django.core.management import call_command
 from PIL import Image
 
+from core.labs.features.visual_models import surface_maps
 from core.labs.features.visual_models.application.reference import match_reference, seed_reference_models
 from core.labs.features.visual_models.reference_models import (
     BOARDS,
     DESKTOPS,
     EMBEDDED_BATCH_3,
     FACILITIES,
+    MATERIALS,
     RACK_DEVICE_UNITS,
     RACK_DEVICES,
     RACK_SHELL_CAP,
@@ -772,3 +775,107 @@ def test_detail_file_is_valid_deterministic_and_within_budget(model):
     assert all(abs(a - b) < 0.0005 for a, b in zip(room_low + room_high, detail_low + detail_high, strict=True))
     room_rack = room_data["asset"].get("extras", {}).get("labmango_rack")
     assert detail_data["asset"].get("extras", {}).get("labmango_rack") == room_rack
+
+
+# --- Close-up finish and hardware (detail level only) ---------------------------------------------------------
+
+ROOM_SHA256 = json.loads((Path(__file__).parent / "room_level_sha256.json").read_text())
+
+
+def _gltf(content: bytes) -> dict:
+    return json.loads(content[20 : 20 + struct.unpack_from("<I", content, 12)[0]])
+
+
+def test_room_files_keep_their_bytes():
+    """Close-up work must not touch the room level: every room file is pinned. Update the list on purpose only."""
+    assert set(ROOM_SHA256) == {model.key for model in REFERENCE_MODELS}
+    changed = [
+        model.key
+        for model in REFERENCE_MODELS
+        if hashlib.sha256(build_glb(model)).hexdigest() != ROOM_SHA256[model.key]
+    ]
+    assert changed == []
+
+
+def test_surface_maps_are_seamless_deterministic_pngs():
+    for kind in surface_maps.SURFACES:
+        normal, orm = surface_maps.surface_maps(kind)
+        surface_maps.surface_maps.cache_clear()
+        assert (normal, orm) == surface_maps.surface_maps(kind)
+        with Image.open(io.BytesIO(normal)) as image:
+            assert image.mode == "RGB" and image.size == (128, 128)
+            # Flat areas point straight out of the surface: blue dominates.
+            assert sum(pixel[2] for pixel in image.getdata()) / (128 * 128) > 200
+        with Image.open(io.BytesIO(orm)) as image:
+            assert {pixel[2] for pixel in image.getdata()} == {255}  # metallic factor kept as is
+    field = surface_maps.height_field(surface_maps.SURFACES["powder_coat"])
+    # The tile wraps: the jump across the seam is no bigger than between neighbours inside the tile.
+    seam = max(abs(row[0] - row[-1]) for row in field)
+    inside = max(abs(row[i] - row[i + 1]) for row in field for i in range(len(row) - 1))
+    assert seam <= inside + 1e-9
+    assert set(surface_maps.SURFACE_OF_MATERIAL) <= set(MATERIALS)
+
+
+def test_planar_tangents_are_unit_length_and_orthogonal_to_the_normal():
+    for normal in ((1, 0, 0), (0, -1, 0), (0, 0, 1), (0.6, 0.8, 0), (0, 0.6, -0.8)):
+        tx, ty, tz, w = surface_maps.planar_tangent(normal)
+        assert abs(tx * tx + ty * ty + tz * tz - 1) < 1e-5
+        assert abs(tx * normal[0] + ty * normal[1] + tz * normal[2]) < 1e-5
+        assert w in (-1.0, 1.0)
+
+
+def test_detail_level_gives_plain_materials_a_tiling_finish_and_exact_bounds():
+    model = next(item for item in REFERENCE_MODELS if item.key == "server-rack-42u-600x1200")
+    room = _gltf(build_glb(model))
+    detail_bytes = build_reference_asset(model, detail="detail")[0]
+    detail = _gltf(detail_bytes)
+    assert all("normalTexture" not in material for material in room["materials"])
+    frame = next(material for material in detail["materials"] if material["name"] == "frame")
+    assert {"normalTexture", "occlusionTexture"} <= set(frame)
+    assert frame["pbrMetallicRoughness"]["metallicRoughnessTexture"]["index"] == frame["occlusionTexture"]["index"]
+    glass = next(material for material in detail["materials"] if material["name"] == "smoked_glass")
+    assert "normalTexture" not in glass
+    # Surface maps repeat; decals keep the clamped sampler.
+    assert detail["samplers"][1]["wrapS"] == detail["samplers"][1]["wrapT"] == 10497
+    frame_index = detail["materials"].index(frame)
+    primitives = [p for mesh in detail["meshes"] for p in mesh["primitives"] if p["material"] == frame_index]
+    assert primitives and all({"TEXCOORD_0", "TANGENT"} <= set(p["attributes"]) for p in primitives)
+    offset = 28 + struct.unpack_from("<I", detail_bytes, 12)[0]
+    for primitive in primitives:
+        accessor = detail["accessors"][primitive["attributes"]["POSITION"]]
+        view = detail["bufferViews"][accessor["bufferView"]]
+        start = offset + view["byteOffset"]
+        values = struct.unpack_from(f"<{accessor['count'] * 3}f", detail_bytes, start)
+        # The glTF validator wants the stored float32 values, not rounded ones.
+        assert accessor["min"] == [min(values[k::3]) for k in range(3)]
+        assert accessor["max"] == [max(values[k::3]) for k in range(3)]
+
+
+def _mesh_names(content: bytes) -> dict[str, int]:
+    data = _gltf(content)
+    return {
+        mesh["name"]: sum(data["accessors"][p["indices"]]["count"] // 3 for p in mesh["primitives"])
+        for mesh in data["meshes"]
+    }
+
+
+def test_rack_shell_close_up_has_rail_holes_hinges_and_ventilated_doors():
+    model = next(item for item in REFERENCE_MODELS if item.key == "server-rack-48u-600x1200")
+    room = _mesh_names(build_glb(model))
+    detail = _mesh_names(build_reference_asset(model, detail="detail")[0])
+    # 48 U x 3 holes x 4 rails, 12 triangles a hole, on the shell itself.
+    shell = next(iter(room))
+    assert detail[shell] - room[shell] >= 48 * 3 * 4 * 12
+    # Hinge knuckles and one ventilation bar per unit on each door.
+    for door in ("door_front", "door_rear"):
+        assert detail[door] - room[door] >= 47 * 12
+    for panel in ("panel_left", "panel_right"):
+        assert detail[panel] > room[panel]
+
+
+@pytest.mark.parametrize("key", ["rack-server", "fiber-patch-panel", "modular-ups", "battery-cabinet"])
+def test_it_and_facility_close_ups_add_hardware(key):
+    model = next(item for item in REFERENCE_MODELS if item.key == key)
+    room = _triangles(_gltf(build_glb(model)))
+    detail = _triangles(_gltf(build_reference_asset(model, detail="detail")[0]))
+    assert detail >= room + 300

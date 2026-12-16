@@ -15,7 +15,29 @@ and the design images).
 - Rack stations (kind, default units, rack shelves, audit command): done.
 - 22 embedded lab models and 5 rack devices (`EMBEDDED_BATCH_3` in `reference_models.py`): done.
 - Hi-res phase 1 (room and close-up levels, `detail_file`, `detail_url`, export script): done.
-- Next: hi-res phases 2–6, https://github.com/angustino88/lab-mango/issues/113.
+- Rack items: mount type (rails, shelf, ears, 0U), 0U side, depth and shelf offset on the placement, the
+  opposite-face depth rule, and each rack item's `visual_model_id` in the room read: done.
+- Hi-res phases 2–5 (https://github.com/angustino88/lab-mango/issues/113), close-up level only:
+  - Phase 2: tiling normal, occlusion and roughness maps for five finishes (`surface_maps.py`), with UVs and
+    tangents, on 28 plain materials; glass, LEDs, screens and PCBs stay smooth.
+  - Phase 3: rack shells get EIA square holes and cage nuts on all four rails, hinge knuckles, one ventilation
+    bar per unit on each door, a cylinder lock with keyway, side-panel pulls and latches, and two roof cable
+    entries with brush strips.
+  - Phase 4: rack devices get captive thumbscrews in the ears, lid screws and a rear earthing stud.
+  - Phase 5: facility modules get captive screws; doored facility cabinets get hinges and a cylinder lock.
+  - Close-up files pass the Khronos glTF validator with no errors or warnings (bounds are the stored float32
+    values; tangents are written).
+  - Every room file is pinned in `tests/room_level_sha256.json`: `test_room_files_keep_their_bytes` fails if
+    a Builder change touches the room level.
+  - Contact sheet: `docs/screenshots/visual-models/hires-close-up-finish-and-hardware.jpg`.
+- Still open in #113:
+  - Phase 6 (lab instruments, benches, storage) gets the phase 2 finish only; no new hardware yet.
+  - High-resolution decals and fonts: decals are still drawn at one size for both levels.
+  - Casters and levelling feet on rack shells: they would sit below the plinth and change the room outline.
+  - Room files fail the validator on accessor bounds (rounded to 6 decimals). Fixing it changes every room
+    file's bytes, the pinned legacy `server-rack` included, so it needs a decision.
+  - Some decals print vendor names (Vector, Lauterbach, Segger, Keysight, Saleae, in `textures.py`), against
+    the rule below. They predate this branch.
 
 ## Decisions to keep
 
@@ -52,3 +74,10 @@ uv run python scripts/visual_models/export_reference_models.py --output-dir /tmp
 
 Serve the folder and open `index.html` (room and close-up side by side). Contact sheets for PRs go in
 `docs/screenshots/visual-models/`.
+
+glTF validation (Khronos validator, needs Node):
+
+```bash
+npm install --no-save gltf-validator@2
+node scripts/visual_models/validate_gltf.mjs /tmp/models/glb
+```
