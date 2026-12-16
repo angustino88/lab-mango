@@ -14,8 +14,8 @@ Database guards:
 - `currency_single_default`: at most one default (partial unique index).
 - `currency_default_is_active`: the default is always active.
 
-Migration `labs.0002_currency` creates the table and seeds EUR, USD, GBP, JPY, CHF and VND, every code already stored
-on a requisition or expense, and marks `LABS_DEFAULT_CURRENCY` (else EUR) as default, so nothing changes on deploy.
+The table is part of `labs.0001_initial` (no deployed database yet). Its last step seeds EUR, USD, GBP, JPY, CHF and
+VND and marks `LABS_DEFAULT_CURRENCY` (else EUR) as the default, with rate 1.
 Rows are protected from deletion (`ProtectedReferenceMixin`); switch a currency off instead.
 
 ## Rules
