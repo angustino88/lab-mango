@@ -73,6 +73,16 @@ The glazed front and rear doors hinge about Y, with split rear leaves on 800 mm 
 Standalone rack devices have 482.6 mm flanges at z = 0. The body extends toward −Z and its height
 is U × 44.45 mm minus 0.8 mm. Placement data determines the occupied units and face.
 
+Each DCIM asset carries at least one procedural PNG with a 2048 px long edge. Smaller decals
+cover individual displays, legends and hardware. The largest texture stays within 2048 px and
+the complete GLB stays below 512 KiB. Inspect the [rendered catalog](dcim-catalog.webp) or
+[compare six models before and after the detail pass](dcim-comparison.webp). The comparison
+uses the same camera and lighting in both columns. Screen readings are decorative.
+
+Run `python manage.py seed_reference_models --library-only` to refresh the built-ins without
+assigning catalog defaults. The seed command uses the existing reference keys and updates
+changed assets in place.
+
 `reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 149 original GLB models
 in code (no third-party content, no binary GLB files in the repository):
 - **Core lab & IT**: server rack 42U, lab workbench, storage cabinet, storage shelving, 6.5-digit benchtop

@@ -4,6 +4,7 @@ import struct
 
 import pytest
 from django.core.management import call_command
+from PIL import Image
 
 from core.labs.features.visual_models.application.reference import match_reference, seed_reference_models
 from core.labs.features.visual_models.reference_models import (
@@ -513,6 +514,23 @@ def test_dcim_dimensions_and_nodes(model):
     data, low, high = _bounds(content)
     size = [hi - lo for hi, lo in zip(high, low, strict=True)]
     assert extract_storage_spec_from_glb(content) == spec
+    # Inspect the PNGs embedded in the binary GLB chunk, including decals attached to moving parts.
+    offset = 28 + struct.unpack_from("<I", content, 12)[0]
+    resolutions = {}
+    for image in data["images"]:
+        view = data["bufferViews"][image["bufferView"]]
+        start = offset + view.get("byteOffset", 0)
+        with Image.open(io.BytesIO(content[start : start + view["byteLength"]])) as png:
+            assert png.format == "PNG"
+            resolutions[image["name"]] = max(png.size)
+            png.verify()
+    assert max(resolutions.values()) == 2048
+    if model.key in RACK_DEVICE_UNITS:
+        assert resolutions["face"] == 2048
+    if model.key in BOARDS:
+        assert resolutions["silk"] == 2048
+    if "laptop" in model.key:
+        assert resolutions["desktop"] == resolutions["keyboard"] == 2048
     names = {node.get("name") for node in data["nodes"]}
     for actuator in spec.get("actuators", []):
         assert actuator["node"] in names

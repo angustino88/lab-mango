@@ -36,6 +36,12 @@ MATERIALS: dict[str, tuple[tuple[float, float, float, float], float, float, tupl
     "bin_blue": ((0.2, 0.45, 0.8, 1), 0.0, 0.6, (0, 0, 0)),
     "bin_orange": ((0.9, 0.5, 0.15, 1), 0.0, 0.6, (0, 0, 0)),
     "socket": ((0.92, 0.92, 0.9, 1), 0.0, 0.6, (0, 0, 0)),
+    # Satin surfaces retain their tint under the dashboard's direct and ambient lighting.
+    "satin_alloy": ((0.58, 0.66, 0.76, 1), 0.42, 0.34, (0, 0, 0)),
+    "header_pin": ((0.97, 0.58, 0.11, 1), 0.38, 0.3, (0, 0, 0)),
+    "logic_mask": ((0.1, 0.025, 0.25, 1), 0.12, 0.43, (0, 0, 0)),
+    "motor_mask": ((0.4, 0.025, 0.05, 1), 0.12, 0.43, (0, 0, 0)),
+    "sensor_mask": ((0.01, 0.1, 0.35, 1), 0.12, 0.43, (0, 0, 0)),
     "pcb_green": ((0.06, 0.36, 0.16, 1), 0.15, 0.45, (0, 0, 0)),
     "pcb_blue": ((0.08, 0.22, 0.48, 1), 0.15, 0.45, (0, 0, 0)),
     "copper": ((0.78, 0.45, 0.24, 1), 0.95, 0.28, (0, 0, 0)),
@@ -453,6 +459,9 @@ class Builder:
         elif face == "+x":
             local_corners = ((0.0, -hh, hw), (0.0, -hh, -hw), (0.0, hh, -hw), (0.0, hh, hw))
             nrm = (1.0, 0.0, 0.0)
+        elif face == "-x":
+            local_corners = ((0.0, -hh, -hw), (0.0, -hh, hw), (0.0, hh, hw), (0.0, hh, -hw))
+            nrm = (-1.0, 0.0, 0.0)
         else:
             raise ValueError(f"Unsupported decal face: {face}")
         if rx != 0.0:
@@ -1181,6 +1190,27 @@ def _locker(b: Builder, w: float, h: float, d: float, bottom: float, doors: dict
     }
 
 
+def _enclosure_trim(b: Builder, key: str, w: float, h: float, d: float, cap: float) -> None:
+    """Roof grilles, identification strip and plinth. Reuse one texture on both fixed side covers."""
+    b.beveled_box("frame", (0, cap / 2, 0), (w, cap, d), 0.006)
+    b.beveled_box("frame", (0, h - cap / 2 - 0.0001, 0), (w, cap - 0.0002, d), 0.006)
+    b.decal("roof", textures.service_panel("roof"), (0, h, 0), w - 0.06, d - 0.07, face="+y", metallic=0.32)
+    strip = min(cap - 0.012, 0.092)
+    b.decal("identity", textures.equipment_face(key, 1, "header"), (0, h - cap / 2, d / 2 + 0.0003), w - 0.046, strip)
+    for sign in (-1, 1):
+        b.box("bezel_dark", (sign * w * 0.33, 0.022, d / 2 - 0.002), (w * 0.2, 0.023, 0.005))
+        b.box("satin_alloy", (sign * w * 0.33, 0.026, d / 2), (w * 0.14, 0.003, 0.001))
+        b.decal(
+            "service",
+            textures.service_panel("side"),
+            (sign * w / 2, h / 2, 0),
+            (d - 0.04) * 0.91,
+            (h - 2 * cap) * 0.95,
+            face="+x" if sign > 0 else "-x",
+            metallic=0.26,
+        )
+
+
 def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
     """Build a full-pitch enclosure from width, U count and depth, or preserve the original asset."""
     if dimensions is None:
@@ -1189,10 +1219,13 @@ def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
     b = Builder()
     span = units * U_PITCH
     h = span / 0.86
+    _enclosure_trim(b, f"{'Network' if w == 0.8 else 'Server'} rack    /    {units}U", w, h, d, 0.07 * h)
     for sign in (-1, 1):
-        b.box("frame", (0, h * (0.5 + sign * 0.465), 0), (w, 0.07 * h, d))
         name = "panel_left" if sign < 0 else "panel_right"
-        b.part(name, (sign * (w / 2 - 0.01), h / 2, 0)).box("panel", (0, 0, 0), (0.02, span, d - 0.04))
+        panel = b.part(name, (sign * (w / 2 - 0.0102), h / 2, 0))
+        panel.beveled_box("panel", (0, 0, 0), (0.02, span, d - 0.04), 0.003)
+        for z in (-d / 2 + 0.042, d / 2 - 0.042):
+            b.box("frame", (sign * (w / 2 - 0.025), h / 2, z), (0.049, span, 0.044))
         for face in (-1, 1):
             x = sign * 0.254
             z = face * (d / 2 - 0.06)
@@ -1217,7 +1250,14 @@ def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
             door = b.part(name, (side * w / 2, h / 2, face * (d / 2 - 0.01)))
             door.box("smoked_glass", (-side * leaf / 2, 0, 0), (leaf - 0.004, span, 0.008))
             door.box("frame", (-side * (leaf - 0.009), 0, 0), (0.014, span, 0.02))
-            door.box("rail", (-side * (leaf - 0.024), 0, face * 0.007), (0.012, 0.18, 0.006))
+            door.box("frame", (-side * 0.009, 0, 0), (0.018, span, 0.02))
+            for edge in (-1, 1):
+                door.box("frame", (-side * leaf / 2, edge * (span / 2 - 0.009), 0), (leaf, 0.018, 0.019))
+                door.cylinder("heatsink", (-side * 0.010, edge * span * 0.4, 0), 0.009, 0.095)
+            latch = -side * (leaf - 0.025)
+            door.rounded_box("bezel_dark", (latch, 0, face * 0.005), (0.038, 0.26, 0.008), 0.012)
+            door.box("aluminum_brushed", (latch, -0.025, face * 0.009), (0.011, 0.15, 0.002))
+            door.cylinder("satin_alloy", (latch, 0.084, face * 0.009), 0.009, 0.002, "z")
     _locker(b, 0.4826, span, d - 0.12, 0.07 * h, doors)
     return b
 
@@ -1230,20 +1270,53 @@ def rack_device(key: str) -> Builder:
     sliding = key in {"nvme-shelf", "disk-enclosure", "tape-library"}
     for sign in (-1, 1):
         _rack_ear(b, sign * 0.2313, h / 2, -0.004, h)
-        b.box("frame", (sign * 0.22, h / 2, -d / 2), (0.006, h, d - 0.02))
-        b.box("panel", (0, h / 2 + sign * (h / 2 - 0.002), -d / 2), (0.44, 0.004, d - 0.02))
+        b.beveled_box("cast_aluminum", (sign * 0.22, h / 2, -d / 2), (0.006, h, d - 0.02))
+        for i in range(14):
+            b.box("cavity", (sign * 0.223, h * 0.5, -d * (0.62 + i * 0.021)), (0.0006, h * 0.55, d * 0.009))
+        b.beveled_box("light_grey", (0, h / 2 + sign * (h / 2 - 0.0022), -d / 2), (0.44, 0.004, d - 0.02))
         b.box("rubber", (sign * 0.16, h / 2, -d + 0.006), (0.08, 0.032, 0.01))
         b.box("rail", (sign * 0.16, h / 2, -d + 0.002), (0.035, 0.018, 0.004))
     b.box("frame", (0, h / 2, -d + 0.012), (0.44, h, 0.008))
     for x in (-0.08, 0, 0.08):
         _fan_grille(b, x, h / 2, -d + 0.0045, min(0.033, h * 0.4), compact=True)
+    b.decal("lid", textures.service_panel("chassis"), (0, h, -d / 2), 0.433, d - 0.025, face="+y", metallic=0.25)
+    for x in (-0.042, 0.042):
+        _vector_rj45(b, x, h / 2, -d + 0.0082, face=-1, compact=True)
     face = b.part("media_tray") if sliding else b
     face.box("panel", (0, h / 2, -0.005), (0.433, h - 0.01, 0.01))
     face.decal("face", textures.equipment_face(key, units, style), (0, h / 2, 0.0005), 0.43, h - 0.012)
-    if style == "instrument":
-        b.box("screen", (-0.06, h / 2, 0.001), (0.22, 0.12, 0.002))
-        for y in (0.06, 0.14):
-            b.cylinder("rail", (0.15, y, 0.006), 0.024, 0.012, "z")
+    for sign in (-1, 1):
+        face.beveled_box("heatsink", (sign * 0.211, h / 2, 0.003), (0.008, h - 0.012, 0.006))
+        face.box("led_cyan", (sign * 0.211, h * 0.58, 0.006), (0.003, h * 0.24, 0.001))
+    if style == "bays":
+        cols, rows = textures.bay_layout(key)
+        pixels = units * 210 - 50
+        for row in range(rows):
+            y = h / 2 + (0.5 - (68 + (row + 1) * (pixels - 80) / rows - 20) / pixels) * (h - 0.012)
+            for col in range(cols):
+                x = 0.43 * ((col + 0.5) / cols - 0.5) * 1936 / 2048
+                width = 0.43 * 1936 / 2048 / cols
+                face.beveled_box("heatsink", (x, y, 0.0028), (width - 0.009, 0.004, 0.004))
+                face.box("satin_alloy", (x + width * 0.28, y, 0.005), (0.006, 0.003, 0.001))
+    elif style == "vent":
+        for i in range(4):
+            x = (i - 1.5) * 0.1016
+            face.box("satin_alloy", (x, h * 0.28, 0.003), (0.078, 0.004, 0.005))
+            face.box("led_green", (x - 0.042, h * 0.28, 0.002), (0.004, 0.004, 0.003))
+    elif style == "ports":
+        for sign in (-1, 1):
+            face.cylinder("satin_alloy", (sign * 0.198, h * 0.88, 0.0015), 0.002, 0.002, "z")
+    elif style == "instrument":
+        face.rounded_box("bezel_dark", (-0.067, h * 0.54, 0.003), (0.258, 0.15, 0.005), 0.009)
+        face.decal("scope", textures.telemetry("Mixed signal"), (-0.067, h * 0.54, 0.006), 0.24, 0.13, emissive=0.45)
+        for x in (0.097, 0.16):
+            for y in (0.065, 0.14):
+                face.cylinder("satin_alloy", (x, y, 0.005), 0.021, 0.01, "z")
+                face.cylinder("bezel_dark", (x, y, 0.011), 0.017, 0.002, "z")
+                face.box("led_white", (x, y + 0.012, 0.012), (0.002, 0.008, 0.001))
+        for i in range(4):
+            face.cylinder("satin_alloy", (-0.158 + i * 0.063, 0.022, 0.005), 0.009, 0.01, "z")
+            face.cylinder("cavity", (-0.158 + i * 0.063, 0.022, 0.01), 0.006, 0.002, "z")
     if sliding:
         face.box("rail", (0, 0.007, -d * 0.45), (0.43, 0.005, d * 0.88))
         b.storage_spec = {
@@ -1269,97 +1342,227 @@ def rack_device(key: str) -> Builder:
 
 
 def facility(key: str) -> Builder:
-    """Freestanding power, cooling and instrumentation enclosures."""
+    """Freestanding enclosures with metering, controls, fans or paired liquid headers."""
     b = Builder()
     w, h, d = FACILITIES[key]
+    finish = {
+        "power-distribution-cabinet": "light_grey",
+        "heat-exchanger": "light_grey",
+        "load-bank": "red_safety",
+        "plc-control-cabinet": "light_grey",
+        "instrument-stack": "cast_aluminum",
+        "automatic-transfer-switch": "cast_aluminum",
+    }.get(key, "panel")
+    _enclosure_trim(b, key, w, h, d, 0.08)
     for sign in (-1, 1):
-        b.box("frame", (0, h / 2 + sign * (h / 2 - 0.04), 0), (w, 0.08, d))
-        b.box("panel", (sign * (w / 2 - 0.012), h / 2, 0), (0.024, h - 0.16, d - 0.04))
+        b.beveled_box(finish, (sign * (w / 2 - 0.0122), h / 2, 0), (0.024, h - 0.16, d - 0.04), 0.003)
+        b.beveled_box(finish, (sign * (w / 2 - 0.012), h / 2, d / 2 - 0.015), (0.024, h - 0.16, 0.03))
     b.box("cavity", (0, h / 2, -d / 2 + 0.01), (w - 0.04, h - 0.16, 0.02))
     if key in {"battery-cabinet", "power-distribution-cabinet"}:
         door = b.part("door_front", (-w / 2, h / 2, d / 2 - 0.015))
-        door.box("panel", (w / 2, 0, 0), (w - 0.01, h - 0.17, 0.02))
-        door.box("rail", (w - 0.05, 0, 0.012), (0.018, 0.24, 0.006))
-        door.decal("label", textures.equipment_face(key, 2, "vent"), (w / 2, h * 0.33, 0.011), w * 0.8, 0.12)
+        door.beveled_box(finish, (w / 2, 0, 0), (w - 0.01, h - 0.17, 0.02))
+        door.decal("meter", textures.facility_door(key), (w / 2, 0, 0.0105), w - 0.042, h - 0.21)
+        door.rounded_box("bezel_dark", (w - 0.052, 0, 0.012), (0.052, 0.31, 0.003), 0.018)
+        door.box("satin_alloy", (w - 0.052, -0.025, 0.014), (0.016, 0.2, 0.002))
+        door.cylinder("rail", (w - 0.052, 0.109, 0.014), 0.011, 0.002, "z")
         _locker(b, w - 0.05, h - 0.16, d - 0.06, 0.08, {"door_front": -110})
     elif key in {"coolant-manifold", "liquid-cooling-cdu"}:
+        cdu = key == "liquid-cooling-cdu"
+        count = 6 if cdu else 10
+        pitch = 0.17
+        if cdu:
+            b.beveled_box("panel", (0, 1.66, 0), (w - 0.05, 0.51, d - 0.065))
+            b.decal("monitor", textures.telemetry("Thermal loop"), (0, 1.68, d / 2 - 0.031), 0.36, 0.19, emissive=0.35)
+            b.beveled_box("cast_aluminum", (0, 0.21, 0), (w - 0.05, 0.25, d - 0.065))
         for sign in (-1, 1):
+            color = "usb_blue" if sign < 0 else "red_safety"
             x = sign * w * 0.22
-            b.cylinder("rail", (x, h / 2, 0), 0.043, h - 0.16)
-            for i in range(10):
-                b.cylinder("screen" if sign < 0 else "chrome", (x, 0.2 + i * 0.17, d * 0.25), 0.024, d * 0.5, "z")
+            z = d / 2 - 0.16
+            b.cylinder("satin_alloy", (x, 0.99, z), 0.042, 1.8)
+            for i in range(count):
+                y = (0.43 if cdu else 0.2) + i * pitch
+                b.cylinder(color, (x, y, z), 0.047, 0.065)
+                b.cylinder("satin_alloy", (x, y, z + 0.08), 0.024, 0.15, "z")
+                b.cylinder(color, (x, y, d / 2 - 0.033), 0.036, 0.042, "z")
+                b.cylinder("satin_alloy", (x, y, d / 2 - 0.011), 0.03, 0.022, "z")
+                b.cylinder("cavity", (x, y, d / 2), 0.019, 0.0005, "z")
+                b.box(color, (x - sign * 0.041, y + 0.035, z + 0.073), (0.095, 0.014, 0.023))
+                if sign < 0:
+                    b.box("heatsink", (0, y, z - 0.063), (w - 0.048, 0.034, 0.046))
     elif key in {"fan-wall", "heat-exchanger", "in-row-cooler", "load-bank"}:
-        b.box("panel", (0, h / 2, d / 2 - 0.055), (w - 0.05, h - 0.16, 0.02))
+        b.box(finish, (0, h / 2, d / 2 - 0.025), (w - 0.05, h - 0.16, 0.02))
         columns = 2 if w > 1 else 1
-        rows = max(2, round(h * columns / w))
-        radius = min(w / columns, (h - 0.2) / rows) * 0.42
+        rows = {"heat-exchanger": 2, "load-bank": 2, "in-row-cooler": 6, "fan-wall": 3}[key]
+        radius = min(w / columns - 0.048, (h - 0.2) / rows) * 0.47
         for col in range(columns):
             for row in range(rows):
                 x = w * ((col + 0.5) / columns - 0.5)
                 y = 0.1 + (row + 0.5) * (h - 0.2) / rows
-                _fan_grille(b, x, y, d / 2 - 0.0045, radius, face=1, compact=True)
+                b.decal("rotor", textures.fan_rotor(), (x, y, d / 2 - 0.014), radius * 2, radius * 2)
+                b.cylinder("heatsink", (x, y, d / 2 - 0.008), radius * 0.22, 0.013, "z")
+                b.cylinder("rail", (x, y, d / 2 - 0.002), radius * 0.12, 0.004, "z")
+                for angle in (math.pi / 4, -math.pi / 4):
+                    b.rotated_box("rail", (x, y, d / 2 - 0.006), (radius * 2.25, 0.008, 0.004), rz=angle)
     else:
-        rows = 6 if key in {"instrument-stack", "modular-ups", "telecom-rectifier"} else 3
+        rows = {
+            "instrument-stack": 5,
+            "modular-ups": 6,
+            "telecom-rectifier": 7,
+            "automatic-transfer-switch": 2,
+            "plc-control-cabinet": 4,
+            "timing-reference": 8,
+        }[key]
         pitch = (h - 0.18) / rows
+        ports = key in {"timing-reference", "plc-control-cabinet"}
         for i in range(rows):
             y = 0.09 + (i + 0.5) * pitch
-            b.box("panel", (0, y, d / 2 - 0.03), (w - 0.05, pitch - 0.008, 0.05))
+            b.beveled_box(finish, (0, y, d / 2 - 0.03), (w - 0.05, pitch - 0.008, 0.05), 0.006)
             b.decal(
                 "module",
-                textures.equipment_face(
-                    key, 3, "ports" if key in {"timing-reference", "plc-control-cabinet"} else "vent"
-                ),
+                textures.equipment_face(key, 2 if ports else 3, "ports" if ports else "vent"),
                 (0, y, d / 2 - 0.004),
-                w - 0.08,
-                pitch * 0.72,
+                w - 0.1,
+                pitch * 0.85,
             )
-            b.box("screen", (-w * 0.25, y - 0.18 * pitch, d / 2 - 0.002), (0.12, 0.045, 0.004))
+            for sign in (-1, 1):
+                b.box("rail", (sign * (w / 2 - 0.04), y, d / 2 - 0.003), (0.012, pitch * 0.52, 0.006))
+            if key == "automatic-transfer-switch":
+                b.cylinder("yellow_safety", (0, y, d / 2 - 0.003), 0.119, 0.003, "z")
+                b.rotated_box("red_safety", (0, y, d / 2 - 0.001), (0.05, 0.19, 0.002), rz=0.5)
+            elif key == "instrument-stack" or (i == rows - 1 and not ports):
+                b.rounded_box("bezel_dark", (-0.09, y - 0.022, d / 2 - 0.003), (0.25, 0.147, 0.004), 0.008)
+                b.decal("lcd", textures.telemetry(key), (-0.09, y - 0.022, d / 2 - 0.0005), 0.232, 0.123, emissive=0.4)
+                for x in (0.093, 0.155):
+                    b.cylinder("satin_alloy", (x, y, d / 2 - 0.002), 0.023, 0.004, "z")
+                    b.cylinder("frame", (x, y, d / 2), 0.018, 0.0004, "z")
+            elif not ports:
+                b.box("satin_alloy", (0, y - 0.038, d / 2 - 0.002), (0.224, 0.012, 0.004))
+                b.box("led_green", (-0.18, y - 0.038, d / 2 - 0.002), (0.024, 0.011, 0.004))
     return b
 
 
 def computer_model(key: str) -> Builder:
-    """Open notebooks and compact desktop cases with front I/O."""
+    """Open notebooks and compact workstations with machined trim and populated I/O."""
     b = Builder()
     w, h, d = DESKTOPS[key]
     if "laptop" in key:
-        b.box("rail", (0, 0.008, 0), (w, 0.016, d))
-        b.box("frame", (0, h / 2, -d / 2 + 0.004), (w, h, 0.008))
-        b.box("screen", (0, h / 2 + 0.008, -d / 2 + 0.009), (w - 0.016, h - 0.04, 0.002))
-        for i in range(14):
-            for j in range(5):
-                b.box("frame", ((i - 6.5) * w / 15, 0.017, -d * 0.36 + j * 0.018), (w / 16, 0.002, 0.016))
-        b.box("panel", (0, 0.0165, d * 0.25), (0.10, 0.001, 0.059))
+        finish = "light_grey" if key == "laptop-13" else "cast_aluminum"
+        b.rounded_box(finish, (0, 0.008, 0), (w, 0.016, d), 0.011, axis="y")
+        b.rounded_box("bezel_dark", (0, (h + 0.016) / 2, -d / 2 + 0.004), (w, h - 0.016, 0.008), 0.01)
+        b.decal(
+            "desktop",
+            textures.desktop_display(),
+            (0, h / 2 + 0.008, -d / 2 + 0.0082),
+            w - 0.014,
+            h - 0.035,
+            emissive=0.4,
+        )
+        b.cylinder("glass", (0, h - 0.005, -d / 2 + 0.0085), 0.0019, 0.001, "z")
+        b.rounded_box("rubber", (0, 0.0165, -0.018), (w * 0.87, 0.001, d * 0.47), 0.005, axis="y")
+        b.decal("keyboard", textures.notebook_keys(), (0, 0.0171, -0.018), w * 0.86, d * 0.46, face="+y")
+        b.rounded_box("heatsink", (0, 0.0162, d * 0.3), (0.117, 0.0004, d * 0.31), 0.005, axis="y")
+        b.rounded_box(finish, (0, 0.0165, d * 0.3), (0.115, 0.0004, d * 0.30), 0.004, axis="y")
+        for sign in (-1, 1):
+            b.cylinder("heatsink", (sign * w * 0.32, 0.017, -d / 2 + 0.012), 0.005, 0.062, "x")
+            for i in range(23):
+                b.box("bezel_dark", (sign * w * 0.46, 0.0161, -0.055 + i * 0.0035), (0.009, 0.0002, 0.001))
+            for z in (-0.06, -0.038):
+                b.rounded_box("cavity", (sign * w / 2, 0.008, z), (0.0005, 0.005, 0.013), 0.002, axis="x")
     else:
-        b.box("panel", (0, h / 2, -0.002), (w, h, d - 0.004))
-        b.cylinder("led_green", (-w * 0.35, h * 0.5, d / 2 - 0.002), 0.005, 0.004, "z")
-        for x in (0, 0.025):
-            b.box("cavity", (x, h * 0.5, d / 2 - 0.002), (0.017, 0.007, 0.004))
-        for i in range(10):
-            b.box("frame", (0, h - 0.001, (i - 4.5) * d * 0.075), (w * 0.7, 0.002, d * 0.04))
+        tower = key == "sff-desktop"
+        finish = "frame" if tower else "light_grey"
+        b.rounded_box("rubber", (0, 0.002, 0), (w - 0.012, 0.004, d - 0.012), 0.009, axis="y")
+        b.rounded_box(finish, (0, h / 2, -0.0015), (w, h - 0.007, d - 0.004), 0.012, axis="y")
+        b.rounded_box("heatsink", (0, h - 0.004, 0), (w - 0.001, 0.002, d - 0.003), 0.011, axis="y")
+        b.rounded_box(finish, (0, h - 0.0015, 0), (w, 0.003, d - 0.003), 0.011, axis="y")
+        y = h * (0.82 if tower else 0.5)
+        b.rounded_box("bezel_dark", (0, y, d / 2 - 0.0025), (w - 0.022, 0.027, 0.003), 0.006)
+        for x in (-0.011, 0.011):
+            _usb_receptacle(b, x, y, d / 2 - 0.0026, 0.015, 0.007)
+        b.cylinder("rail", (-w * 0.29, y, d / 2 - 0.001), 0.007, 0.002, "z")
+        b.cylinder("led_cyan", (-w * 0.29, y, d / 2), 0.004, 0.0005, "z")
+        b.cylinder("cavity", (w * 0.29, y, d / 2 - 0.0005), 0.004, 0.001, "z")
+        if tower:
+            b.decal("intake", textures.service_panel("roof"), (0, h * 0.39, d / 2 - 0.0032), w * 0.82, h * 0.62)
+        else:
+            b.decal(
+                "lid",
+                textures.service_panel("chassis"),
+                (0, h + 0.0002, 0),
+                w * 0.83,
+                d * 0.86,
+                face="+y",
+                metallic=0.38,
+            )
+        _vector_rj45(b, 0, y, -d / 2 + 0.0082, face=-1)
+        for sign in (-1, 1):
+            _usb_receptacle(b, sign * 0.03, y, -d / 2 + 0.0026, 0.015, 0.007, face=-1)
+            for i in range(15):
+                b.box("cavity", (sign * w / 2, h * 0.48, (i - 7) * d * 0.041), (0.0004, h * 0.53, d * 0.015))
     return b
 
 
 def development_board(key: str) -> Builder:
-    """Board with headers, controller, connector and kit-specific peripherals."""
+    """Routed PCBs with raised ICs, gold contacts, passives and kit-specific connectors."""
     b = Builder()
     w, h, d = BOARDS[key]
-    b.box("pcb_green", (0, 0.001, 0), (w, 0.002, d))
-    for side in (-1, 1):
-        for i in range(14):
-            b.box("rail", ((i - 6.5) * w / 16, 0.006, side * (d / 2 - 0.004)), (0.002, 0.008, 0.002))
-    b.box("cavity", (0, 0.004, 0), (w * 0.25, 0.004, w * 0.25))
-    b.box("rail", (0, 0.006, d / 2 - 0.006), (0.014, 0.008, 0.012))
+    scale = w / 0.16
+    mask = {
+        "fpga-development-kit": "logic_mask",
+        "motor-control-development-board": "motor_mask",
+        "sensor-development-kit": "sensor_mask",
+    }[key]
+    b.beveled_box(mask, (0, 0.0009, 0), (w, 0.0018, d), 0.0003)
+    b.decal("silk", textures.board_silkscreen(key), (0, 0.00185, 0), w - 0.0007, d - 0.0007, face="+y", roughness=0.52)
+    for sign in (-1, 1):
+        z = sign * d * 0.46
+        b.box("chip_black", (0, 0.003, z), (w * 0.87, 0.002, d * 0.046))
+        for i in range(28):
+            b.box("header_pin", ((i - 13.5) * w / 32, 0.005, z), (0.001 * scale, 0.009, 0.001 * scale))
+        for side in (-1, 1):
+            x = side * w * 0.465
+            b.cylinder("header_pin", (x, 0.00195, z), w * 0.021, 0.0002)
+            b.cylinder("cavity", (x, 0.0021, z), w * 0.013, 0.0002)
+        for i in range(16):
+            pos = (i - 7.5) * w * 0.014
+            b.box("satin_alloy", (pos, 0.0024, sign * w * 0.127), (w * 0.006, 0.0009, w * 0.022))
+            b.box("satin_alloy", (sign * w * 0.127, 0.0024, pos), (w * 0.022, 0.0009, w * 0.006))
+    b.beveled_box("chip_black", (0, 0.004, 0), (w * 0.24, 0.004, w * 0.24), 0.0006)
+    b.cylinder("rail", (-0.09 * w, 0.0061, -0.09 * w), 0.006 * w, 0.0002)
+    b.decal("chip", textures.chip_marking(key), (0, 0.0062, 0), w * 0.18, w * 0.10, face="+y")
+    for i in range(10):
+        z = d * (i - 4.5) * 0.069
+        b.box("satin_alloy", (0.38 * w, 0.0024, z), (w * 0.048, 0.001, d * 0.029))
+        b.box("rubber", (0.38 * w, 0.0027, z), (w * 0.028, 0.0014, d * 0.03))
+    b.beveled_box("satin_alloy", (0, 0.005, d / 2 - 0.006), (0.016, 0.006, 0.012))
+    _usb_receptacle(b, 0, 0.005, d / 2 - 0.0024, 0.014, 0.006)
     if key.startswith("motor"):
         for i in range(3):
-            b.cylinder("panel", (-0.045, h / 2, (i - 1) * 0.025), 0.01, h)
-        b.box("green_terminal", (0.05, 0.01, 0), (0.022, 0.02, 0.07))
+            z = (i - 1) * 0.024
+            b.cylinder("bezel_dark", (-0.043, (h + 0.001) / 2, z), 0.01, h - 0.003)
+            b.cylinder("satin_alloy", (-0.043, h - 0.001, z), 0.009, 0.002)
+            for a in (0.0, math.pi / 2):
+                b.rotated_box("heatsink", (-0.043, h, z), (0.014, 0.0001, 0.0007), ry=a)
+            b.beveled_box("green_terminal", (0.036, 0.011, z), (0.022, 0.019, 0.023))
+            for offset in (-0.005, 0.005):
+                b.cylinder("satin_alloy", (0.036, 0.0205, z + offset), 0.004, 0.001)
+                b.box("cavity", (0.036, 0.0211, z + offset), (0.006, 0.0002, 0.001))
     elif key.startswith("fpga"):
-        b.box("rail", (-0.055, h / 2, 0), (0.03, h, 0.035))
+        b.beveled_box("heatsink", (-0.044, 0.005, 0), (0.033, 0.006, 0.047))
+        for i in range(10):
+            b.box("cast_aluminum", (-0.058 + i * 0.0031, 0.016, 0), (0.0015, 0.018, 0.046))
         for i in range(8):
-            b.box("led_green", (0.05, 0.004, (i - 3.5) * 0.008), (0.004, 0.004, 0.004))
+            z = (i - 3.5) * 0.008
+            b.box("led_green" if i % 3 else "led_amber", (0.031, 0.003, z), (0.005, 0.002, 0.003))
+            b.box("bezel_dark", (0.044, 0.004, z), (0.012, 0.004, 0.007))
+            b.box("white_enclosure", (0.044 + (i % 2 - 0.5) * 0.005, 0.007, z), (0.004, 0.002, 0.004))
     else:
-        b.cylinder("chrome", (0.023, h / 2, 0), 0.007, h)
-        b.box("screen", (-0.022, 0.005, 0), (0.012, 0.006, 0.012))
+        b.cylinder("satin_alloy", (0.019, 0.008, 0), 0.006, 0.016)
+        b.cylinder("cavity", (0.019, 0.016, 0), 0.0015, 0.0001)
+        b.beveled_box("heatsink", (-0.021, 0.004, 0), (0.012, 0.005, 0.012))
+        for i in (-1, 1):
+            b.box("rail", (-0.022, 0.003, i * 0.015), (0.007, 0.002, 0.007))
+            b.cylinder("red_safety" if i > 0 else "accent", (-0.022, 0.005, i * 0.015), 0.0025, 0.003)
     return b
 
 
