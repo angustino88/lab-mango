@@ -1,4 +1,4 @@
-name: prj-labmango-backend-refactor
+name: labmango-backend
 
 # Local development stack. First copy the env templates:
 #   cp .envs/.local/.django.example .envs/.local/.django
