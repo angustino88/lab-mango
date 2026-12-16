@@ -90247,16 +90247,13 @@
                       "readOnly": true
                     },
                     "recorded_by": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true
                     },
                     "recorded_at": {
@@ -90275,16 +90272,13 @@
                       "nullable": true
                     },
                     "voided_by": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true
                     },
                     "void_reason": {
@@ -90383,17 +90377,11 @@
                 "carrier": "string",
                 "delivery_note_number": "string",
                 "notes": "string",
-                "recorded_by": {
-                  "type": null,
-                  "description": null
-                },
+                "recorded_by": {},
                 "recorded_at": "2026-10-20T12:00:00Z",
                 "is_voided": true,
                 "voided_at": "2026-10-20T12:00:00Z",
-                "voided_by": {
-                  "type": null,
-                  "description": null
-                },
+                "voided_by": {},
                 "void_reason": "string",
                 "lines": [
                   {}
@@ -90629,16 +90617,13 @@
                       "readOnly": true
                     },
                     "recorded_by": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true
                     },
                     "recorded_at": {
@@ -90657,16 +90642,13 @@
                       "nullable": true
                     },
                     "voided_by": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true
                     },
                     "void_reason": {
@@ -90758,17 +90740,11 @@
                 "carrier": "string",
                 "delivery_note_number": "string",
                 "notes": "string",
-                "recorded_by": {
-                  "type": null,
-                  "description": null
-                },
+                "recorded_by": {},
                 "recorded_at": "2026-10-20T12:00:00Z",
                 "is_voided": true,
                 "voided_at": "2026-10-20T12:00:00Z",
-                "voided_by": {
-                  "type": null,
-                  "description": null
-                },
+                "voided_by": {},
                 "void_reason": "string",
                 "lines": [
                   {}
@@ -119683,20 +119659,25 @@
               "allOf": [
                 {
                   "type": "object",
-                  "description": "A lab coordinator or administrator taking part in a requisition (relation, REL-3).",
+                  "description": "REL-3 user relation ``{id, username, display_name}``.\n\nEvery user field (owner, creator, actor, auditor, borrower, ...) has this one shape, so a client can show the\ndisplay name and still offer the username. ``display_name`` is the display name, then the full name, then the\nusername. Duck-typed so any feature may use it without importing users.",
                   "properties": {
                     "id": {
                       "type": "integer",
                       "readOnly": true
                     },
-                    "name": {
+                    "username": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "display_name": {
                       "type": "string",
                       "readOnly": true
                     }
                   },
                   "required": [
+                    "display_name",
                     "id",
-                    "name"
+                    "username"
                   ]
                 }
               ],
@@ -119708,14 +119689,19 @@
                   "type": "integer",
                   "readOnly": true
                 },
-                "name": {
+                "username": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "display_name": {
                   "type": "string",
                   "readOnly": true
                 }
               },
               "required": [
+                "display_name",
                 "id",
-                "name"
+                "username"
               ]
             },
             "source_name": {
@@ -119920,7 +119906,8 @@
           },
           "source_user": {
             "id": 1,
-            "name": "string"
+            "username": "string",
+            "display_name": "string"
           },
           "source_name": "string",
           "status": {},
@@ -120351,20 +120338,25 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "description": "A lab coordinator or administrator taking part in a requisition (relation, REL-3).",
+                  "description": "REL-3 user relation ``{id, username, display_name}``.\n\nEvery user field (owner, creator, actor, auditor, borrower, ...) has this one shape, so a client can show the\ndisplay name and still offer the username. ``display_name`` is the display name, then the full name, then the\nusername. Duck-typed so any feature may use it without importing users.",
                   "properties": {
                     "id": {
                       "type": "integer",
                       "readOnly": true
                     },
-                    "name": {
+                    "username": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "display_name": {
                       "type": "string",
                       "readOnly": true
                     }
                   },
                   "required": [
+                    "display_name",
                     "id",
-                    "name"
+                    "username"
                   ]
                 }
               }
@@ -120377,7 +120369,8 @@
             "data": [
               {
                 "id": 1,
-                "name": "string"
+                "username": "string",
+                "display_name": "string"
               }
             ]
           }
@@ -128803,16 +128796,13 @@
                       "nullable": true
                     },
                     "actor": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true
                     },
                     "actor_ref": {
@@ -128881,10 +128871,7 @@
                 "entity_type": "string",
                 "entity_id": 1,
                 "item_id": 1,
-                "actor": {
-                  "type": null,
-                  "description": null
-                },
+                "actor": {},
                 "actor_ref": "string",
                 "request_id": "string",
                 "reason": "string",
@@ -130005,16 +129992,13 @@
                       "readOnly": true
                     },
                     "uploaded_by": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true
                     },
                     "uploaded_at": {
@@ -130033,16 +130017,13 @@
                       "nullable": true
                     },
                     "voided_by": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true
                     },
                     "void_reason": {
@@ -130096,17 +130077,11 @@
                   "type": null,
                   "description": null
                 },
-                "uploaded_by": {
-                  "type": null,
-                  "description": null
-                },
+                "uploaded_by": {},
                 "uploaded_at": "2026-10-20T12:00:00Z",
                 "is_voided": true,
                 "voided_at": "2026-10-20T12:00:00Z",
-                "voided_by": {
-                  "type": null,
-                  "description": null
-                },
+                "voided_by": {},
                 "void_reason": "string",
                 "download_url": "string"
               }
@@ -130349,28 +130324,13 @@
                     "readOnly": true
                   },
                   "uploaded_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "uploaded_at": {
@@ -130389,28 +130349,13 @@
                     "nullable": true
                   },
                   "voided_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "void_reason": {
@@ -130462,17 +130407,11 @@
                 "id": {},
                 "name": {}
               },
-              "uploaded_by": {
-                "id": {},
-                "name": {}
-              },
+              "uploaded_by": {},
               "uploaded_at": "2026-10-20T12:00:00Z",
               "is_voided": true,
               "voided_at": "2026-10-20T12:00:00Z",
-              "voided_by": {
-                "id": {},
-                "name": {}
-              },
+              "voided_by": {},
               "void_reason": "string",
               "download_url": "string"
             }
@@ -130842,28 +130781,13 @@
                     "readOnly": true
                   },
                   "uploaded_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "uploaded_at": {
@@ -130882,28 +130806,13 @@
                     "nullable": true
                   },
                   "voided_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "void_reason": {
@@ -130955,17 +130864,11 @@
                 "id": {},
                 "name": {}
               },
-              "uploaded_by": {
-                "id": {},
-                "name": {}
-              },
+              "uploaded_by": {},
               "uploaded_at": "2026-10-20T12:00:00Z",
               "is_voided": true,
               "voided_at": "2026-10-20T12:00:00Z",
-              "voided_by": {
-                "id": {},
-                "name": {}
-              },
+              "voided_by": {},
               "void_reason": "string",
               "download_url": "string"
             }
@@ -135456,16 +135359,13 @@
                       "readOnly": true
                     },
                     "actor": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true,
                       "description": "Who saved it; null for an API key or a removed account."
                     },
@@ -135499,10 +135399,7 @@
               {
                 "item_id": 1,
                 "field": {},
-                "actor": {
-                  "type": null,
-                  "description": null
-                },
+                "actor": {},
                 "changed_at": "2026-10-20T12:00:00Z",
                 "is_creation": true
               }
@@ -135635,16 +135532,13 @@
                       "readOnly": true
                     },
                     "recorded_by": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true
                     },
                     "recorded_at": {
@@ -135663,16 +135557,13 @@
                       "nullable": true
                     },
                     "voided_by": {
-                      "type": "object",
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
-                      "properties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "required": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
                       "readOnly": true
                     },
                     "void_reason": {
@@ -135748,17 +135639,11 @@
                 "carrier": "string",
                 "delivery_note_number": "string",
                 "notes": "string",
-                "recorded_by": {
-                  "type": null,
-                  "description": null
-                },
+                "recorded_by": {},
                 "recorded_at": "2026-10-20T12:00:00Z",
                 "is_voided": true,
                 "voided_at": "2026-10-20T12:00:00Z",
-                "voided_by": {
-                  "type": null,
-                  "description": null
-                },
+                "voided_by": {},
                 "void_reason": "string",
                 "lines": [
                   {}
@@ -136029,28 +135914,13 @@
                     "readOnly": true
                   },
                   "recorded_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "recorded_at": {
@@ -136069,28 +135939,13 @@
                     "nullable": true
                   },
                   "voided_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "void_reason": {
@@ -136163,17 +136018,11 @@
               "carrier": "string",
               "delivery_note_number": "string",
               "notes": "string",
-              "recorded_by": {
-                "id": {},
-                "name": {}
-              },
+              "recorded_by": {},
               "recorded_at": "2026-10-20T12:00:00Z",
               "is_voided": true,
               "voided_at": "2026-10-20T12:00:00Z",
-              "voided_by": {
-                "id": {},
-                "name": {}
-              },
+              "voided_by": {},
               "void_reason": "string",
               "lines": [
                 {}
@@ -136479,28 +136328,13 @@
                     "readOnly": true
                   },
                   "recorded_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "recorded_at": {
@@ -136519,28 +136353,13 @@
                     "nullable": true
                   },
                   "voided_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "void_reason": {
@@ -136613,17 +136432,11 @@
               "carrier": "string",
               "delivery_note_number": "string",
               "notes": "string",
-              "recorded_by": {
-                "id": {},
-                "name": {}
-              },
+              "recorded_by": {},
               "recorded_at": "2026-10-20T12:00:00Z",
               "is_voided": true,
               "voided_at": "2026-10-20T12:00:00Z",
-              "voided_by": {
-                "id": {},
-                "name": {}
-              },
+              "voided_by": {},
               "void_reason": "string",
               "lines": [
                 {}
@@ -136809,28 +136622,13 @@
                     "readOnly": true
                   },
                   "recorded_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "recorded_at": {
@@ -136849,28 +136647,13 @@
                     "nullable": true
                   },
                   "voided_by": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "id": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "name": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    },
-                    "required": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "void_reason": {
@@ -136943,17 +136726,11 @@
               "carrier": "string",
               "delivery_note_number": "string",
               "notes": "string",
-              "recorded_by": {
-                "id": {},
-                "name": {}
-              },
+              "recorded_by": {},
               "recorded_at": "2026-10-20T12:00:00Z",
               "is_voided": true,
               "voided_at": "2026-10-20T12:00:00Z",
-              "voided_by": {
-                "id": {},
-                "name": {}
-              },
+              "voided_by": {},
               "void_reason": "string",
               "lines": [
                 {}

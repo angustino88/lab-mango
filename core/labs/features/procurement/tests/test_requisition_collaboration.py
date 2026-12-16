@@ -68,7 +68,7 @@ def test_creator_owns_the_draft_other_coordinators_cannot_see_it_and_admins_only
     rid = create(api(owner))
 
     mine = detail(api(owner), rid).json()["data"]
-    assert mine["owner"] == {"id": owner.pk, "name": "owner"}
+    assert mine["owner"] == {"id": owner.pk, "username": "owner", "display_name": "owner"}
     assert mine["access"] == {
         "role": {"value": "owner", "label": "Owner"},
         "can_edit_draft": True,
@@ -109,7 +109,7 @@ def test_invited_editor_edits_viewer_reads_and_revocation_takes_effect():
     assert line["version"] == 1
     add_line(api(viewer), rid, 403)
     listed = api(owner).get(f"{ROOT}/{rid}/collaborators").json()["data"]
-    assert [(row["user"]["name"], row["role"]["value"]) for row in listed["collaborators"]] == [
+    assert [(row["user"]["display_name"], row["role"]["value"]) for row in listed["collaborators"]] == [
         ("editor", "editor"),
         ("viewer", "viewer"),
     ]
@@ -230,9 +230,9 @@ def test_presence_reports_who_has_the_requisition_open():
     rid = create(api(owner))
     invite(api(owner), rid, editor, "viewer")
     first = api(owner).post(f"{ROOT}/{rid}/actions/report-presence").json()["data"]
-    assert [row["name"] for row in first["online"]] == ["present-owner"]
+    assert [row["display_name"] for row in first["online"]] == ["present-owner"]
     second = api(editor).post(f"{ROOT}/{rid}/actions/report-presence").json()["data"]
-    assert [row["name"] for row in second["online"]] == ["present-editor", "present-owner"]
+    assert [row["display_name"] for row in second["online"]] == ["present-editor", "present-owner"]
     assert second["version"] == detail(api(owner), rid).json()["data"]["version"]
     assert api(owner).post(f"{ROOT}/999999/actions/report-presence").status_code == 404
 

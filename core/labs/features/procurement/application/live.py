@@ -28,10 +28,12 @@ SHEET_FIELDS = (
 
 
 def person_ref(user) -> dict[str, int | str] | None:
+    """The standard user relation ``{id, username, display_name}`` (REL-3), as in the HTTP responses."""
     if user is None or not getattr(user, "pk", None):
         return None
-    name = getattr(user, "display_name", "") or user.get_full_name() or user.get_username()
-    return {"id": user.pk, "name": name}
+    username = user.get_username()
+    display_name = getattr(user, "display_name", "") or user.get_full_name() or username
+    return {"id": user.pk, "username": username, "display_name": display_name}
 
 
 # Set while one command writes many lines, so watchers get one message (and refetch once) per command.

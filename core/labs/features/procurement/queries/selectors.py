@@ -346,8 +346,8 @@ def list_source_units() -> list[SourceUnit]:
     ]
 
 
-def list_source_people(*, search: str = "", limit: int = 20) -> list[dict[str, object]]:
-    """Active Lab Mango users a transfer can come from (at most ``limit`` matches, by name)."""
+def list_source_people(*, search: str = "", limit: int = 20) -> list:
+    """Active Lab Mango users a transfer can come from (at most ``limit`` matches, by name). Returns users."""
     people = get_user_model().objects.filter(is_active=True)
     term = search.strip()
     if term:
@@ -358,7 +358,4 @@ def list_source_people(*, search: str = "", limit: int = 20) -> list[dict[str, o
             | Q(last_name__icontains=term)
             | Q(email__icontains=term)
         )
-    return [
-        {"id": user.pk, "name": user.display_name or user.get_full_name() or user.get_username()}
-        for user in people.order_by("display_name", "username")[:limit]
-    ]
+    return list(people.order_by("display_name", "username")[:limit])

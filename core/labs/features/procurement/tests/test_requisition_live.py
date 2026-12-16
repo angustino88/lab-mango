@@ -55,7 +55,7 @@ def test_committed_line_changes_are_announced_with_the_actor_and_line(published,
     assert len(changes) == 1
     change = changes[0]
     assert change["item_id"] == line.json()["data"]["id"]
-    assert change["actor"] == {"id": editor.pk, "name": "live-editor"}
+    assert change["actor"] == {"id": editor.pk, "username": "live-editor", "display_name": "live-editor"}
     assert change["version"] == api(owner).get(f"{ROOT}/{rid}").json()["data"]["version"]
     assert "quantity" not in json.dumps(change)  # ids only; values are read over HTTP
 
@@ -80,7 +80,7 @@ def test_presence_shares_which_cell_each_person_edits_and_pushes_only_changes(pu
     data = presence(api(editor), rid, editing_item_id=item_id, editing_field="quantity", is_typing=True)
     assert data["editing"] == [
         {
-            "user": {"id": editor.pk, "name": "cell-editor"},
+            "user": {"id": editor.pk, "username": "cell-editor", "display_name": "cell-editor"},
             "item_id": item_id,
             "field": {"value": "quantity", "label": "Quantity"},
             "is_typing": True,
@@ -98,8 +98,8 @@ def test_presence_shares_which_cell_each_person_edits_and_pushes_only_changes(pu
     assert published[-1][1]["editing"] == []
 
     data = presence(api(editor), rid, leaving=True)
-    assert [row["name"] for row in data["online"]] == ["cell-owner"]
-    assert [row["name"] for row in published[-1][1]["online"]] == ["cell-owner"]
+    assert [row["display_name"] for row in data["online"]] == ["cell-owner"]
+    assert [row["display_name"] for row in published[-1][1]["online"]] == ["cell-owner"]
 
 
 def test_presence_rejects_unknown_fields():
@@ -150,7 +150,7 @@ def test_presence_without_redis_reports_only_the_caller(monkeypatch, published):
 
     monkeypatch.setattr("core.websocket.presence._get_sync_redis", unavailable)
     data = presence(api(owner), rid)
-    assert [row["name"] for row in data["online"]] == ["offline-owner"]
+    assert [row["display_name"] for row in data["online"]] == ["offline-owner"]
     assert published == []
 
 
