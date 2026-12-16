@@ -147,6 +147,8 @@ class Builder:
         self.textured: dict[str, _TexturedMesh] = {}
         self.parts: list[tuple[str, Vec, Builder]] = []
         self.storage_spec: dict[str, Any] | None = None
+        # Extra ``asset.extras`` entries besides ``labmango_storage``, e.g. ``labmango_rack``.
+        self.extras: dict[str, Any] = {}
 
     def part(self, name: str, pivot: Vec = (0.0, 0.0, 0.0)) -> "Builder":
         """Create an independently articulated child glTF node positioned at ``pivot``."""
@@ -1024,10 +1026,12 @@ class Builder:
                 child_indices.append(node_idx)
             gltf["nodes"][0]["children"] = child_indices
 
+        extras = dict(self.extras)
         if self.storage_spec is not None:
             known_nodes = {node["name"] for node in gltf["nodes"] if "name" in node}
-            normalized_spec = validate_storage_spec(self.storage_spec, known_nodes=known_nodes)
-            gltf["asset"]["extras"] = {"labmango_storage": normalized_spec}
+            extras["labmango_storage"] = validate_storage_spec(self.storage_spec, known_nodes=known_nodes)
+        if extras:
+            gltf["asset"]["extras"] = extras
 
         gltf["buffers"].append({"byteLength": len(blob)})
         payload = json.dumps(gltf, separators=(",", ":"), sort_keys=True).encode()
@@ -1110,6 +1114,26 @@ def _drawer_tray(
 
 
 U_PITCH = 0.04445
+# Plinth and roof height of the generated rack shells; with the U span this gives a realistic overall
+# height (42U: 2047 mm, 45U: 2180 mm, 48U: 2313 mm).
+RACK_SHELL_CAP = 0.09
+RACK_ZONE_SCHEMA_VERSION = 1
+
+
+def rack_zone(units: int, bottom: float) -> dict[str, Any]:
+    """``asset.extras.labmango_rack``: where the mounting rails' U span starts and ends, in metres from the floor.
+
+    The dashboard draws mounted units inside this span. Without it, it falls back to 7 %–93 % of the model
+    height (the original ``server-rack``).
+    """
+    return {
+        "schema_version": RACK_ZONE_SCHEMA_VERSION,
+        "units": units,
+        "u_bottom_m": round(bottom, 6),
+        "u_top_m": round(bottom + units * U_PITCH, 6),
+    }
+
+
 RACK_SHELLS = {
     f"{'network' if width == 800 else 'server'}-rack-{units}u-{width}x{depth}": (width / 1000, units, depth / 1000)
     for width in (600, 800)
@@ -1212,14 +1236,20 @@ def _enclosure_trim(b: Builder, key: str, w: float, h: float, d: float, cap: flo
 
 
 def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
-    """Build a full-pitch enclosure from width, U count and depth, or preserve the original asset."""
+    """Build a full-pitch enclosure from width, U count and depth, or preserve the original asset.
+
+    The overall height is the U span plus a fixed plinth and roof. The U span is recorded in
+    ``asset.extras.labmango_rack`` (see ``rack_zone``) so the dashboard places mounted units on the rails.
+    """
     if dimensions is None:
         return _legacy_server_rack()
     w, units, d = dimensions
     b = Builder()
     span = units * U_PITCH
-    h = span / 0.86
-    _enclosure_trim(b, f"{'Network' if w == 0.8 else 'Server'} rack    /    {units}U", w, h, d, 0.07 * h)
+    cap = RACK_SHELL_CAP
+    h = span + 2 * cap
+    b.extras["labmango_rack"] = rack_zone(units, cap)
+    _enclosure_trim(b, f"{'Network' if w == 0.8 else 'Server'} rack    /    {units}U", w, h, d, cap)
     for sign in (-1, 1):
         name = "panel_left" if sign < 0 else "panel_right"
         panel = b.part(name, (sign * (w / 2 - 0.0102), h / 2, 0))
@@ -1258,7 +1288,7 @@ def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
             door.rounded_box("bezel_dark", (latch, 0, face * 0.005), (0.038, 0.26, 0.008), 0.012)
             door.box("aluminum_brushed", (latch, -0.025, face * 0.009), (0.011, 0.15, 0.002))
             door.cylinder("satin_alloy", (latch, 0.084, face * 0.009), 0.009, 0.002, "z")
-    _locker(b, 0.4826, span, d - 0.12, 0.07 * h, doors)
+    _locker(b, 0.4826, span, d - 0.12, cap, doors)
     return b
 
 

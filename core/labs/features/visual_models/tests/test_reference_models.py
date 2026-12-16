@@ -13,6 +13,7 @@ from core.labs.features.visual_models.reference_models import (
     FACILITIES,
     RACK_DEVICE_UNITS,
     RACK_DEVICES,
+    RACK_SHELL_CAP,
     RACK_SHELLS,
     REFERENCE_MODELS,
     build_glb,
@@ -536,19 +537,28 @@ def test_dcim_dimensions_and_nodes(model):
         assert actuator["node"] in names
     if model.key in RACK_SHELLS:
         w, u, d = RACK_SHELLS[model.key]
-        assert size == pytest.approx([w, u * 0.04445 / 0.86, d], abs=0.001)
+        assert size == pytest.approx([w, u * 0.04445 + 2 * RACK_SHELL_CAP, d], abs=0.001)
+        zone = data["asset"]["extras"]["labmango_rack"]
+        assert zone == {
+            "schema_version": 1,
+            "units": u,
+            "u_bottom_m": pytest.approx(RACK_SHELL_CAP),
+            "u_top_m": pytest.approx(RACK_SHELL_CAP + u * 0.04445),
+        }
         assert {"door_front", "panel_left", "panel_right"} <= names
         assert len(spec["actuators"]) == (3 if w == 0.8 else 2)
         rail = next(i for i, m in enumerate(data["materials"]) if m["name"] == "rail")
         prim = next(p for p in data["meshes"][0]["primitives"] if p["material"] == rail)
         bounds = data["accessors"][prim["attributes"]["POSITION"]]
         start, end = bounds["min"][1], bounds["max"][1]
-        assert start >= size[1] * 0.07 - 1e-6 and end <= size[1] * 0.93 + 1e-6
-        assert end - start == pytest.approx(u * 0.04445, rel=0.01)
+        assert start == pytest.approx(zone["u_bottom_m"], abs=1e-6)
+        assert end == pytest.approx(zone["u_top_m"], abs=1e-6)
     elif model.key in RACK_DEVICE_UNITS:
         assert size[:2] == pytest.approx([0.4826, RACK_DEVICE_UNITS[model.key] * 0.04445 - 0.0008], abs=0.0001)
     else:
         assert size == pytest.approx((FACILITIES | DESKTOPS | BOARDS)[model.key], abs=0.001)
+    if model.key not in RACK_SHELLS:
+        assert "labmango_rack" not in data["asset"].get("extras", {})
 
 
 def test_dcim_catalog_aliases():
@@ -567,3 +577,50 @@ def test_dcim_catalog_aliases():
                 for alias in aliases:
                     assert match_reference(alias, table) == key
     assert match_reference("rack", STATION_TYPE_WORDS) == "server-rack"
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        ("Laptops", "laptop-13"),
+        ("Workstation laptops", "workstation-laptop-16"),
+        ("Patch panels", "copper-patch-panel"),
+        ("Fiber patch panels", "fiber-patch-panel"),
+        ("Mini PCs", "mini-pc"),
+        ("GPU servers", "gpu-server"),
+        ("Rack servers", "rack-server"),
+        ("Disk enclosures", "disk-enclosure"),
+        ("Tape libraries", "tape-library"),
+        ("Spine switches", "spine-switch"),
+        ("Rack batteries", "rack-battery"),
+    ],
+)
+def test_dcim_category_plurals(name, key):
+    from core.labs.features.visual_models.application.reference import CATEGORY_WORDS
+
+    assert match_reference(name, CATEGORY_WORDS) == key
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        ("UPS room", "modular-ups"),
+        ("PDU", "power-distribution-cabinet"),
+        ("Lab bench with UPS", "lab-workbench"),
+        ("UPS rack", "server-rack"),
+        ("Battery cabinets", "battery-cabinet"),
+        ("In-row coolers", "in-row-cooler"),
+        ("CRAH unit", None),
+        ("Network racks", "network-rack-42u-800x1000"),
+    ],
+)
+def test_dcim_station_type_order(name, key):
+    from core.labs.features.visual_models.application.reference import STATION_TYPE_WORDS
+
+    assert match_reference(name, STATION_TYPE_WORDS) == key
+
+
+def test_only_generated_rack_shells_carry_a_rack_zone():
+    legacy = next(m for m in REFERENCE_MODELS if m.key == "server-rack")
+    data, _, _ = _bounds(build_glb(legacy))
+    assert "extras" not in data["asset"]

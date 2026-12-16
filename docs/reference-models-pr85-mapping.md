@@ -81,7 +81,7 @@ For composition rows, choose a shell by width, depth and U count. Use the placem
 
 ## Rack dimensions
 
-New shells use `server-rack-{U}u-600x{depth}` or `network-rack-{U}u-800x{depth}`. Choose 42, 45 or 48 U and depths of 1000, 1070 or 1200 mm. Overall height equals U × 44.45 mm / 0.86. The legacy 42U asset retains its original dimensions and SHA-256. The 12U open frame is unchanged.
+New shells use `server-rack-{U}u-600x{depth}` or `network-rack-{U}u-800x{depth}`. Choose 42, 45 or 48 U and depths of 1000, 1070 or 1200 mm. Overall height equals U × 44.45 mm plus a 90 mm plinth and a 90 mm roof, and `asset.extras.labmango_rack` records where the U span starts and ends. The legacy 42U asset retains its original dimensions and SHA-256. The 12U open frame is unchanged.
 
 | Device | U | Depth (mm) |
 | --- | ---: | ---: |
