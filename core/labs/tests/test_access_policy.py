@@ -5,7 +5,9 @@
   bookings (own bookings are enforced per object).
 * Plain Labs user also reads the organisation lookups (departments, groups) other screens need
   (equipment R9, owner decision 2026-11-10).
-* Coordinator and admin: everything, except the admin-only areas below.
+* Coordinator and admin: everything, except the admin-only areas and the finance routes below.
+* Finance (expenses and finance reports): only Lab Coordinators and Lab Administrators who also hold the Lab Finance
+  extra role; a Lab Member's extra role counts for nothing (owner decision 2026-12-16).
 * Admin only: the data workbook import, template download included (owner decision 2026-11-16).
 * Plain Labs user also reads the booking bench picker (benches/booking-choices), which the booking screen
   needs (owner decision 2026-11-17).
@@ -21,7 +23,7 @@ from django.urls import get_resolver
 from django.urls.resolvers import URLPattern, URLResolver
 from rest_framework.test import APIClient, APIRequestFactory
 
-from core.labs.features.base.access import ORGANIZATION_ACCESS
+from core.labs.features.base.access import FINANCE_ACCESS, ORGANIZATION_ACCESS
 from core.users.models import URSGroup
 from tests.factories import UserFactory
 
@@ -76,8 +78,8 @@ def _feature(view_class) -> str:
     return parts[3] if parts[:3] == ["core", "labs", "features"] else view_class.__module__
 
 
-def _user(username, role=None):
-    user = UserFactory(username=username)
+def _user(username, role=None, *, extra_labs_roles=()):
+    user = UserFactory(username=username, extra_labs_roles=list(extra_labs_roles))
     if role:
         group = Group.objects.create(name=f"access-policy-{username}")
         URSGroup.objects.create(group=group, urs_group_id=next(_URS_IDS), labs_role=role)
@@ -99,6 +101,8 @@ def test_every_labs_route_follows_the_policy():
     plain = _user("policy-plain", "member")
     coordinator = _user("policy-coord", "coord")
     admin = _user("policy-admin", "admin")
+    finance = _user("policy-finance", "coord", extra_labs_roles=["finance"])
+    member_finance = _user("policy-member-finance", "member", extra_labs_roles=["finance"])
     problems = []
     for view_class, route in sorted(views.items(), key=lambda item: item[1]):
         feature = _feature(view_class)
@@ -115,7 +119,14 @@ def test_every_labs_route_follows_the_policy():
                 problems.append(f"{route}: no-role user can read")
             if _permits(view_class, plain, "GET") is not expected_plain:
                 problems.append(f"{route}: plain user read should be {expected_plain}")
-            if feature in ADMIN_ONLY_FEATURES:
+            if view_class.permission_classes == FINANCE_ACCESS:
+                if _permits(view_class, coordinator, "GET") or _permits(view_class, admin, "GET"):
+                    problems.append(f"{route}: a coordinator or admin without Lab Finance can read finance")
+                if _permits(view_class, member_finance, "GET"):
+                    problems.append(f"{route}: a Lab Member's finance role counts")
+                if not _permits(view_class, finance, "GET"):
+                    problems.append(f"{route}: Lab Finance coordinator cannot read")
+            elif feature in ADMIN_ONLY_FEATURES:
                 if _permits(view_class, coordinator, "GET"):
                     problems.append(f"{route}: coordinator can read an admin-only area")
                 if not _permits(view_class, admin, "GET"):

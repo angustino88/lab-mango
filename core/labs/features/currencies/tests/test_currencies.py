@@ -21,10 +21,13 @@ _URS_SEQUENCE = itertools.count(770000)
 _ROOM_SEQUENCE = itertools.count(1)
 
 
-def _client_with_role(api_client, user, role):
+def _client_with_role(api_client, user, role, *, finance=False):
     group, _ = Group.objects.get_or_create(name=f"currency-{role}")
     URSGroup.objects.get_or_create(group=group, defaults={"urs_group_id": next(_URS_SEQUENCE), "labs_role": role})
     user.groups.add(group)
+    if finance:  # expenses and finance reports need the Lab Finance extra role
+        user.extra_labs_roles = ["finance"]
+        user.save(update_fields=["extra_labs_roles"])
     api_client.force_authenticate(user=user)
     return api_client
 
@@ -104,7 +107,7 @@ def test_endpoint_needs_a_labs_role(api_client, user):
 
 
 def test_expense_without_listed_currency_is_rejected(api_client, user):
-    client = _client_with_role(api_client, user, "admin")
+    client = _client_with_role(api_client, user, "admin", finance=True)
     number = next(_ROOM_SEQUENCE)
     room = Room.objects.create(sku=f"RM-CUR-{number:03d}", name=f"Currency Room {number}")
     payload = {
@@ -126,7 +129,7 @@ def test_expense_without_listed_currency_is_rejected(api_client, user):
 
 def test_financial_report_defaults_to_the_admin_default_currency(api_client, user):
     _make_default("VND")
-    client = _client_with_role(api_client, user, "admin")
+    client = _client_with_role(api_client, user, "admin", finance=True)
     response = client.get("/api/labs/expenses/report")
     assert response.status_code == 200, response.content
     body = response.json()

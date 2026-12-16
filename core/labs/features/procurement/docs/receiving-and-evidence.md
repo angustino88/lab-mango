@@ -213,7 +213,7 @@ Cairo/Pango system libraries in the image).
 | Order changes cite the counterparty's document (close, replace, amend, reprice) | — | `require_change_evidence`: ≥ 1 active, non-receipt document of an order-change type on this requisition |
 | The company's order cites its PO; steps back (cancel or return a sent request, void, remove a link) cite a correction record | — | `require_change_evidence` with `COMPANY_ORDER_EVIDENCE_TYPES`; `require_correction_evidence` (`CORRECTION_EVIDENCE_TYPES`, never the voided document) |
 | A transfer names one source: a department (and its group), a user, or a typed-in name | Checks `requisition_source_only_for_transfers`, `requisition_source_group_has_department`, `requisition_source_single_kind`; PROTECT foreign keys | `resolve_transfer_source`: active units and users, group of the department; required before approval |
-| Storekeepers raise internal transfers only, always approved by someone else | — | `require_channel_allowed` on create, duplicate and channel change; `approval_required(requisition)` |
+| A storekeeper's own requisition is always approved by someone else; receiving without requesting allows internal transfers only | — | `approval_required(requisition)` (creator holds `procurement.receive`); `require_channel_allowed` on create, duplicate and channel change |
 | A closed line has a reason; a line never replaces itself | Checks `requisition_item_closed_has_reason`, `requisition_item_not_self_replacing` | Reason code validated; the replaced line is locked and must belong to the requisition |
 | At most 500 lines per requisition | — | `require_line_capacity` on every path that adds lines |
 | Who may receive: owner, editors and storekeepers (`procurement.receive`, sent requisitions only) | — | `require_requisition_capability(..., RECEIVE)` before the view and again under the requisition lock in `record_goods_receipt` |
@@ -226,7 +226,7 @@ Cairo/Pango system libraries in the image).
 * A PostgreSQL superuser can bypass triggers; the hash chain then still detects the change. For stronger
   guarantees, periodically anchor `head_hash` outside the database (e.g. signed export, RFC 3161 timestamp).
 * Approval with segregation of duties (requester ≠ approver, editors cannot approve) is implemented and optional
-  (`PROCUREMENT_APPROVAL_REQUIRED`); it is always required for a storekeeper's own transfer. Budget checks remain out of scope.
+  (`PROCUREMENT_APPROVAL_REQUIRED`); it is always required for a requisition a storekeeper raised. Budget checks remain out of scope.
 * No integration with the company procurement system: requests and signed records are exchanged as PDFs and the
   references are typed in. An API integration (push request, receive PO/status webhooks) needs the company system's
   interface.

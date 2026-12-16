@@ -90,16 +90,19 @@ class DecideApprovalInput:
 
 
 def raised_by_storekeeper(requisition: Requisition) -> bool:
-    """The request was raised by someone who receives goods but may not request them (a storekeeper's transfer)."""
+    """The request was raised by someone who receives goods (a storekeeper), so they could receive it themselves.
+
+    Storekeeper is an extra role held by Lab Coordinators and Lab Administrators, who may also request goods.
+    """
     creator = requisition.creator
-    return creator is not None and not has_permission(creator, LabsPermission.PROCUREMENT_REQUEST)
+    return creator is not None and has_permission(creator, LabsPermission.PROCUREMENT_RECEIVE)
 
 
 def approval_required(requisition: Requisition | None = None) -> bool:
     """Whether committing needs an approval: always when the setting is on, and for a storekeeper's own request.
 
-    Segregation of duties: a storekeeper may raise an internal transfer and later receives it, so someone who may
-    approve requisitions (and did not edit the draft) confirms the transfer before it is committed.
+    Segregation of duties: a storekeeper may raise a request and later receives it, so someone who may approve
+    requisitions (and did not edit the draft) confirms it before it is committed.
     """
     if getattr(settings, "PROCUREMENT_APPROVAL_REQUIRED", False):
         return True

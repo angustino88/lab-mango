@@ -22,6 +22,7 @@ from core.users.models import URSGroup
 from core.users.permissions import ALL_PERMISSIONS, LabsPermission
 from core.users.roles import LabsRole
 from core.users.tests.factories import UserFactory
+from tests.factories import grant_labs_role
 
 pytestmark = pytest.mark.django_db
 
@@ -172,6 +173,69 @@ class TestLabsAccessPolicy:
     def test_policy_documents_its_permissions(self):
         assert self.POLICY.__name__ == "TestPolicy"
         assert self.POLICY.__doc__ == "Reads: dashboard.read. Writes: lab_operations.manage."
+
+
+class TestExtraLabsRoles:
+    """Lab Storekeeper and Lab Finance count only for Lab Coordinators and Lab Administrators."""
+
+    @pytest.mark.parametrize("main_role", ["coord", "admin"])
+    def test_given_extra_roles_count_for_coordinators_and_administrators(self, main_role):
+        user = _user_with_roles(f"extra-{main_role}", main_role)
+        type(user).objects.filter(pk=user.pk).update(extra_labs_roles=["finance", "storekeeper"])
+        user.refresh_from_db()
+
+        assert effective_labs_roles(user) == {main_role, "storekeeper", "finance"}
+        assert has_permission(user, LabsPermission.PROCUREMENT_RECEIVE)
+        assert has_permission(user, LabsPermission.FINANCE_MANAGE)
+
+    @pytest.mark.parametrize("main_roles", [(), ("member",)], ids=["no-role", "member"])
+    def test_extra_roles_grant_nothing_without_coordinator_or_administrator(self, main_roles):
+        given = UserFactory(username=f"extra-given-{len(main_roles)}", extra_labs_roles=["storekeeper", "finance"])
+        for role in main_roles:
+            grant_labs_role(given, role)
+        from_urs = _user_with_roles(f"extra-urs-{len(main_roles)}", "storekeeper", "finance", *main_roles)
+
+        for user in (given, from_urs):
+            assert effective_labs_roles(user) == set(main_roles)
+            assert not has_permission(user, LabsPermission.PROCUREMENT_RECEIVE)
+            assert not has_permission(user, LabsPermission.FINANCE_MANAGE)
+
+    def test_extra_roles_from_a_urs_group_count_for_coordinators(self):
+        user = _user_with_roles("extra-urs-coord", "coord", "storekeeper")
+
+        assert effective_labs_roles(user) == {"coord", "storekeeper"}
+
+    def test_finance_is_no_longer_part_of_coordinator_or_administrator(self):
+        coord = _user_with_roles("finance-less-coord", "coord")
+        admin = _user_with_roles("finance-less-admin", "admin")
+
+        assert not has_permission(coord, LabsPermission.FINANCE_MANAGE)
+        assert not has_permission(admin, LabsPermission.FINANCE_MANAGE)
+        assert has_permission(UserFactory(username="finance-super", is_superuser=True), LabsPermission.FINANCE_MANAGE)
+
+    @pytest.mark.parametrize("roles", [["admin"], ["coord"], ["member"], ["unknown"], ["storekeeper", "admin"]])
+    def test_only_extra_roles_can_be_given_directly(self, roles):
+        user = UserFactory(username=f"extra-bad-{'-'.join(roles)}")
+        with pytest.raises(IntegrityError), transaction.atomic():
+            type(user).objects.filter(pk=user.pk).update(extra_labs_roles=roles)
+
+    @pytest.mark.parametrize("permission", [LabsPermission.PROCUREMENT_RECEIVE, LabsPermission.FINANCE_MANAGE])
+    def test_users_with_permission_applies_eligibility(self, permission, django_assert_num_queries):
+        extra = "storekeeper" if permission == LabsPermission.PROCUREMENT_RECEIVE else "finance"
+        given_coord = UserFactory(username="holder-given-coord", extra_labs_roles=[extra])
+        grant_labs_role(given_coord, "coord")
+        urs_admin = _user_with_roles("holder-urs-admin", "admin", extra)
+        superuser = _user_with_roles("holder-extra-super", superuser=True)
+        member = UserFactory(username="holder-given-member", extra_labs_roles=[extra])
+        grant_labs_role(member, "member")
+        UserFactory(username="holder-given-only", extra_labs_roles=[extra])
+        _user_with_roles("holder-urs-only", extra)
+        _user_with_roles("holder-plain-coord", "coord")
+
+        with django_assert_num_queries(1):
+            holders = list(users_with_permission(permission))
+
+        assert sorted(u.pk for u in holders) == sorted([given_coord.pk, urs_admin.pk, superuser.pk])
 
 
 class TestUsersWithPermission:

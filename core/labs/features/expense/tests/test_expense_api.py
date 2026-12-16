@@ -26,6 +26,7 @@ def _admin_client(api_client, user):
         labs_role="admin",
     )
     user.groups.add(group)
+    _give_finance(user)
     api_client.force_authenticate(user=user)
     return api_client
 
@@ -152,7 +153,13 @@ def _room_content_type_id():
     return ContentType.objects.get_for_model(Room).pk
 
 
-def _coord_client(api_client, user):
+def _give_finance(user):
+    """Expenses need the Lab Finance extra role, which counts for Lab Coordinators and Lab Administrators."""
+    user.extra_labs_roles = ["finance"]
+    user.save(update_fields=["extra_labs_roles"])
+
+
+def _coord_client(api_client, user, *, finance=True):
     group, _ = Group.objects.get_or_create(name="lab-coord")
     URSGroup.objects.create(
         group=group,
@@ -160,6 +167,8 @@ def _coord_client(api_client, user):
         labs_role="coord",
     )
     user.groups.add(group)
+    if finance:
+        _give_finance(user)
     api_client.force_authenticate(user=user)
     return api_client
 
@@ -186,6 +195,12 @@ class TestExpenseAccess:
         )
         assert response.status_code == 201, response.content
         assert Expense.objects.filter(resource_id=room.pk, name="Rent").exists()
+
+    def test_coordinator_without_finance_cannot_read_expenses(self, api_client, user):
+        client = _coord_client(api_client, user, finance=False)
+        room = _room()
+        response = client.get(f"/api/labs/rooms/{room.pk}/expenses")
+        assert response.status_code == 403, response.content
 
     def test_plain_user_cannot_create_expense(self, api_client, user):
         api_client.force_authenticate(user=user)

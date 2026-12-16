@@ -39,6 +39,8 @@ def test_seed_creates_bound_users_with_roles_and_publishes_eligible_keys(stub_en
     assert not alice.has_usable_password() and alice.is_urs_managed is False
     assert effective_labs_roles(User.objects.get(username="stub.carol")) == {"coord"}
     assert effective_labs_roles(User.objects.get(username="stub.nora")) == frozenset()
+    assert effective_labs_roles(User.objects.get(username="stub.sam")) == {"coord", "storekeeper"}
+    assert effective_labs_roles(User.objects.get(username="stub.fiona")) == {"coord", "finance"}
     assert _changes(manifest.user_key(manifest.get("alice"))) == ["upsert"]
     assert _changes(manifest.user_key(manifest.get("ivy"))) == []  # bound but inactive: not routed
     assert not EntraIdentity.objects.filter(user__username="stub.dave").exists()  # unbound by design
@@ -85,7 +87,7 @@ def test_stub_groups_are_invisible_to_the_scheduled_urs_sync(stub_env):
     identities.seed()
     stub_groups = URSGroup.objects.filter(urs_group_id__gte=9_000_000_000_001)
 
-    assert stub_groups.count() == 4  # admin, coord, member, storekeeper
+    assert stub_groups.count() == 3  # admin, coord, member; extra roles are set on the user
     assert not stub_groups.filter(active=True).exists()  # core/users/tasks.py syncs active groups only
 
 

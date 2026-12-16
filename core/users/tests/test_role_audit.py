@@ -102,6 +102,29 @@ def test_granting_superuser_in_admin_is_recorded(root_client):
     assert event.changes["is_staff"] == {"before": False, "after": True}
 
 
+def test_giving_extra_roles_in_admin_is_recorded(root_client):
+    coords = Group.objects.create(name="audit-extra-coords")
+    URSGroup.objects.create(group=coords, urs_group_id=78100, labs_role="coord")
+    target = UserFactory(username="extra_keeper_audit")
+    target.groups.add(coords)
+    form = {
+        "username": "extra_keeper_audit",
+        "extra_labs_roles": ["storekeeper", "finance"],
+        "groups": [str(coords.pk)],
+        "is_urs_managed": "on",
+        "date_joined_0": "2026-01-01",
+        "date_joined_1": "00:00:00",
+        "initial-date_joined_0": "2026-01-01",
+        "initial-date_joined_1": "00:00:00",
+    }
+
+    response = root_client.post(f"/admin/users/user/{target.pk}/change/", form)
+
+    assert response.status_code == 302, response.content.decode()[:2000]
+    (event,) = _events("user_privileges_changed")
+    assert event.changes == {"extra_labs_roles": {"before": [], "after": ["finance", "storekeeper"]}}
+
+
 def test_urs_sync_records_membership_and_deactivation(settings):
     settings.URS_API_URL = "https://urs.example.test/service/info"
     group = GroupFactory(name="audit-sync")

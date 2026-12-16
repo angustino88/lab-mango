@@ -36,10 +36,12 @@ from core.users.features.lifecycle.contracts import (
     UserLifecycleResult,
 )
 from core.users.models import EntraIdentity, URSGroup, User
+from core.users.roles import EXTRA_LABS_ROLES, MAIN_LABS_ROLES
 
 STUB_CALLER = "stub-identities-command"
 STUB_USERNAME_PREFIX = "stub."
-# Reserved URS group ids for stub roles; real URS ids are far smaller.
+# Reserved URS group ids for stub roles; real URS ids are far smaller. "storekeeper" is no longer given to a stub
+# (extra roles are set on the user); its id stays reserved so an older stub's membership is still removed.
 STUB_URS_GROUP_IDS = {
     "admin": 9_000_000_000_001,
     "coord": 9_000_000_000_002,
@@ -57,7 +59,8 @@ class StubUserInput:
     username: str
     name: str
     email: str
-    labs_role: str = ""  # "", "member", "storekeeper", "coord" or "admin"
+    labs_role: str = ""  # main role: "", "member", "coord" or "admin"
+    extra_labs_roles: tuple[str, ...] = ()  # "storekeeper", "finance" (count only with "coord" or "admin")
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,8 +102,10 @@ def ensure_stub_user(data: StubUserInput) -> StubUserResult:
     """
     stub_tenant_id()
     _require_stub_username(data.username)
-    if data.labs_role not in {"", *STUB_URS_GROUP_IDS}:
+    if data.labs_role not in {"", *MAIN_LABS_ROLES}:
         raise ValueError(f"Unknown labs role {data.labs_role!r}.")
+    if not set(data.extra_labs_roles) <= set(EXTRA_LABS_ROLES):
+        raise ValueError(f"Unknown extra labs roles {data.extra_labs_roles!r}.")
     wanted_group = _ensure_stub_role_group(data.labs_role) if data.labs_role else None
     with transaction.atomic():
         user, created = User.objects.get_or_create(
@@ -114,10 +119,11 @@ def ensure_stub_user(data: StubUserInput) -> StubUserResult:
         if created:
             user.set_unusable_password()
             user.save(update_fields=["password"])
-        updates = [field for field in ("name", "email") if getattr(user, field) != getattr(data, field)]
+        wanted_fields = {"name": data.name, "email": data.email, "extra_labs_roles": sorted(data.extra_labs_roles)}
+        updates = [field for field, value in wanted_fields.items() if getattr(user, field) != value]
         if updates:
             for field in updates:
-                setattr(user, field, getattr(data, field))
+                setattr(user, field, wanted_fields[field])
             user.save(update_fields=updates)
             changed = True
         stub_groups = set(
@@ -169,9 +175,10 @@ def list_stub_users() -> list[StubUserState]:
     users = list(
         User.objects.filter(username__startswith=STUB_USERNAME_PREFIX, is_urs_managed=False)
         .order_by("username")
-        .values_list("pk", "username", "is_active")
+        .values_list("pk", "username", "is_active", "extra_labs_roles")
     )
     ids = [row[0] for row in users]
+    extras = {row[0]: row[3] or [] for row in users}
     identities = {
         row[0]: (row[1], row[2])
         for row in EntraIdentity.objects.filter(user_id__in=ids).values_list("user_id", "tenant_id", "object_id")
@@ -186,11 +193,11 @@ def list_stub_users() -> list[StubUserState]:
             user_id=pk,
             username=username,
             is_active=is_active,
-            labs_roles=tuple(sorted(roles.get(pk, ()))),
+            labs_roles=tuple(sorted(roles.get(pk, set()) | set(extras[pk]))),
             tenant_id=identities.get(pk, (None, None))[0],
             object_id=identities.get(pk, (None, None))[1],
         )
-        for pk, username, is_active in users
+        for pk, username, is_active, _extra in users
     ]
 
 

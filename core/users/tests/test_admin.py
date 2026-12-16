@@ -14,7 +14,7 @@ from core.users.tests.factories import GroupFactory, URSGroupFactory, UserFactor
 
 pytestmark = pytest.mark.django_db
 
-_ROLE_FIELDS = {"is_staff", "is_superuser", "is_urs_managed", "groups", "user_permissions"}
+_ROLE_FIELDS = {"is_staff", "is_superuser", "is_urs_managed", "extra_labs_roles", "groups", "user_permissions"}
 
 
 def _staff_with_all_user_and_urs_permissions():
@@ -94,6 +94,69 @@ def test_labs_role_filter_lists_only_that_role():
 
     assert "filter_plain" in plain and "filter_nobody" not in plain
     assert "filter_nobody" in nobody and "filter_plain" not in nobody
+
+
+def test_extra_roles_show_in_the_list_filter_and_user_page():
+    coords = GroupFactory(name="extra-filter-coords")
+    URSGroup.objects.create(group=coords, urs_group_id=98003, labs_role="coord")
+    members = GroupFactory(name="extra-filter-members")
+    URSGroup.objects.create(group=members, urs_group_id=98004, labs_role="member")
+    keeper = UserFactory(username="extra_keeper_admin", extra_labs_roles=["storekeeper"])
+    keeper.groups.add(coords)
+    dormant = UserFactory(username="extra_dormant_admin", extra_labs_roles=["finance"])
+    dormant.groups.add(members)
+    UserFactory(username="extra_plain_admin").groups.add(coords)
+    client = Client()
+    client.force_login(UserFactory(username="extra_root", is_staff=True, is_superuser=True))
+
+    keepers = client.get("/admin/users/user/?labs_role=storekeeper").content.decode()
+    finance = client.get("/admin/users/user/?labs_role=finance").content.decode()
+    keeper_page = client.get(f"/admin/users/user/{keeper.pk}/change/").content.decode()
+    dormant_page = client.get(f"/admin/users/user/{dormant.pk}/change/").content.decode()
+
+    assert "extra_keeper_admin" in keepers and "extra_plain_admin" not in keepers
+    assert "Lab Storekeeper" in keepers
+    assert "extra_dormant_admin" not in finance  # a Lab Member's extra role does not count
+    assert "given manually" in keeper_page and "Extra Labs roles" in keeper_page
+    assert "Not in effect: Lab Finance" in dormant_page
+
+
+def _change_form(user, **fields):
+    form = {
+        "username": user.username,
+        "is_urs_managed": "on",
+        "date_joined_0": "2026-01-01",
+        "date_joined_1": "00:00:00",
+        "initial-date_joined_0": "2026-01-01",
+        "initial-date_joined_1": "00:00:00",
+        "groups": [str(pk) for pk in user.groups.values_list("pk", flat=True)],
+    }
+    form.update(fields)
+    return form
+
+
+@pytest.mark.parametrize("main_role, accepted", [("coord", True), ("admin", True), ("member", False), ("", False)])
+def test_extra_roles_can_be_given_only_to_coordinators_and_administrators(main_role, accepted):
+    target = UserFactory(username=f"extra_form_{main_role or 'none'}")
+    if main_role:
+        group = GroupFactory(name=f"extra-form-{main_role}")
+        URSGroup.objects.create(group=group, urs_group_id=98010 + len(main_role), labs_role=main_role)
+        target.groups.add(group)
+    client = Client()
+    client.force_login(UserFactory(username="extra_form_root", is_staff=True, is_superuser=True))
+
+    response = client.post(
+        f"/admin/users/user/{target.pk}/change/", _change_form(target, extra_labs_roles=["storekeeper", "finance"])
+    )
+
+    target.refresh_from_db()
+    if accepted:
+        assert response.status_code == 302, response.content.decode()[:2000]
+        assert target.extra_labs_roles == ["finance", "storekeeper"]
+    else:
+        assert response.status_code == 200
+        assert "Only Lab Coordinators and Lab Administrators can hold extra roles" in response.content.decode()
+        assert target.extra_labs_roles == []
 
 
 def test_urs_group_page_lists_members_role_rights_and_readable_sync_result():

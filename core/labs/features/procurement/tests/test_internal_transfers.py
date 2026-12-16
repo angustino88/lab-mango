@@ -188,12 +188,16 @@ def test_a_duplicate_keeps_an_active_source_unit(client, units):
     assert (data["source_department"]["id"], data["source_group"]) == (units["eds"].pk, None)
 
 
-# --- Storekeepers raise transfers ------------------------------------------------------------------------------
+# --- Storekeepers raise requests ------------------------------------------------------------------------------
+# Lab Storekeeper is an extra role held by a Lab Coordinator or Lab Administrator, who may request any channel.
 
 
 @pytest.fixture
 def keeper():
-    return grant_labs_role(User.objects.create_user(username="transfer-keeper", display_name="Keeper"), "storekeeper")
+    user = User.objects.create_user(
+        username="transfer-keeper", display_name="Keeper", extra_labs_roles=["storekeeper"]
+    )
+    return grant_labs_role(user, "coord")
 
 
 def _as(user):
@@ -202,23 +206,18 @@ def _as(user):
     return result
 
 
-def test_a_storekeeper_raises_a_transfer_that_an_approver_confirms_before_it_is_committed(keeper, admin, units):
+@pytest.mark.parametrize(
+    "channel, committed_status", [("internal_transfer", "ordered"), ("company_procurement", "submitted")]
+)
+def test_a_storekeepers_own_request_needs_an_approver_before_it_is_committed(
+    keeper, admin, units, channel, committed_status
+):
     store = _as(keeper)
-    requisition_id = _create_channel(store, "internal_transfer", source_department_id=units["eds"].pk)
+    extra = {"source_department_id": units["eds"].pk} if channel == "internal_transfer" else {}
+    requisition_id = _create_channel(store, channel, **extra)
     data = store.get(f"{BASE}/{requisition_id}").json()["data"]
     assert data["owner"]["id"] == keeper.pk and data["access"]["can_edit_draft"]
-    assert data["approval"]["is_required"] is True  # segregation of duties: they will also receive it
-
-    # The storekeeper keeps it a transfer: no purchase, donation or loan of their own.
-    etag, _ = _etag(store, requisition_id)
-    switched = store.patch(
-        f"{BASE}/{requisition_id}/draft",
-        {"sourcing_channel": "company_procurement"},
-        format="json",
-        HTTP_IF_MATCH=etag,
-    )
-    assert switched.status_code == 403, switched.content
-    assert switched.json()["error"]["code"] == "requisition_channel_forbidden"
+    assert data["approval"]["is_required"] is True  # segregation of duties: they could also receive it
 
     blocked = _approve(store, requisition_id)
     assert blocked.status_code == 409, blocked.content  # approval first
@@ -233,35 +232,17 @@ def test_a_storekeeper_raises_a_transfer_that_an_approver_confirms_before_it_is_
         f"{BASE}/{requisition_id}/actions/approve", {}, format="json", HTTP_IF_MATCH=_etag(store, requisition_id)[0]
     )
     assert approved.status_code == 200, approved.content
-    committed = _change(store, requisition_id, "ordered")
+    committed = _change(store, requisition_id, committed_status)
     assert committed.status_code == 200, committed.content
 
 
-@pytest.mark.parametrize("channel", ["company_procurement", "donation", "loan"])
-def test_a_storekeeper_cannot_raise_other_channels(keeper, channel):
-    response = _as(keeper).post(
-        BASE,
-        {
-            "request_date": "2026-11-01",
-            "sourcing_channel": channel,
-            "items": [{"description": "Scope", "quantity": 1, "unit_price": {"amount": "0.00", "currency": "EUR"}}],
-        },
-        format="json",
-    )
+def test_a_storekeeper_role_on_a_lab_member_grants_no_procurement_access():
+    member = User.objects.create_user(username="transfer-member", extra_labs_roles=["storekeeper"])
+    grant_labs_role(member, "member")
+
+    response = _as(member).get(BASE)
 
     assert response.status_code == 403, response.content
-    assert response.json()["error"]["code"] == "requisition_channel_forbidden"
-
-
-def test_a_storekeeper_duplicates_only_transfers(keeper, client, units):
-    purchase = _create_channel(client, "company_procurement")
-    assert _change(client, purchase, "submitted").status_code == 200  # sent: the storekeeper now sees it
-    copy = _as(keeper).post(f"{BASE}/{purchase}/actions/duplicate", {}, format="json")
-    assert copy.status_code == 403, copy.content
-
-    transfer = _create_channel(_as(keeper), "internal_transfer", source_department_id=units["eds"].pk)
-    copy = _as(keeper).post(f"{BASE}/{transfer}/actions/duplicate", {}, format="json")
-    assert copy.status_code == 201, copy.content
 
 
 def test_a_requester_transfer_needs_no_approval_by_default(client, units):

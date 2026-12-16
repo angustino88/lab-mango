@@ -49,7 +49,7 @@ The former `tools/stub_agent.py` and `tools/stub_router.py` are now `agent` and 
 
 ## Personas (`personas.json`)
 
-| Key | Username | Labs role | Bound | Active | Backend | Use |
+| Key | Username | Labs role (+ extra) | Bound | Active | Backend | Use |
 |---|---|---|---|---|---|---|
 | alice | stub.alice | member | yes | yes | dept_a | books benches; normal user |
 | carol | stub.carol | coord | yes | yes | dept_a | operator API, approvals |
@@ -62,7 +62,8 @@ The former `tools/stub_agent.py` and `tools/stub_router.py` are now `agent` and 
 | ella | stub.ella | coord | yes | yes | dept_a | second editor, for three people editing one sheet at once |
 | paul | stub.paul | admin | yes | yes | dept_a | requisition approver (`requisition.approve`) |
 | priya | stub.priya | admin | yes | yes | dept_a | second approver (one approves, the other sees the decision) |
-| sam | stub.sam | storekeeper | yes | yes | dept_a | receives goods; a storekeeper's own transfer always needs approval |
+| sam | stub.sam | coord + storekeeper | yes | yes | dept_a | receives goods |
+| fiona | stub.fiona | coord + finance | yes | yes | dept_a | expenses and finance reports (`finance.manage`) |
 | bob | stub.bob | member | yes | yes | **dept_b** | owned by another backend (two-backend routing) |
 
 The UPN is `stub.<key>@stub.labmango.test`. The object ID is `uuid5(namespace, "<tenant>:<key>:<generation>")`, so
@@ -72,8 +73,10 @@ Approval is segregated: an approver may not be the owner, an editor or the reque
 (`core/labs/features/procurement/application/approval.py`). That is why the requisition personas are separate
 people: olivia owns, eddie and ella edit, paul and priya approve, sam receives.
 
-Stub users have unusable passwords and `is_urs_managed=False`. Their roles come from four inactive URS groups
-with reserved ids (`9000000000001..4`), which the scheduled URS sync never fetches. Every stub command refuses
+Stub users have unusable passwords and `is_urs_managed=False`. Their main roles come from inactive URS groups
+with reserved ids (`9000000000001..3`), which the scheduled URS sync never fetches; id `9000000000004` (the former
+storekeeper group) stays reserved so an older stub's membership is removed. Extra roles (`extra_labs_roles` in
+`personas.json`: `storekeeper`, `finance`) are set on the user and need `labs_role` `coord` or `admin`. Every stub command refuses
 any user that is not `stub.*`, is URS-managed, or is bound in another tenant.
 
 ## Sign in from the browser as any persona
@@ -102,7 +105,7 @@ The refresh-token cookie and the session flag belong to the page's host name, so
 | 2 | `http://eddie.localhost:3000` | eddie (editor) |
 | 3 | `http://ella.localhost:3000` | ella (editor) |
 | 4 | `http://paul.localhost:3000` | paul (approver) |
-| 5 | `http://sam.localhost:3000` | sam (storekeeper) |
+| 5 | `http://sam.localhost:3000` | sam (coordinator + storekeeper) |
 
 On a `<persona>.localhost` host the Developer sign-in highlights that persona. `config/settings/local.py`
 trusts `http://*.localhost:3000` for CSRF by default; if your `.env` sets `CSRF_TRUSTED_ORIGINS`, add it there.
