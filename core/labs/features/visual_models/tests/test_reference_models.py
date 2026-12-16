@@ -6,7 +6,16 @@ import pytest
 from django.core.management import call_command
 
 from core.labs.features.visual_models.application.reference import match_reference, seed_reference_models
-from core.labs.features.visual_models.reference_models import REFERENCE_MODELS, build_glb
+from core.labs.features.visual_models.reference_models import (
+    BOARDS,
+    DESKTOPS,
+    FACILITIES,
+    RACK_DEVICE_UNITS,
+    RACK_DEVICES,
+    RACK_SHELLS,
+    REFERENCE_MODELS,
+    build_glb,
+)
 from core.labs.features.visual_models.validation import validate_glb
 from core.labs.models.resource.equipment.reference_data import EquipmentCategory
 from core.labs.models.resource.location.station import StationType
@@ -50,7 +59,12 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
     assert content == build_glb(model)
     data, low, high = _bounds(content)
     assert abs(low[1]) < 1e-6  # stands on y = 0
-    assert abs(low[0] + high[0]) < 0.05 and abs(low[2] + high[2]) < 0.1  # centred
+    assert abs(low[0] + high[0]) < 0.05
+    if model.key in RACK_DEVICE_UNITS:
+        assert low[2] == pytest.approx(-RACK_DEVICES[model.key][1], abs=0.001)
+        assert 0 < high[2] <= 0.013
+    else:
+        assert abs(low[2] + high[2]) < 0.1
     used_materials = {prim["material"] for mesh in data["meshes"] for prim in mesh["primitives"]}
     assert len(used_materials) == len(data["materials"])
     assert len(content) < 512 * 1024
@@ -429,7 +443,9 @@ def test_validate_storage_spec_rejects_malformed_specs():
             {
                 "schema_version": 1,
                 "compartments": [{**base_comp, "door_nodes": ["missing_door"]}],
-                "actuators": [{"node": "drawer_1", "kind": "slide", "axis": "z", "travel_m": 0.3, "compartment_id": "drawer_1"}],
+                "actuators": [
+                    {"node": "drawer_1", "kind": "slide", "axis": "z", "travel_m": 0.3, "compartment_id": "drawer_1"}
+                ],
             }
         )
 
@@ -468,3 +484,68 @@ def test_seed_upgrades_legacy_reference_asset_in_place_preserving_fk():
     assert not second.created and not second.updated and len(second.existing) == len(REFERENCE_MODELS)
     legacy.refresh_from_db()
     assert legacy.version == 2
+
+
+def test_original_rack_digest():
+    import hashlib
+
+    model = next(m for m in REFERENCE_MODELS if m.key == "server-rack")
+    assert (
+        hashlib.sha256(build_glb(model)).hexdigest()
+        == "c59813ba724bc094d2a1b236842adf0fff7c5f0dbcce9cf85e792b89f8bdb842"
+    )
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        m
+        for m in REFERENCE_MODELS
+        if m.key in RACK_SHELLS.keys() | RACK_DEVICE_UNITS.keys() | FACILITIES.keys() | BOARDS.keys() | DESKTOPS.keys()
+    ],
+    ids=lambda m: m.key,
+)
+def test_dcim_dimensions_and_nodes(model):
+    from core.labs.features.visual_models.reference_models import build_reference_asset
+    from core.labs.features.visual_models.storage_spec import extract_storage_spec_from_glb
+
+    content, spec = build_reference_asset(model)
+    data, low, high = _bounds(content)
+    size = [hi - lo for hi, lo in zip(high, low, strict=True)]
+    assert extract_storage_spec_from_glb(content) == spec
+    names = {node.get("name") for node in data["nodes"]}
+    for actuator in spec.get("actuators", []):
+        assert actuator["node"] in names
+    if model.key in RACK_SHELLS:
+        w, u, d = RACK_SHELLS[model.key]
+        assert size == pytest.approx([w, u * 0.04445 / 0.86, d], abs=0.001)
+        assert {"door_front", "panel_left", "panel_right"} <= names
+        assert len(spec["actuators"]) == (3 if w == 0.8 else 2)
+        rail = next(i for i, m in enumerate(data["materials"]) if m["name"] == "rail")
+        prim = next(p for p in data["meshes"][0]["primitives"] if p["material"] == rail)
+        bounds = data["accessors"][prim["attributes"]["POSITION"]]
+        start, end = bounds["min"][1], bounds["max"][1]
+        assert start >= size[1] * 0.07 - 1e-6 and end <= size[1] * 0.93 + 1e-6
+        assert end - start == pytest.approx(u * 0.04445, rel=0.01)
+    elif model.key in RACK_DEVICE_UNITS:
+        assert size[:2] == pytest.approx([0.4826, RACK_DEVICE_UNITS[model.key] * 0.04445 - 0.0008], abs=0.0001)
+    else:
+        assert size == pytest.approx((FACILITIES | DESKTOPS | BOARDS)[model.key], abs=0.001)
+
+
+def test_dcim_catalog_aliases():
+    from core.labs.features.visual_models.application.reference import (
+        CATEGORY_WORDS,
+        PRODUCT_MODEL_WORDS,
+        STATION_TYPE_WORDS,
+    )
+
+    for table in (STATION_TYPE_WORDS, CATEGORY_WORDS, PRODUCT_MODEL_WORDS):
+        for aliases, key in table:
+            if (
+                key
+                in RACK_SHELLS.keys() | RACK_DEVICE_UNITS.keys() | FACILITIES.keys() | BOARDS.keys() | DESKTOPS.keys()
+            ):
+                for alias in aliases:
+                    assert match_reference(alias, table) == key
+    assert match_reference("rack", STATION_TYPE_WORDS) == "server-rack"
