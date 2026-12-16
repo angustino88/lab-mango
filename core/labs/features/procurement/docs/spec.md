@@ -203,10 +203,11 @@ change still carries its line version. Concurrency therefore stays with the row 
 socket only announces:
 
 - `requisition.changed` after each audited write commits: `version`, `action`, `item_id`, `item_ids` and `actor`
-  `{id, name}`. A batch announces once with action `batch` and every line it touched (`item_id` is set only when it
+  `{id, username, display_name}`. A batch announces once with action `batch` and every line it touched (`item_id` is set only when it
   touched one). It never carries field values: clients refetch through the HTTP API. A write that rolls back
   announces nothing.
 - `requisition.presence` when the people online, the cells they have selected, or whether they are typing changes.
+  Every person (`online`, `editing[].user`) is the standard user relation `{id, username, display_name}`.
 
 Presence is a Redis hash per requisition, one field per person with a 30-second lease. Each report is one atomic
 transaction, so concurrent heartbeats from several workers never drop each other; expired fields are removed on

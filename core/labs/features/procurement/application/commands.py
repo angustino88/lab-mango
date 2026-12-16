@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 
 from core.common.domain.money import check_currency
+from core.labs.features.currencies.public import resolve_new_record_currency
 from core.labs.features.procurement.application.audit import record_requisition_audit
 from core.labs.features.procurement.application.collaboration import (
     Capability,
@@ -77,7 +78,7 @@ class CreateRequisitionInput:
     supplier: str = ""  # suggested supplier; the company chooses the vendor
     total_amount: Decimal = Decimal("0.00")  # 0.00 = price not yet known (M5)
     purchase_order_number: str = ""
-    currency: str = "EUR"
+    currency: str | None = None  # None: the admin-chosen default currency
     status: str = "draft"
     notes: str = ""
     items: tuple[RequisitionLineInput, ...] = field(default_factory=tuple)
@@ -561,6 +562,13 @@ def update_requisition_draft(command: UpdateRequisitionDraftInput, *, actor) -> 
                 "Currency must be a valid ISO 4217 code.", details={"currency": "Invalid currency."}
             ) from exc
     currency = command.changes.get("currency", requisition.currency)
+    if currency != requisition.currency:
+        try:
+            resolve_new_record_currency(currency)
+        except ValidationError as exc:
+            raise RequisitionDraftValidationFailed(
+                f"{currency} is not an available currency.", details={"currency": "Unavailable currency."}
+            ) from exc
     if currency != requisition.currency and (
         requisition.items.filter(resource_allocations__isnull=False).exists() or requisition.transactions.exists()
     ):
@@ -767,8 +775,7 @@ def delete_draft_line(command: DeleteDraftLineInput, *, actor) -> None:
 def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition:
     if command.total_amount < 0:
         raise ValidationError({"total_amount": "Requisition total must be non-negative."})
-    if len(command.currency) != 3:
-        raise ValidationError({"currency": "Currency must be an ISO 4217 three-letter code."})
+    currency = resolve_new_record_currency(command.currency)
     if command.status not in RequisitionStatus.values:
         raise ValidationError({"status": "Select a valid requisition status."})
     if command.sourcing_channel not in SourcingChannel.values:
@@ -793,7 +800,7 @@ def create_requisition(command: CreateRequisitionInput, *, actor) -> Requisition
         loan_return_date=command.loan_return_date,
         purchase_order_number=command.purchase_order_number,
         request_date=command.request_date,
-        currency=command.currency,
+        currency=currency,
         total_amount=command.total_amount,
         status=command.status,
         notes=command.notes,

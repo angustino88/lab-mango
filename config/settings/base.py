@@ -430,6 +430,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "labs.monitoring.purge_device_observation_history",
         "schedule": crontab(minute=40, hour=2),
     },
+    # Reference exchange rates for showing amounts in another currency (display only, never stored amounts).
+    # Rates an administrator marked manual are left alone; a feed outage changes nothing.
+    "currencies-sync-exchange-rates": {
+        "task": "labs.currencies.sync_exchange_rates",
+        "schedule": crontab(minute=30, hour=6),
+    },
     # License warnings: 30, 7 and 0 days before expiry, and expected licenses no check finds.
     # Each is sent once (LicenseAlert); see core/labs/features/license_checks/docs/spec.md.
     "licenses-send-alerts": {
@@ -471,6 +477,13 @@ DEVICE_OBSERVATION_RECEIPT_RETENTION_DAYS = env.int("DEVICE_OBSERVATION_RECEIPT_
 DEVICE_CONNECTION_DETACHED_RETENTION_DAYS = env.int("DEVICE_CONNECTION_DETACHED_RETENTION_DAYS", default=90)
 # License-check runs are diagnostics; the newest per check and computer is always kept.
 LICENSE_CHECK_RUN_RETENTION_DAYS = env.int("LICENSE_CHECK_RUN_RETENTION_DAYS", default=30)
+
+# CURRENCIES
+# ------------------------------------------------------------------------------
+# Reference exchange rates (core/labs/features/currencies/feed.py). ``{base}`` is the default currency code.
+# Default: ExchangeRate-API open access (no key; attribution "Rates By Exchange Rate API" where rates are shown).
+LABS_EXCHANGE_RATE_URL = env("LABS_EXCHANGE_RATE_URL", default="https://open.er-api.com/v6/latest/{base}")
+LABS_EXCHANGE_RATE_TIMEOUT_SECONDS = env.float("LABS_EXCHANGE_RATE_TIMEOUT_SECONDS", default=10.0)
 
 # DJANGO-ALLAUTH
 # ------------------------------------------------------------------------------

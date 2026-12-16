@@ -57,14 +57,58 @@ The former `tools/stub_agent.py` and `tools/stub_router.py` are now `agent` and 
 | dave | stub.dave | member | **no** | yes | dept_a | binds on first login (by username) |
 | ivy | stub.ivy | member | yes | **no** | dept_a | inactive: refused, never routed |
 | nora | stub.nora | none | yes | yes | dept_a | authenticated but no Labs role: 403 |
+| olivia | stub.olivia | coord | yes | yes | dept_a | requisition owner: drafts, shares, requests approval, commits |
+| eddie | stub.eddie | coord | yes | yes | dept_a | requisition editor (invited by olivia); co-edits the sheet |
+| ella | stub.ella | coord | yes | yes | dept_a | second editor, for three people editing one sheet at once |
+| paul | stub.paul | admin | yes | yes | dept_a | requisition approver (`requisition.approve`) |
+| priya | stub.priya | admin | yes | yes | dept_a | second approver (one approves, the other sees the decision) |
+| sam | stub.sam | storekeeper | yes | yes | dept_a | receives goods; a storekeeper's own transfer always needs approval |
 | bob | stub.bob | member | yes | yes | **dept_b** | owned by another backend (two-backend routing) |
 
 The UPN is `stub.<key>@stub.labmango.test`. The object ID is `uuid5(namespace, "<tenant>:<key>:<generation>")`, so
 a persona has the same routing key after a database reset. `identities replace` bumps the generation.
 
-Stub users have unusable passwords and `is_urs_managed=False`. Their roles come from three inactive URS groups
-with reserved ids (`9000000000001..3`), which the scheduled URS sync never fetches. Every stub command refuses
+Approval is segregated: an approver may not be the owner, an editor or the requester of the draft
+(`core/labs/features/procurement/application/approval.py`). That is why the requisition personas are separate
+people: olivia owns, eddie and ella edit, paul and priya approve, sam receives.
+
+Stub users have unusable passwords and `is_urs_managed=False`. Their roles come from four inactive URS groups
+with reserved ids (`9000000000001..4`), which the scheduled URS sync never fetches. Every stub command refuses
 any user that is not `stub.*`, is URS-managed, or is bound in another tenant.
+
+## Sign in from the browser as any persona
+
+Run the JWKS server with browser login on, and point the frontend at it (frontend `.env.local`:
+`VITE_STUB_ENTRA_URL=http://127.0.0.1:8765`, only read by `npm run dev`):
+
+```bash
+uv run python -m tools.stubs entra serve --browser-login
+```
+
+The sign-in page then shows **Developer sign-in** with one button per persona. The button fetches an ID token for
+that persona from `POST /browser/id-token` and sends it to the **unchanged** `POST /api/aad-login`, exactly as
+after a Microsoft redirect, so the backend validates it with the production validators. Only loopback origins
+(`localhost`, `*.localhost`, `127.0.0.1`) are answered, and without `--browser-login` the endpoints are 404.
+
+### Several users in one browser
+
+The refresh-token cookie and the session flag belong to the page's host name, so two tabs on
+`localhost:3000` are always the same user. Give each persona its own host name instead; every browser resolves
+`*.localhost` to your machine, and each name gets its own cookies:
+
+| Tab | URL | Sign in as |
+|---|---|---|
+| 1 | `http://olivia.localhost:3000` | olivia (owner) |
+| 2 | `http://eddie.localhost:3000` | eddie (editor) |
+| 3 | `http://ella.localhost:3000` | ella (editor) |
+| 4 | `http://paul.localhost:3000` | paul (approver) |
+| 5 | `http://sam.localhost:3000` | sam (storekeeper) |
+
+On a `<persona>.localhost` host the Developer sign-in highlights that persona. `config/settings/local.py`
+trusts `http://*.localhost:3000` for CSRF by default; if your `.env` sets `CSRF_TRUSTED_ORIGINS`, add it there.
+Separate browser profiles or a private window work too.
+
+To test required approval, also set `PROCUREMENT_APPROVAL_REQUIRED=True` in the backend `.env`.
 
 ## Common commands
 

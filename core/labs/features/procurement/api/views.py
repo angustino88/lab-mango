@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from core.common.api.api_views import AppListAPIView
 from core.common.api.correlation import get_request_id
 from core.common.api.pagination import PageNumberQuerySerializer, with_page_query
+from core.common.api.summary_serializers import UserReferenceSerializer, user_display_name
 from core.labs.features.base import CommandAPIView, FeatureAPIView
 from core.labs.features.base.access import PROCUREMENT_ACCESS, REQUISITION_CREATE_ACCESS
 from core.labs.features.procurement import public
@@ -63,7 +64,6 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionItemResourceSerializer,
     RequisitionItemSerializer,
     RequisitionListQuerySerializer,
-    RequisitionPersonSerializer,
     RequisitionPresenceInputSerializer,
     RequisitionPresenceSerializer,
     RequisitionPriceRevisionInputSerializer,
@@ -79,7 +79,6 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionVoidInputSerializer,
     SourcePeopleQuerySerializer,
     SourceUnitOptionSerializer,
-    person_payload,
     register_summary_payload,
 )
 from core.labs.features.procurement.exceptions import (
@@ -190,7 +189,7 @@ class RequisitionSourcePeopleAPIView(FeatureAPIView):
     permission_classes = PROCUREMENT_ACCESS
     get_contract = OperationContract(
         query=SourcePeopleQuerySerializer,
-        success=ResponseContract.success("RequisitionSourcePeople", RequisitionPersonSerializer, many=True),
+        success=ResponseContract.success("RequisitionSourcePeople", UserReferenceSerializer, many=True),
         bad_request=ResponseContract.bad_request(),
         forbidden=ResponseContract.forbidden(),
     )
@@ -199,6 +198,7 @@ class RequisitionSourcePeopleAPIView(FeatureAPIView):
         query = SourcePeopleQuerySerializer(data=request.query_params, context={"request": request})
         if not query.is_valid():
             return self.respond_problem("bad_request", code="invalid_query", errors=query.errors)
+        # Users; the response serializer renders each as the standard user relation.
         return self.respond(public.list_source_people(search=query.validated_data.get("q", "")))
 
 
@@ -694,6 +694,11 @@ class RequisitionDocumentListCreateAPIView(_RequisitionEvidenceAPIView):
         )
 
 
+def _candidate(user) -> dict[str, int | str]:
+    """A person offered in a picker (approver or collaborator candidate): a list item, not a relation."""
+    return {"id": user.pk, "name": user_display_name(user), "username": user.get_username()}
+
+
 def _typed_upload_fields(data):
     """Multipart sends every field as text; give ``receipt_id`` its JSON type so strict typing (TYP) applies."""
     payload = {key: data.get(key) for key in data}
@@ -1107,7 +1112,8 @@ class RequisitionCollaboratorListAPIView(_RequisitionCollaborationAPIView):
         return response
 
     def _project(self, result):
-        return {**result, "owner": person_payload(result["owner"])}
+        # The response serializer renders the owner (a user) as the standard user relation.
+        return result
 
 
 class RequisitionCollaboratorDetailAPIView(_RequisitionCollaborationAPIView):
@@ -1179,7 +1185,7 @@ class RequisitionCollaboratorCandidateListAPIView(_RequisitionCollaborationAPIVi
         )
 
     def _project(self, users):
-        return [{**person_payload(user), "username": user.get_username(), "email": user.email} for user in users]
+        return [{**_candidate(user), "email": user.email} for user in users]
 
 
 class RequisitionApproverCandidateListAPIView(_RequisitionCollaborationAPIView):
@@ -1206,7 +1212,7 @@ class RequisitionApproverCandidateListAPIView(_RequisitionCollaborationAPIView):
             lambda: public.list_approver_candidates(
                 requisition_id=requisition_id, actor=self.acting_user, search=search
             ),
-            project=lambda users: [{**person_payload(user), "username": user.get_username()} for user in users],
+            project=lambda users: [_candidate(user) for user in users],
         )
 
 
@@ -1247,10 +1253,11 @@ class RequisitionPresenceAPIView(_RequisitionCollaborationAPIView):
     def _project(self, result):
         return {
             "version": result["version"],
-            "online": [person_payload(user) for user in result["online"]],
+            # Users; the response serializer renders each as the standard user relation.
+            "online": list(result["online"]),
             "editing": [
                 {
-                    "user": person_payload(entry["user"]),
+                    "user": entry["user"],
                     "item_id": entry["item_id"],
                     "field": entry["field"],
                     "is_typing": entry["typing"],

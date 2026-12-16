@@ -6,6 +6,7 @@ from core.common.api.money import MoneyField
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
 from core.labs.features.base.serializers import NamedReferenceSerializer
+from core.labs.features.currencies.public import get_default_currency
 from core.labs.models import Expense, ExpensePayment, PaymentTransactionType
 
 EXPENSE_TYPE_CHOICES = Expense._meta.get_field("expense_type").choices
@@ -161,7 +162,9 @@ class FinancialReportQuerySerializer(serializers.Serializer):
     status = serializers.CharField(required=False)
     from_date = serializers.DateField(required=False)
     to_date = serializers.DateField(required=False)
-    currency = serializers.CharField(required=False, default="EUR")
+    currency = serializers.CharField(
+        required=False, default=get_default_currency, help_text="ISO 4217 code; defaults to the default currency."
+    )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

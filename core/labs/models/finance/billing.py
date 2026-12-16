@@ -27,9 +27,17 @@ PERIODS_PER_YEAR = {
 }
 
 
-def default_currency() -> str:
-    """Single place for the default currency (override with LABS_DEFAULT_CURRENCY)."""
+def settings_default_currency() -> str:
+    """The configured fallback default currency (``LABS_DEFAULT_CURRENCY``, else EUR)."""
     return getattr(settings, "LABS_DEFAULT_CURRENCY", "EUR")
+
+
+def default_currency() -> str:
+    """Single place for the default currency: the admin-chosen default ``Currency``, else the configured fallback."""
+    from core.labs.models.finance.currency import Currency
+
+    code = Currency.objects.filter(is_default=True, is_active=True).values_list("code", flat=True).first()
+    return code or settings_default_currency()
 
 
 def validate_currency_code(value: str) -> None:

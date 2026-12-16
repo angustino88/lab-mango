@@ -35,11 +35,15 @@ def test_each_cell_names_whoever_saved_it_last():
     api(owner).delete(f"{ROOT}/{rid}/items/{removed['id']}", HTTP_IF_MATCH=f'"item-{removed["id"]}-v1"')
 
     cells = changes(api(owner), rid)
-    assert cells[(line["id"], "quantity")]["actor"] == {"id": editor.pk, "name": "Ben Ito"}
+    assert cells[(line["id"], "quantity")]["actor"] == {
+        "id": editor.pk,
+        "username": "history-editor",
+        "display_name": "Ben Ito",
+    }
     assert cells[(line["id"], "quantity")]["is_creation"] is False
-    assert cells[(line["id"], "notes")]["actor"]["name"] == "Ben Ito"
+    assert cells[(line["id"], "notes")]["actor"]["display_name"] == "Ben Ito"
     # Cells the editor did not touch still name the person who added the line.
-    assert cells[(line["id"], "description")]["actor"]["name"] == "Ana Ruiz"
+    assert cells[(line["id"], "description")]["actor"]["display_name"] == "Ana Ruiz"
     assert cells[(line["id"], "description")]["is_creation"] is True
     assert cells[(line["id"], "quantity")]["field"] == {"value": "quantity", "label": "Quantity"}
     # Removed lines are left out.

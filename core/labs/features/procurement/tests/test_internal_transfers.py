@@ -294,7 +294,7 @@ def test_a_transfer_can_come_from_a_lab_mango_user(client, admin, units):
     requisition_id = _create_channel(client, "internal_transfer", source_user_id=giver.pk)
 
     data = client.get(f"{BASE}/{requisition_id}").json()["data"]
-    assert data["source_user"] == {"id": giver.pk, "name": "Nam Tran"}
+    assert data["source_user"] == {"id": giver.pk, "username": "nam", "display_name": "Nam Tran"}
     assert (data["supplier"], data["source_department"], data["source_name"]) == ("Nam Tran", None, "")
     assert [row["id"] for row in client.get(BASE, {"source_user": giver.pk}).json()["data"]] == [requisition_id]
     assert _approve(client, requisition_id).status_code == 200
@@ -368,8 +368,8 @@ def test_inactive_users_cannot_be_named_and_people_are_searchable(client):
     )
     assert response.status_code == 422, response.content
     people = client.get(f"{BASE}/source-people", {"q": "nam"}).json()["data"]
-    assert [person["name"] for person in people] == ["Nam Tran"]
-    assert "Gone Person" not in [p["name"] for p in client.get(f"{BASE}/source-people").json()["data"]]
+    assert [person["display_name"] for person in people] == ["Nam Tran"]
+    assert "Gone Person" not in [p["display_name"] for p in client.get(f"{BASE}/source-people").json()["data"]]
 
 
 def test_a_duplicate_keeps_a_typed_in_source(client):

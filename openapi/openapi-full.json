@@ -12575,6 +12575,62 @@
         "summary": "Get Countries Options"
       }
     },
+    "/api/labs/currencies": {
+      "get": {
+        "operationId": "labs_currencies_retrieve",
+        "description": "The currencies requisitions, expenses and finance reports may use, default first (admin-managed list).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_inactive",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string",
+              "default": "false",
+              "minLength": 1
+            },
+            "description": "* `true` - true\n* `false` - false"
+          }
+        ],
+        "tags": [
+          "Currencies"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencyOptionsSerializersCurrencyOptionListResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Currencies"
+      }
+    },
     "/api/labs/dashboard": {
       "get": {
         "operationId": "labs_dashboard_retrieve",
@@ -24861,9 +24917,9 @@
             "name": "currency",
             "schema": {
               "type": "string",
-              "default": "EUR",
               "minLength": 1
-            }
+            },
+            "description": "ISO 4217 code; defaults to the default currency."
           },
           {
             "in": "query",
@@ -37311,7 +37367,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionSourcePeopleSerializersRequisitionPersonListResponse"
+                  "$ref": "#/components/schemas/RequisitionSourcePeopleSummarySerializersUserReferenceListResponse"
                 }
               }
             },
@@ -39539,9 +39595,9 @@
             "name": "currency",
             "schema": {
               "type": "string",
-              "default": "EUR",
               "minLength": 1
-            }
+            },
+            "description": "ISO 4217 code; defaults to the default currency."
           },
           {
             "in": "query",
@@ -65065,6 +65121,88 @@
           "currency"
         ]
       },
+      "CurrencyOption": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "readOnly": true,
+            "description": "ISO 4217 code, uppercase.",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "symbol": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Display symbol; may be empty."
+          },
+          "minor_units": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Decimal places to show for amounts in this currency (0 for JPY and VND)."
+          },
+          "exchange_rate": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,12}(?:\\.\\d{0,8})?$",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Units of this currency per 1 unit of the default currency, entered by an administrator. For showing amounts in another currency only (approximate); null when no rate is set."
+          },
+          "rate_source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "rate_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "is_default": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Used when a record is created without a currency."
+          }
+        },
+        "required": [
+          "code",
+          "exchange_rate",
+          "is_active",
+          "is_default",
+          "minor_units",
+          "name",
+          "rate_source",
+          "rate_updated_at",
+          "symbol"
+        ]
+      },
+      "CurrencyOptionsSerializersCurrencyOptionListResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencyOption"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "CurrentUserSerializersUserWithPermissionDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -76100,20 +76238,12 @@
             "readOnly": true
           },
           "recorded_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "recorded_at": {
@@ -76132,20 +76262,12 @@
             "nullable": true
           },
           "voided_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "void_reason": {
@@ -76425,20 +76547,12 @@
             "readOnly": true
           },
           "recorded_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "recorded_at": {
@@ -76457,20 +76571,12 @@
             "nullable": true
           },
           "voided_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "void_reason": {
@@ -82721,20 +82827,12 @@
             "readOnly": true
           },
           "actor": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true,
             "description": "Who saved it; null for an API key or a removed account."
           },
@@ -88044,7 +88142,7 @@
           "source_user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -88211,7 +88309,7 @@
           "requested_by": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true,
@@ -88226,7 +88324,7 @@
           "approvers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RequisitionPerson"
+              "$ref": "#/components/schemas/UserReference"
             },
             "readOnly": true,
             "description": "People asked to approve; only they may decide."
@@ -88238,7 +88336,7 @@
           "decided_by": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true,
@@ -88337,20 +88435,12 @@
             "nullable": true
           },
           "actor": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "actor_ref": {
@@ -88466,7 +88556,7 @@
           "user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true
@@ -88482,7 +88572,7 @@
           "invited_by": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -88567,7 +88657,7 @@
           "owner": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true,
@@ -88832,7 +88922,7 @@
           "source_user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -88846,7 +88936,7 @@
           "owner": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -89036,20 +89126,12 @@
             "readOnly": true
           },
           "uploaded_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "uploaded_at": {
@@ -89068,20 +89150,12 @@
             "nullable": true
           },
           "voided_by": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "name": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
               }
-            },
-            "required": [
-              "id",
-              "name"
             ],
+            "nullable": true,
             "readOnly": true
           },
           "void_reason": {
@@ -89297,7 +89371,7 @@
           "source_user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "nullable": true,
@@ -89420,7 +89494,7 @@
           "user": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionPerson"
+                "$ref": "#/components/schemas/UserReference"
               }
             ],
             "readOnly": true
@@ -90169,24 +90243,6 @@
           "pagination"
         ]
       },
-      "RequisitionPerson": {
-        "type": "object",
-        "description": "A lab coordinator or administrator taking part in a requisition (relation, REL-3).",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "readOnly": true
-          },
-          "name": {
-            "type": "string",
-            "readOnly": true
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ]
-      },
       "RequisitionPresence": {
         "type": "object",
         "properties": {
@@ -90198,7 +90254,7 @@
           "online": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RequisitionPerson"
+              "$ref": "#/components/schemas/UserReference"
             },
             "readOnly": true,
             "description": "Seen in the last 30 seconds."
@@ -90600,14 +90656,14 @@
         ],
         "x-embedded-resource": true
       },
-      "RequisitionSourcePeopleSerializersRequisitionPersonListResponse": {
+      "RequisitionSourcePeopleSummarySerializersUserReferenceListResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RequisitionPerson"
+              "$ref": "#/components/schemas/UserReference"
             }
           }
         },
@@ -101537,6 +101593,10 @@
     {
       "name": "Benches",
       "description": "Benches endpoints"
+    },
+    {
+      "name": "Currencies",
+      "description": "Currencies endpoints"
     },
     {
       "name": "Dashboard",
