@@ -9,9 +9,19 @@ from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 
 from core.common.domain.errors import NotFound, ValidationFailed
-from core.labs.models import Bench, EquipmentAssignment, ResourceChangeLog
+from core.labs.models import Bench, EquipmentAssignment, ResourceChangeLog, Station
+from core.labs.models.resource.location.station import StationKind
 
-from ..surface_geometry import equipment_footprint, fits_surface, overlap_warnings, resolve_surfaces
+from ..surface_geometry import (
+    compartment_surfaces,
+    dimensions_source,
+    equipment_footprint,
+    equipment_height_mm,
+    fits_surface,
+    overlap_warnings,
+    resolve_surfaces,
+)
+from .station_storage_layout import resolve_station_storage_spec
 
 MAX_LAYOUT_ITEMS = 200
 POSITION_FIELDS = ("x_mm", "y_mm", "level", "rotation_deg")
@@ -64,8 +74,31 @@ def latest_layout_change(bench: Bench) -> ResourceChangeLog | None:
     )
 
 
+def rack_compartment_surfaces(station) -> list[dict]:
+    """A bench in a rack whose model declares storage compartments uses them as its tiers, like storage does."""
+    if (
+        station is None
+        or station.deleted_at is not None
+        or not station.type_id
+        or station.type.kind != StationKind.RACK
+    ):
+        return []
+    _, source, spec = resolve_station_storage_spec(station)
+    return compartment_surfaces(spec.get("compartments", [])) if source == "visual_model" else []
+
+
+def rack_compartment_surfaces_by_station(station_ids) -> dict[int, list[dict]]:
+    """Compartment tiers of every rack among these stations, in two queries, for read models listing many benches."""
+    stations = Station.objects.filter(pk__in=station_ids, type__kind=StationKind.RACK).select_related(
+        "type__visual_model", "visual_model"
+    )
+    return {station.pk: surfaces for station in stations if (surfaces := rack_compartment_surfaces(station))}
+
+
 def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState:
-    benches = Bench.objects.select_related("station_slot")
+    benches = Bench.objects.select_related(
+        "station_slot__station__type__visual_model", "station_slot__station__visual_model"
+    )
     assignments = EquipmentAssignment.objects.select_related("equipment__kind__category").filter(
         bench_id=bench_id,
         unassigned_at__isnull=True,
@@ -82,7 +115,7 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
     if len(rows) > MAX_LAYOUT_ITEMS:
         raise ValidationFailed("This bench exceeds the 200-device layout limit.", code="max_items")
     slot = bench.station_slot
-    surfaces = resolve_surfaces(
+    surfaces = rack_compartment_surfaces(slot.station if slot else None) or resolve_surfaces(
         bench.surface_width_mm,
         bench.surface_depth_mm,
         bench.shelf_count,
@@ -90,13 +123,14 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
         slot.depth_mm if slot else None,
         default_mm=settings.BENCH_SURFACE_DEFAULT_MM,
     )
+    for surface in surfaces:
+        surface.setdefault("compartment_id", None)
     rows.sort(key=lambda row: (row.position, row.equipment_id))
     items = []
     for row in rows:
         kind = row.equipment.kind if row.equipment.kind_id else None
-        footprint = equipment_footprint(
-            row.equipment.dimensions, kind.category.name if kind and kind.category_id else None
-        )
+        category = kind.category.name if kind and kind.category_id else None
+        footprint = equipment_footprint(row.equipment.dimensions, category)
         position = (
             {key: getattr(row, f"layout_{key}") for key in POSITION_FIELDS} if row.layout_x_mm is not None else None
         )
@@ -112,6 +146,8 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
                 "equipment_id": row.equipment_id,
                 "assignment_id": row.pk,
                 "footprint_mm": footprint,
+                "height_mm": equipment_height_mm(row.equipment.dimensions, category),
+                "dimensions_source": dimensions_source(row.equipment.dimensions, category),
                 "position": position,
                 "is_out_of_bounds": out_of_bounds,
             }

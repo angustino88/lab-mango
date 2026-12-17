@@ -61394,14 +61394,29 @@
           "footprint_mm": {
             "$ref": "#/components/schemas/BenchLayoutFootprint"
           },
+          "height_mm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "dimensions_source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
           "is_out_of_bounds": {
             "type": "boolean"
           }
         },
         "required": [
           "assignment_id",
+          "dimensions_source",
           "equipment_id",
           "footprint_mm",
+          "height_mm",
           "is_out_of_bounds",
           "position"
         ]
@@ -61513,9 +61528,14 @@
           },
           "source": {
             "type": "string"
+          },
+          "compartment_id": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
+          "compartment_id",
           "depth_mm",
           "height_mm",
           "level",
@@ -96994,6 +97014,14 @@
             "format": "double",
             "nullable": true
           },
+          "dimensions_source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
           "is_out_of_bounds": {
             "type": "boolean"
           }
@@ -97002,6 +97030,7 @@
           "assignment_id",
           "category",
           "compartment_id",
+          "dimensions_source",
           "equipment_id",
           "footprint_mm",
           "height_mm",
@@ -97335,9 +97364,14 @@
           },
           "source": {
             "type": "string"
+          },
+          "compartment_id": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
+          "compartment_id",
           "depth_mm",
           "height_mm",
           "level",

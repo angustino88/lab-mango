@@ -18,7 +18,13 @@ from core.labs.features.visual_models.public import (
 )
 from core.labs.models import EquipmentAssignment, ResourceChangeLog, Station
 
-from ..surface_geometry import equipment_footprint, equipment_height_mm, fits_surface, storage_layout_warnings
+from ..surface_geometry import (
+    dimensions_source,
+    equipment_footprint,
+    equipment_height_mm,
+    fits_surface,
+    storage_layout_warnings,
+)
 
 MAX_STORAGE_LAYOUT_ITEMS = 200
 STORAGE_POSITION_FIELDS = ("x_mm", "y_mm", "rotation_deg")
@@ -180,6 +186,7 @@ def load_station_storage_state(station_id: int, *, for_update: bool = False) -> 
                 "compartment_id": compartment_id,
                 "footprint_mm": footprint,
                 "height_mm": height_mm,
+                "dimensions_source": dimensions_source(equipment.dimensions, category),
                 "position": position,
                 "is_out_of_bounds": out_of_bounds,
             }

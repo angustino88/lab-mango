@@ -5,12 +5,13 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from core.common.api.permissions import HasAPIKeyAccess, api_key_writes_enabled
+from core.common.api.summary_serializers import choice_field
 from core.common.cache import compute_strong_etag, etag_matches
 from core.common.domain.errors import InvalidQuery, ValidationFailed
 from core.labs.features.base import CommandAPIView, operation
 from core.labs.features.base.access import BENCH_LAYOUT_ACCESS
 from core.labs.features.equipment.contracts import SaveBenchLayoutInput
-from core.labs.features.equipment.public import get_bench_layout, save_bench_layout
+from core.labs.features.equipment.public import DIMENSIONS_SOURCE_CHOICES, get_bench_layout, save_bench_layout
 from core.users.public import LabsPermission, has_permission
 
 
@@ -42,6 +43,9 @@ class BenchLayoutFootprintSerializer(serializers.Serializer):
 
 class BenchLayoutItemSerializer(BenchLayoutPlacementSerializer):
     footprint_mm = BenchLayoutFootprintSerializer()
+    height_mm = serializers.FloatField(allow_null=True)
+    # Recorded: the equipment's own width/length; typical for category; or the generic 160 x 100 mm fallback.
+    dimensions_source = choice_field(DIMENSIONS_SOURCE_CHOICES)
     is_out_of_bounds = serializers.BooleanField()
 
 
@@ -57,6 +61,8 @@ class BenchLayoutSurfaceSerializer(serializers.Serializer):
     def get_fields(self):
         fields = super().get_fields()
         fields["source"] = serializers.CharField()
+        # Set when the tier is a storage compartment of the bench's rack (source "storage_compartment").
+        fields["compartment_id"] = serializers.CharField(allow_null=True)
         return fields
 
 

@@ -59,6 +59,25 @@ def resolve_surfaces(
     return surfaces
 
 
+def compartment_surfaces(compartments: Iterable[Mapping]) -> list[dict]:
+    """A rack bench's tiers are the rack's storage compartments, in spec order, sized by their inside floor."""
+    return [
+        {
+            "level": level,
+            "name": compartment["label"],
+            "width_mm": compartment["width_mm"],
+            "depth_mm": compartment["depth_mm"],
+            "origin_x_mm": 0,
+            "origin_y_mm": 0,
+            # Floor height inside the rack model, for display; tiers are placed on their compartment, not stacked.
+            "height_mm": round(compartment["surface_origin_m"][1] * 1000),
+            "source": "storage_compartment",
+            "compartment_id": compartment["id"],
+        }
+        for level, compartment in enumerate(compartments)
+    ]
+
+
 def _positive(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value <= float_info.max
 
@@ -109,6 +128,24 @@ def _overlaps(a, b):
         if abs(dx * x + dy * y) >= reach - EPSILON_MM:
             return False
     return True
+
+
+DIMENSIONS_SOURCE_CHOICES = (
+    ("recorded", "Recorded"),
+    ("category_typical", "Typical for category"),
+    ("default", "Generic default"),
+)
+
+
+def dimensions_source(dimensions: object, category: str | None = None) -> str:
+    """Where a device's drawn size comes from, so the UI can say when it is an estimate."""
+    if (
+        isinstance(dimensions, Mapping)
+        and _positive(dimensions.get("width_mm"))
+        and _positive(dimensions.get("length_mm"))
+    ):
+        return "recorded"
+    return "category_typical" if (category or "") in CATEGORY_DEFAULT_DIMENSIONS_MM else "default"
 
 
 def equipment_height_mm(dimensions: object, category: str | None = None) -> float | None:

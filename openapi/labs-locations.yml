@@ -7601,12 +7601,17 @@ components:
           type: number
           format: double
           nullable: true
+        dimensions_source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         is_out_of_bounds:
           type: boolean
       required:
       - assignment_id
       - category
       - compartment_id
+      - dimensions_source
       - equipment_id
       - footprint_mm
       - height_mm

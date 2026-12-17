@@ -79,7 +79,9 @@ class MappingRoomSlotSerializer(serializers.Serializer):
     reserved_for = serializers.CharField(
         required=False, help_text="Who holds the slot (team or project); empty if free."
     )
-    reserved_until_date = serializers.DateField(required=False, allow_null=True, help_text="Last day of the reservation.")
+    reserved_until_date = serializers.DateField(
+        required=False, allow_null=True, help_text="Last day of the reservation."
+    )
 
 
 class MappingStationLayoutSerializer(serializers.Serializer):
@@ -190,6 +192,8 @@ class SurfaceSerializer(serializers.Serializer):
     def get_fields(self):
         fields = super().get_fields()
         fields["source"] = serializers.CharField()
+        # Set when the tier is a storage compartment of the bench's rack (source "storage_compartment").
+        fields["compartment_id"] = serializers.CharField(allow_null=True)
         return fields
 
 

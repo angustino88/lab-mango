@@ -1,4 +1,5 @@
 from core.labs.features.equipment.surface_geometry import (
+    dimensions_source,
     equipment_footprint,
     equipment_height_mm,
     fits_surface,
@@ -53,3 +54,10 @@ def test_overlap_excludes_touching_edges_other_levels_and_auto_positions():
 
     assert overlap_warnings([device(1, 25), device(2, 75), device(3, 25, 1), {"position": None}]) == []
     assert overlap_warnings([device(1, 25), device(2, 74)]) == [{"code": "overlap", "equipment_ids": [1, 2]}]
+
+
+def test_dimension_source_says_whether_the_size_is_recorded_or_estimated():
+    assert dimensions_source({"width_mm": 120, "length_mm": 42}, "Computing") == "recorded"
+    assert dimensions_source({"width_mm": 120}, "Computing") == "category_typical"
+    assert dimensions_source({}, "Mechanical") == "default"
+    assert dimensions_source(None, None) == "default"

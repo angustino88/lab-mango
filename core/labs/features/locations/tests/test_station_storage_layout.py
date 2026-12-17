@@ -6,6 +6,7 @@ from threading import Barrier
 import pytest
 from django.db import IntegrityError, close_old_connections, connection, connections, transaction
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_api_key.models import APIKey
 
@@ -465,3 +466,49 @@ def test_concurrent_remove_and_save_cannot_resurrect_storage_layout(cabinet_stat
     placement.refresh_from_db()
     assert placement.unassigned_at is not None
     assert (placement.layout_x_mm, placement.layout_y_mm, placement.layout_level) == (None, None, None)
+
+
+def test_rack_bench_uses_the_rack_storage_compartments_as_its_tiers(drawer_asset, operator):
+    from core.labs.models import Bench, StationSlot, StationType
+
+    rack_type = StationType.objects.create(name="Storage rack", kind="rack", default_rack_units=42)
+    room = Room.objects.create(sku="RACK-ROOM", name="Rack Room")
+    rack = Station.objects.create(sku="RACK-1", name="Rack", room=room, type=rack_type, visual_model=drawer_asset)
+    slot = StationSlot.objects.create(station=rack, position_index=1, slot_code="S1")
+    bench = Bench.objects.create(sku="RACK-BN", name="Rack Bench", setup_location=rack, station_slot=slot)
+    unit = ComputingEquipmentFactory(dimensions={"width_mm": 200, "length_mm": 150, "height_mm": 60})
+    EquipmentAssignment.objects.create(equipment=unit, bench=bench, assigned_at=timezone.now())
+    client = client_for(operator)
+
+    url = f"/api/labs/benches/{bench.pk}/layout"
+    layout = client.get(url).json()["data"]
+    compartments = get_layout(client, rack)["compartments"]
+    assert [s["compartment_id"] for s in layout["surfaces"]] == [c["id"] for c in compartments]
+    assert [(s["level"], s["name"], s["width_mm"], s["depth_mm"]) for s in layout["surfaces"]] == [
+        (level, c["label"], c["width_mm"], c["depth_mm"]) for level, c in enumerate(compartments)
+    ]
+    assert {s["source"] for s in layout["surfaces"]} == {"storage_compartment"}
+
+    # A device saved on the third compartment stays there and is checked against that compartment's floor.
+    target = layout["surfaces"][2]
+    position = {"x_mm": 120, "y_mm": 100, "rotation_deg": 90, "level": 2}
+    item = {"equipment_id": unit.pk, "assignment_id": layout["items"][0]["assignment_id"], "position": position}
+    body = {"version": layout["version"], "revision": layout["revision"], "items": [item]}
+    saved = client.put(url, body, format="json")
+    assert saved.status_code == 200, saved.data
+    reopened = client.get(url).json()["data"]
+    assert reopened["items"][0]["position"] == position
+    assert reopened["items"][0]["is_out_of_bounds"] is False
+    too_far = {**position, "x_mm": target["width_mm"]}
+    body = {"version": reopened["version"], "revision": reopened["revision"], "items": [{**item, "position": too_far}]}
+    assert client.put(url, body, format="json").status_code == 422
+
+
+def test_bench_outside_a_rack_keeps_its_own_surfaces(drawer_asset):
+    from core.labs.features.equipment.queries.bench_layout import rack_compartment_surfaces
+    from core.labs.models import StationType
+
+    cabinet = StationType.objects.create(name="Cabinet type", kind="cabinet")
+    station = Station.objects.create(sku="CAB-2", name="Cabinet", type=cabinet, visual_model=drawer_asset)
+    assert rack_compartment_surfaces(station) == []
+    assert rack_compartment_surfaces(None) == []

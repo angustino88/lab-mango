@@ -1398,7 +1398,11 @@ components:
           type: integer
         source:
           type: string
+        compartment_id:
+          type: string
+          nullable: true
       required:
+      - compartment_id
       - depth_mm
       - height_mm
       - level
