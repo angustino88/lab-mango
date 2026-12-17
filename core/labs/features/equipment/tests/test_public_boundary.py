@@ -82,6 +82,7 @@ def test_public_module_exports_supported_queries_and_commands():
         "resolve_surfaces",
         "rack_compartment_surfaces_by_station",
         "equipment_footprint",
+        "model_dimensions_from_row",
         "DIMENSIONS_SOURCE_CHOICES",
         "lookup_equipment",
         "MatchEquipmentInput",

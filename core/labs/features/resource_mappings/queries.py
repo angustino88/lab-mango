@@ -19,6 +19,7 @@ from core.labs.features.equipment.public import (
     equipment_footprint,
     equipment_mapping_rows,
     get_equipment_for_mapping,
+    model_dimensions_from_row,
     rack_compartment_surfaces_by_station,
     rack_mounted_rows,
     resolve_surfaces,
@@ -557,7 +558,9 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
                 ]))}
                 if row["product_model_id"] is not None else None
             ),
-            "footprint_mm": equipment_footprint(row["dimensions"], row["kind__category__name"]),
+            "footprint_mm": equipment_footprint(
+                row["dimensions"], row["kind__category__name"], model_dimensions_from_row(row)
+            ),
             "bench_id": row["mapping_bench_id"],
             "bench_assignment": (
                 {

@@ -23,6 +23,7 @@ from ..surface_geometry import (
     equipment_footprint,
     equipment_height_mm,
     fits_surface,
+    model_dimensions,
     storage_layout_warnings,
 )
 
@@ -121,6 +122,7 @@ def load_station_storage_state(station_id: int, *, for_update: bool = False) -> 
     assignments = EquipmentAssignment.all_placements.select_related(
         "equipment",
         "equipment__kind__category",
+        "equipment__product_model",
     ).filter(
         station_id=station_id,
         unassigned_at__isnull=True,
@@ -157,8 +159,9 @@ def load_station_storage_state(station_id: int, *, for_update: bool = False) -> 
     for row in rows:
         equipment = row.equipment
         category = equipment.kind.category.name if equipment.kind_id and equipment.kind.category_id else None
-        footprint = equipment_footprint(equipment.dimensions, category)
-        height_mm = equipment_height_mm(equipment.dimensions, category)
+        model = model_dimensions(equipment.product_model)
+        footprint = equipment_footprint(equipment.dimensions, category, model)
+        height_mm = equipment_height_mm(equipment.dimensions, category, model)
         compartment_id = row.storage_compartment or None
         position = (
             {
@@ -186,7 +189,7 @@ def load_station_storage_state(station_id: int, *, for_update: bool = False) -> 
                 "compartment_id": compartment_id,
                 "footprint_mm": footprint,
                 "height_mm": height_mm,
-                "dimensions_source": dimensions_source(equipment.dimensions, category),
+                "dimensions_source": dimensions_source(equipment.dimensions, category, model),
                 "position": position,
                 "is_out_of_bounds": out_of_bounds,
             }

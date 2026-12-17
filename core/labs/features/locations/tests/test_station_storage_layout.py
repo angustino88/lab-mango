@@ -512,3 +512,29 @@ def test_bench_outside_a_rack_keeps_its_own_surfaces(drawer_asset):
     station = Station.objects.create(sku="CAB-2", name="Cabinet", type=cabinet, visual_model=drawer_asset)
     assert rack_compartment_surfaces(station) == []
     assert rack_compartment_surfaces(None) == []
+
+
+def test_storage_layout_draws_a_device_at_its_product_models_published_size(cabinet_station, operator):
+    from core.labs.models import EquipmentManufacturer, EquipmentProductModel, EquipmentType
+
+    assignment = place_in(cabinet_station, operator, compartment="drawer_1")
+    equipment = assignment.equipment
+    maker = EquipmentManufacturer.objects.create(name="Mini PC Maker")
+    maker.categories.add(equipment.kind.category)
+    model = EquipmentProductModel.objects.create(
+        manufacturer=maker,
+        equipment_type=EquipmentType.objects.create(kind=equipment.kind, name="Mini PC"),
+        name="MPC-13",
+        width_mm=117,
+        depth_mm=112,
+        height_mm=54,
+    )
+    item = next(row for row in get_layout(client_for(operator), cabinet_station)["items"] if row["equipment_id"] == equipment.pk)
+    assert item["dimensions_source"]["value"] == "category_typical"
+
+    equipment.product_model = model
+    equipment.save(update_fields=["product_model"])
+    item = next(row for row in get_layout(client_for(operator), cabinet_station)["items"] if row["equipment_id"] == equipment.pk)
+    assert item["footprint_mm"] == {"width": 117, "depth": 112}
+    assert item["height_mm"] == 54
+    assert item["dimensions_source"] == {"value": "product_model", "label": "Manufacturer model"}

@@ -3,6 +3,8 @@ from core.labs.features.equipment.surface_geometry import (
     equipment_footprint,
     equipment_height_mm,
     fits_surface,
+    model_dimensions,
+    model_dimensions_from_row,
     overlap_warnings,
     resolve_surfaces,
 )
@@ -61,3 +63,31 @@ def test_dimension_source_says_whether_the_size_is_recorded_or_estimated():
     assert dimensions_source({"width_mm": 120}, "Computing") == "category_typical"
     assert dimensions_source({}, "Mechanical") == "default"
     assert dimensions_source(None, None) == "default"
+
+
+def test_a_product_models_published_size_comes_before_the_category_estimate():
+    class Model:
+        width_mm, depth_mm, height_mm = 117, 112, 54
+
+    model = model_dimensions(Model())
+    assert equipment_footprint({}, "Computing", model) == {"width": 117, "depth": 112}
+    assert equipment_height_mm({}, "Computing", model) == 54.0
+    assert dimensions_source({}, "Computing", model) == "product_model"
+    # The asset's own recorded size still wins.
+    recorded = {"width_mm": 200, "length_mm": 300, "height_mm": 40}
+    assert equipment_footprint(recorded, "Computing", model) == {"width": 200, "depth": 300}
+    assert equipment_height_mm(recorded, "Computing", model) == 40.0
+    assert dimensions_source(recorded, "Computing", model) == "recorded"
+
+    class Unsized:
+        width_mm, depth_mm, height_mm = None, None, 54
+
+    assert model_dimensions(Unsized()) is None
+    assert model_dimensions(None) is None
+    assert dimensions_source({}, "Computing", model_dimensions(Unsized())) == "category_typical"
+
+
+def test_mapping_rows_read_the_product_models_size():
+    row = {"product_model__width_mm": 117, "product_model__depth_mm": 112, "product_model__height_mm": 54}
+    assert model_dimensions_from_row(row) == {"width_mm": 117, "length_mm": 112, "height_mm": 54}
+    assert model_dimensions_from_row({"product_model__width_mm": None}) is None

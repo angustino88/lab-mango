@@ -18,6 +18,7 @@ from ..surface_geometry import (
     equipment_footprint,
     equipment_height_mm,
     fits_surface,
+    model_dimensions,
     overlap_warnings,
     resolve_surfaces,
 )
@@ -99,7 +100,9 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
     benches = Bench.objects.select_related(
         "station_slot__station__type__visual_model", "station_slot__station__visual_model"
     )
-    assignments = EquipmentAssignment.objects.select_related("equipment__kind__category").filter(
+    assignments = EquipmentAssignment.objects.select_related(
+        "equipment__kind__category", "equipment__product_model"
+    ).filter(
         bench_id=bench_id,
         unassigned_at__isnull=True,
         equipment__deleted_at__isnull=True,
@@ -130,7 +133,8 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
     for row in rows:
         kind = row.equipment.kind if row.equipment.kind_id else None
         category = kind.category.name if kind and kind.category_id else None
-        footprint = equipment_footprint(row.equipment.dimensions, category)
+        model = model_dimensions(row.equipment.product_model)
+        footprint = equipment_footprint(row.equipment.dimensions, category, model)
         position = (
             {key: getattr(row, f"layout_{key}") for key in POSITION_FIELDS} if row.layout_x_mm is not None else None
         )
@@ -146,8 +150,8 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
                 "equipment_id": row.equipment_id,
                 "assignment_id": row.pk,
                 "footprint_mm": footprint,
-                "height_mm": equipment_height_mm(row.equipment.dimensions, category),
-                "dimensions_source": dimensions_source(row.equipment.dimensions, category),
+                "height_mm": equipment_height_mm(row.equipment.dimensions, category, model),
+                "dimensions_source": dimensions_source(row.equipment.dimensions, category, model),
                 "position": position,
                 "is_out_of_bounds": out_of_bounds,
             }

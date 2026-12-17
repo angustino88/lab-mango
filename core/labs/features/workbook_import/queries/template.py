@@ -119,6 +119,10 @@ def template_rows() -> dict[str, list[tuple[Any, ...]]]:
                 "active",
                 "default_power_draw_w",
                 "default_weight_kg",
+                "width_mm",
+                "depth_mm",
+                "height_mm",
+                "size_reference",
             )
         ),
     }

@@ -379,6 +379,10 @@ SHEETS: tuple[Sheet, ...] = (
             _ACTIVE,
             Column("default_power_draw_w", "Default Power Draw (W)", INT, hint="Copied to new units of this model"),
             Column("default_weight_kg", "Default Weight (kg)", DECIMAL, hint="Copied to new units of this model"),
+            Column("width_mm", "Width (mm)", INT, hint="Published size; drawn for units without their own"),
+            Column("depth_mm", "Depth (mm)", INT, hint="Published size, front to back"),
+            Column("height_mm", "Height (mm)", INT, hint="Published size"),
+            Column("size_reference", "Size Source (URL)", URL, hint="Datasheet the size comes from"),
         ),
     ),
     # ---- B. Spaces --------------------------------------------------------------------------

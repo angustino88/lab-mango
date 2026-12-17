@@ -82,15 +82,42 @@ def _positive(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value <= float_info.max
 
 
-def equipment_footprint(dimensions: object, category: str | None = None) -> dict:
-    """Use a stable pair even when optional or historic JSON dimensions are incomplete.
+def model_dimensions(product_model: object) -> dict | None:
+    """The product model's published size in the assets' ``dimensions`` keys, or None without a width and depth."""
+    if product_model is None:
+        return None
+    width, depth = getattr(product_model, "width_mm", None), getattr(product_model, "depth_mm", None)
+    if not (_positive(width) and _positive(depth)):
+        return None
+    return {"width_mm": width, "length_mm": depth, "height_mm": getattr(product_model, "height_mm", None)}
 
-    Without a recorded width and length, fall back to the category's typical size, then the generic default.
-    """
+
+def model_dimensions_from_row(row: Mapping, prefix: str = "product_model__") -> dict | None:
+    """``model_dimensions`` for a ``values()`` row with the model's size under ``prefix``."""
+    width, depth = row.get(f"{prefix}width_mm"), row.get(f"{prefix}depth_mm")
+    if not (_positive(width) and _positive(depth)):
+        return None
+    return {"width_mm": width, "length_mm": depth, "height_mm": row.get(f"{prefix}height_mm")}
+
+
+def _recorded_pair(dimensions: object) -> tuple | None:
     if isinstance(dimensions, Mapping):
         width, depth = dimensions.get("width_mm"), dimensions.get("length_mm")
         if _positive(width) and _positive(depth):
-            return {"width": width, "depth": depth}
+            return width, depth
+    return None
+
+
+def equipment_footprint(dimensions: object, category: str | None = None, model: Mapping | None = None) -> dict:
+    """Use a stable pair even when optional or historic JSON dimensions are incomplete.
+
+    Without a recorded width and length, use the product model's published size, then the category's typical size,
+    then the generic default.
+    """
+    for source in (dimensions, model):
+        pair = _recorded_pair(source)
+        if pair:
+            return {"width": pair[0], "depth": pair[1]}
     typical = CATEGORY_DEFAULT_DIMENSIONS_MM.get(category or "")
     width, depth = typical[:2] if typical else DEFAULT_FOOTPRINT_MM
     return {"width": width, "depth": depth}
@@ -132,28 +159,28 @@ def _overlaps(a, b):
 
 DIMENSIONS_SOURCE_CHOICES = (
     ("recorded", "Recorded"),
+    ("product_model", "Manufacturer model"),
     ("category_typical", "Typical for category"),
     ("default", "Generic default"),
 )
 
 
-def dimensions_source(dimensions: object, category: str | None = None) -> str:
+def dimensions_source(dimensions: object, category: str | None = None, model: Mapping | None = None) -> str:
     """Where a device's drawn size comes from, so the UI can say when it is an estimate."""
-    if (
-        isinstance(dimensions, Mapping)
-        and _positive(dimensions.get("width_mm"))
-        and _positive(dimensions.get("length_mm"))
-    ):
+    if _recorded_pair(dimensions):
         return "recorded"
+    if _recorded_pair(model):
+        return "product_model"
     return "category_typical" if (category or "") in CATEGORY_DEFAULT_DIMENSIONS_MM else "default"
 
 
-def equipment_height_mm(dimensions: object, category: str | None = None) -> float | None:
-    """Return the recorded equipment height in millimetres, else the category's typical height, else None."""
-    if isinstance(dimensions, Mapping):
-        height = dimensions.get("height_mm")
-        if _positive(height):
-            return float(height)
+def equipment_height_mm(
+    dimensions: object, category: str | None = None, model: Mapping | None = None
+) -> float | None:
+    """The recorded height in millimetres, else the product model's, else the category's typical one, else None."""
+    for source in (dimensions, model):
+        if isinstance(source, Mapping) and _positive(source.get("height_mm")):
+            return float(source["height_mm"])
     typical = CATEGORY_DEFAULT_DIMENSIONS_MM.get(category or "")
     return float(typical[2]) if typical else None
 

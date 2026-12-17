@@ -176,6 +176,14 @@ class EquipmentProductModel(EquipmentBase):
         blank=True,
         help_text="Copied to new assets of this model when empty.",
     )
+    # The manufacturer's published outside size. Assets of this model without their own dimensions are drawn and
+    # placed with it, ahead of their category's typical size.
+    width_mm = models.PositiveIntegerField(null=True, blank=True, help_text="Published width, side to side (mm).")
+    depth_mm = models.PositiveIntegerField(null=True, blank=True, help_text="Published depth, front to back (mm).")
+    height_mm = models.PositiveIntegerField(null=True, blank=True, help_text="Published height (mm).")
+    size_reference = models.URLField(
+        max_length=500, blank=True, default="", help_text="Datasheet or manufacturer page the size comes from."
+    )
     visual_model = models.ForeignKey(
         "labs.VisualModelAsset",
         related_name="product_models",
@@ -215,3 +223,6 @@ class EquipmentProductModel(EquipmentBase):
             )
         if self.active and not (self.manufacturer.active and self.equipment_type.active):
             raise ValidationError("Manufacturer and type must be active.")
+        sizes = (self.width_mm, self.depth_mm)
+        if (sizes[0] is None) != (sizes[1] is None):
+            raise ValidationError({"width_mm": "Give the published width and depth together."})

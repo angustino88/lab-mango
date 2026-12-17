@@ -16002,4 +16002,24 @@ class Migration(migrations.Migration):
             name='reserved_until_date',
             field=models.DateField(blank=True, null=True),
         ),
+        migrations.AddField(
+            model_name='equipmentproductmodel',
+            name='width_mm',
+            field=models.PositiveIntegerField(blank=True, help_text='Published width, side to side (mm).', null=True),
+        ),
+        migrations.AddField(
+            model_name='equipmentproductmodel',
+            name='depth_mm',
+            field=models.PositiveIntegerField(blank=True, help_text='Published depth, front to back (mm).', null=True),
+        ),
+        migrations.AddField(
+            model_name='equipmentproductmodel',
+            name='height_mm',
+            field=models.PositiveIntegerField(blank=True, help_text='Published height (mm).', null=True),
+        ),
+        migrations.AddField(
+            model_name='equipmentproductmodel',
+            name='size_reference',
+            field=models.URLField(blank=True, default='', help_text='Datasheet or manufacturer page the size comes from.', max_length=500),
+        ),
     ]

@@ -125,7 +125,12 @@ from .queries.summaries import (
     get_equipment_category_status_summary,
     get_equipment_status_summary,
 )
-from .surface_geometry import DIMENSIONS_SOURCE_CHOICES, equipment_footprint, resolve_surfaces
+from .surface_geometry import (
+    DIMENSIONS_SOURCE_CHOICES,
+    equipment_footprint,
+    model_dimensions_from_row,
+    resolve_surfaces,
+)
 
 __all__ = (
     "BENCH_CANDIDATE_PROXIMITY",
@@ -138,6 +143,7 @@ __all__ = (
     "save_station_storage_layout",
     "SaveStationStorageLayoutInput",
     "equipment_footprint",
+    "model_dimensions_from_row",
     "DIMENSIONS_SOURCE_CHOICES",
     "resolve_surfaces",
     "rack_compartment_surfaces_by_station",
