@@ -24,6 +24,13 @@ DB_POOL_TIMEOUT=10
 DB_POOL_MAX_IDLE=300
 DB_POOL_MAX_LIFETIME=1800
 DB_CONNECT_TIMEOUT=5
+# DB_POOL_RECONNECT_TIMEOUT=300
+# Shown in pg_stat_activity and PgBouncer SHOW CLIENTS; default labmango-<BACKEND_ID>.
+# DB_APPLICATION_NAME=
+# TCP keepalives on every connection (seconds, seconds, probes).
+# DB_KEEPALIVES_IDLE=30
+# DB_KEEPALIVES_INTERVAL=10
+# DB_KEEPALIVES_COUNT=3
 # Only used when DB_POOL_ENABLED=False; forced to 0 with the pool (0 = return to the pool, not reconnect).
 # docs/architecture/database-connections.md
 CONN_MAX_AGE=0
