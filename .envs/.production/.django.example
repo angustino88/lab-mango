@@ -2,6 +2,8 @@
 # .envs/.production/<department>/.django; fill in the replace-with-* values, then
 # scripts/deploy/backend.sh encrypt <department> (removes the plaintext) and commit the .enc files.
 # Ports, BACKEND_ID and Redis URLs are NOT set here: they come from the department's .backend.
+# Commented-out lines show the default; uncomment only to change it. Every variable, its default and meaning:
+# docs/architecture/environment-variables.md
 # Django
 # ------------------------------------------------------------------------------
 DJANGO_SETTINGS_MODULE=config.settings.production
@@ -13,6 +15,18 @@ DJANGO_CSRF_TRUSTED_ORIGINS=https://replace-with-frontend-hostname
 DJANGO_CORS_ALLOWED_ORIGINS=https://replace-with-frontend-hostname
 # TLS is terminated by nginx (or the router) and forwarded with X-Forwarded-Proto.
 DJANGO_SECURE_SSL_REDIRECT=True
+# DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS=True
+# DJANGO_SECURE_HSTS_PRELOAD=True
+# DJANGO_SECURE_CONTENT_TYPE_NOSNIFF=True
+# CORS origins as regular expressions, in addition to DJANGO_CORS_ALLOWED_ORIGINS.
+# DJANGO_CORS_ALLOWED_ORIGIN_REGEXES=
+# Proxy hops in front of Uvicorn whose X-Forwarded-For entry is trusted for client-IP throttles
+# (1 = the labmango-router nginx). Raise it when a load balancer is added in front of the router.
+# DJANGO_NUM_PROXIES=1
+
+# API keys: for API testing only. Off in production unless enabled here; never writing in production.
+# ------------------------------------------------------------------------------
+# API_KEY_ACCESS_ENABLED=False
 
 # Uvicorn (compose/production/django/start)
 # ------------------------------------------------------------------------------
@@ -28,6 +42,9 @@ CELERY_TASK_DEFAULT_QUEUE=labmango_backend
 CELERY_TASK_DEFAULT_EXCHANGE=labmango_backend
 CELERY_TASK_DEFAULT_ROUTING_KEY=labmango_backend
 CELERY_BEAT_SCHEDULER=django_celery_beat.schedulers:DatabaseScheduler
+# Redis timeouts in seconds; a hung Redis must fail fast so the cache circuit breaker can take over.
+# REDIS_SOCKET_CONNECT_TIMEOUT=0.5
+# REDIS_SOCKET_TIMEOUT=0.5
 
 # Email
 # ------------------------------------------------------------------------------
@@ -38,6 +55,11 @@ EMAIL_HOST_USER=
 EMAIL_HOST_PASSWORD=
 EMAIL_USE_TLS=True
 DJANGO_DEFAULT_FROM_EMAIL=LabMango <replace-with-sender-address>
+# Sender and subject prefix of Django error emails.
+# DJANGO_SERVER_EMAIL=
+# DJANGO_EMAIL_SUBJECT_PREFIX=[Lab Mango]
+# Domain of user email addresses; also the default UPN domain for Entra account binding.
+# EMAIL_USER_DOMAIN=bosch.com
 
 # Booking notifications: Teams (Power Automate workflow) and email
 # ------------------------------------------------------------------------------
@@ -69,10 +91,22 @@ AAD_AUDIENCE=replace-with-entra-app-client-id
 AAD_TENANT_ID=replace-with-entra-tenant-id
 AAD_JWKS_URL=replace-with-entra-jwks-url
 ENTRA_FRONTEND_LOGIN_URL=/
+# First Entra login binds to the existing user with the same username, only for these UPN domains.
+# ENTRA_BIND_BY_USERNAME=True
+# ENTRA_BIND_ALLOWED_DOMAINS=bosch.com
+# ENTRA_BIND_DORMANT_WARNING_DAYS=180
+# Delegated access tokens for desktop clients (audit tool).
+# ENTRA_API_ACCESS_TOKENS_ENABLED=True
+# ENTRA_API_AUDIT_SCOPE=LabMango.Audit
 
 # Routing (BACKEND_ID is set from .backend)
 # ------------------------------------------------------------------------------
 ROUTING_SYNC_STATIC_TOKEN_HASHES=
+# Defaults: audience api://labmango-<BACKEND_ID>, the AAD_TENANT_ID tenant and its JWKS URL.
+# ROUTING_SYNC_AUDIENCE=
+# ROUTING_SYNC_REQUIRED_ROLE=Routing.Sync.Read
+# ROUTING_SYNC_ENTRA_TENANT_IDS=
+# ROUTING_SYNC_JWKS_URL=
 
 # Proxy
 # ------------------------------------------------------------------------------
@@ -86,6 +120,27 @@ NO_PROXY=localhost,127.0.0.1
 # URS_API_URL=
 URS_ACCESS_TOKEN=
 URS_API_VERIFY_SSL=True
+# URS_API_TIMEOUT_S=15
+# Safety brake: block a group sync that would remove more than MAX_REMOVAL_RATIO of its members
+# (groups with at least BRAKE_MIN_MEMBERS members). Off: every sync applies all changes.
+# URS_SYNC_SAFETY_BRAKE=False
+# URS_SYNC_MAX_REMOVAL_RATIO=0.5
+# URS_SYNC_BRAKE_MIN_MEMBERS=10
+# Power Automate workflows for monitoring, booking, equipment and approval messages (empty: not sent).
+# MONITORING_PA_API=
+# BOOKING_PA_API=
+# EQUIPMENT_PA_API=
+# BOOKING_APPROVAL_PA_API=
+# Key locker webhook secrets: JSON object keyed "<vendor>:<external_id>"
+# (core/labs/features/keys/docs/locker-integration.md).
+# KEY_DEVICE_WEBHOOK_SECRETS={}
+# Reference exchange rates; the host must be reachable through the proxy.
+# LABS_EXCHANGE_RATE_URL=https://open.er-api.com/v6/latest/{base}
+
+# Lab rules
+# ------------------------------------------------------------------------------
+# Requisitions need an approval by someone who neither owns nor edits them before they are committed.
+# PROCUREMENT_APPROVAL_REQUIRED=False
 
 # MinIO
 # ------------------------------------------------------------------------------
