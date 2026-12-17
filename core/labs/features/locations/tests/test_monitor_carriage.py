@@ -8,7 +8,11 @@ from core.labs.features.equipment.queries.bench_layout import rack_compartment_s
 from core.labs.features.resource_mappings.queries import list_bench_mappings
 from core.labs.features.visual_models.application import store_asset
 from core.labs.features.visual_models.contracts import AssetDetails
-from core.labs.features.visual_models.reference_models import REFERENCE_MODELS, build_reference_asset
+from core.labs.features.visual_models.reference_models import (
+    REFERENCE_MODELS,
+    build_reference_asset,
+    embedded_test_rack,
+)
 from core.labs.features.visual_models.storage_spec import InvalidStorageSpec, validate_storage_spec
 from core.labs.features.visual_models.tests.test_library import MemoryStorage
 from core.labs.models import Bench, Equipment, EquipmentAssignment, Room, Station, StationSlot, StationType
@@ -93,6 +97,20 @@ def test_the_carriages_hold_displays_and_slide_with_their_carriage():
     assert [c["id"] for c in spec["compartments"][-2:]] == CARRIAGES
     slides = {a["node"]: a["compartment_id"] for a in spec["actuators"] if a["node"] in CARRIAGES}
     assert slides == {"monitor_left": "monitor_left", "monitor_right": "monitor_right"}
+
+
+def test_a_hung_monitor_clears_the_control_boxes_and_the_keyboard_tray():
+    """As in the rack's original design, the monitor hangs just under the control crossbar, above the keyboard."""
+    pivots = {name: pivot for name, pivot, _ in embedded_test_rack().parts}
+    _, spec = build_reference_asset(next(item for item in REFERENCE_MODELS if item.key == "embedded-test-rack"))
+    crossbar_bottom = 0.08 + 1.408 - 0.032  # orange boxes, 64 mm tall around 1.408 m above the carcass base
+    keyboard_lip_top = 0.08 + 0.95
+    for carriage in (c for c in spec["compartments"] if c["id"] in CARRIAGES):
+        floor = pivots[carriage["id"]][1] + carriage["surface_origin_m"][1]
+        assert floor > keyboard_lip_top
+        assert floor + carriage["height_mm"] / 1000 < crossbar_bottom
+        # The panel's back rests on the VESA plate (front at z = 0.360), half the tier's depth behind its middle.
+        assert carriage["surface_origin_m"][2] - carriage["depth_mm"] / 2000 == pytest.approx(0.360)
 
 
 def test_holds_must_be_a_category_name():

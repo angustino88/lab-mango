@@ -3673,18 +3673,22 @@ def embedded_test_rack() -> Builder:
     start_button(0.530)
     estop(0.600)
 
-    # Two monitor carriages: a plate between its guide rails, a front post and a VESA 100 mount.
+    # Two monitor carriages: a plate between its guide rails, a front post and a VESA 100 mount. As in rack.glb,
+    # the mount hangs the monitor just under the control crossbar (VESA centre 240 mm below the buttons), so a
+    # drop bracket carries the plate 77 mm below the carriage and the screen clears the e-stop boxes.
+    vesa_y = -0.077
     for name, sx in (("monitor_left", -1), ("monitor_right", 1)):
         car = b.part(name, pivot=(sx * 0.31, y(1.245), 0.0))
         car.beveled_box(frame, (0.0, 0.015, 0.1125), (0.40, 0.030, 0.275), bevel=0.002)
         car.box("aluminum_brushed", (0.0, 0.030, 0.270), (0.06, 0.030, 0.040))
-        car.box("bezel_dark", (0.0, 0.050, 0.305), (0.030, 0.040, 0.030))
-        car.box("bezel_dark", (0.0, 0.055, 0.3375), (0.034, 0.034, 0.035))
-        car.beveled_box("bezel_dark", (0.0, 0.055, 0.3575), (0.100, 0.100, 0.005), bevel=0.001)
+        car.box("bezel_dark", (0.0, 0.030, 0.300), (0.030, 0.030, 0.030))
+        car.box("aluminum_brushed", (0.0, (0.045 + vesa_y - 0.030) / 2, 0.3175), (0.040, 0.075 - vesa_y, 0.015))
+        car.box("bezel_dark", (0.0, vesa_y, 0.3375), (0.034, 0.034, 0.025))
+        car.beveled_box("aluminum_brushed", (0.0, vesa_y, 0.355), (0.100, 0.100, 0.010), bevel=0.0015)
         if b.detail == "detail":
             for vx in (-0.0375, 0.0375):
                 for vy in (-0.0375, 0.0375):
-                    car.cylinder("cavity", (vx, 0.055 + vy, 0.3596), 0.003, 0.0006, axis="z", segments=12)
+                    car.cylinder("cavity", (vx, vesa_y + vy, 0.3596), 0.003, 0.0006, axis="z", segments=12)
             car.cylinder("bezel_dark", (0.17, 0.040, 0.24), 0.012, 0.020, axis="y", segments=16)
 
     # Keyboard tray (0.880-0.950 m): 20 mm deck with a 70 mm front lip; pulls out 0.27 m.
@@ -3767,10 +3771,11 @@ def embedded_test_rack() -> Builder:
         }
 
     def monitor_carriage(cid: str, label: str) -> dict[str, Any]:
-        """One monitor on the carriage's VESA 100 mount, screen facing out, centred on the mount (55 mm up).
+        """One monitor on the carriage's VESA 100 mount, screen facing out, centred on the mount (77 mm down).
 
         The tier is the space in front of the mount plate (front at z = 0.360 on the carriage): up to 600 mm wide,
-        250 mm deep and 450 mm tall, so a 540 x 200 x 400 mm display hangs with its middle on the mount.
+        250 mm deep and 400 mm tall, up to the control crossbar, so a 400 mm tall display hangs with its middle on
+        the mount and its back against the plate, as the slim panels in rack.glb.
         """
         return {
             "id": cid,
@@ -3778,9 +3783,9 @@ def embedded_test_rack() -> Builder:
             "kind": "tray",
             "width_mm": 600,
             "depth_mm": 250,
-            "height_mm": 450,
+            "height_mm": 400,
             "attach_to_node": cid,
-            "surface_origin_m": [0.0, round(0.055 - 0.200, 4), round(0.360 + 0.125, 4)],
+            "surface_origin_m": [0.0, round(vesa_y - 0.200, 4), round(0.360 + 0.125, 4)],
             "door_nodes": [],
             "holds": "Display",
         }
