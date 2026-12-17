@@ -122,7 +122,7 @@ def _strength(kpi: str, v: float, row: dict[str, Any]) -> str:
         K.AD_HOC_SESSION_RATE: f"Plans ahead: {_pct(1 - v)} of sessions ran under a booking.",
         K.EXTENDED_HOURS_ACTIVITY: f"Extended-hours activity: {_pct(v)} of lab time was between 20:00 and 06:00.",
         K.WORKDAY_UTILIZATION_RATE: f"Consistent lab presence: {_hours_per_weekday(v)} of active work per weekday.",
-        K.BENCH_UTILIZATION_RATE: f"Well utilised: active {_pct(v)} of working hours.",
+        K.BENCH_UTILIZATION_RATE: f"Well utilized: active {_pct(v)} of working hours.",
         K.BOOKING_OCCUPANCY_RATE: f"In demand: {_pct(v)} of working hours are booked.",
     }[kpi]
 
@@ -160,7 +160,7 @@ def _development(kpi: str, v: float, row: dict[str, Any]) -> tuple[str, str]:
             "Review whether the current bench reservations are still needed.",
         ),
         K.BENCH_UTILIZATION_RATE: (
-            f"Low utilisation: active {_pct(v)} of working hours.",
+            f"Low utilization: active {_pct(v)} of working hours.",
             "Promote the bench to teams waiting for capacity, or review whether it is still needed in this setup.",
         ),
         K.BOOKING_OCCUPANCY_RATE: (

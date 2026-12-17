@@ -151,7 +151,7 @@ class TicketWorkLogListCreateAPIView(ServiceDeskAPIView):
         try:
             replay_key = UUID(header)
             if len(header) != 36 or str(replay_key) != header.lower():
-                raise ValueError("Expected a hyphenated UUID")
+                raise ValueError("Expected a hyphenated UUID.")
         except ValueError as error:
             raise BadRequest("Idempotency-Key must be a UUID.", code="invalid_idempotency_key") from error
         command = AddWorkLogInput(ticket_key=key, **serializer.validated_data)

@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: LabMango API
+  title: Lab Mango API
   version: 1.0.0
-  description: LabMango Backend REST API
+  description: Lab Mango Backend REST API
 paths:
   /api/users:
     get:

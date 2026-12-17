@@ -67,7 +67,7 @@ class LabsPermission(models.TextChoices):
     # Lab Administrator
     EQUIPMENT_REFERENCE_MANAGE = (
         "equipment_reference.manage",
-        "Add equipment reference data: catalogs and the lookups equipment points at (OD12)",
+        "Add equipment reference data: catalogs and the lookups equipment points at",
     )
     LICENSE_CHECK_MANAGE = "license_check.manage", "Change which license checks agents run"
     WORKBOOK_IMPORT = "workbook.import", "Import the lab data workbook"

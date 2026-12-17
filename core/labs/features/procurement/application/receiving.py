@@ -406,7 +406,7 @@ def _check_commitment(requisition: Requisition, policy) -> None:
         requisition.source_department_id or requisition.source_user_id or requisition.source_name
     ):
         raise RequisitionEvidenceRequired(
-            "Say where the goods come from: a department or group, a user, or a team or person outside Lab Mango.",
+            "Specify where the goods come from: a department or group, a user, or a team or person outside Lab Mango.",
             details={"source": "Required for an internal transfer."},
         )
     if (

@@ -594,8 +594,8 @@ SIMPLE_JWT = {
 # DRF SPECTACULAR
 # ------------------------------------------------------------------------------
 SPECTACULAR_SETTINGS = {
-    "TITLE": "LabMango API",
-    "DESCRIPTION": "LabMango Backend REST API",
+    "TITLE": "Lab Mango API",
+    "DESCRIPTION": "Lab Mango Backend REST API",
     "VERSION": "1.0.0",
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
     "ENUM_NAME_OVERRIDES": ENUM_NAME_OVERRIDES,

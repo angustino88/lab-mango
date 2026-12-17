@@ -17,6 +17,7 @@ core/media
 nginx
 docker-compose*.yml
 # Only extra CA certificates are needed in the image; never a TLS key.
-ssl_certifactes/*
-!ssl_certifactes/*.crt
-ssl_certifactes/server.crt
+ssl_certificates/*
+!ssl_certificates/*.crt
+ssl_certificates/server.crt
+ssl_certifactes/

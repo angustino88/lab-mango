@@ -208,7 +208,7 @@ check_tls() {
 stage_ca_certificates() {
   local f
   for f in "$data_dir"/ca-certificates/*.crt; do
-    [ -f "$f" ] && cp "$f" ssl_certifactes/
+    [ -f "$f" ] && cp "$f" ssl_certificates/
   done
   return 0
 }

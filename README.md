@@ -1,6 +1,6 @@
-# LabMango Backend
+# Lab Mango Backend
 
-Django 5.2 REST and WebSocket backend for LabMango. The codebase is a modular Django monolith with business features, domain-neutral common primitives, technical infrastructure adapters, and project configuration. Existing feature layouts are transitional; new and rebuilt features follow the [canonical feature template](docs/architecture/feature-template.md).
+Django 5.2 REST and WebSocket backend for Lab Mango. The codebase is a modular Django monolith with business features, domain-neutral common primitives, technical infrastructure adapters, and project configuration. Existing feature layouts are transitional; new and rebuilt features follow the [canonical feature template](docs/architecture/feature-template.md).
 
 ## Repository guide
 
@@ -48,5 +48,3 @@ See [the deployment guide](scripts/deploy/README.md) for server and runner setup
 ## Configuration and sensitive files
 
 Use the environment examples and the approved local/production secret-management process. Do not commit credentials, private keys, production environment files, or runtime uploads. TLS certificates are deployment-managed assets; coordinate rotation and deployment before changing certificates used by production Nginx.
-
-The root `test_email.py` is an explicit operational smoke script, not an automated test. It requires a recipient argument and reads the production Django environment file only when directly invoked. Use it only when authorized to send through the configured mail service.

@@ -104,7 +104,7 @@ def _close_reason(code: str, *, allowed=None) -> str:
     choices = allowed if allowed is not None else set(LineCloseReason.values)
     if code not in choices:
         raise RequisitionEvidenceRequired(
-            "Say why the units will not come.",
+            "Explain why the remaining units will not be delivered.",
             details={"reason_code": f"One of: {', '.join(sorted(choices))}."},
         )
     return code

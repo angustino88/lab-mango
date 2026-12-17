@@ -96,7 +96,7 @@ async def test_aad_login_invalid_token_returns_400(api_client, rsa_key_pair):
     assert resp.status_code == 401
     body = resp.json()
     assert body["error"]["code"] == "invalid_sso_token"
-    assert body["error"]["message"] == "Microsoft Token is invalid or expired"
+    assert body["error"]["message"] == "The Microsoft token is invalid or has expired."
 
 
 @pytest.mark.asyncio
@@ -121,7 +121,7 @@ async def test_aad_login_user_not_found_returns_400(api_client, rsa_key_pair):
     assert resp.status_code == 401
     body = resp.json()
     assert body["error"]["code"] == "invalid_sso_token"
-    assert body["error"]["message"] == "Microsoft Token is invalid or expired"
+    assert body["error"]["message"] == "The Microsoft token is invalid or has expired."
 
 
 @pytest.mark.asyncio

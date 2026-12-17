@@ -80,7 +80,7 @@ def optional_target(data: dict, role: str) -> TargetRef | None:
     if target_type is None and target_id is None:
         return None
     if target_type is None or target_id is None:
-        raise serializers.ValidationError({f"{role}_type": "Give both the type and the id."})
+        raise serializers.ValidationError({f"{role}_type": "Provide both the type and the ID."})
     return TargetRef(type=target_type, id=target_id)
 
 

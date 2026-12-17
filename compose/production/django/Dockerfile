@@ -53,10 +53,10 @@ RUN apt-get update && \
         ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
-# Optional extra CA certificates: every ssl_certifactes/*.crt in the build context is trusted
+# Optional extra CA certificates: every ssl_certificates/*.crt in the build context is trusted
 # (.dockerignore keeps the nginx server certificate and key out). None present: build still succeeds.
 RUN --mount=type=bind,source=.,target=/ctx \
-    (cp /ctx/ssl_certifactes/*.crt /usr/local/share/ca-certificates/ 2>/dev/null || true) \
+    (cp /ctx/ssl_certificates/*.crt /usr/local/share/ca-certificates/ 2>/dev/null || true) \
     && update-ca-certificates
 
 # Copy venv from build stage

@@ -3213,7 +3213,7 @@ def lauterbach_powerdebug() -> Builder:
                     (side * (w / 2 + 0.0003), body_cy, z_off + i * 0.0032),
                     (0.0008, body_h - 0.007, 0.0014),
                 )
-    # Crisp printed top deck decal (POWER/RUNNING/DEBUG LEDs, DBG/USB/5V diagram, LAUTERBACH wordmark, A/B & CE).
+    # Crisp printed top deck decal (POWER/RUNNING/DEBUG LEDs, DBG/USB/5V diagram and A/B port labels).
     b.decal(
         "lauterbach_top",
         textures.tex_lauterbach_top(),

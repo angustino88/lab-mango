@@ -138,7 +138,7 @@ def test_bench_assessment_flags_low_utilisation_with_a_recommendation():
 
     areas = {area["kpi"]["value"]: area for area in data["development_areas"]}
     assert areas["bench_utilization_rate"]["severity"]["value"] == "below"
-    assert areas["bench_utilization_rate"]["text"] == "Low utilisation: active 3% of working hours."
+    assert areas["bench_utilization_rate"]["text"] == "Low utilization: active 3% of working hours."
     assert "show_up_rate" in areas
     assert data["rating"]["value"] == "below"
 

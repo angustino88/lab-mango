@@ -439,7 +439,7 @@ def review_room_placement(
         .order_by("slot__row_index", "slot__col_index", "pk")
     )
     if (station_id is None) != (slot_id is None):
-        raise ValidationError({"slot_id": "Give both station_id and slot_id to preview a move."})
+        raise ValidationError({"slot_id": "Provide both station_id and slot_id to preview a move."})
     preview_id = None
     if station_id is not None and slot_id is not None:
         moving = Station.objects.filter(pk=station_id, deleted_at__isnull=True).select_related("type").first()

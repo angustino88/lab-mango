@@ -189,7 +189,7 @@ def test_endpoint_jwks_failure_keeps_401_contract_without_detail_leaks(
     assert response.status_code == 401
     body = response.json()
     assert body["error"]["code"] == "invalid_sso_token"
-    assert body["error"]["message"] == "Microsoft Token is invalid or expired"
+    assert body["error"]["message"] == "The Microsoft token is invalid or has expired."
     serialized = response.content.decode()
     for text in (*SENSITIVE_TEXT, "Traceback", "PyJWKClientConnectionError", "URLError", "jwks_fetch"):
         assert text not in serialized

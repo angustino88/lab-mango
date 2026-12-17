@@ -499,7 +499,7 @@ class Migration(migrations.Migration):
                             ("workaround", "Workaround"),
                             ("cannot_reproduce", "Cannot Reproduce"),
                             ("duplicate", "Duplicate"),
-                            ("wont_fix", "Wont Fix"),
+                            ("wont_fix", "Won't Fix"),
                             ("user_error", "User Error"),
                             ("vendor", "Vendor"),
                             ("fulfilled", "Fulfilled"),

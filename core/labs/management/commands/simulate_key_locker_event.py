@@ -36,7 +36,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options) -> None:
         device = KeyLockerDevice.objects.filter(pk=options["device"]).first()
         if device is None or device.vendor != KeyDeviceVendor.SIMULATOR:
-            raise CommandError("Give the ID of a simulator device.")
+            raise CommandError("Provide the ID of a simulator device.")
         secret = settings.KEY_DEVICE_WEBHOOK_SECRETS.get(f"{device.vendor}:{device.external_id}")
         if not secret:
             raise CommandError(f"Set KEY_DEVICE_WEBHOOK_SECRETS['{device.vendor}:{device.external_id}'].")

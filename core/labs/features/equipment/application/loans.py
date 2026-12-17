@@ -209,7 +209,7 @@ def extend_loan(command: ExtendLoanInput, *, actor) -> EquipmentLoan:
 def extend_loans(command: ExtendLoansInput, *, actor) -> list[EquipmentLoan]:
     """Move the due time of several open loans: the given items, or every open line of a batch."""
     if bool(command.equipment_ids) == (command.batch_id is not None):
-        raise ValidationError({"non_field_errors": "Give equipment_ids or batch_id, not both."})
+        raise ValidationError({"non_field_errors": "Provide equipment_ids or batch_id, not both."})
     if command.batch_id is not None:
         ids = tuple(
             EquipmentLoan.objects.filter(batch_id=command.batch_id, returned_at__isnull=True)
@@ -278,9 +278,9 @@ def _lock_equipment(ids: Sequence[int], *, field: str = "equipment_id") -> dict[
 
 def _distinct_ids(ids: Sequence[int], *, field: str = "equipment_ids") -> tuple[int, ...]:
     if not ids:
-        raise ValidationError({field: "Give at least one equipment item."})
+        raise ValidationError({field: "Provide at least one equipment item."})
     if len(ids) > MAX_BATCH_ITEMS:
-        raise ValidationError({field: f"Give at most {MAX_BATCH_ITEMS} equipment items."})
+        raise ValidationError({field: f"Provide at most {MAX_BATCH_ITEMS} equipment items."})
     if len(set(ids)) != len(ids):
         raise ValidationError({field: "An equipment item is listed twice."})
     return tuple(ids)
@@ -299,7 +299,7 @@ def _create_batch(command, *, actor, idempotency_key: str = "", request_hash: st
             raise ValidationError({"borrower_id": "Select an active user."})
     name = _text(command.borrower_name, "borrower_name", BORROWER_NAME_MAX_LENGTH)
     if borrower is None and not name:
-        raise ValidationError({"borrower_name": "Give a borrower: a user or a name."})
+        raise ValidationError({"borrower_name": "Provide a borrower: a user or a name."})
     return EquipmentLoanBatch.objects.create(
         borrower=borrower,
         borrower_name=name,

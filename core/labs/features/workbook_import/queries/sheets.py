@@ -171,7 +171,7 @@ SHEETS: tuple[Sheet, ...] = (
         "departments",
         "Departments",
         "A Reference",
-        "Organisation departments",
+        "Organization departments",
         (
             Column("name", "Name", required=True, hint="Unique", max_length=255),
             Column("description", "Description"),

@@ -88,14 +88,14 @@ class AgentListQuerySerializer(serializers.Serializer):
     def validate_equipment(self, value: str) -> list[int]:
         parts = [part.strip() for part in value.split(",") if part.strip()]
         if not parts or len(parts) > 100 or not all(part.isdigit() and int(part) > 0 for part in parts):
-            raise serializers.ValidationError("Give 1 to 100 comma-separated positive equipment ids.")
+            raise serializers.ValidationError("Provide 1 to 100 comma-separated positive equipment IDs.")
         return [int(part) for part in parts]
 
     def validate_state(self, value: str) -> list[str]:
         parts = [part.strip() for part in value.split(",") if part.strip()]
         if not parts or any(part not in AgentIdentity.State.values for part in parts):
             raise serializers.ValidationError(
-                f"Give comma-separated states from: {', '.join(AgentIdentity.State.values)}."
+                f"Provide comma-separated states from: {', '.join(AgentIdentity.State.values)}."
             )
         return parts
 

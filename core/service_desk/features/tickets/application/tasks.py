@@ -103,7 +103,7 @@ def process_notification_outbox(batch_size: int = 50) -> int:
             if channel == OutboxChannel.EMAIL.value:
                 recipient_email = getattr(recipient, "email", None)
                 if recipient_email and getattr(recipient, "is_active", True):
-                    subject = payload.get("subject", "Service Desk Notification")
+                    subject = payload.get("subject", "Service desk notification")
                     message = payload.get("message", "")
                     deep_link = _absolute_link(payload.get("deep_link", ""))
 
