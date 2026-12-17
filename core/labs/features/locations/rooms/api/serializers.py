@@ -158,6 +158,28 @@ class RoomSlotReserveSerializer(serializers.Serializer):
     )
 
 
+class RoomSlotPlacementSerializer(serializers.Serializer):
+    slot_id = serializers.IntegerField(help_text="A slot of this room.")
+    x_mm = serializers.IntegerField(
+        min_value=0, max_value=200000, help_text="Slot centre across the room's width (mm)."
+    )
+    y_mm = serializers.IntegerField(
+        min_value=0, max_value=200000, help_text="Slot centre along the room's length (mm)."
+    )
+    width_mm = serializers.IntegerField(min_value=100, max_value=10000, required=False, allow_null=True)
+    depth_mm = serializers.IntegerField(min_value=100, max_value=10000, required=False, allow_null=True)
+    orientation_degrees = serializers.IntegerField(min_value=0, max_value=359, required=False)
+
+    def validate(self, attrs):
+        if (attrs.get("width_mm") is None) != (attrs.get("depth_mm") is None):
+            raise serializers.ValidationError({"width_mm": "Give width_mm and depth_mm together."})
+        return attrs
+
+
+class RoomSlotPlaceSerializer(serializers.Serializer):
+    slots = RoomSlotPlacementSerializer(many=True, allow_empty=False, max_length=2000)
+
+
 class RoomStatusRecordSerializer(AppModelSerializer):
     status = serializers.SerializerMethodField(read_only=True)
     actor = UserReferenceSerializer(source="creator", read_only=True, allow_null=True)

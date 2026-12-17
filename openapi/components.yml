@@ -27797,6 +27797,59 @@ components:
           $ref: '#/components/schemas/RoomSlotListSerializersRoomSlotPagination'
       required:
       - pagination
+    RoomSlotPlace:
+      type: object
+      properties:
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomSlotPlacement'
+      required:
+      - slots
+    RoomSlotPlaceSerializersRoomSlotListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
+    RoomSlotPlacement:
+      type: object
+      properties:
+        slot_id:
+          type: integer
+          description: A slot of this room.
+        x_mm:
+          type: integer
+          maximum: 200000
+          minimum: 0
+          description: Slot centre across the room's width (mm).
+        y_mm:
+          type: integer
+          maximum: 200000
+          minimum: 0
+          description: Slot centre along the room's length (mm).
+        width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        orientation_degrees:
+          type: integer
+          maximum: 359
+          minimum: 0
+      required:
+      - slot_id
+      - x_mm
+      - y_mm
     RoomSlotReleaseSerializersRoomSlotDetailResponse:
       type: object
       description: Base serializer for successful API responses.
