@@ -41,6 +41,7 @@ from core.labs.models import (
     EquipmentLoan,
     EquipmentLoanBatch,
     EquipmentPlacement,
+    ResourceServiceRecord,
     Room,
 )
 from tests.factories import create_computing_equipment
@@ -128,11 +129,35 @@ def test_hand_over_needs_an_available_unit(unit, borrower, setup):
     elif setup == "planned":
         Equipment.objects.filter(pk=unit.pk).update(lifecycle_state="planned")
     else:
-        Equipment.objects.filter(pk=unit.pk).update(calibration_required=True)
+        _calibrated(unit, next_due_at=timezone.now() - timedelta(days=1))
     with pytest.raises(EquipmentNotAvailable) as error:
         _hand_over(unit, borrower)
     assert error.value.details["reasons"]
     assert not EquipmentLoan.objects.filter(equipment=unit).exists()
+
+
+def _calibrated(unit, *, next_due_at=None, performed_days_ago=400, result="pass"):
+    Equipment.objects.filter(pk=unit.pk).update(calibration_required=True)
+    ResourceServiceRecord.for_new_resource(
+        unit,
+        kind="calibration",
+        performed_at=timezone.now() - timedelta(days=performed_days_ago),
+        next_due_at=next_due_at,
+        result=result,
+    ).save()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("setup", ["never_calibrated", "no_due_date", "failed"])
+def test_calibration_warnings_do_not_block_hand_over(unit, borrower, setup):
+    """Only a passed due date refuses lending; needed calibration is a warning (maintenance phase A, D1)."""
+    if setup == "never_calibrated":
+        Equipment.objects.filter(pk=unit.pk).update(calibration_required=True)
+    elif setup == "no_due_date":
+        _calibrated(unit)
+    else:
+        _calibrated(unit, next_due_at=timezone.now() + timedelta(days=200), result="fail")
+    assert _hand_over(unit, borrower).equipment_id == unit.pk
 
 
 @pytest.mark.django_db

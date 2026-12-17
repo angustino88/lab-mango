@@ -11070,6 +11070,13 @@ components:
         is_calibration_overdue:
           type: boolean
           readOnly: true
+        calibration_status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: not_required, needed (no calibration on record, or the latest
+            failed), overdue (next due date passed), due_soon (due within 30 days)
+            or ok. Only overdue limits lending and bench readiness; the rest warn.
         metadata:
           readOnly: true
         replacement_date:
@@ -11171,6 +11178,7 @@ components:
       required:
       - acquisition_price
       - activity
+      - calibration_status
       - category
       - channels
       - characteristics
@@ -11807,6 +11815,13 @@ components:
         is_calibration_overdue:
           type: boolean
           readOnly: true
+        calibration_status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: not_required, needed (no calibration on record, or the latest
+            failed), overdue (next due date passed), due_soon (due within 30 days)
+            or ok. Only overdue limits lending and bench readiness; the rest warn.
         metadata:
           readOnly: true
         replacement_date:
@@ -11899,6 +11914,7 @@ components:
           nullable: true
       required:
       - acquisition_price
+      - calibration_status
       - category
       - channels
       - characteristics
@@ -17719,6 +17735,108 @@ components:
       required:
       - id
       - name
+    LabsServiceRecord:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        resource:
+          allOf:
+          - $ref: '#/components/schemas/LabsServiceRecordResource'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        performed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        next_due_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        due_state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+          description: overdue when next_due_at has passed, due_soon when it is still
+            ahead, null without a due date.
+        result:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        vendor:
+          type: string
+          readOnly: true
+        certificate_no:
+          type: string
+          readOnly: true
+        has_certificate:
+          type: boolean
+          readOnly: true
+        certificate_download_url:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Authenticated download of the certificate; null when none is
+            attached.
+        notes:
+          type: string
+          readOnly: true
+        performed_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - certificate_download_url
+      - certificate_no
+      - created_at
+      - due_state
+      - has_certificate
+      - id
+      - kind
+      - next_due_at
+      - notes
+      - performed_at
+      - performed_by
+      - resource
+      - result
+      - updated_at
+      - vendor
+    LabsServiceRecordResource:
+      type: object
+      description: REL-13 polymorphic relation to the room, station, bench or equipment
+        unit that was serviced.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/DowntimeResourceTypeEnum'
+          readOnly: true
+      required:
+      - id
+      - name
+      - type
     LabsStationRoomReference:
       type: object
       description: A room item of the station reference-data bundle (REL-15).
@@ -28380,6 +28498,198 @@ components:
       - is_csat_enabled
       - is_sla_enabled
       - updated_at
+    ServiceRecordCertificateAttachSerializersServiceRecordDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+    ServiceRecordCertificateUpload:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+          description: 'Certificate or report: PDF, PNG or JPEG; at most 10 MB.'
+      required:
+      - file
+    ServiceRecordCreate:
+      type: object
+      description: Reject unsupported keys and return a stable error when SKU is supplied
+        on update.
+      properties:
+        resource_type:
+          $ref: '#/components/schemas/DowntimeResourceTypeEnum'
+        resource_id:
+          type: integer
+          minimum: 1
+        kind:
+          $ref: '#/components/schemas/ServiceRecordCreateKindEnum'
+        performed_at:
+          type: string
+          format: date-time
+          description: When the work was done; not in the future.
+        result:
+          allOf:
+          - $ref: '#/components/schemas/ServiceRecordCreateResultEnum'
+          default: pass
+        next_due_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When it is due again. Leave empty for equipment calibrated
+            only when needed.
+        vendor:
+          type: string
+          default: ''
+          maxLength: 255
+        certificate_no:
+          type: string
+          default: ''
+          maxLength: 100
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - kind
+      - performed_at
+      - resource_id
+      - resource_type
+    ServiceRecordCreateKindEnum:
+      enum:
+      - calibration
+      - inspection
+      - maintenance
+      - safety_test
+      type: string
+      description: '* `calibration` - Calibration
+
+        * `inspection` - Inspection
+
+        * `maintenance` - Maintenance
+
+        * `safety_test` - Safety test'
+    ServiceRecordCreateResultEnum:
+      enum:
+      - pass
+      - fail
+      - adjusted
+      - unknown
+      type: string
+      description: '* `pass` - Pass
+
+        * `fail` - Fail
+
+        * `adjusted` - Adjusted
+
+        * `unknown` - Not recorded'
+    ServiceRecordCreateSerializersServiceRecordDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+    ServiceRecordDetailSerializersServiceRecordDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+    ServiceRecordDueListSerializersServiceRecordPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/ServiceRecordDueListSerializersServiceRecordPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+      - meta
+    ServiceRecordDueListSerializersServiceRecordPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    ServiceRecordDueListSerializersServiceRecordPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/ServiceRecordDueListSerializersServiceRecordPagination'
+      required:
+      - pagination
+    ServiceRecordListSerializersServiceRecordPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/ServiceRecordListSerializersServiceRecordPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+      - meta
+    ServiceRecordListSerializersServiceRecordPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    ServiceRecordListSerializersServiceRecordPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/ServiceRecordListSerializersServiceRecordPagination'
+      required:
+      - pagination
     SessionLogBooking:
       type: object
       description: 'The verified booking a session ran under: its schedule and project,

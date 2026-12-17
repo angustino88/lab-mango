@@ -810,6 +810,14 @@ paths:
     $ref: ./labs-license-checks.yml#/paths/~1api~1labs~1license-observations
   /api/labs/resources/lookup:
     $ref: ./labs-resource-lookup.yml#/paths/~1api~1labs~1resources~1lookup
+  /api/labs/service-records:
+    $ref: ./labs-maintenance.yml#/paths/~1api~1labs~1service-records
+  /api/labs/service-records/{service_record_id}:
+    $ref: ./labs-maintenance.yml#/paths/~1api~1labs~1service-records~1{service_record_id}
+  /api/labs/service-records/{service_record_id}/certificate:
+    $ref: ./labs-maintenance.yml#/paths/~1api~1labs~1service-records~1{service_record_id}~1certificate
+  /api/labs/service-records/due:
+    $ref: ./labs-maintenance.yml#/paths/~1api~1labs~1service-records~1due
   /api/labs/telemetry/channels/{channel_id}:
     $ref: ./labs-telemetry.yml#/paths/~1api~1labs~1telemetry~1channels~1{channel_id}
   /api/labs/telemetry/channels/{channel_id}/actions/bind-target:
@@ -1040,6 +1048,8 @@ tags:
   description: Licenses endpoints
 - name: Locations
   description: Locations endpoints
+- name: Maintenance
+  description: Maintenance endpoints
 - name: Monitoring
   description: Monitoring endpoints
 - name: Procurement

@@ -1,10 +1,12 @@
 from .computing import ComputingProfile, TechnicalUser
 from .display import DisplayResolution, DisplaySize
 from .equipment import (
+    CALIBRATION_DUE_SOON_DAYS,
     GONE_LIFECYCLE_STATES,
     LIFECYCLE_TRANSITIONS,
     MAC_ADDRESS_VALIDATOR,
     Equipment,
+    EquipmentCalibrationStatus,
     EquipmentCondition,
     EquipmentDisplayStatus,
     EquipmentEvent,
@@ -39,6 +41,8 @@ __all__ = [
     "EquipmentManufacturer",
     "EquipmentProductModel",
     "EquipmentCondition",
+    "CALIBRATION_DUE_SOON_DAYS",
+    "EquipmentCalibrationStatus",
     "EquipmentDisplayStatus",
     "EquipmentEvent",
     "EquipmentEventAxis",

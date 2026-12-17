@@ -111,4 +111,10 @@ class ResourceServiceRecord(TimeStampedModel, UserStampedModel):
                 condition=Q(next_due_at__isnull=True) | Q(next_due_at__gt=F("performed_at")),
                 name="service_record_due_after_service",
             ),
+            # One event per resource, kind and moment: a repeated or concurrent create meets the first row
+            # (maintenance feature, ``service_record_exists``).
+            models.UniqueConstraint(
+                fields=("resource_content_type", "resource_object_id", "kind", "performed_at"),
+                name="service_record_unique_event",
+            ),
         ]

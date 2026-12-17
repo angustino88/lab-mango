@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 666,
+  "total_endpoints": 672,
   "generated_at": "2026-12-17",
   "endpoints": [
     {
@@ -53656,6 +53656,16 @@
           }
         },
         {
+          "name": "calibration_status",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated values; OR within this filter.",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
           "name": "category",
           "in": "query",
           "required": false,
@@ -54155,6 +54165,16 @@
                       "type": "boolean",
                       "readOnly": true
                     },
+                    "calibration_status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                    },
                     "metadata": {
                       "readOnly": true
                     },
@@ -54312,6 +54332,7 @@
                   },
                   "required": [
                     "acquisition_price",
+                    "calibration_status",
                     "category",
                     "channels",
                     "characteristics",
@@ -54405,6 +54426,7 @@
                 "last_calibrated_at": "2026-10-20T12:00:00Z",
                 "next_calibration_due_at": "2026-10-20T12:00:00Z",
                 "is_calibration_overdue": true,
+                "calibration_status": {},
                 "metadata": null,
                 "replacement_date": "2026-10-20",
                 "display_status": {},
@@ -54986,6 +55008,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -55158,6 +55190,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -55243,6 +55276,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -63705,6 +63739,16 @@
           "description": "",
           "schema": {
             "type": "boolean"
+          }
+        },
+        {
+          "name": "calibration_status",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated values; OR within this filter.",
+          "schema": {
+            "type": "string",
+            "minLength": 1
           }
         },
         {
@@ -75766,6 +75810,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -75938,6 +75992,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -76023,6 +76078,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -76541,6 +76597,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -76713,6 +76779,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -76798,6 +76865,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -77396,6 +77464,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -77568,6 +77646,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -77653,6 +77732,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -78172,6 +78252,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -78344,6 +78434,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -78429,6 +78520,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -78934,6 +79026,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -79106,6 +79208,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -79191,6 +79294,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -79712,6 +79816,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -79884,6 +79998,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -79969,6 +80084,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -84617,6 +84733,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -84789,6 +84915,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -84874,6 +85001,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -85396,6 +85524,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -85568,6 +85706,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -85653,6 +85792,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -86330,6 +86470,16 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+                  },
                   "metadata": {
                     "readOnly": true
                   },
@@ -86502,6 +86652,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_status",
                   "category",
                   "channels",
                   "characteristics",
@@ -86587,6 +86738,7 @@
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
+              "calibration_status": {},
               "metadata": null,
               "replacement_date": "2026-10-20",
               "display_status": {},
@@ -152075,6 +152227,2229 @@
           }
         },
         "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/service-records",
+      "method": "GET",
+      "operation_id": "labs_service_records_retrieve",
+      "summary": "Get Service Records",
+      "description": "Service history (calibration, inspection, maintenance, safety test), newest first; record a new event.",
+      "tags": [
+        "Maintenance"
+      ],
+      "parameters": [
+        {
+          "name": "kind",
+          "in": "query",
+          "required": false,
+          "description": "* `calibration` - Calibration\n* `inspection` - Inspection\n* `maintenance` - Maintenance\n* `safety_test` - Safety test",
+          "schema": {
+            "enum": [
+              "calibration",
+              "inspection",
+              "maintenance",
+              "safety_test"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
+          "name": "resource_id",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "resource_type",
+          "in": "query",
+          "required": false,
+          "description": "* `room` - room\n* `station` - station\n* `bench` - bench\n* `equipment` - equipment",
+          "schema": {
+            "enum": [
+              "room",
+              "station",
+              "bench",
+              "equipment"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "result",
+          "in": "query",
+          "required": false,
+          "description": "* `pass` - Pass\n* `fail` - Fail\n* `adjusted` - Adjusted\n* `unknown` - Not recorded",
+          "schema": {
+            "enum": [
+              "pass",
+              "fail",
+              "adjusted",
+              "unknown"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "resource": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "kind": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "performed_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "next_due_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "due_state": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "overdue when next_due_at has passed, due_soon when it is still ahead, null without a due date."
+                    },
+                    "result": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "vendor": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "certificate_no": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "has_certificate": {
+                      "type": "boolean",
+                      "readOnly": true
+                    },
+                    "certificate_download_url": {
+                      "type": "string",
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "Authenticated download of the certificate; null when none is attached."
+                    },
+                    "notes": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "performed_by": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "certificate_download_url",
+                    "certificate_no",
+                    "created_at",
+                    "due_state",
+                    "has_certificate",
+                    "id",
+                    "kind",
+                    "next_due_at",
+                    "notes",
+                    "performed_at",
+                    "performed_by",
+                    "resource",
+                    "result",
+                    "updated_at",
+                    "vendor"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "resource": {},
+                "kind": {},
+                "performed_at": "2026-10-20T12:00:00Z",
+                "next_due_at": "2026-10-20T12:00:00Z",
+                "due_state": {},
+                "result": {},
+                "vendor": "string",
+                "certificate_no": "string",
+                "has_certificate": true,
+                "certificate_download_url": "string",
+                "notes": "string",
+                "performed_by": {},
+                "created_at": "2026-10-20T12:00:00Z",
+                "updated_at": "2026-10-20T12:00:00Z"
+              }
+            ]
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/service-records",
+      "method": "POST",
+      "operation_id": "labs_service_records_create",
+      "summary": "Create Service Records",
+      "description": "Service history (calibration, inspection, maintenance, safety test), newest first; record a new event.",
+      "tags": [
+        "Maintenance"
+      ],
+      "parameters": [],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "description": "Reject unsupported keys and return a stable error when SKU is supplied on update.",
+          "properties": {
+            "resource_type": {
+              "enum": [
+                "room",
+                "station",
+                "bench",
+                "equipment"
+              ],
+              "type": "string",
+              "description": "* `room` - room\n* `station` - station\n* `bench` - bench\n* `equipment` - equipment"
+            },
+            "resource_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "kind": {
+              "enum": [
+                "calibration",
+                "inspection",
+                "maintenance",
+                "safety_test"
+              ],
+              "type": "string",
+              "description": "* `calibration` - Calibration\n* `inspection` - Inspection\n* `maintenance` - Maintenance\n* `safety_test` - Safety test"
+            },
+            "performed_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the work was done; not in the future."
+            },
+            "result": {
+              "allOf": [
+                {
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "adjusted",
+                    "unknown"
+                  ],
+                  "type": "string",
+                  "description": "* `pass` - Pass\n* `fail` - Fail\n* `adjusted` - Adjusted\n* `unknown` - Not recorded"
+                }
+              ],
+              "default": "pass"
+            },
+            "next_due_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true,
+              "description": "When it is due again. Leave empty for equipment calibrated only when needed."
+            },
+            "vendor": {
+              "type": "string",
+              "default": "",
+              "maxLength": 255
+            },
+            "certificate_no": {
+              "type": "string",
+              "default": "",
+              "maxLength": 100
+            },
+            "notes": {
+              "type": "string",
+              "default": "",
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "kind",
+            "performed_at",
+            "resource_id",
+            "resource_type"
+          ]
+        },
+        "example_payload": {
+          "resource_type": "room",
+          "resource_id": 1,
+          "kind": "calibration",
+          "performed_at": "2026-10-20T12:00:00Z",
+          "result": {},
+          "next_due_at": "2026-10-20T12:00:00Z",
+          "vendor": "",
+          "certificate_no": "",
+          "notes": ""
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "resource": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "performed_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "next_due_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "due_state": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "overdue when next_due_at has passed, due_soon when it is still ahead, null without a due date."
+                  },
+                  "result": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "vendor": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "certificate_no": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "has_certificate": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "certificate_download_url": {
+                    "type": "string",
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Authenticated download of the certificate; null when none is attached."
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "performed_by": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "certificate_download_url",
+                  "certificate_no",
+                  "created_at",
+                  "due_state",
+                  "has_certificate",
+                  "id",
+                  "kind",
+                  "next_due_at",
+                  "notes",
+                  "performed_at",
+                  "performed_by",
+                  "resource",
+                  "result",
+                  "updated_at",
+                  "vendor"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "resource": {},
+              "kind": {},
+              "performed_at": "2026-10-20T12:00:00Z",
+              "next_due_at": "2026-10-20T12:00:00Z",
+              "due_state": {},
+              "result": {},
+              "vendor": "string",
+              "certificate_no": "string",
+              "has_certificate": true,
+              "certificate_download_url": "string",
+              "notes": "string",
+              "performed_by": {},
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/service-records/due",
+      "method": "GET",
+      "operation_id": "labs_service_records_due_retrieve",
+      "summary": "Get Service Records Due",
+      "description": "The latest record per resource and kind that is overdue or due within ``within_days``, oldest due first.",
+      "tags": [
+        "Maintenance"
+      ],
+      "parameters": [
+        {
+          "name": "due_state",
+          "in": "query",
+          "required": false,
+          "description": "* `overdue` - overdue\n* `due_soon` - due_soon",
+          "schema": {
+            "enum": [
+              "overdue",
+              "due_soon"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "kind",
+          "in": "query",
+          "required": false,
+          "description": "* `calibration` - Calibration\n* `inspection` - Inspection\n* `maintenance` - Maintenance\n* `safety_test` - Safety test",
+          "schema": {
+            "enum": [
+              "calibration",
+              "inspection",
+              "maintenance",
+              "safety_test"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
+          "name": "resource_type",
+          "in": "query",
+          "required": false,
+          "description": "* `room` - room\n* `station` - station\n* `bench` - bench\n* `equipment` - equipment",
+          "schema": {
+            "enum": [
+              "room",
+              "station",
+              "bench",
+              "equipment"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "within_days",
+          "in": "query",
+          "required": false,
+          "description": "Include records due within this many days (overdue ones are always included).",
+          "schema": {
+            "type": "integer",
+            "maximum": 365,
+            "minimum": 1,
+            "default": 30
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "resource": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "kind": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "performed_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "next_due_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "due_state": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "overdue when next_due_at has passed, due_soon when it is still ahead, null without a due date."
+                    },
+                    "result": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "vendor": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "certificate_no": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "has_certificate": {
+                      "type": "boolean",
+                      "readOnly": true
+                    },
+                    "certificate_download_url": {
+                      "type": "string",
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "Authenticated download of the certificate; null when none is attached."
+                    },
+                    "notes": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "performed_by": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "certificate_download_url",
+                    "certificate_no",
+                    "created_at",
+                    "due_state",
+                    "has_certificate",
+                    "id",
+                    "kind",
+                    "next_due_at",
+                    "notes",
+                    "performed_at",
+                    "performed_by",
+                    "resource",
+                    "result",
+                    "updated_at",
+                    "vendor"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "resource": {},
+                "kind": {},
+                "performed_at": "2026-10-20T12:00:00Z",
+                "next_due_at": "2026-10-20T12:00:00Z",
+                "due_state": {},
+                "result": {},
+                "vendor": "string",
+                "certificate_no": "string",
+                "has_certificate": true,
+                "certificate_download_url": "string",
+                "notes": "string",
+                "performed_by": {},
+                "created_at": "2026-10-20T12:00:00Z",
+                "updated_at": "2026-10-20T12:00:00Z"
+              }
+            ]
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/service-records/{service_record_id}",
+      "method": "GET",
+      "operation_id": "labs_service_records_retrieve_by_service_record_id",
+      "summary": "Get Service Records by Service Record ID",
+      "description": "HTTP mapping for domain commands and selector projections.",
+      "tags": [
+        "Maintenance"
+      ],
+      "parameters": [
+        {
+          "name": "service_record_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "resource": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "performed_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "next_due_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "due_state": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "overdue when next_due_at has passed, due_soon when it is still ahead, null without a due date."
+                  },
+                  "result": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "vendor": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "certificate_no": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "has_certificate": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "certificate_download_url": {
+                    "type": "string",
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Authenticated download of the certificate; null when none is attached."
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "performed_by": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "certificate_download_url",
+                  "certificate_no",
+                  "created_at",
+                  "due_state",
+                  "has_certificate",
+                  "id",
+                  "kind",
+                  "next_due_at",
+                  "notes",
+                  "performed_at",
+                  "performed_by",
+                  "resource",
+                  "result",
+                  "updated_at",
+                  "vendor"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "resource": {},
+              "kind": {},
+              "performed_at": "2026-10-20T12:00:00Z",
+              "next_due_at": "2026-10-20T12:00:00Z",
+              "due_state": {},
+              "result": {},
+              "vendor": "string",
+              "certificate_no": "string",
+              "has_certificate": true,
+              "certificate_download_url": "string",
+              "notes": "string",
+              "performed_by": {},
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/service-records/{service_record_id}/certificate",
+      "method": "GET",
+      "operation_id": "ServiceRecordCertificateDownload",
+      "summary": "Get Servicerecordcertificatedownload",
+      "description": "Download the certificate (GET) or attach one to a record that has none (POST, multipart ``file``).",
+      "tags": [
+        "Maintenance"
+      ],
+      "parameters": [
+        {
+          "name": "service_record_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "The certificate file, as an attachment",
+          "content_type": "application/octet-stream",
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          },
+          "example_payload": "string"
+        },
+        "401": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/service-records/{service_record_id}/certificate",
+      "method": "POST",
+      "operation_id": "labs_service_records_certificate_create_by_service_record_id",
+      "summary": "Create Service Records Certificate by Service Record ID",
+      "description": "Download the certificate (GET) or attach one to a record that has none (POST, multipart ``file``).",
+      "tags": [
+        "Maintenance"
+      ],
+      "parameters": [
+        {
+          "name": "service_record_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "multipart/form-data",
+        "supported_content_types": [
+          "multipart/form-data",
+          "application/x-www-form-urlencoded"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "format": "uri",
+              "description": "Certificate or report: PDF, PNG or JPEG; at most 10 MB."
+            }
+          },
+          "required": [
+            "file"
+          ]
+        },
+        "example_payload": {
+          "file": "https://example.com/resource"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "resource": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "kind": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "performed_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "next_due_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "due_state": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "overdue when next_due_at has passed, due_soon when it is still ahead, null without a due date."
+                  },
+                  "result": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "vendor": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "certificate_no": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "has_certificate": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "certificate_download_url": {
+                    "type": "string",
+                    "nullable": true,
+                    "readOnly": true,
+                    "description": "Authenticated download of the certificate; null when none is attached."
+                  },
+                  "notes": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "performed_by": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "certificate_download_url",
+                  "certificate_no",
+                  "created_at",
+                  "due_state",
+                  "has_certificate",
+                  "id",
+                  "kind",
+                  "next_due_at",
+                  "notes",
+                  "performed_at",
+                  "performed_by",
+                  "resource",
+                  "result",
+                  "updated_at",
+                  "vendor"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "resource": {},
+              "kind": {},
+              "performed_at": "2026-10-20T12:00:00Z",
+              "next_due_at": "2026-10-20T12:00:00Z",
+              "due_state": {},
+              "result": {},
+              "vendor": "string",
+              "certificate_no": "string",
+              "has_certificate": true,
+              "certificate_download_url": "string",
+              "notes": "string",
+              "performed_by": {},
+              "created_at": "2026-10-20T12:00:00Z",
+              "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
           "description": "",
           "content_type": "application/json",
           "schema": {

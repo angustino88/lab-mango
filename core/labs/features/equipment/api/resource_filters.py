@@ -6,7 +6,12 @@ from rest_framework import serializers
 
 from core.common.api.filtering import Filter, FilterSpec, PositiveIDField, StrictBooleanField
 from core.labs.features.base.resource_filters import resource_filter_spec
-from core.labs.models import EquipmentCondition, EquipmentDisplayStatus, EquipmentLifecycleState
+from core.labs.models import (
+    EquipmentCalibrationStatus,
+    EquipmentCondition,
+    EquipmentDisplayStatus,
+    EquipmentLifecycleState,
+)
 
 
 def equipment_filter_spec(
@@ -35,6 +40,13 @@ def equipment_filter_spec(
             ),
             Filter(
                 "condition", serializers.ChoiceField(choices=EquipmentCondition.choices), "condition", "enum", multiple=True
+            ),
+            Filter(
+                "calibration_status",
+                serializers.ChoiceField(choices=EquipmentCalibrationStatus.choices),
+                "calibration_status_value",
+                "enum",
+                multiple=True,
             ),
             *extra_filters,
         ],

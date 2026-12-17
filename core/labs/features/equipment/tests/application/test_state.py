@@ -31,6 +31,7 @@ from core.labs.models import (
     EquipmentKind,
     EquipmentPlacement,
     ResourceDowntime,
+    ResourceServiceRecord,
     Room,
 )
 from tests.factories import create_computing_equipment
@@ -278,6 +279,8 @@ def test_display_status_priority(unit, kind):
     assert _display(unit) == "available"
     unit.calibration_required = True
     unit.save(update_fields=["calibration_required"])
+    assert _display(unit) == "available"  # never calibrated: a warning, not a status (maintenance phase A)
+    _calibration(unit, next_due_at=timezone.now() - timedelta(days=1))
     assert _display(unit) == "calibration_overdue"
     place_equipment(PlaceEquipmentInput(equipment_id=unit.pk, bench_id=bench.pk), actor=None)
     assert _display(unit) == "in_use"  # bench outranks calibration
@@ -288,6 +291,54 @@ def test_display_status_priority(unit, kind):
     resting = create_computing_equipment(sku="ST-D2", name="r", kind=kind)
     place_equipment(PlaceEquipmentInput(equipment_id=resting.pk, location_note="Cabinet 3"), actor=None)
     assert _display(resting) == "available"  # resting somewhere is not "in use"
+
+
+def _calibration(unit, *, next_due_at=None, result="pass", days_ago=400):
+    ResourceServiceRecord.for_new_resource(
+        unit,
+        kind="calibration",
+        performed_at=timezone.now() - timedelta(days=days_ago),
+        next_due_at=next_due_at,
+        result=result,
+    ).save()
+
+
+DAY = timedelta(days=1)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("required", "records", "status", "overdue"),
+    [
+        (False, [], "not_required", False),
+        (False, [(-DAY, "pass")], "not_required", False),
+        (True, [], "needed", False),
+        (True, [(None, "pass")], "ok", False),
+        (True, [(200 * DAY, "pass")], "ok", False),
+        (True, [(10 * DAY, "pass")], "due_soon", False),
+        (True, [(-DAY, "pass")], "overdue", True),
+        (True, [(-DAY, "fail")], "overdue", True),
+        (True, [(200 * DAY, "fail")], "needed", False),
+        (True, [(None, "fail")], "needed", False),
+        (True, [(-DAY, "pass"), (None, "pass")], "ok", False),  # the newest record decides
+    ],
+)
+def test_calibration_status(unit, required, records, status, overdue):
+    unit.calibration_required = required
+    unit.save(update_fields=["calibration_required"])
+    for days_ago, (due_in, result) in zip((500, 100), records, strict=False):
+        _calibration(
+            unit, next_due_at=None if due_in is None else timezone.now() + due_in, result=result, days_ago=days_ago
+        )
+    projected = list_equipment().get(pk=unit.pk)
+    assert projected.calibration_status == status
+    assert projected.calibration_overdue is overdue
+    assert (projected.display_status == "calibration_overdue") is overdue
+    plain = type(unit).objects.get(pk=unit.pk)  # the model property, without annotations, agrees
+    assert plain.calibration_status == status
+    assert plain.calibration_overdue is overdue
+    filtered = list_equipment().filter(calibration_status_value=status)
+    assert list(filtered.values_list("pk", flat=True)) == [unit.pk]
 
 
 @pytest.mark.django_db

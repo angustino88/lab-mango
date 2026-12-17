@@ -122,4 +122,6 @@ def test_equipment_calibration_fields_match_model_properties(admin_client):
     assert parse_datetime(calibrated_row["last_calibrated_at"]) == record.performed_at
     assert parse_datetime(calibrated_row["next_calibration_due_at"]) == record.next_due_at
     assert rows[uncalibrated.pk]["last_calibrated_at"] is None
-    assert rows[uncalibrated.pk]["is_calibration_overdue"] is True  # required but never calibrated
+    # Required but never calibrated: "needed", not overdue (docs/proposals/maintenance-service-records.md).
+    assert rows[uncalibrated.pk]["is_calibration_overdue"] is False
+    assert rows[uncalibrated.pk]["calibration_status"]["value"] == "needed"

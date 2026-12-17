@@ -139,7 +139,9 @@ from .resource.base.status import (
 )
 from .resource.bench import Bench, BenchFavorite, BenchGroup, BenchSetupTemplate, BenchSetupTemplateItem, BenchType
 from .resource.equipment import (
+    CALIBRATION_DUE_SOON_DAYS,
     Equipment,
+    EquipmentCalibrationStatus,
     EquipmentCategory,
     EquipmentCondition,
     EquipmentDisplayStatus,
@@ -284,6 +286,8 @@ __all__ = [
     "EquipmentManufacturer",
     "EquipmentProductModel",
     "EquipmentCondition",
+    "CALIBRATION_DUE_SOON_DAYS",
+    "EquipmentCalibrationStatus",
     "EquipmentDisplayStatus",
     "EquipmentEvent",
     "EquipmentEventAxis",

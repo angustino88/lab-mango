@@ -86,6 +86,10 @@ called preventive maintenance or CMMS.
   verified exhaustively), and the `due_before()` helper (`service_record.py:27`) is never called.
 - Also missing: alerts, plans and work orders.
 
+- **Phase A done (branch `claude/determined-ride-nnun4s`, pending review):** service record API with certificates,
+  due list, and equipment `calibration_status` (overdue only when a due date has passed; owner decision D1: warn
+  only). Design: [maintenance service records](maintenance-service-records.md).
+
 **How to do it.**
 1. Create a feature package `core/labs/features/maintenance/` that follows `docs/architecture/feature-template.md`.
 2. Add new models:

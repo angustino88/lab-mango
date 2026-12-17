@@ -146,6 +146,12 @@ paths:
         schema:
           type: boolean
       - in: query
+        name: calibration_status
+        schema:
+          type: string
+          minLength: 1
+        description: Comma-separated values; OR within this filter.
+      - in: query
         name: category
         schema:
           type: string
@@ -2831,6 +2837,12 @@ paths:
         name: assigned
         schema:
           type: boolean
+      - in: query
+        name: calibration_status
+        schema:
+          type: string
+          minLength: 1
+        description: Comma-separated values; OR within this filter.
       - in: query
         name: category
         schema:
@@ -7152,6 +7164,13 @@ components:
         is_calibration_overdue:
           type: boolean
           readOnly: true
+        calibration_status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: not_required, needed (no calibration on record, or the latest
+            failed), overdue (next due date passed), due_soon (due within 30 days)
+            or ok. Only overdue limits lending and bench readiness; the rest warn.
         metadata:
           readOnly: true
         replacement_date:
@@ -7253,6 +7272,7 @@ components:
       required:
       - acquisition_price
       - activity
+      - calibration_status
       - category
       - channels
       - characteristics
@@ -7877,6 +7897,13 @@ components:
         is_calibration_overdue:
           type: boolean
           readOnly: true
+        calibration_status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: not_required, needed (no calibration on record, or the latest
+            failed), overdue (next due date passed), due_soon (due within 30 days)
+            or ok. Only overdue limits lending and bench readiness; the rest warn.
         metadata:
           readOnly: true
         replacement_date:
@@ -7969,6 +7996,7 @@ components:
           nullable: true
       required:
       - acquisition_price
+      - calibration_status
       - category
       - channels
       - characteristics
