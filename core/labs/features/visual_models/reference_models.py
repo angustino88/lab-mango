@@ -695,6 +695,61 @@ class Builder:
                 a, b = ci + 1 + i, ci + 1 + (i + 1) % segments
                 mesh.indices.extend((ci, a, b) if sign > 0 else (ci, b, a))
 
+    def lathe(
+        self,
+        material: str,
+        centre: Vec,
+        profile: list[tuple[float, float]],
+        *,
+        axis: str = "z",
+        segments: int = 48,
+        crease_deg: float = 40.0,
+    ) -> None:
+        """Turn a side profile of (radius, distance along ``axis``) points into a smooth round part.
+
+        The profile runs from the back to the front of the part with its outside on the left (radius growing as
+        it moves away from the axis), as a turned knob or button would be drawn. Corners sharper than
+        ``crease_deg`` stay crisp; gentler ones are smoothed. A point on the axis (radius 0) closes the part.
+        """
+        mesh = self._mesh(material)
+        segments = self._segments(segments, max(r for r, _ in profile))
+        orient, direction = _axis_frame(centre, axis)
+        ring = [(math.cos(2 * math.pi * i / segments), math.sin(2 * math.pi * i / segments)) for i in range(segments)]
+
+        def segment_normal(a: tuple[float, float], b: tuple[float, float]) -> tuple[float, float]:
+            dr, dz = b[0] - a[0], b[1] - a[1]
+            length = math.hypot(dr, dz) or 1.0
+            return dz / length, -dr / length
+
+        normals = [segment_normal(profile[i], profile[i + 1]) for i in range(len(profile) - 1)]
+        limit = math.cos(math.radians(crease_deg))
+
+        def vertex_normal(point: int, seg: int) -> tuple[float, float]:
+            own = normals[seg]
+            other = seg - 1 if point == seg else seg + 1
+            if not 0 <= other < len(normals):
+                return own
+            near = normals[other]
+            if own[0] * near[0] + own[1] * near[1] < limit:
+                return own
+            nr, nz = own[0] + near[0], own[1] + near[1]
+            length = math.hypot(nr, nz) or 1.0
+            return nr / length, nz / length
+
+        for seg in range(len(profile) - 1):
+            (r0, z0), (r1, z1) = profile[seg], profile[seg + 1]
+            n0, n1 = vertex_normal(seg, seg), vertex_normal(seg + 1, seg)
+            base = len(mesh.positions)
+            for cos, sin in ring:
+                mesh.positions.extend((orient(r0 * cos, r0 * sin, z0), orient(r1 * cos, r1 * sin, z1)))
+                mesh.normals.extend((direction(cos * n0[0], sin * n0[0], n0[1]), direction(cos * n1[0], sin * n1[0], n1[1])))
+            for i in range(segments):
+                a, b = base + 2 * i, base + 2 * ((i + 1) % segments)
+                if r0 > 1e-7:
+                    mesh.indices.extend((a, b, b + 1))
+                if r1 > 1e-7:
+                    mesh.indices.extend((a, b + 1, a + 1))
+
     def rotated_frustum(
         self,
         material: str,
@@ -3500,24 +3555,64 @@ def embedded_test_rack() -> Builder:
     b.beveled_box(frame, (0.0, bar_y, front_z - 0.018), (inner_w, 0.060, 0.036), bevel=0.003)
     face = front_z + 0.036  # front face of the orange boxes
 
-    def control_box(cx: float, width: float) -> None:
+    def control_box(cx: float, width: float, parts: tuple[tuple[str, float], ...]) -> None:
         b.box("bezel_dark", (cx, bar_y, front_z + 0.002), (width + 0.006, 0.064, 0.008))
         b.beveled_box("safety_orange", (cx, bar_y, front_z + 0.021), (width, 0.060, 0.030), bevel=0.004)
-        b.box("bezel_dark", (cx, bar_y + 0.024, face + 0.0003), (width - 0.012, 0.0015, 0.0006))  # lid seam
+        if b.detail != "detail":
+            b.box("bezel_dark", (cx, bar_y + 0.024, face + 0.0003), (width - 0.012, 0.0015, 0.0006))  # lid seam
         b.cylinder("bezel_dark", (cx + width / 2 - 0.022, bar_y - 0.033, front_z + 0.021), 0.006, 0.008)  # gland
-        if b.detail == "detail":
-            for sx in (-1, 1):
-                for sy in (-1, 1):
-                    b.cylinder(
-                        "chrome",
-                        (cx + sx * (width / 2 - 0.010), bar_y + sy * 0.021, face + 0.0005),
-                        0.0035,
-                        0.001,
-                        axis="z",
-                    )
+        if b.detail != "detail":
+            return
+        # Close up: the printed face (8 px/mm: lid seam, EMERGENCY STOP legend, timer scale, START label) and
+        # domed pan-head lid screws in their recesses.
+        face_png = textures.tex_control_box_face(round(width * 1000), 60, tuple((kind, x * 1000) for kind, x in parts))
+        b.decal(
+            f"control_box_face_{'left' if cx < 0 else 'right'}",
+            face_png,
+            (cx, bar_y, face + 0.0003),
+            width - 0.002,
+            0.058,
+            metallic=0.03,
+            roughness=0.58,
+        )
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                at = (cx + sx * (width / 2 - 0.010), bar_y + sy * 0.021, face)
+                b.lathe("chrome", at, [(0.0033, 0.0), (0.0033, 0.0006), (0.0026, 0.0012), (0.0, 0.0015)], segments=32)
+                b.box("bezel_dark", (at[0], at[1], face + 0.00152), (0.0032, 0.0006, 0.0002))  # slot
 
     def estop(cx: float) -> None:
         """22 mm mushroom emergency stop: black collar, red stem, red head with a domed top."""
+        if b.detail == "detail":
+            # Knurled locking collar, a red stem, then a turned 41 mm mushroom head (rolled rim, gently domed
+            # face) standing 29.5 mm proud of the box, as the room file's head does.
+            b.knurled_cylinder("bezel_dark", (cx, bar_y, face + 0.003), 0.0152, 0.006, flutes=30, depth=0.0005)
+            b.lathe(
+                "bezel_dark",
+                (cx, bar_y, face),
+                [(0.0152, 0.006), (0.0146, 0.0068), (0.0108, 0.0070)],
+                segments=64,
+            )
+            b.lathe(
+                "estop_red",
+                (cx, bar_y, face),
+                [
+                    (0.0106, 0.006),
+                    (0.0106, 0.0196),
+                    (0.017, 0.0202),
+                    (0.0196, 0.0212),
+                    (0.0206, 0.0228),
+                    (0.0205, 0.0244),
+                    (0.0196, 0.0258),
+                    (0.0172, 0.0272),
+                    (0.013, 0.0284),
+                    (0.007, 0.0292),
+                    (0.0, 0.0295),
+                ],
+                segments=72,
+                crease_deg=50.0,
+            )
+            return
         b.cylinder("bezel_dark", (cx, bar_y, face + 0.003), 0.017, 0.006, axis="z", segments=20)
         b.cylinder("estop_red", (cx, bar_y, face + 0.009), 0.010, 0.006, axis="z", segments=16)
         b.cylinder("estop_red", (cx, bar_y, face + 0.017), 0.021, 0.010, axis="z", segments=24)
@@ -3525,39 +3620,56 @@ def embedded_test_rack() -> Builder:
 
     def timer_dial(cx: float) -> None:
         """Rotary timer: dark scale plate with ticks, ribbed black knob, metal pointer."""
+        if b.detail == "detail":
+            # The 0-30 min scale is printed on the box face; a skirted, fluted knob with a white pointer line.
+            b.lathe(
+                "bezel_dark",
+                (cx, bar_y, face),
+                [(0.0192, 0.0003), (0.0192, 0.0018), (0.0184, 0.0034), (0.0150, 0.0042), (0.0142, 0.0042)],
+                segments=64,
+            )
+            b.box("led_white", (cx, bar_y + 0.0168, face + 0.0031), (0.0014, 0.0040, 0.0008))  # skirt index
+            b.knurled_cylinder("rubber", (cx, bar_y, face + 0.0102), 0.0140, 0.0120, flutes=22, depth=0.0011)
+            b.lathe(
+                "rubber",
+                (cx, bar_y, face),
+                [(0.0140, 0.0162), (0.0136, 0.0170), (0.0120, 0.0175), (0.0, 0.0177)],
+                segments=64,
+            )
+            b.box("led_white", (cx, bar_y + 0.0062, face + 0.0178), (0.0016, 0.0110, 0.0004))  # pointer line
+            return
         b.cylinder("bezel_dark", (cx, bar_y, face + 0.001), 0.026, 0.002, axis="z", segments=28)
         b.cylinder("bezel_dark", (cx, bar_y, face + 0.005), 0.019, 0.006, axis="z", segments=24)
         b.cylinder("rubber", (cx, bar_y, face + 0.013), 0.014, 0.010, axis="z", segments=20)
         b.box("steel", (cx, bar_y + 0.006, face + 0.0185), (0.003, 0.016, 0.001))
-        if b.detail == "detail":
-            for k in range(12):
-                ang = math.radians(-135 + k * 24.5)
-                b.box(
-                    "steel",
-                    (cx + 0.023 * math.sin(ang), bar_y + 0.023 * math.cos(ang), face + 0.0022),
-                    (0.0012, 0.004, 0.0004),
-                )
-            for k in range(16):
-                ang = math.radians(k * 22.5)
-                b.box(
-                    "rubber",
-                    (cx + 0.0145 * math.sin(ang), bar_y + 0.0145 * math.cos(ang), face + 0.013),
-                    (0.002, 0.002, 0.010),
-                )
 
     def start_button(cx: float) -> None:
         """22 mm illuminated flush push button: chrome bezel, glowing green lens."""
+        if b.detail == "detail":
+            # Turned chrome bezel with a rolled lip, the lens sitting just inside it, slightly domed, with a
+            # white "I" (on) symbol.
+            b.lathe(
+                "chrome",
+                (cx, bar_y, face),
+                [(0.0160, 0.0), (0.0160, 0.0024), (0.0153, 0.0040), (0.0138, 0.0047), (0.0126, 0.0044), (0.0123, 0.0030)],
+                segments=72,
+            )
+            b.lathe(
+                "start_green",
+                (cx, bar_y, face),
+                [(0.0122, 0.0024), (0.0122, 0.0036), (0.0104, 0.0046), (0.0064, 0.0052), (0.0, 0.0054)],
+                segments=72,
+            )
+            b.box("led_white", (cx, bar_y, face + 0.0053), (0.0016, 0.0090, 0.0004))
+            return
         b.cylinder("chrome", (cx, bar_y, face + 0.003), 0.016, 0.006, axis="z", segments=24)
         b.cylinder("start_green", (cx, bar_y, face + 0.006), 0.0125, 0.003, axis="z", segments=24)
-        if b.detail == "detail":
-            b.cylinder("bezel_dark", (cx, bar_y, face + 0.0062), 0.0128, 0.0026, axis="z", segments=24)
-            b.cylinder("start_green", (cx, bar_y, face + 0.0066), 0.0118, 0.0026, axis="z", segments=24)
 
     # Left box: emergency stop and timer dial. Right box: start button and emergency stop.
-    control_box(-0.555, 0.175)
+    control_box(-0.555, 0.175, (("estop", -0.045), ("timer", 0.045)))
     estop(-0.600)
     timer_dial(-0.510)
-    control_box(0.565, 0.155)
+    control_box(0.565, 0.155, (("start", -0.035), ("estop", 0.035)))
     start_button(0.530)
     estop(0.600)
 
