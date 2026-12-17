@@ -40,12 +40,12 @@ def test_a_free_slot_is_reserved_listed_mapped_and_released(slots):
     url = f"/api/labs/rooms/{room.pk}/slots/{free.pk}/actions"
     response = client.post(
         f"{url}/reserve",
-        {"reserved_for": "  GPU cluster phase 2 ", "reserved_until": until.isoformat()},
+        {"reserved_for": "  GPU cluster phase 2 ", "reserved_until_date": until.isoformat()},
         format="json",
     )
     assert response.status_code == 200, response.json()
     assert response.json()["data"]["reserved_for"] == "GPU cluster phase 2"
-    assert response.json()["data"]["reserved_until"] == until.isoformat()
+    assert response.json()["data"]["reserved_until_date"] == until.isoformat()
 
     listed = client.get(f"/api/labs/rooms/{room.pk}/slots").json()["data"]
     assert [(slot["slot_code"], slot["reserved_for"]) for slot in listed] == [
@@ -54,12 +54,12 @@ def test_a_free_slot_is_reserved_listed_mapped_and_released(slots):
     ]
     mapped = client.get(f"/api/labs/rooms/{room.pk}/mapping").json()["data"]["room_slots"]
     by_code = {slot["slot_code"]: slot for slot in mapped}
-    assert by_code["A01"]["reserved_until"] == until.isoformat()
-    assert by_code["A02"]["reserved_for"] == "" and by_code["A02"]["reserved_until"] is None
+    assert by_code["A01"]["reserved_until_date"] == until.isoformat()
+    assert by_code["A02"]["reserved_for"] == "" and by_code["A02"]["reserved_until_date"] is None
 
     released = client.post(f"{url}/release")
     assert released.status_code == 200
-    assert released.json()["data"]["reserved_for"] == "" and released.json()["data"]["reserved_until"] is None
+    assert released.json()["data"]["reserved_for"] == "" and released.json()["data"]["reserved_until_date"] is None
 
 
 def test_reservations_are_refused_for_taken_slots_past_dates_and_readers(slots):
@@ -70,7 +70,7 @@ def test_reservations_are_refused_for_taken_slots_past_dates_and_readers(slots):
     assert occupied.status_code == 409
     past = (timezone.localdate() - timedelta(days=1)).isoformat()
     expired = client.post(
-        f"{base}/{free.pk}/actions/reserve", {"reserved_for": "Team", "reserved_until": past}, format="json"
+        f"{base}/{free.pk}/actions/reserve", {"reserved_for": "Team", "reserved_until_date": past}, format="json"
     )
     assert expired.status_code == 422
     blank = client.post(f"{base}/{free.pk}/actions/reserve", {"reserved_for": ""}, format="json")
@@ -83,4 +83,4 @@ def test_reservations_are_refused_for_taken_slots_past_dates_and_readers(slots):
     reader = _client(role=None)
     assert reader.post(f"{base}/{free.pk}/actions/reserve", {"reserved_for": "Team"}, format="json").status_code == 403
     free.refresh_from_db()
-    assert free.reserved_for == "" and free.reserved_until is None
+    assert free.reserved_for == "" and free.reserved_until_date is None

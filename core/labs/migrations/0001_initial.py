@@ -15999,7 +15999,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddField(
             model_name='roomslot',
-            name='reserved_until',
+            name='reserved_until_date',
             field=models.DateField(blank=True, null=True),
         ),
     ]

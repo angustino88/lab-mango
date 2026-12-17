@@ -479,7 +479,7 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
                 "slot_type",
                 "status",
                 "reserved_for",
-                "reserved_until",
+                "reserved_until_date",
             )
         }
     if collection == "stations":

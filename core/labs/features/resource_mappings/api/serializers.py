@@ -79,7 +79,7 @@ class MappingRoomSlotSerializer(serializers.Serializer):
     reserved_for = serializers.CharField(
         required=False, help_text="Who holds the slot (team or project); empty if free."
     )
-    reserved_until = serializers.DateField(required=False, allow_null=True, help_text="Last day of the reservation.")
+    reserved_until_date = serializers.DateField(required=False, allow_null=True, help_text="Last day of the reservation.")
 
 
 class MappingStationLayoutSerializer(serializers.Serializer):

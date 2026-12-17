@@ -254,6 +254,7 @@ class DcimThermalSummarySerializer(serializers.Serializer):
     max_inlet_temp_c = serializers.FloatField(allow_null=True)
 
 
+@embedded_resource
 class DcimVisualModelSerializer(serializers.Serializer):
     """3D model of a node, as the room mapping sends station models."""
 

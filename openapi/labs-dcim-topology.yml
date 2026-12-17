@@ -1361,6 +1361,7 @@ components:
       - sha256
       - surface
       - url
+      x-embedded-resource: true
     NullEnum:
       enum:
       - null

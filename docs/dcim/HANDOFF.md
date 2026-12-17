@@ -37,7 +37,7 @@ and the design images).
     API and the mapping (`usable_height_m` too).
   - DCIM node kinds `in_row_cooler`, `rear_door_hx`, `fire_panel`, `leak_sensor`; `visual_model` on nodes, and
     the topology sends `visual_models`. In-row and rear-door coolers count in the thermal summary.
-  - `RoomSlot.reserved_for` (team or project label, not a user) and `reserved_until`, with
+  - `RoomSlot.reserved_for` (team or project label, not a user) and `reserved_until_date`, with
     `POST /rooms/{id}/slots/{slot_id}/actions/reserve` and `.../actions/release`, in the slot list and the
     mapping.
   - Telemetry history needed no change: `GET /telemetry/targets/room/{id}/history` serves the 24 h replay.

@@ -55,7 +55,7 @@ class RoomSlot(TimeStampedModel, UserStampedModel):
     clearance_width_mm = models.PositiveIntegerField(null=True, blank=True)
     # Who holds the slot for future use: a team, project or ticket label, not a person's account.
     reserved_for = models.CharField(max_length=120, blank=True, default="")
-    reserved_until = models.DateField(null=True, blank=True)
+    reserved_until_date = models.DateField(null=True, blank=True)
 
     def clean(self) -> None:
         super().clean()
@@ -87,8 +87,8 @@ class RoomSlot(TimeStampedModel, UserStampedModel):
             raise ValidationError({"width_mm": "Both width_mm and depth_mm must be provided together."})
 
         self.reserved_for = self.reserved_for.strip()
-        if self.reserved_until is not None and not self.reserved_for:
-            raise ValidationError({"reserved_until": "A reservation end date needs reserved_for."})
+        if self.reserved_until_date is not None and not self.reserved_for:
+            raise ValidationError({"reserved_until_date": "A reservation end date needs reserved_for."})
 
     def save(self, *args, **kwargs):
         self.slot_code = self.slot_code.strip().upper()

@@ -67215,7 +67215,8 @@
           "sha256",
           "surface",
           "url"
-        ]
+        ],
+        "x-embedded-resource": true
       },
       "DeliveryUpload": {
         "type": "object",
@@ -83912,7 +83913,7 @@
             "type": "string",
             "description": "Who holds the slot (team or project); empty if free."
           },
-          "reserved_until": {
+          "reserved_until_date": {
             "type": "string",
             "format": "date",
             "nullable": true,
@@ -93070,7 +93071,7 @@
             "type": "string",
             "readOnly": true
           },
-          "reserved_until": {
+          "reserved_until_date": {
             "type": "string",
             "format": "date",
             "readOnly": true,
@@ -93099,7 +93100,7 @@
           "orientation_degrees",
           "power_capacity_w",
           "reserved_for",
-          "reserved_until",
+          "reserved_until_date",
           "room_id",
           "row_index",
           "service_status",
@@ -93256,7 +93257,7 @@
             "description": "Who holds the slot: a team, project or ticket, e.g. \"GPU cluster phase 2\".",
             "maxLength": 120
           },
-          "reserved_until": {
+          "reserved_until_date": {
             "type": "string",
             "format": "date",
             "nullable": true,

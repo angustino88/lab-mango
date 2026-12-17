@@ -1055,7 +1055,7 @@ components:
         reserved_for:
           type: string
           description: Who holds the slot (team or project); empty if free.
-        reserved_until:
+        reserved_until_date:
           type: string
           format: date
           nullable: true

@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 666,
-  "generated_at": "2026-12-16",
+  "generated_at": "2026-12-17",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -145514,7 +145514,7 @@
                       "type": "string",
                       "readOnly": true
                     },
-                    "reserved_until": {
+                    "reserved_until_date": {
                       "type": "string",
                       "format": "date",
                       "readOnly": true,
@@ -145543,7 +145543,7 @@
                     "orientation_degrees",
                     "power_capacity_w",
                     "reserved_for",
-                    "reserved_until",
+                    "reserved_until_date",
                     "room_id",
                     "row_index",
                     "service_status",
@@ -145591,7 +145591,7 @@
                 "is_accessible": true,
                 "clearance_width_mm": 1,
                 "reserved_for": "string",
-                "reserved_until": "2026-10-20",
+                "reserved_until_date": "2026-10-20",
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z"
               }
@@ -151214,7 +151214,7 @@
                       "type": "string",
                       "readOnly": true
                     },
-                    "reserved_until": {
+                    "reserved_until_date": {
                       "type": "string",
                       "format": "date",
                       "readOnly": true,
@@ -151243,7 +151243,7 @@
                     "orientation_degrees",
                     "power_capacity_w",
                     "reserved_for",
-                    "reserved_until",
+                    "reserved_until_date",
                     "room_id",
                     "row_index",
                     "service_status",
@@ -151291,7 +151291,7 @@
                 "is_accessible": true,
                 "clearance_width_mm": 1,
                 "reserved_for": "string",
-                "reserved_until": "2026-10-20",
+                "reserved_until_date": "2026-10-20",
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z"
               }
@@ -151543,7 +151543,7 @@
                     "type": "string",
                     "readOnly": true
                   },
-                  "reserved_until": {
+                  "reserved_until_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true,
@@ -151572,7 +151572,7 @@
                   "orientation_degrees",
                   "power_capacity_w",
                   "reserved_for",
-                  "reserved_until",
+                  "reserved_until_date",
                   "room_id",
                   "row_index",
                   "service_status",
@@ -151611,7 +151611,7 @@
               "is_accessible": true,
               "clearance_width_mm": 1,
               "reserved_for": "string",
-              "reserved_until": "2026-10-20",
+              "reserved_until_date": "2026-10-20",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -151718,7 +151718,7 @@
               "description": "Who holds the slot: a team, project or ticket, e.g. \"GPU cluster phase 2\".",
               "maxLength": 120
             },
-            "reserved_until": {
+            "reserved_until_date": {
               "type": "string",
               "format": "date",
               "nullable": true,
@@ -151731,7 +151731,7 @@
         },
         "example_payload": {
           "reserved_for": "string",
-          "reserved_until": "2026-10-20"
+          "reserved_until_date": "2026-10-20"
         }
       },
       "responses": {
@@ -151841,7 +151841,7 @@
                     "type": "string",
                     "readOnly": true
                   },
-                  "reserved_until": {
+                  "reserved_until_date": {
                     "type": "string",
                     "format": "date",
                     "readOnly": true,
@@ -151870,7 +151870,7 @@
                   "orientation_degrees",
                   "power_capacity_w",
                   "reserved_for",
-                  "reserved_until",
+                  "reserved_until_date",
                   "room_id",
                   "row_index",
                   "service_status",
@@ -151909,7 +151909,7 @@
               "is_accessible": true,
               "clearance_width_mm": 1,
               "reserved_for": "string",
-              "reserved_until": "2026-10-20",
+              "reserved_until_date": "2026-10-20",
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }

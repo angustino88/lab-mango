@@ -232,16 +232,16 @@ def _room_slot(room, slot_id):
 
 
 @_room_atomic_command
-def reserve_room_slot(*, room_id, slot_id, actor, reserved_for, reserved_until=None):
+def reserve_room_slot(*, room_id, slot_id, actor, reserved_for, reserved_until_date=None):
     """Hold a free slot for a team or project until a date (or open-ended); find-space then skips it."""
     room = _lock_room(room_id)
     slot = _room_slot(room, slot_id)
     if Station.objects.filter(slot_id=slot.pk, deleted_at__isnull=True).exists():
         raise RoomConflict("A station stands on this slot; only a free slot can be reserved.")
-    if reserved_until is not None and reserved_until < timezone.localdate():
-        raise ValidationError({"reserved_until": "The reservation cannot end in the past."})
+    if reserved_until_date is not None and reserved_until_date < timezone.localdate():
+        raise ValidationError({"reserved_until_date": "The reservation cannot end in the past."})
     slot.reserved_for = reserved_for
-    slot.reserved_until = reserved_until
+    slot.reserved_until_date = reserved_until_date
     slot.save(actor=actor)
     return slot
 
@@ -251,7 +251,7 @@ def release_room_slot(*, room_id, slot_id, actor):
     room = _lock_room(room_id)
     slot = _room_slot(room, slot_id)
     slot.reserved_for = ""
-    slot.reserved_until = None
+    slot.reserved_until_date = None
     slot.save(actor=actor)
     return slot
 
