@@ -71,7 +71,8 @@ def capturing_sdk(monkeypatch):
     assert init_error_tracking(env) is True
     yield transport
     sentry_sdk.get_client().close()
-    real_init()  # no DSN: later tests send nothing
+    sentry_sdk.get_global_scope().set_client(None)  # back to the do-nothing client: later tests send nothing
+    assert not sentry_sdk.get_client().is_active()
     sentry_sdk.get_global_scope().remove_tag("backend_id")
 
 
