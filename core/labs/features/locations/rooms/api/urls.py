@@ -16,6 +16,16 @@ urlpatterns = [
         views.RoomPlacementReviewAPIView.as_view(),
         name="room-placement-review",
     ),
+    path(
+        "rooms/<int:room_id>/slots/<int:slot_id>/actions/reserve",
+        views.RoomSlotReserveAPIView.as_view(),
+        name="room-slot-action-reserve",
+    ),
+    path(
+        "rooms/<int:room_id>/slots/<int:slot_id>/actions/release",
+        views.RoomSlotReleaseAPIView.as_view(),
+        name="room-slot-action-release",
+    ),
     path("rooms/<int:room_id>/actions/generate-slots", views.RoomSlotGenerateAPIView.as_view(), name="room-action-generate-slots"),
     path(
         "rooms/<int:room_id>/actions/change-lifecycle",

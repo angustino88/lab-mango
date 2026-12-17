@@ -402,7 +402,7 @@ def test_place_equipment_with_storage_compartment_and_constraints(cabinet_statio
 
     with pytest.raises(IntegrityError) as err2, transaction.atomic():
         EquipmentAssignment.all_placements.filter(pk=active.pk).update(
-            rack_unit=1, rack_unit_height=1, rack_face="front"
+            rack_unit=1, rack_unit_height=1, rack_face="front", rack_mount_type="rails"
         )
     assert err2.value.__cause__.diag.constraint_name == "equipment_placement_storage_not_rack"
 

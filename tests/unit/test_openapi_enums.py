@@ -21,7 +21,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "39d29be5c7b9d988": "BookingStatusEnum",
         "b0a8218aeff7f4b7": "ComputingActivityStatusEnum",
         "5bf7e65c894126b4": "DcimLinkTypeEnum",  # power, fiber, copper, cooling
-        "e8c28118270632a3": "DcimNodeKindEnum",  # ups, pdu, busway, crac, crah, cable_tray, patch_panel
+        "974a8c1b2bcf5415": "DcimNodeKindEnum",  # ups, pdu, busway, crac, crah, ... in_row_cooler, leak_sensor
         "6ad861436ae881f9": "DowntimeResourceTypeEnum",
         "e220e692b2cc64ba": "DowntimeStateEnum",
         "7a6b331729276340": "EquipmentConditionEnum",

@@ -69,6 +69,12 @@ constraint uses the btree_gist extension created first in this file. Verified by
 before and after the fold, and comparing `pg_dump --schema-only`: identical; `makemigrations --check` is clean.
 A local database that applied those two files only needs their `django_migrations` rows deleted (the schema is
 the same). Rollback: restore the two files from git history.
+
+Written plan (AGENTS.md rule 6), 2026-12-16: `0002_station_kind_rack_shelves` (StationType `kind` and
+`default_rack_units`, Bench `rack_unit`, `rack_unit_height` and `rack_face`, and their four constraints) is folded in
+at the end under ADR 005, operations unchanged, without its data step: the database is blank, so there are no station
+types to classify (new types are classified by `create_station_type`). Verified by migrating two fresh databases,
+before and after the fold, and comparing `pg_dump --schema-only`: identical. Rollback: restore 0002 from git history.
 """
 
 import uuid
@@ -94,6 +100,7 @@ import core.infrastructure.storage.uploads
 import core.labs.models.booking.base
 import core.labs.models.finance.billing
 import core.labs.models.resource.equipment.assignment
+import core.labs.models.resource.location.room
 
 REQUISITION_PRIORITIES = (("low", "Low", 10), ("normal", "Normal", 20), ("high", "High", 30), ("urgent", "Urgent", 40))
 
@@ -9520,6 +9527,9 @@ class Migration(migrations.Migration):
                 ("file", models.FileField(upload_to="visual_models")),
                 ("sha256", models.CharField(max_length=64, unique=True)),
                 ("size", models.PositiveIntegerField()),
+                ("detail_file", models.FileField(blank=True, upload_to="visual_models")),
+                ("detail_sha256", models.CharField(blank=True, default="", max_length=64)),
+                ("detail_size", models.PositiveIntegerField(default=0)),
                 ("source_url", models.URLField(blank=True)),
                 ("license", models.CharField(blank=True, max_length=255)),
                 ("rotation", models.FloatField(default=0)),
@@ -9534,6 +9544,10 @@ class Migration(migrations.Migration):
                     models.CheckConstraint(
                         condition=models.Q(("sha256__regex", "^[0-9a-f]{64}$")),
                         name="visual_model_asset_sha256_valid",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("detail_sha256__regex", "^([0-9a-f]{64})?$")),
+                        name="visual_model_asset_detail_sha256_valid",
                     ),
                     models.CheckConstraint(
                         condition=models.Q(
@@ -11755,46 +11769,6 @@ class Migration(migrations.Migration):
                     _connector="OR",
                 ),
                 name="equipment_placement_bench_fields",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(
-                        ("rack_face", ""),
-                        ("rack_unit__isnull", True),
-                        ("rack_unit_height__isnull", True),
-                    ),
-                    models.Q(
-                        ("rack_face__in", ["front", "rear"]),
-                        ("rack_unit__gte", 1),
-                        ("rack_unit_height__gte", 1),
-                        ("rack_unit_height__lte", 60),
-                        ("station__isnull", False),
-                    ),
-                    _connector="OR",
-                ),
-                name="equipment_placement_rack_position",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
-                condition=models.Q(("rack_unit__isnull", False), ("unassigned_at__isnull", True)),
-                expressions=[
-                    ("station", "="),
-                    (
-                        core.labs.models.resource.equipment.assignment.Int4Range(
-                            "rack_unit",
-                            django.db.models.expressions.CombinedExpression(
-                                models.F("rack_unit"), "+", models.F("rack_unit_height")
-                            ),
-                        ),
-                        "&&",
-                    ),
-                ],
-                name="equipment_placement_rack_no_overlap",
             ),
         ),
         migrations.AddConstraint(
@@ -15618,6 +15592,127 @@ class Migration(migrations.Migration):
                 fields=("vendor", "tag"), name="key_tag_binding_uniq"
             ),
         ),
+        migrations.AddField(
+            model_name="bench",
+            name="rack_face",
+            field=models.CharField(
+                blank=True,
+                choices=[("front", "Front"), ("rear", "Rear")],
+                default="",
+                max_length=8,
+            ),
+        ),
+        migrations.AddField(
+            model_name="bench",
+            name="rack_unit",
+            field=models.PositiveSmallIntegerField(
+                blank=True,
+                null=True,
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(60),
+                ],
+            ),
+        ),
+        migrations.AddField(
+            model_name="bench",
+            name="rack_unit_height",
+            field=models.PositiveSmallIntegerField(
+                blank=True,
+                null=True,
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(60),
+                ],
+            ),
+        ),
+        migrations.AddField(
+            model_name="stationtype",
+            name="default_rack_units",
+            field=models.PositiveSmallIntegerField(
+                blank=True,
+                help_text="Rack height in units (U) copied to a new station of this type when it has none.",
+                null=True,
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(60),
+                ],
+            ),
+        ),
+        migrations.AddField(
+            model_name="stationtype",
+            name="kind",
+            field=models.CharField(
+                choices=[
+                    ("rack", "Rack"),
+                    ("table", "Table / workbench"),
+                    ("cabinet", "Cabinet"),
+                    ("shelf", "Shelving"),
+                    ("generic", "Other / unspecified"),
+                ],
+                db_default="generic",
+                default="generic",
+                help_text="Physical kind of stations of this type. Only rack-kind stations get rack units.",
+                max_length=16,
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("rack_face", ""),
+                        ("rack_unit__isnull", True),
+                        ("rack_unit_height__isnull", True),
+                    ),
+                    models.Q(
+                        ("rack_face__in", ["front", "rear"]),
+                        ("rack_unit__range", (1, 60)),
+                        ("rack_unit_height__range", (1, 60)),
+                        ("setup_location__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="bench_rack_position",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(("deleted_at__isnull", True), ("rack_unit__isnull", False)),
+                expressions=[
+                    ("setup_location", "="),
+                    (
+                        core.labs.models.resource.equipment.assignment.Int4Range(
+                            "rack_unit",
+                            django.db.models.expressions.CombinedExpression(
+                                models.F("rack_unit"), "+", models.F("rack_unit_height")
+                            ),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="bench_rack_no_overlap",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="stationtype",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("kind__in", ["rack", "table", "cabinet", "shelf", "generic"])),
+                name="station_type_kind_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="stationtype",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("default_rack_units__isnull", True),
+                    models.Q(("default_rack_units__range", (1, 60)), ("kind", "rack")),
+                    _connector="OR",
+                ),
+                name="station_type_rack_units_rack_only",
+            ),
+        ),
         migrations.CreateModel(
             name="Currency",
             fields=[
@@ -15749,4 +15844,162 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.RunPython(seed_currencies, unseed_currencies),
+        migrations.AddField(
+            model_name="equipmentassignment",
+            name="rack_depth_mm",
+            field=models.PositiveSmallIntegerField(blank=True, null=True),
+        ),
+        migrations.AddField(
+            model_name="equipmentassignment",
+            name="rack_mount_type",
+            field=models.CharField(
+                blank=True,
+                choices=[("rails", "Rails"), ("shelf", "Shelf"), ("ears", "Ears"), ("zero_u", "0U side channel")],
+                default="",
+                max_length=8,
+            ),
+        ),
+        migrations.AddField(
+            model_name="equipmentassignment",
+            name="rack_shelf_offset_mm",
+            field=models.PositiveSmallIntegerField(blank=True, null=True),
+        ),
+        migrations.AddField(
+            model_name="equipmentassignment",
+            name="rack_zero_u_side",
+            field=models.CharField(
+                blank=True, choices=[("left", "Left"), ("right", "Right")], default="", max_length=8
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("rack_depth_mm__isnull", True),
+                        ("rack_face", ""),
+                        ("rack_mount_type", ""),
+                        ("rack_shelf_offset_mm__isnull", True),
+                        ("rack_unit__isnull", True),
+                        ("rack_unit_height__isnull", True),
+                        ("rack_zero_u_side", ""),
+                    ),
+                    models.Q(
+                        ("rack_face__in", ["front", "rear"]),
+                        ("rack_mount_type__in", ["rails", "shelf", "ears", "zero_u"]),
+                        ("rack_unit__gte", 1),
+                        ("rack_unit_height__gte", 1),
+                        ("rack_unit_height__lte", 60),
+                        ("station__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="equipment_placement_rack_position",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        models.Q(("rack_mount_type", "zero_u"), ("rack_zero_u_side__in", ["left", "right"])),
+                        models.Q(models.Q(("rack_mount_type", "zero_u"), _negated=True), ("rack_zero_u_side", "")),
+                        _connector="OR",
+                    ),
+                    models.Q(("rack_shelf_offset_mm__isnull", True), ("rack_mount_type", "shelf"), _connector="OR"),
+                    models.Q(
+                        ("rack_shelf_offset_mm__isnull", True), ("rack_shelf_offset_mm__lte", 1500), _connector="OR"
+                    ),
+                    models.Q(("rack_depth_mm__isnull", True), ("rack_depth_mm__range", (1, 1500)), _connector="OR"),
+                ),
+                name="equipment_placement_rack_mount",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(
+                    ("rack_unit__isnull", False),
+                    ("unassigned_at__isnull", True),
+                    models.Q(("rack_mount_type", "zero_u"), _negated=True),
+                ),
+                expressions=[
+                    ("station", "="),
+                    ("rack_face", "="),
+                    (
+                        core.labs.models.resource.equipment.assignment.Int4Range(
+                            "rack_unit",
+                            django.db.models.expressions.CombinedExpression(
+                                models.F("rack_unit"), "+", models.F("rack_unit_height")
+                            ),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="equipment_placement_rack_no_overlap",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(("rack_mount_type", "zero_u"), ("unassigned_at__isnull", True)),
+                expressions=[
+                    ("station", "="),
+                    ("rack_zero_u_side", "="),
+                    (
+                        core.labs.models.resource.equipment.assignment.Int4Range(
+                            "rack_unit",
+                            django.db.models.expressions.CombinedExpression(
+                                models.F("rack_unit"), "+", models.F("rack_unit_height")
+                            ),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="equipment_placement_zero_u_no_overlap",
+            ),
+        ),
+        migrations.RemoveConstraint(
+            model_name='dciminfrastructurenode',
+            name='dcim_node_kind_valid',
+        ),
+        migrations.AddField(
+            model_name='dciminfrastructurenode',
+            name='visual_model',
+            field=models.ForeignKey(blank=True, help_text="3D model drawn for this node; without one the room draws a box in the kind's colour.", null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='dcim_nodes', to='labs.visualmodelasset'),
+        ),
+        migrations.AddField(
+            model_name='room',
+            name='floor_load_kn_m2',
+            field=models.DecimalField(blank=True, decimal_places=2, help_text='Rated distributed floor load in kN/m².', max_digits=6, null=True, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))]),
+        ),
+        migrations.AddField(
+            model_name='room',
+            name='floor_tiles',
+            field=models.JSONField(blank=True, default=dict, help_text='Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded.', validators=[core.labs.models.resource.location.room._validate_floor_tiles]),
+        ),
+        migrations.AddField(
+            model_name='room',
+            name='geometry',
+            field=models.JSONField(blank=True, default=dict, help_text='Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded.', validators=[core.labs.models.resource.location.room._validate_geometry]),
+        ),
+        migrations.AlterField(
+            model_name='dciminfrastructurenode',
+            name='kind',
+            field=models.CharField(choices=[('ups', 'UPS'), ('pdu', 'Floor PDU'), ('busway', 'Overhead busway'), ('crac', 'CRAC cooling unit'), ('crah', 'CRAH cooling unit'), ('cable_tray', 'Overhead cable tray'), ('patch_panel', 'Core switch / patch panel'), ('in_row_cooler', 'In-row cooler'), ('rear_door_hx', 'Rear-door heat exchanger'), ('fire_panel', 'Fire alarm / suppression panel'), ('leak_sensor', 'Leak detection sensor')], max_length=24),
+        ),
+        migrations.AddConstraint(
+            model_name='dciminfrastructurenode',
+            constraint=models.CheckConstraint(condition=models.Q(('kind__in', ['ups', 'pdu', 'busway', 'crac', 'crah', 'cable_tray', 'patch_panel', 'in_row_cooler', 'rear_door_hx', 'fire_panel', 'leak_sensor'])), name='dcim_node_kind_valid'),
+        ),
+        migrations.AddField(
+            model_name='roomslot',
+            name='reserved_for',
+            field=models.CharField(blank=True, default='', max_length=120),
+        ),
+        migrations.AddField(
+            model_name='roomslot',
+            name='reserved_until_date',
+            field=models.DateField(blank=True, null=True),
+        ),
     ]

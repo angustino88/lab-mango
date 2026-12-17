@@ -24,6 +24,29 @@ def validate_utilities(required, provided):
             raise ValidationError({"required_utilities": f"Required utility is not supported: {key}."})
 
 
+def _overlaps(low: int, high: int, ranges) -> bool:
+    return any(unit <= high and low <= unit + height - 1 for unit, height in ranges)
+
+
+def validate_rack_shelf(bench, station, *, mounted, other_shelves):
+    """A bench with a rack position is a shelf in its station's rack: inside the rack units, clear of mounted
+    equipment and of other shelves. ``mounted`` and ``other_shelves`` are ``(rack_unit, rack_unit_height)`` pairs.
+    Faces are not separate: like mounted equipment, a shelf takes the whole depth of its units."""
+    if bench.rack_unit is None:
+        return
+    if station is None:
+        raise ValidationError({"rack_unit": "A rack shelf needs a setup location."})
+    if not station.rack_units:
+        raise ValidationError({"rack_unit": "Set the station's rack height (rack units) before placing a shelf."})
+    top = bench.rack_unit + bench.rack_unit_height - 1
+    if top > station.rack_units:
+        raise ValidationError({"rack_unit": f"The shelf does not fit: this rack has {station.rack_units} U."})
+    if _overlaps(bench.rack_unit, top, mounted):
+        raise ValidationError({"rack_unit": "These rack units are already used by mounted equipment."})
+    if _overlaps(bench.rack_unit, top, other_shelves):
+        raise ValidationError({"rack_unit": "These rack units are already used by another shelf."})
+
+
 def validate_capacity(bench, station, other_benches):
     benches = [*other_benches, bench]
     checks = (

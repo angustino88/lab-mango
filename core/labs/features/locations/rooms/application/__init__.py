@@ -10,6 +10,8 @@ from .services import (
     force_delete_room,
     generate_room_slots,
     record_room_observation,
+    release_room_slot,
+    reserve_room_slot,
     update_room,
 )
 
@@ -20,5 +22,5 @@ room_images = ResourceImageCommands(Room)
 __all__ = [
     "room_images",
     "change_room_lifecycle", "create_room", "delete_room", "force_delete_room", "generate_room_slots",
-    "record_room_observation", "update_room",
+    "record_room_observation", "release_room_slot", "reserve_room_slot", "update_room",
 ]

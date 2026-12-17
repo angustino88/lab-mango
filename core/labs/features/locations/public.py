@@ -38,6 +38,7 @@ from .stations.application import (
     update_station_slot,
     update_station_type,
 )
+from .stations.application.rack_audit import RackAuditRow, audit_rack_stations
 from .stations.queries import (
     get_station,
     get_station_for_mapping,
@@ -55,6 +56,8 @@ from .stations.queries.lookup import lookup_stations
 from .stations.queries.summaries import get_station_status_summary
 
 __all__ = (
+    "RackAuditRow",
+    "audit_rack_stations",
     "lookup_rooms",
     "lookup_stations",
     "get_room_status_summary",

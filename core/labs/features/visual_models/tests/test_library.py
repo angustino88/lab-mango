@@ -10,6 +10,7 @@ from rest_framework.test import APIClient
 from core.labs.features.visual_models.application import (
     delete_asset,
     select_visual_model,
+    store_detail_file,
     update_asset,
     upload_asset,
 )
@@ -342,12 +343,18 @@ def test_dashboard_room_only_returns_models_referenced_by_visible_rows(operator,
     response = member.get(url, {"page_size": 1})
     assert response.status_code == 200, response.data
     floorplan = response.json()["data"]
-    assert floorplan["stations"][0]["type"] == {"id": station_type.pk, "name": station_type.name}
+    assert floorplan["stations"][0]["type"] == {
+        "id": station_type.pk,
+        "name": station_type.name,
+        "kind": "generic",
+        "default_rack_units": None,
+    }
     assert floorplan["stations"][0]["layout"]["width_mm"] == 1950
     [model] = floorplan["visual_models"]
     assert model == {
         "id": workbench.pk,
         "url": f"http://testserver{workbench.file.url}",
+        "detail_url": "",
         "sha256": workbench.sha256,
         "rotation": workbench.rotation,
         "surface": workbench.surface,
@@ -357,3 +364,35 @@ def test_dashboard_room_only_returns_models_referenced_by_visible_rows(operator,
     assert member.get("/api/labs/visual-model-assets").status_code == 403
     assert APIClient().get(url).status_code == 401
     assert client.get(f"/api/labs/rooms/{room.pk}/mapping").json()["data"]["visual_models"] == [model]
+
+
+@pytest.mark.django_db
+def test_detail_file_is_stored_once_cleared_when_equal_and_deleted_with_the_asset(
+    operator, django_capture_on_commit_callbacks
+):
+    from core.labs.features.visual_models.api.serializers import AssetSerializer
+
+    storage = MemoryStorage()
+    asset, _ = upload_asset(glb(), AssetDetails(name="Scope"), actor=operator, storage=storage)
+    assert AssetSerializer(asset).data["detail_url"] == ""
+
+    close_up = glb(nodes=[{"name": "close-up"}])
+    assert store_detail_file(asset.pk, close_up, storage=storage)
+    assert not store_detail_file(asset.pk, close_up, storage=storage)  # idempotent
+    asset.refresh_from_db()
+    assert asset.detail_size == len(close_up) and asset.version == 2 and storage.saved == 2
+    assert asset.detail_file.name in storage.files
+    assert AssetSerializer(asset).data["detail_url"]
+
+    # A close-up equal to the main file needs no copy: clients fall back to the main file.
+    with django_capture_on_commit_callbacks(execute=True):
+        assert store_detail_file(asset.pk, glb(), storage=storage)
+    asset.refresh_from_db()
+    assert asset.detail_sha256 == "" and not asset.detail_file and len(storage.files) == 1
+
+    with pytest.raises(InvalidModel):
+        store_detail_file(asset.pk, b"not a glb", storage=storage)
+    store_detail_file(asset.pk, close_up, storage=storage)
+    with django_capture_on_commit_callbacks(execute=True):
+        delete_asset(asset.pk, expected_version=4, actor=operator, storage=storage)
+    assert storage.files == {}

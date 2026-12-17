@@ -326,6 +326,10 @@ paths:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1placement-review
   /api/labs/rooms/{room_id}/slots:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1slots
+  /api/labs/rooms/{room_id}/slots/{slot_id}/actions/release:
+    $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1slots~1{slot_id}~1actions~1release
+  /api/labs/rooms/{room_id}/slots/{slot_id}/actions/reserve:
+    $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1slots~1{slot_id}~1actions~1reserve
   /api/labs/rooms/filters:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1filters
   /api/labs/rooms/options:

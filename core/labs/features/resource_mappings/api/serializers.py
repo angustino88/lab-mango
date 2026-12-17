@@ -6,7 +6,6 @@ References between collections use the id form (REL-16): the client joins them i
 from rest_framework import serializers
 
 from core.common.api.summary_serializers import embedded_resource
-from core.labs.features.base.serializers import NamedReferenceSerializer
 
 
 class FloorplanQuerySerializer(serializers.Serializer):
@@ -44,6 +43,20 @@ class MappingRoomSerializer(serializers.Serializer):
     layout_columns = serializers.IntegerField(allow_null=True)
     length_m = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True, required=False)
     width_m = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True, required=False)
+    usable_height_m = serializers.DecimalField(
+        max_digits=9, decimal_places=3, allow_null=True, required=False, help_text="Clear height to the ceiling."
+    )
+    floor_load_kn_m2 = serializers.DecimalField(
+        max_digits=6, decimal_places=2, allow_null=True, required=False, help_text="Rated floor load in kN/m²."
+    )
+    geometry = serializers.JSONField(
+        required=False,
+        default=dict,
+        help_text="Walls, door and window openings and columns in mm; {} if not recorded.",
+    )
+    floor_tiles = serializers.JSONField(
+        required=False, default=dict, help_text="Raised-floor tiles that are not solid; {} if not recorded."
+    )
     conditions = MappingConditionsSerializer(allow_null=True, required=False)
 
 
@@ -59,8 +72,14 @@ class MappingRoomSlotSerializer(serializers.Serializer):
     width_mm = serializers.IntegerField(allow_null=True)
     depth_mm = serializers.IntegerField(allow_null=True)
     orientation_degrees = serializers.IntegerField()
-    slot_type = serializers.CharField(required=False, help_text="station, storage, aisle, safety, utility or reserved.")
+    slot_type = serializers.CharField(
+        required=False, help_text="station, storage, aisle, safety, utility or reserved."
+    )
     status = serializers.CharField(required=False, help_text="usable, blocked or retired.")
+    reserved_for = serializers.CharField(
+        required=False, help_text="Who holds the slot (team or project); empty if free."
+    )
+    reserved_until_date = serializers.DateField(required=False, allow_null=True, help_text="Last day of the reservation.")
 
 
 class MappingStationLayoutSerializer(serializers.Serializer):
@@ -92,6 +111,35 @@ class MappingRackItemSerializer(serializers.Serializer):
     rack_unit = serializers.IntegerField()
     rack_unit_height = serializers.IntegerField()
     rack_face = serializers.CharField()
+    mount_type = serializers.CharField(help_text="rails, shelf, ears or zero_u.")
+    zero_u_side = serializers.CharField(allow_null=True, help_text="left or right for a 0U unit, else null.")
+    depth_mm = serializers.IntegerField(allow_null=True, help_text="Depth from the mounting face, when known.")
+    shelf_offset_mm = serializers.IntegerField(
+        allow_null=True, help_text="A unit on a shelf: how far behind the mounting face its front sits."
+    )
+    visual_model_id = serializers.IntegerField(
+        allow_null=True,
+        help_text="3D library model of the unit (equipment, then product model, then category). Its asset is in "
+        "visual_models on a room read.",
+    )
+
+
+@embedded_resource
+class MappingStationTypeSerializer(serializers.Serializer):
+    """The station's type in the mapping graph, with the physical kind the dashboard draws from."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    kind = serializers.CharField(
+        required=False, help_text="rack, table, cabinet, shelf or generic. Only rack stations have rack units."
+    )
+    default_rack_units = serializers.IntegerField(allow_null=True, required=False)
+
+
+class MappingBenchRackSerializer(serializers.Serializer):
+    rack_unit = serializers.IntegerField(help_text="Lowest unit of the shelf, 1 = bottom.")
+    rack_unit_height = serializers.IntegerField()
+    rack_face = serializers.CharField(help_text="front or rear.")
 
 
 @embedded_resource
@@ -105,7 +153,7 @@ class MappingStationSerializer(serializers.Serializer):
     visual_model_id = serializers.IntegerField(
         allow_null=True, required=False, help_text="3D library model shown for this resource, after catalog defaults."
     )
-    type = NamedReferenceSerializer(allow_null=True, required=False)
+    type = MappingStationTypeSerializer(allow_null=True, required=False)
     layout = MappingStationLayoutSerializer(required=False)
     capacity = MappingStationCapacitySerializer(required=False)
     conditions = MappingConditionsSerializer(allow_null=True, required=False)
@@ -138,6 +186,7 @@ class SurfaceSerializer(serializers.Serializer):
     height_mm = serializers.IntegerField()
     origin_x_mm = serializers.IntegerField()
     origin_y_mm = serializers.IntegerField()
+
     def get_fields(self):
         fields = super().get_fields()
         fields["source"] = serializers.CharField()
@@ -169,6 +218,11 @@ class MappingBenchSerializer(serializers.Serializer):
     )
     surfaces = SurfaceSerializer(many=True)
     layout_version = serializers.IntegerField()
+    rack = MappingBenchRackSerializer(
+        allow_null=True,
+        required=False,
+        help_text="Unit position when the bench is a shelf in a rack station; null when not set.",
+    )
 
 
 class MappingEquipmentCategorySerializer(serializers.Serializer):
@@ -253,6 +307,9 @@ class ResourceMappingMetaSerializer(serializers.Serializer):
 class MappingVisualModelSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     url = serializers.SerializerMethodField()
+    detail_url = serializers.SerializerMethodField(
+        help_text="Close-up GLB with smoother curves, or an empty string: then use url for close-ups too."
+    )
     sha256 = serializers.CharField()
     rotation = serializers.FloatField()
     surface = serializers.FloatField()
@@ -265,6 +322,11 @@ class MappingVisualModelSerializer(serializers.Serializer):
     def get_url(self, asset) -> str:
         request = self.context.get("request")
         return request.build_absolute_uri(asset["url"]) if request else asset["url"]
+
+    def get_detail_url(self, asset) -> str:
+        detail = asset.get("detail_url") or ""
+        request = self.context.get("request")
+        return request.build_absolute_uri(detail) if request and detail else detail
 
 
 class FloorplanDataSerializer(serializers.Serializer):

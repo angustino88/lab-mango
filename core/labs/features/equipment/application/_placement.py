@@ -7,14 +7,51 @@ A unit's room is the room of its active room placement; ``Equipment.storage_room
 (labs 0018).
 """
 
+from dataclasses import dataclass
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.labs.features.equipment.exceptions import EquipmentOnLoan, InvalidEquipmentStatus
 from core.labs.models import Equipment, EquipmentLoan, LoanCloseReason, Room, Station
-from core.labs.models.resource.equipment.assignment import LOCATION_NOTE_MAX_LENGTH, EquipmentAssignment
+from core.labs.models.resource.equipment.assignment import LOCATION_NOTE_MAX_LENGTH, EquipmentAssignment, RackMountType
 from core.labs.models.resource.equipment.equipment import GONE_LIFECYCLE_STATES
+
+
+@dataclass(frozen=True, slots=True)
+class RackMount:
+    """Where and how a unit sits in a rack: lowest unit (1 = bottom), height in units, face and mount details."""
+
+    unit: int
+    height: int
+    face: str
+    mount_type: str = RackMountType.RAILS
+    zero_u_side: str = ""
+    depth_mm: int | None = None
+    shelf_offset_mm: int | None = None
+
+    def fields(self) -> dict[str, object]:
+        return {
+            "rack_unit": self.unit,
+            "rack_unit_height": self.height,
+            "rack_face": self.face,
+            "rack_mount_type": self.mount_type,
+            "rack_zero_u_side": self.zero_u_side,
+            "rack_depth_mm": self.depth_mm,
+            "rack_shelf_offset_mm": self.shelf_offset_mm,
+        }
+
+
+NOT_RACKED: dict[str, object] = {
+    "rack_unit": None,
+    "rack_unit_height": None,
+    "rack_face": "",
+    "rack_mount_type": "",
+    "rack_zero_u_side": "",
+    "rack_depth_mm": None,
+    "rack_shelf_offset_mm": None,
+}
 
 
 def lock_active_placement(equipment: Equipment) -> EquipmentAssignment | None:
@@ -108,7 +145,7 @@ def rest_equipment(
     station: Station | None = None,
     room: Room | None = None,
     location_note: str = "",
-    rack_position: tuple[int, int, str] | None = None,
+    rack_position: RackMount | None = None,
     storage_compartment: str = "",
     actor,
 ) -> EquipmentAssignment:
@@ -136,8 +173,8 @@ def rest_equipment(
             current.bench_id is None
             and current.station_id == getattr(station, "pk", None)
             and current.room_id == getattr(room, "pk", None)
-            and (current.rack_unit, current.rack_unit_height, current.rack_face or None)
-            == (rack_position or (None, None, None))
+            and {name: getattr(current, name) for name in NOT_RACKED}
+            == (rack_position.fields() if rack_position is not None else NOT_RACKED)
         )
         if same_target:
             update_fields: list[str] = []
@@ -159,16 +196,13 @@ def rest_equipment(
                 current.save(update_fields=tuple(update_fields))
             return current
         close_placement(current, actor=actor)
-    rack_unit, rack_unit_height, rack_face = rack_position or (None, None, "")
     values = {
         "equipment": equipment,
         "station": station,
         "room": room,
         "location_note": location_note,
         "storage_compartment": storage_compartment,
-        "rack_unit": rack_unit,
-        "rack_unit_height": rack_unit_height,
-        "rack_face": rack_face,
+        **(rack_position.fields() if rack_position is not None else NOT_RACKED),
         "assigned_at": timezone.now(),
         "creator": actor,
         "last_modified_by": actor,
@@ -181,6 +215,10 @@ def rest_equipment(
             return EquipmentAssignment.all_placements.create(**values)
     except IntegrityError as error:
         if "equipment_placement_rack_no_overlap" in str(error):
-            raise ValidationError({"rack_unit": "These rack units are already used by other equipment."}) from error
+            raise ValidationError(
+                {"rack_unit": "These rack units are already used by other equipment on this face."}
+            ) from error
+        if "equipment_placement_zero_u_no_overlap" in str(error):
+            raise ValidationError({"rack_unit": "This part of the 0U side channel is already used."}) from error
         raise
 

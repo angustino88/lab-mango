@@ -15,6 +15,11 @@ from core.labs.features.base.serializers import (
     to_choice_reference,
 )
 from core.labs.features.locations.api.serializers import LocationLifecycleWriteSerializer, LocationStateFieldsMixin
+from core.labs.features.locations.rooms.geometry import (
+    InvalidRoomGeometry,
+    validate_floor_tiles,
+    validate_room_geometry,
+)
 from core.labs.models.resource.base.status import ResourceLifecycleStatus
 from core.labs.models.resource.location.room import Room, RoomStatusRecord
 from core.labs.models.resource.location.room_observation import RoomObservation
@@ -60,6 +65,9 @@ class RoomCreateSerializer(ResourceWriteSerializerMixin, serializers.ModelSerial
             "layout_rows",
             "layout_columns",
             "usable_height_m",
+            "floor_load_kn_m2",
+            "geometry",
+            "floor_tiles",
             "floor_plan_revision",
             "floor_plan_url",
             "max_occupancy",
@@ -70,6 +78,18 @@ class RoomCreateSerializer(ResourceWriteSerializerMixin, serializers.ModelSerial
         )
         validators = []
         extra_kwargs = {"sku": {"validators": []}}
+
+    def validate_geometry(self, value):
+        try:
+            return validate_room_geometry(value)
+        except InvalidRoomGeometry as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+
+    def validate_floor_tiles(self, value):
+        try:
+            return validate_floor_tiles(value)
+        except InvalidRoomGeometry as exc:
+            raise serializers.ValidationError(str(exc)) from exc
 
 
 class RoomUpdateSerializer(RoomCreateSerializer):
@@ -117,6 +137,8 @@ class RoomSlotSerializer(AppModelSerializer):
             "utilities",
             "is_accessible",
             "clearance_width_mm",
+            "reserved_for",
+            "reserved_until_date",
             "created_at",
             "updated_at",
         )
@@ -125,6 +147,15 @@ class RoomSlotSerializer(AppModelSerializer):
     @extend_schema_field(ChoiceReferenceSerializer)
     def get_service_status(self, obj) -> dict[str, str] | None:
         return to_choice_reference(obj.status, RoomSlot.STATUSES)
+
+
+class RoomSlotReserveSerializer(serializers.Serializer):
+    reserved_for = serializers.CharField(
+        max_length=120, help_text="Who holds the slot: a team, project or ticket, e.g. \"GPU cluster phase 2\"."
+    )
+    reserved_until_date = serializers.DateField(
+        required=False, allow_null=True, help_text="Last day of the reservation; omit for an open-ended hold."
+    )
 
 
 class RoomStatusRecordSerializer(AppModelSerializer):
@@ -196,6 +227,9 @@ class RoomSerializer(LocationStateFieldsMixin, AppModelSerializer):
             "layout_columns",
             "slot_capacity",
             "usable_height_m",
+            "floor_load_kn_m2",
+            "geometry",
+            "floor_tiles",
             "coordinate_unit",
             "floor_plan_revision",
             "floor_plan_url",
@@ -250,7 +284,8 @@ class RoomPlacementReviewQuerySerializer(serializers.Serializer):
 class PlacementFindingSerializer(serializers.Serializer):
     code = serializers.CharField(
         help_text="outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, "
-        "intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation or unmeasured."
+        "intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation, unmeasured, "
+        "rack_without_units or rack_model_not_rack."
     )
     severity = choice_field((("error", "Error"), ("warning", "Warning"), ("info", "Info")))
     message = serializers.CharField()

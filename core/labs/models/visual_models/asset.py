@@ -14,6 +14,10 @@ class VisualModelAsset(models.Model):
         help_text="Stable key for built-in reference models so re-seeding upgrades assets in place.",
     )
     size = models.PositiveIntegerField()
+    # Optional close-up GLB with smoother curves; ``file`` stays the light version the room scene loads.
+    detail_file = models.FileField(upload_to="visual_models", blank=True)
+    detail_sha256 = models.CharField(max_length=64, blank=True, default="")
+    detail_size = models.PositiveIntegerField(default=0)
     source_url = models.URLField(blank=True)
     license = models.CharField(max_length=255, blank=True)
     # Model-intrinsic placement: turns the export to face forward and marks the working surface height.
@@ -34,6 +38,10 @@ class VisualModelAsset(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(sha256__regex=r"^[0-9a-f]{64}$"), name="visual_model_asset_sha256_valid"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(detail_sha256__regex=r"^([0-9a-f]{64})?$"),
+                name="visual_model_asset_detail_sha256_valid",
             ),
             models.CheckConstraint(
                 condition=models.Q(rotation__gte=-360, rotation__lte=360, surface__gte=0, surface__lte=1),

@@ -56,6 +56,15 @@ class BenchCreateSerializer(StrictWriteMixin, serializers.ModelSerializer):
     setup_location_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     station_slot_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     required_utilities = serializers.DictField(required=False)
+    rack_unit = serializers.IntegerField(
+        min_value=1,
+        max_value=60,
+        allow_null=True,
+        required=False,
+        help_text="Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face.",
+    )
+    rack_unit_height = serializers.IntegerField(min_value=1, max_value=60, allow_null=True, required=False)
+    rack_face = serializers.ChoiceField(choices=("front", "rear"), allow_blank=True, required=False)
 
     class Meta:
         model = Bench
@@ -81,9 +90,21 @@ class BenchCreateSerializer(StrictWriteMixin, serializers.ModelSerializer):
             "requested_cooling_w",
             "required_utilities",
             "commissioning_date",
+            "rack_unit",
+            "rack_unit_height",
+            "rack_face",
         )
         validators = []
         extra_kwargs = {"sku": {"validators": []}}
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        rack = [attrs[name] for name in ("rack_unit", "rack_unit_height", "rack_face") if name in attrs]
+        if rack and (len(rack) != 3 or (any(rack) and not all(rack))):
+            raise serializers.ValidationError(
+                {"rack_unit": "Send rack_unit, rack_unit_height and rack_face together, or clear all three."}
+            )
+        return attrs
 
 
 class BenchUpdateSerializer(BenchCreateSerializer):
@@ -102,6 +123,9 @@ class BenchUpdateSerializer(BenchCreateSerializer):
                     "surface_width_mm",
                     "surface_depth_mm",
                     "shelf_count",
+                    "rack_unit",
+                    "rack_unit_height",
+                    "rack_face",
                 }:
                     continue
                 try:
@@ -180,6 +204,7 @@ class BenchSerializer(AppModelSerializer):
     is_favorite = serializers.BooleanField(read_only=True)
     equipment_count = serializers.SerializerMethodField(read_only=True)
     equipment_url = serializers.SerializerMethodField()
+    rack_face = serializers.CharField(read_only=True, allow_blank=True, help_text="front or rear; blank when not a shelf.")
 
     class Meta:
         model = Bench
@@ -215,6 +240,9 @@ class BenchSerializer(AppModelSerializer):
             "requested_cooling_w",
             "required_utilities",
             "commissioning_date",
+            "rack_unit",
+            "rack_unit_height",
+            "rack_face",
             "created_at",
             "updated_at",
             "setup_location_path",
