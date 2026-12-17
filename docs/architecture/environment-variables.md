@@ -205,13 +205,6 @@ Details: `core/labs/features/bench_bookings/docs/notifications.md`.
 | `LABS_EXCHANGE_RATE_URL` | `https://open.er-api.com/v6/latest/{base}` | Reference exchange-rate feed |
 | `LABS_EXCHANGE_RATE_TIMEOUT_SECONDS` | `10` | Exchange-rate request timeout |
 | `KEY_DEVICE_WEBHOOK_SECRETS` | `{}` | JSON object of key-locker webhook secrets, keyed `"<vendor>:<external_id>"` |
-| `MQTT_HOST` | `localhost` | Local only: MQTT broker |
-| `MQTT_PORT` | `1883` | Local only: MQTT port |
-| `MQTT_USER` | empty | Local only: MQTT user |
-| `MQTT_PASSWORD` | empty | Local only: MQTT password |
-| `MQTT_PUBLISH` | `False` | Local only: publish to MQTT |
-| `MQTT_PUB_TOPIC` | `equipment` | Local only: publish topic prefix |
-| `MQTT_SUB_TOPIC` | `broker/message` | Local only: subscribe topic |
 
 ## File storage (MinIO)
 

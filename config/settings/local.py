@@ -74,16 +74,6 @@ EMAIL_BACKEND = env(
     default="django.core.mail.backends.console.EmailBackend",
 )
 
-# MQTT (stub — integration in module phase)
-# ------------------------------------------------------------------------------
-MQTT_HOST = env.str("MQTT_HOST", default="localhost")
-MQTT_PORT = env.int("MQTT_PORT", default=1883)
-MQTT_USER = env.str("MQTT_USER", default="")
-MQTT_PASSWORD = env.str("MQTT_PASSWORD", default="")
-MQTT_PUBLISH = env.bool("MQTT_PUBLISH", default=False)
-MQTT_PUB_TOPIC_PREFIX = env.str("MQTT_PUB_TOPIC", default="equipment")
-MQTT_SUB_TOPIC = env.str("MQTT_SUB_TOPIC", default="broker/message")
-
 # PROXIES (Bosch network)
 # ------------------------------------------------------------------------------
 HTTP_PROXY = env.str("HTTP_PROXY", default="")
