@@ -84,26 +84,7 @@ def test_head_is_allowed_for_probes(client):
     assert client.head("/health/ready").status_code == 200
 
 
-@pytest.mark.django_db
-def test_legacy_ready_keeps_plain_ok_body(client):
-    response = client.get("/ready")
-
-    assert response.status_code == 200
-    assert response.content == b"OK"
-
-
-def test_legacy_ready_is_503_when_database_is_down(client):
-    with database_down():
-        response = client.get("/ready")
-
-    assert response.status_code == 503
-    assert response["Retry-After"] == "60"
-    assert b"db.internal" not in response.content
-
-
-def test_healthz_is_unchanged_and_checks_no_dependency(client):
-    with database_down():
-        response = client.get("/healthz")
-
-    assert response.status_code == 200
-    assert response.content == b"OK"
+@pytest.mark.parametrize("path", ["/healthz", "/ready"])
+def test_old_probe_routes_are_removed(client, path):
+    """Replaced by /health/live and /health/ready; callers (deploy workflow, frontend ping) moved with them."""
+    assert client.get(path).status_code == 404

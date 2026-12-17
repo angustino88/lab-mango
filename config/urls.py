@@ -1,21 +1,13 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.http import HttpResponse
 from django.urls import include, path
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularSwaggerView
 
-from config.features.health.views import legacy_ready
 from core.users.features.auth.admin_login.api import DjangoAdminSiteCustomLoginView
 
-
-def healthz(request):
-    return HttpResponse("OK", status=200)
-
 urlpatterns = [
-    path("healthz", healthz, name="healthz"),
-    path("ready", legacy_ready, name="ready"),
     path("health/", include("config.features.health.urls")),
     path("", TemplateView.as_view(template_name="pages/home.html"), name="home"),
     # Admin login redirects to Entra in production; must precede admin.site.urls.

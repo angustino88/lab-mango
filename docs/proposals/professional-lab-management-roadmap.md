@@ -455,7 +455,10 @@ Tier T2. Effort M.
 - **Done (branch `claude/determined-ride-nnun4s`, pending review):**
   - `GET /health/live` and `GET /health/ready` follow OBS-4 and golden example Q
     (`config/features/health/views.py`).
-  - `/ready` runs the same check and keeps its plain `OK` body. `/healthz` is unchanged.
+  - The old `/healthz` and `/ready` routes are removed (owner request, 2026-12-17). Their callers moved
+    with them: the deploy workflow (`.github/workflows/deploy.yml`) and the frontend's workspace status
+    ping (`beauty: src/shared/lib/backendTarget.ts`) now call `/health/ready`. The Router only calls its
+    own `/healthz`, so it needs no change.
   - Readiness checks PostgreSQL only, not Redis, because the API is designed to keep serving while Redis
     is down (`redis-outage-and-auth-throttles.md`). A Redis check would take every instance out of
     service during a Redis outage.

@@ -9,7 +9,7 @@ import logging
 
 from django.db import Error as DatabaseError
 from django.db import connection
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpRequest, JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
@@ -70,13 +70,3 @@ def ready(request: HttpRequest) -> JsonResponse:
     if not is_database_ready():
         return _not_ready_response(request)
     return _status_response(request, "ready", "Ready")
-
-
-@never_cache
-def legacy_ready(request: HttpRequest) -> HttpResponse:
-    """``/ready``: the same check as ``/health/ready``, with the plain ``OK`` body and any HTTP method, as this route always had."""
-    if not is_database_ready():
-        response = HttpResponse("Service Unavailable", status=503, content_type="text/plain")
-        response["Retry-After"] = NOT_READY_RETRY_AFTER_SECONDS
-        return response
-    return HttpResponse("OK", status=200)

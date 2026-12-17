@@ -87,7 +87,7 @@ jobs:
           for i in $(seq 1 30); do
             # Proxy header as nginx/the router sends it, so the SSL redirect does not answer 301.
             code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' \
-              "http://127.0.0.1:${port}/healthz" || true)
+              "http://127.0.0.1:${port}/health/ready" || true)
             if [ "$code" = "200" ]; then echo "healthy on port $port"; exit 0; fi
             sleep 5
           done
