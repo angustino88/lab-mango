@@ -452,6 +452,14 @@ Tier T2. Effort M.
   and returns 503 if one fails. `/healthz` stays as it is.
 - **How it helps:** the load balancer or orchestrator stops sending traffic to a broken instance, so users
   see fewer errors during outages and deployments.
+- **Done (branch `claude/determined-ride-nnun4s`, pending review):**
+  - `GET /health/live` and `GET /health/ready` follow OBS-4 and golden example Q
+    (`config/features/health/views.py`).
+  - `/ready` runs the same check and keeps its plain `OK` body. `/healthz` is unchanged.
+  - Readiness checks PostgreSQL only, not Redis, because the API is designed to keep serving while Redis
+    is down (`redis-outage-and-auth-throttles.md`). A Redis check would take every instance out of
+    service during a Redis outage.
+  - Tests: `tests/unit/test_health_endpoints.py`.
 
 Tier T1. Effort S.
 
@@ -492,6 +500,15 @@ Tier T1 to T2. Effort M.
   violations that exist today, then shrink it over time.
 - **How it helps:** the modular design stays modular. Changes in one feature stop breaking others in
   unexpected ways.
+- **Done (branch `claude/determined-ride-nnun4s`, pending review):**
+  - `tests/architecture/test_labs_boundaries.py` now checks absolute, `from package import name` and
+    relative imports.
+  - No allow-list was needed: no feature imports another feature's private code today. The only shared
+    exception is `core/labs/features/base`, the shared Labs API foundation, and the test also checks that
+    `base` imports no feature.
+  - Drift outside features, reported and not changed: the model
+    `core/labs/models/resource/location/room.py:92,101` imports
+    `core.labs.features.locations.rooms.geometry`.
 
 Tier T1. Effort S.
 

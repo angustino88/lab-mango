@@ -203,3 +203,102 @@ def test_routing_writer_guard_detects_common_orm_write_shapes():
 def test_routing_writer_guard_finds_known_writer_file():
     publisher = PROJECT_ROOT / "core/routing/application/publish.py"
     assert publisher.is_file()
+
+
+# Cross-feature imports (AGENTS.md rule 3, docs/architecture/feature-template.md §2): another Labs feature is
+# used only through its public.py (behavior) and contracts.py (types). ``base`` is the shared Labs API
+# foundation (core/labs/features/base/__init__.py); every feature may use it, and it imports no feature.
+LABS_FEATURES_PACKAGE = "core.labs.features"
+SHARED_LABS_FOUNDATION = "base"
+CROSS_FEATURE_ENTRY_POINTS = frozenset({"public", "contracts"})
+
+
+def _resolved_imports(tree: ast.AST, module_package: tuple[str, ...]):
+    """Yield (line, absolute module) for each import; ``from pkg import name`` also yields ``pkg.name``."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                yield node.lineno, alias.name
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                base = module_package[: len(module_package) - (node.level - 1)]
+                module = ".".join((*base, node.module) if node.module else base)
+            else:
+                module = node.module or ""
+            # Resolving ``name`` as a submodule catches ``from core.labs.features import equipment`` and
+            # ``from core.labs.features.equipment import application``.
+            for alias in node.names:
+                yield node.lineno, f"{module}.{alias.name}"
+
+
+def _cross_feature_violations(tree: ast.AST, owner: str, module_package: tuple[str, ...], relative_path: str):
+    violations = []
+    prefix = LABS_FEATURES_PACKAGE.split(".")
+    for lineno, module in _resolved_imports(tree, module_package):
+        parts = module.split(".")
+        if parts[: len(prefix)] != prefix or len(parts) <= len(prefix):
+            continue
+        target = parts[len(prefix)]
+        if target == owner:
+            continue
+        if owner == SHARED_LABS_FOUNDATION:
+            violations.append(f"{relative_path}:{lineno} shared foundation imports feature {module}")
+            continue
+        if target == SHARED_LABS_FOUNDATION:
+            continue
+        entry_point = parts[len(prefix) + 1] if len(parts) > len(prefix) + 1 else None
+        if entry_point not in CROSS_FEATURE_ENTRY_POINTS:
+            violations.append(f"{relative_path}:{lineno} imports {module} (use {target}.public or {target}.contracts)")
+    return violations
+
+
+def test_labs_features_use_other_features_only_through_public_and_contracts():
+    features_root = CORE_ROOT / "labs" / "features"
+    violations = []
+    for path in _production_python_files(features_root):
+        relative = path.relative_to(PROJECT_ROOT)
+        owner = path.relative_to(features_root).parts[0]
+        # A module's package is its parent; for __init__.py that is the package itself.
+        package = relative.with_suffix("").parts[:-1]
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+        violations.extend(_cross_feature_violations(tree, owner, package, relative.as_posix()))
+
+    assert not violations, "Cross-feature import violations:\n" + "\n".join(violations)
+
+
+def test_cross_feature_guard_detects_private_imports_in_every_import_form():
+    package = ("core", "labs", "features", "benches", "application")
+    private_imports = (
+        "from core.labs.features.equipment.application import assign_equipment",
+        "from core.labs.features.equipment.queries.equipment import equipment_list",
+        "import core.labs.features.equipment.api.views",
+        "from core.labs.features import equipment",
+        "from core.labs.features.equipment import application",
+        "from ...equipment.application import assign_equipment",
+        "from ... import equipment",
+    )
+    for source in private_imports:
+        found = _cross_feature_violations(ast.parse(source), "benches", package, "fixture.py")
+        assert len(found) == 1, (source, found)
+
+    allowed_imports = (
+        "from core.labs.features.equipment.public import assign_equipment",
+        "from core.labs.features.equipment.contracts import EquipmentRef",
+        "from core.labs.features.equipment import public, contracts",
+        "from core.labs.features.base.serializers import ResourceSerializer",
+        "from core.labs.features.benches.queries import selectors",
+        "from ..queries import selectors",
+        "from . import services",
+        "from core.labs.models import Bench",
+    )
+    for source in allowed_imports:
+        assert not _cross_feature_violations(ast.parse(source), "benches", package, "fixture.py"), source
+
+
+def test_shared_labs_foundation_imports_no_feature():
+    package = ("core", "labs", "features", "base")
+    for source in (
+        "from core.labs.features.equipment.public import assign_equipment",
+        "from ..equipment import contracts",
+    ):
+        assert _cross_feature_violations(ast.parse(source), "base", package, "fixture.py"), source
