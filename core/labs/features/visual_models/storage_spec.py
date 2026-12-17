@@ -8,6 +8,8 @@ Version 2 adds, and version 1 refuses:
 - ``snap_deg`` on hinges: angles the part may rest at besides closed and ``open_angle_deg``;
 - ``requires`` on any actuator: actuators that must be open first (a KVM screen needs its drawer out);
 - models with moving parts and no compartments (a laptop lid), and hinges that cover no compartment.
+Any version may give a compartment ``holds``: the one equipment category it carries (a monitor carriage holds
+"Display"). Such a compartment is listed only once a device of that category is there, and takes nothing else.
 Kept free of Django/DRF imports so models, visual_models, and equipment geometry share one source.
 """
 
@@ -109,6 +111,10 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
         if not (isinstance(origin, (list, tuple)) and len(origin) == 3 and all(_is_finite_number(v) for v in origin)):
             raise InvalidStorageSpec(f"compartments[{index}].surface_origin_m must be 3 finite numbers.")
 
+        holds = raw.get("holds")
+        if holds is not None and not (isinstance(holds, str) and holds.strip() and len(holds.strip()) <= 80):
+            raise InvalidStorageSpec(f"compartments[{index}].holds must be a category name of 1..80 characters.")
+
         raw_doors = raw.get("door_nodes", [])
         if not isinstance(raw_doors, list) or not all(isinstance(n, str) and n.strip() for n in raw_doors):
             raise InvalidStorageSpec(f"compartments[{index}].door_nodes must be a list of node names.")
@@ -124,6 +130,7 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
                 "attach_to_node": attach_to_node,
                 "surface_origin_m": [round(float(v), 6) for v in origin],
                 "door_nodes": list(raw_doors),
+                **({"holds": holds.strip()} if holds is not None else {}),
             }
         )
 

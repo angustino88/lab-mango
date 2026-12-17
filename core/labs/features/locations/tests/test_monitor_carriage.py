@@ -1,0 +1,188 @@
+"""Monitor carriages of the embedded test rack: a monitor-only tier, listed only once a monitor is on the bench."""
+
+import pytest
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from core.labs.features.equipment.queries.bench_layout import rack_compartment_surfaces
+from core.labs.features.resource_mappings.queries import list_bench_mappings
+from core.labs.features.visual_models.application import store_asset
+from core.labs.features.visual_models.contracts import AssetDetails
+from core.labs.features.visual_models.reference_models import REFERENCE_MODELS, build_reference_asset
+from core.labs.features.visual_models.storage_spec import InvalidStorageSpec, validate_storage_spec
+from core.labs.features.visual_models.tests.test_library import MemoryStorage
+from core.labs.models import Bench, Equipment, EquipmentAssignment, Room, Station, StationSlot, StationType
+from tests.factories import (
+    ComputingEquipmentFactory,
+    EquipmentCategoryFactory,
+    EquipmentKindFactory,
+    UserFactory,
+    grant_labs_role,
+)
+
+pytestmark = pytest.mark.django_db
+
+CARRIAGES = ["monitor_left", "monitor_right"]
+
+
+@pytest.fixture
+def test_rack_asset():
+    model = next(item for item in REFERENCE_MODELS if item.key == "embedded-test-rack")
+    content, spec = build_reference_asset(model)
+    asset, _ = store_asset(
+        content,
+        AssetDetails(name=model.name, surface=model.surface),
+        storage=MemoryStorage(),
+        reference_key=model.key,
+        storage_spec=spec,
+    )
+    return asset
+
+
+@pytest.fixture
+def rack_bench(test_rack_asset):
+    rack_type = StationType.objects.create(name="Embedded test rack", kind="rack", default_rack_units=42)
+    room = Room.objects.create(sku="LAB-ROOM", name="Lab")
+    rack = Station.objects.create(sku="ETR-1", name="Test Rack", room=room, type=rack_type, visual_model=test_rack_asset)
+    slot = StationSlot.objects.create(station=rack, position_index=1, slot_code="S1")
+    return Bench.objects.create(sku="ETR-BN", name="Test Rack Bench", setup_location=rack, station_slot=slot)
+
+
+@pytest.fixture
+def client():
+    api = APIClient()
+    api.force_authenticate(user=grant_labs_role(UserFactory(), "coord"))
+    return api
+
+
+def assign(bench, equipment):
+    EquipmentAssignment.objects.create(equipment=equipment, bench=bench, assigned_at=timezone.now())
+    return equipment
+
+
+def monitor(sku="MON-1"):
+    display = EquipmentCategoryFactory(name="Display", definition="Monitors and displays")
+    return Equipment.objects.create(sku=sku, name="Monitor", kind=EquipmentKindFactory(name="Monitor", category=display))
+
+
+def layout(client, bench):
+    response = client.get(f"/api/labs/benches/{bench.pk}/layout")
+    assert response.status_code == 200, response.data
+    return response.json()["data"]
+
+
+def save(client, bench, previous, equipment, position):
+    item = next(row for row in previous["items"] if row["equipment_id"] == equipment.pk)
+    body = {
+        "version": previous["version"],
+        "revision": previous["revision"],
+        "items": [{"equipment_id": equipment.pk, "assignment_id": item["assignment_id"], "position": position}],
+    }
+    return client.put(f"/api/labs/benches/{bench.pk}/layout", body, format="json")
+
+
+def test_the_carriages_hold_displays_and_slide_with_their_carriage():
+    model = next(item for item in REFERENCE_MODELS if item.key == "embedded-test-rack")
+    _, spec = build_reference_asset(model)
+    carriages = [c for c in spec["compartments"] if c["id"] in CARRIAGES]
+    assert [(c["holds"], c["attach_to_node"], c["width_mm"]) for c in carriages] == [
+        ("Display", "monitor_left", 600),
+        ("Display", "monitor_right", 600),
+    ]
+    # They come last, so the other tiers keep their levels whether or not the carriages are shown.
+    assert [c["id"] for c in spec["compartments"][-2:]] == CARRIAGES
+    slides = {a["node"]: a["compartment_id"] for a in spec["actuators"] if a["node"] in CARRIAGES}
+    assert slides == {"monitor_left": "monitor_left", "monitor_right": "monitor_right"}
+
+
+def test_holds_must_be_a_category_name():
+    base = {
+        "schema_version": 1,
+        "compartments": [
+            {
+                "id": "carriage",
+                "label": "Carriage",
+                "kind": "tray",
+                "width_mm": 600,
+                "depth_mm": 250,
+                "height_mm": 450,
+                "attach_to_node": None,
+                "surface_origin_m": [0, 0, 0],
+                "door_nodes": [],
+            }
+        ],
+        "actuators": [],
+    }
+    assert "holds" not in validate_storage_spec(base)["compartments"][0]
+    held = {**base, "compartments": [{**base["compartments"][0], "holds": " Display "}]}
+    assert validate_storage_spec(held)["compartments"][0]["holds"] == "Display"
+    with pytest.raises(InvalidStorageSpec):
+        validate_storage_spec({**base, "compartments": [{**base["compartments"][0], "holds": ""}]})
+
+
+def test_the_carriage_tiers_appear_only_once_a_monitor_is_on_the_bench(rack_bench, client):
+    pc = assign(rack_bench, ComputingEquipmentFactory())
+    before = layout(client, rack_bench)
+    ids = [s["compartment_id"] for s in before["surfaces"]]
+    assert not set(CARRIAGES) & set(ids)
+    assert {s["holds"] for s in before["surfaces"]} == {None}
+    mapping = list_bench_mappings(bench_id=rack_bench.pk)["data"]["benches"]
+    assert not set(CARRIAGES) & {s["compartment_id"] for s in next(b for b in mapping if b["id"] == rack_bench.pk)["surfaces"]}
+
+    screen = assign(rack_bench, monitor())
+    after = layout(client, rack_bench)
+    carriages = [s for s in after["surfaces"] if s["compartment_id"] in CARRIAGES]
+    assert [(s["holds"], s["level"]) for s in carriages] == [("Display", len(ids)), ("Display", len(ids) + 1)]
+    # The other tiers keep their levels.
+    assert [s for s in after["surfaces"] if s["compartment_id"] not in CARRIAGES] == before["surfaces"]
+    assert {i["equipment_id"]: i["category"] for i in after["items"]}[screen.pk] == "Display"
+    mapping = list_bench_mappings(bench_id=rack_bench.pk)["data"]["benches"]
+    shown = {s["compartment_id"] for s in next(b for b in mapping if b["id"] == rack_bench.pk)["surfaces"]}
+    assert set(CARRIAGES) <= shown
+
+    # Only the monitor may go on a carriage.
+    level = carriages[0]["level"]
+    position = {"x_mm": 300, "y_mm": 125, "rotation_deg": 0, "level": level}
+    refused = save(client, rack_bench, after, pc, position)
+    assert refused.status_code == 422, refused.data
+    assert refused.json()["error"]["code"] == "wrong_tier"
+    saved = save(client, rack_bench, after, screen, position)
+    assert saved.status_code == 200, saved.data
+    reopened = {i["equipment_id"]: i for i in layout(client, rack_bench)["items"]}
+    assert reopened[screen.pk]["position"] == position
+    assert reopened[screen.pk]["is_out_of_bounds"] is False
+
+
+def test_a_rack_without_a_monitor_lists_no_carriage(rack_bench):
+    rack = rack_bench.station_slot.station
+    assert not set(CARRIAGES) & {s["compartment_id"] for s in rack_compartment_surfaces(rack)}
+    assert set(CARRIAGES) <= {s["compartment_id"] for s in rack_compartment_surfaces(rack, {"Display"})}
+
+
+def test_storage_lists_a_carriage_once_a_monitor_is_stored_and_takes_only_monitors(test_rack_asset, client):
+    from core.labs.features.equipment.public import PlaceEquipmentInput, place_equipment
+
+    room = Room.objects.create(sku="STORE", name="Store")
+    cabinet = Station.objects.create(sku="ETR-S", name="Test Rack Store", room=room, visual_model=test_rack_asset)
+    url = f"/api/labs/stations/{cabinet.pk}/storage-layout"
+    actor = grant_labs_role(UserFactory(), "coord")
+    pc = ComputingEquipmentFactory()
+    place_equipment(PlaceEquipmentInput(equipment_id=pc.pk, station_id=cabinet.pk, storage_compartment=""), actor=actor)
+    data = client.get(url).json()["data"]
+    assert not set(CARRIAGES) & {c["id"] for c in data["compartments"]}
+
+    screen = monitor("MON-2")
+    place_equipment(
+        PlaceEquipmentInput(equipment_id=screen.pk, station_id=cabinet.pk, storage_compartment=""), actor=actor
+    )
+    data = client.get(url).json()["data"]
+    assert set(CARRIAGES) <= {c["id"] for c in data["compartments"]}
+    pc_item = next(i for i in data["items"] if i["equipment_id"] == pc.pk)
+    body = {
+        "version": data["version"],
+        "revision": data["revision"],
+        "items": [{"equipment_id": pc.pk, "assignment_id": pc_item["assignment_id"], "compartment_id": "monitor_left", "position": None}],
+    }
+    refused = client.put(url, body, format="json")
+    assert refused.status_code == 422, refused.data
+    assert refused.json()["error"]["code"] == "wrong_compartment"

@@ -61491,6 +61491,10 @@
             ],
             "nullable": true
           },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
           "footprint_mm": {
             "$ref": "#/components/schemas/BenchLayoutFootprint"
           },
@@ -61513,6 +61517,7 @@
         },
         "required": [
           "assignment_id",
+          "category",
           "dimensions_source",
           "equipment_id",
           "footprint_mm",
@@ -61562,7 +61567,7 @@
           },
           "level": {
             "type": "integer",
-            "maximum": 4,
+            "maximum": 31,
             "minimum": 0
           },
           "rotation_deg": {
@@ -61632,12 +61637,17 @@
           "compartment_id": {
             "type": "string",
             "nullable": true
+          },
+          "holds": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
           "compartment_id",
           "depth_mm",
           "height_mm",
+          "holds",
           "level",
           "name",
           "origin_x_mm",
@@ -97188,6 +97198,9 @@
               "type": "string"
             }
           },
+          "holds": {
+            "type": "string"
+          },
           "label": {
             "type": "string"
           }
@@ -97637,12 +97650,17 @@
           "compartment_id": {
             "type": "string",
             "nullable": true
+          },
+          "holds": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
           "compartment_id",
           "depth_mm",
           "height_mm",
+          "holds",
           "level",
           "name",
           "origin_x_mm",

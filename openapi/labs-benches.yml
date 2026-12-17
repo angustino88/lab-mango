@@ -3310,6 +3310,9 @@ components:
           allOf:
           - $ref: '#/components/schemas/BenchLayoutPosition'
           nullable: true
+        category:
+          type: string
+          nullable: true
         footprint_mm:
           $ref: '#/components/schemas/BenchLayoutFootprint'
         height_mm:
@@ -3324,6 +3327,7 @@ components:
           type: boolean
       required:
       - assignment_id
+      - category
       - dimensions_source
       - equipment_id
       - footprint_mm
@@ -3360,7 +3364,7 @@ components:
           minimum: 0
         level:
           type: integer
-          maximum: 4
+          maximum: 31
           minimum: 0
         rotation_deg:
           type: integer
@@ -3409,10 +3413,14 @@ components:
         compartment_id:
           type: string
           nullable: true
+        holds:
+          type: string
+          nullable: true
       required:
       - compartment_id
       - depth_mm
       - height_mm
+      - holds
       - level
       - name
       - origin_x_mm

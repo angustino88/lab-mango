@@ -13,6 +13,7 @@ from core.labs.models import Bench, EquipmentAssignment, ResourceChangeLog, Stat
 from core.labs.models.resource.location.station import StationKind
 
 from ..surface_geometry import (
+    compartment_accepts,
     compartment_surfaces,
     dimensions_source,
     equipment_footprint,
@@ -21,6 +22,7 @@ from ..surface_geometry import (
     model_dimensions,
     overlap_warnings,
     resolve_surfaces,
+    shown_compartments,
 )
 from .station_storage_layout import resolve_station_storage_spec
 
@@ -75,8 +77,28 @@ def latest_layout_change(bench: Bench) -> ResourceChangeLog | None:
     )
 
 
-def rack_compartment_surfaces(station) -> list[dict]:
-    """A bench in a rack whose model declares storage compartments uses them as its tiers, like storage does."""
+def _category(equipment) -> str | None:
+    kind = equipment.kind if equipment.kind_id else None
+    return kind.category.name if kind and kind.category_id else None
+
+
+def surface_at(surfaces: list[dict], level: int) -> dict | None:
+    """The tier at a level. Levels follow the rack's compartment order, so a hidden tier leaves a gap."""
+    return next((surface for surface in surfaces if surface["level"] == level), None)
+
+
+def rack_compartment_surfaces(station, categories=()) -> list[dict]:
+    """A bench in a rack whose model declares storage compartments uses them as its tiers, like storage does.
+
+    A compartment that holds one category (a monitor carriage) is a tier only once the bench has a device of that
+    category; ``categories`` are the bench's device categories.
+    """
+    # Levels are numbered over every compartment first, so hiding one never moves a saved placement.
+    return shown_compartments(_rack_tiers(station), categories)
+
+
+def _rack_tiers(station) -> list[dict]:
+    """Every compartment of the rack's model as a tier, including those that hold one category."""
     if (
         station is None
         or station.deleted_at is not None
@@ -85,15 +107,31 @@ def rack_compartment_surfaces(station) -> list[dict]:
     ):
         return []
     _, source, spec = resolve_station_storage_spec(station)
-    return compartment_surfaces(spec.get("compartments", [])) if source == "visual_model" else []
+    if source != "visual_model":
+        return []
+    return compartment_surfaces(spec.get("compartments", []))
 
 
 def rack_compartment_surfaces_by_station(station_ids) -> dict[int, list[dict]]:
-    """Compartment tiers of every rack among these stations, in two queries, for read models listing many benches."""
+    """Compartment tiers of every rack among these stations, in two queries, for read models listing many benches.
+
+    Tiers that hold one category are included: filter each bench's with ``shown_compartments`` and its categories.
+    """
     stations = Station.objects.filter(pk__in=station_ids, type__kind=StationKind.RACK).select_related(
         "type__visual_model", "visual_model"
     )
-    return {station.pk: surfaces for station in stations if (surfaces := rack_compartment_surfaces(station))}
+    return {station.pk: surfaces for station in stations if (surfaces := _rack_tiers(station))}
+
+
+def bench_equipment_categories(bench_ids) -> dict[int, set[str | None]]:
+    """The equipment categories on each of these benches (current placements), in one query."""
+    categories: dict[int, set[str | None]] = {}
+    rows = EquipmentAssignment.objects.filter(
+        bench_id__in=bench_ids, unassigned_at__isnull=True, equipment__deleted_at__isnull=True
+    ).values_list("bench_id", "equipment__kind__category__name")
+    for bench_id, category in rows:
+        categories.setdefault(bench_id, set()).add(category)
+    return categories
 
 
 def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState:
@@ -118,7 +156,8 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
     if len(rows) > MAX_LAYOUT_ITEMS:
         raise ValidationFailed("This bench exceeds the 200-device layout limit.", code="max_items")
     slot = bench.station_slot
-    surfaces = rack_compartment_surfaces(slot.station if slot else None) or resolve_surfaces(
+    categories = {_category(row.equipment) for row in rows}
+    surfaces = rack_compartment_surfaces(slot.station if slot else None, categories) or resolve_surfaces(
         bench.surface_width_mm,
         bench.surface_depth_mm,
         bench.shelf_count,
@@ -128,27 +167,30 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
     )
     for surface in surfaces:
         surface.setdefault("compartment_id", None)
+        surface.setdefault("holds", None)
     rows.sort(key=lambda row: (row.position, row.equipment_id))
     items = []
     for row in rows:
-        kind = row.equipment.kind if row.equipment.kind_id else None
-        category = kind.category.name if kind and kind.category_id else None
+        category = _category(row.equipment)
         model = model_dimensions(row.equipment.product_model)
         footprint = equipment_footprint(row.equipment.dimensions, category, model)
         position = (
             {key: getattr(row, f"layout_{key}") for key in POSITION_FIELDS} if row.layout_x_mm is not None else None
         )
+        surface = surface_at(surfaces, position["level"]) if position else None
         out_of_bounds = bool(
             position
             and (
-                position["level"] >= len(surfaces)
-                or not fits_surface(surfaces[position["level"]], footprint, position)
+                surface is None
+                or not fits_surface(surface, footprint, position)
+                or not compartment_accepts(surface, category)
             )
         )
         items.append(
             {
                 "equipment_id": row.equipment_id,
                 "assignment_id": row.pk,
+                "category": category,
                 "footprint_mm": footprint,
                 "height_mm": equipment_height_mm(row.equipment.dimensions, category, model),
                 "dimensions_source": dimensions_source(row.equipment.dimensions, category, model),

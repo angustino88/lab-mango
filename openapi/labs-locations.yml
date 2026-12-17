@@ -7646,6 +7646,8 @@ components:
           type: array
           items:
             type: string
+        holds:
+          type: string
         label:
           type: string
       required:

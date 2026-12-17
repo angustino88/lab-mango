@@ -81,6 +81,8 @@ def test_public_module_exports_supported_queries_and_commands():
         "SaveStationStorageLayoutInput",
         "resolve_surfaces",
         "rack_compartment_surfaces_by_station",
+        "bench_equipment_categories",
+        "shown_compartments",
         "equipment_footprint",
         "model_dimensions_from_row",
         "DIMENSIONS_SOURCE_CHOICES",

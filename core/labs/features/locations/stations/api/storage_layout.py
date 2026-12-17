@@ -67,6 +67,8 @@ class StorageCompartmentSerializer(serializers.Serializer):
     attach_to_node = serializers.CharField(allow_null=True)
     surface_origin_m = serializers.ListField(child=serializers.FloatField(), min_length=3, max_length=3)
     door_nodes = serializers.ListField(child=serializers.CharField())
+    # The one equipment category the compartment takes (a monitor carriage holds "Display"); absent takes anything.
+    holds = serializers.CharField(required=False)
 
     def get_fields(self):
         fields = super().get_fields()

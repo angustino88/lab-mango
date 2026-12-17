@@ -16022,4 +16022,21 @@ class Migration(migrations.Migration):
             name='size_reference',
             field=models.URLField(blank=True, default='', help_text='Datasheet or manufacturer page the size comes from.', max_length=500),
         ),
+        # A rack bench's tiers are its rack model's compartments (up to 32), so a level may reach 31.
+        migrations.RemoveConstraint(
+            model_name='equipmentassignment',
+            name='equipment_placement_layout_range',
+        ),
+        migrations.AddConstraint(
+            model_name='equipmentassignment',
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(('layout_x_mm__isnull', True), ('layout_x_mm__range', (0, 10000)), _connector='OR'),
+                    models.Q(('layout_y_mm__isnull', True), ('layout_y_mm__range', (0, 10000)), _connector='OR'),
+                    models.Q(('layout_level__isnull', True), ('layout_level__range', (0, 31)), _connector='OR'),
+                    ('layout_rotation_deg__range', (0, 359)),
+                ),
+                name='equipment_placement_layout_range',
+            ),
+        ),
     ]

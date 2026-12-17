@@ -18,7 +18,8 @@ from core.users.public import LabsPermission, has_permission
 class BenchLayoutPositionSerializer(serializers.Serializer):
     x_mm = serializers.IntegerField(min_value=0, max_value=10000)
     y_mm = serializers.IntegerField(min_value=0, max_value=10000)
-    level = serializers.IntegerField(min_value=0, max_value=4)
+    # A bench has up to 5 tiers; a rack bench has one per compartment of the rack's model (at most 32).
+    level = serializers.IntegerField(min_value=0, max_value=31)
     rotation_deg = serializers.IntegerField(min_value=0, max_value=359)
 
 
@@ -42,6 +43,7 @@ class BenchLayoutFootprintSerializer(serializers.Serializer):
 
 
 class BenchLayoutItemSerializer(BenchLayoutPlacementSerializer):
+    category = serializers.CharField(allow_null=True)
     footprint_mm = BenchLayoutFootprintSerializer()
     height_mm = serializers.FloatField(allow_null=True)
     # Recorded: the equipment's own width/length; typical for category; or the generic 160 x 100 mm fallback.
@@ -63,6 +65,8 @@ class BenchLayoutSurfaceSerializer(serializers.Serializer):
         fields["source"] = serializers.CharField()
         # Set when the tier is a storage compartment of the bench's rack (source "storage_compartment").
         fields["compartment_id"] = serializers.CharField(allow_null=True)
+        # The one equipment category the tier takes (a monitor carriage holds "Display"); null takes anything.
+        fields["holds"] = serializers.CharField(allow_null=True)
         return fields
 
 

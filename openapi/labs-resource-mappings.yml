@@ -1401,10 +1401,14 @@ components:
         compartment_id:
           type: string
           nullable: true
+        holds:
+          type: string
+          nullable: true
       required:
       - compartment_id
       - depth_mm
       - height_mm
+      - holds
       - level
       - name
       - origin_x_mm

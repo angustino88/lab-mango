@@ -3654,6 +3654,25 @@ def embedded_test_rack() -> Builder:
             "door_nodes": [],
         }
 
+    def monitor_carriage(cid: str, label: str) -> dict[str, Any]:
+        """One monitor on the carriage's VESA 100 mount, screen facing out, centred on the mount (55 mm up).
+
+        The tier is the space in front of the mount plate (front at z = 0.360 on the carriage): up to 600 mm wide,
+        250 mm deep and 450 mm tall, so a 540 x 200 x 400 mm display hangs with its middle on the mount.
+        """
+        return {
+            "id": cid,
+            "label": label,
+            "kind": "tray",
+            "width_mm": 600,
+            "depth_mm": 250,
+            "height_mm": 450,
+            "attach_to_node": cid,
+            "surface_origin_m": [0.0, round(0.055 - 0.200, 4), round(0.360 + 0.125, 4)],
+            "door_nodes": [],
+            "holds": "Display",
+        }
+
     b.storage_spec = {
         "schema_version": STORAGE_SPEC_SCHEMA_VERSION,
         "compartments": [
@@ -3664,6 +3683,9 @@ def embedded_test_rack() -> Builder:
             tray("keyboard_tray", "Keyboard Tray", "keyboard_tray", 0.045, 510, 55),
             shelf("shelf_mid_upper", "Upper Shelf", 1.02, 180),
             shelf("shelf_top_pc", "Top Shelf", 1.48, 370),
+            # Last, so their tier levels stay put while they are hidden (until a monitor is on the bench).
+            monitor_carriage("monitor_left", "Left Monitor Carriage"),
+            monitor_carriage("monitor_right", "Right Monitor Carriage"),
         ],
         "actuators": [
             {"node": "tray_lower", "kind": "slide", "axis": "z", "travel_m": 0.45, "compartment_id": "tray_lower"},
@@ -3675,8 +3697,8 @@ def embedded_test_rack() -> Builder:
                 "travel_m": 0.27,
                 "compartment_id": "keyboard_tray",
             },
-            {"node": "monitor_left", "kind": "slide", "axis": "z", "travel_m": 0.25, "compartment_id": None},
-            {"node": "monitor_right", "kind": "slide", "axis": "z", "travel_m": 0.25, "compartment_id": None},
+            {"node": "monitor_left", "kind": "slide", "axis": "z", "travel_m": 0.25, "compartment_id": "monitor_left"},
+            {"node": "monitor_right", "kind": "slide", "axis": "z", "travel_m": 0.25, "compartment_id": "monitor_right"},
             {
                 "node": "rear_left_door",
                 "kind": "hinge",

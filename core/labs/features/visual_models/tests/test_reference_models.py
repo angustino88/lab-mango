@@ -414,7 +414,7 @@ def test_command_sets_equipment_category_defaults(monkeypatch):
         ("electronics-dry-cabinet", 6, 2),
         ("safety-cabinet", 4, 2),
         ("ventilated-equipment-locker", 6, 6),
-        ("embedded-test-rack", 7, 7),
+        ("embedded-test-rack", 9, 7),
         ("battery-test-cabinet", 3, 2),
     ],
 )

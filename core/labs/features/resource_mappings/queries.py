@@ -16,6 +16,7 @@ from core.labs.features.benches.public import (
     get_bench_for_mapping,
 )
 from core.labs.features.equipment.public import (
+    bench_equipment_categories,
     equipment_footprint,
     equipment_mapping_rows,
     get_equipment_for_mapping,
@@ -23,6 +24,7 @@ from core.labs.features.equipment.public import (
     rack_compartment_surfaces_by_station,
     rack_mounted_rows,
     resolve_surfaces,
+    shown_compartments,
     station_installed_totals,
 )
 from core.labs.features.licenses.public import active_license_assignment_mapping_rows, license_mapping_rows
@@ -334,8 +336,13 @@ def list_bench_mappings(
     rack_tiers = rack_compartment_surfaces_by_station(
         {bench["station_slot__station_id"] for bench in benches if bench["station_slot__station_id"]}
     )
+    # A tier that holds one category (a monitor carriage) is listed once the bench has a device of that category.
+    categories = bench_equipment_categories(bench_ids) if rack_tiers else {}
     for bench in benches:
-        bench["compartment_surfaces"] = rack_tiers.get(bench["station_slot__station_id"])
+        tiers = rack_tiers.get(bench["station_slot__station_id"])
+        bench["compartment_surfaces"] = (
+            shown_compartments(tiers, categories.get(bench["id"], ())) if tiers else None
+        )
     station_ids = sorted({bench["setup_location_id"] for bench in benches if bench["setup_location_id"]})
     station_slot_ids = [bench["station_slot_id"] for bench in benches if bench["station_slot_id"]]
     stations = list(station_mapping_rows(station_ids=station_ids)) if station_ids else []
@@ -524,7 +531,7 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
             },
             "surfaces": row.get("compartment_surfaces")
             or [
-                {**surface, "compartment_id": None}
+                {**surface, "compartment_id": None, "holds": None}
                 for surface in resolve_surfaces(
                     row["surface_width_mm"],
                     row["surface_depth_mm"],

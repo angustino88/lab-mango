@@ -84,7 +84,7 @@ from .exceptions import (
 from .queries.bench_candidates import PROXIMITY_VALUES as BENCH_CANDIDATE_PROXIMITY
 from .queries.bench_candidates import SOFT_PROBLEM_STATUSES as BENCH_CANDIDATE_SOFT_PROBLEMS
 from .queries.bench_candidates import list_bench_equipment_candidates
-from .queries.bench_layout import get_bench_layout, rack_compartment_surfaces_by_station
+from .queries.bench_layout import bench_equipment_categories, get_bench_layout, rack_compartment_surfaces_by_station
 from .queries.device_matching import (
     active_bench_assignments,
     equipment_ids_on_bench,
@@ -130,6 +130,7 @@ from .surface_geometry import (
     equipment_footprint,
     model_dimensions_from_row,
     resolve_surfaces,
+    shown_compartments,
 )
 
 __all__ = (
@@ -147,6 +148,8 @@ __all__ = (
     "DIMENSIONS_SOURCE_CHOICES",
     "resolve_surfaces",
     "rack_compartment_surfaces_by_station",
+    "bench_equipment_categories",
+    "shown_compartments",
     "MatchEquipmentInput",
     "SpecRequirement",
     "match_equipment",

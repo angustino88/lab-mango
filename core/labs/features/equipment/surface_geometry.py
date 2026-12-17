@@ -59,6 +59,18 @@ def resolve_surfaces(
     return surfaces
 
 
+def compartment_accepts(compartment: Mapping, category: str | None) -> bool:
+    """A compartment that holds one category (a monitor carriage) takes only that category; others take anything."""
+    holds = compartment.get("holds")
+    return holds is None or holds == category
+
+
+def shown_compartments(compartments: Iterable[Mapping], categories: Iterable[str | None]) -> list:
+    """Compartments to list: one that holds a category is left out until a device of that category is there."""
+    present = set(categories)
+    return [compartment for compartment in compartments if compartment.get("holds") in (None, *present)]
+
+
 def compartment_surfaces(compartments: Iterable[Mapping]) -> list[dict]:
     """A rack bench's tiers are the rack's storage compartments, in spec order, sized by their inside floor."""
     return [
@@ -73,6 +85,7 @@ def compartment_surfaces(compartments: Iterable[Mapping]) -> list[dict]:
             "height_mm": round(compartment["surface_origin_m"][1] * 1000),
             "source": "storage_compartment",
             "compartment_id": compartment["id"],
+            "holds": compartment.get("holds"),
         }
         for level, compartment in enumerate(compartments)
     ]

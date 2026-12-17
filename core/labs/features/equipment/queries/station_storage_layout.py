@@ -24,6 +24,7 @@ from ..surface_geometry import (
     equipment_height_mm,
     fits_surface,
     model_dimensions,
+    shown_compartments,
     storage_layout_warnings,
 )
 
@@ -194,6 +195,8 @@ def load_station_storage_state(station_id: int, *, for_update: bool = False) -> 
                 "is_out_of_bounds": out_of_bounds,
             }
         )
+    # A compartment that holds one category (a monitor carriage) is listed once a device of that category is here.
+    compartments = shown_compartments(compartments, (item["category"] for item in items))
     return StationStorageLayoutState(
         station, visual_model_id, spec_source, compartments, actuators, rows, items, visual_models
     )
