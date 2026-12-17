@@ -21,6 +21,29 @@ uv run python -m tools.stubs <tool> --help
 The former `tools/stub_agent.py` and `tools/stub_router.py` are now `agent` and `router` here: use
 `python -m tools.stubs agent ...` and `python -m tools.stubs router ...` (same subcommands and flags).
 
+## Quick start: several users in the browser (one command)
+
+Needs PostgreSQL and Redis running (as for normal local development), Node.js, and the frontend checked out
+next to this repository (`../beauty`; otherwise pass `--frontend PATH`). From this repository's root:
+
+```bash
+uv run python -m tools.stubs dev up
+```
+
+It writes the stub settings into `.env` and the frontend's `.env.local` (in a marked block; keys it replaces
+elsewhere are commented out, not deleted), starts the stub issuer with browser login, the backend and
+`npm run dev`, migrates, seeds the personas and lab, and prints one URL per persona. Open
+`http://<persona>.localhost:3000` per user (olivia, eddie, paul, ...) and click the highlighted button under
+**Developer sign-in**. Ctrl+C stops everything.
+
+| Option | Does |
+|---|---|
+| `--approval-required` | also sets `PROCUREMENT_APPROVAL_REQUIRED=True` |
+| `--no-migrate`, `--no-seed` | faster restarts once the database is set up |
+| `--frontend PATH` / `--no-frontend` | where the frontend is / leave it alone |
+
+`dev init` only writes the settings; `dev urls` prints the URLs again. The steps below do the same by hand.
+
 ## One-time setup
 
 1. Create the issuer key and copy the printed block into your untracked `.env`:
