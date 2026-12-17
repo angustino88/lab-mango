@@ -96,3 +96,12 @@ MINIO_SECRET_KEY=
 MINIO_BUCKET=lab-mango
 MINIO_USE_SSL=True
 MINIO_REGION=us-east-1
+
+# Error tracking (self-hosted GlitchTip; docs/proposals/error-tracking-glitchtip.md)
+# ------------------------------------------------------------------------------
+# DSN of the GlitchTip project ("Settings > Client keys"). Empty = error tracking off.
+SENTRY_DSN=
+# Groups events in GlitchTip, e.g. production, staging. The department is sent as the tag backend_id.
+SENTRY_ENVIRONMENT=production
+# 0 = errors only. GlitchTip can also record performance traces; Grafana covers metrics today.
+SENTRY_TRACES_SAMPLE_RATE=0

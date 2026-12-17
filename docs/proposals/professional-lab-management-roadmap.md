@@ -428,6 +428,10 @@ Tier T2 (deletion and retention). Effort M.
 - **How it helps:** faster fixes and fewer silent failures, especially in background jobs that nobody
   watches.
 
+- **Done (branch `claude/determined-ride-nnun4s`, pending review):** self-hosted GlitchTip, with the Sentry
+  SDKs in the backend and the frontend. Design, data rules and verification:
+  [`error-tracking-glitchtip.md`](error-tracking-glitchtip.md). Server setup: `scripts/deploy/glitchtip/`.
+
 Tier T2. Effort S.
 
 #### P4.2 Metrics and alerting

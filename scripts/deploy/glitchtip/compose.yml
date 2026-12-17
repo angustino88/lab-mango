@@ -1,0 +1,78 @@
+# GlitchTip: self-hosted error tracking shared by every department backend and the frontend.
+# One instance for the company, separate from the per-department stacks in docker-compose.prod.yml.
+# Based on the upstream v7 compose file (gitlab.com/glitchtip/glitchtip-backend, compose.yml at v7.0.1).
+# Usage and settings: scripts/deploy/glitchtip/README.md.
+#   cp .env.example .env   # then fill in the secrets; .env is never committed
+#   docker compose up -d
+
+x-environment: &glitchtip-environment
+  DATABASE_URL: postgres://glitchtip:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/glitchtip
+  VALKEY_URL: redis://valkey:6379
+  SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+  GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:?set GLITCHTIP_DOMAIN in .env}
+  # Host names Django accepts: the public one, plus localhost for the container health check.
+  ALLOWED_HOSTS: ${GLITCHTIP_HOST:?set GLITCHTIP_HOST in .env},localhost,127.0.0.1
+  DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:?set DEFAULT_FROM_EMAIL in .env}
+  EMAIL_URL: ${EMAIL_URL:-consolemail://}
+  # After the first account (the administrator), new users are created by an administrator or invited.
+  ENABLE_USER_REGISTRATION: ${ENABLE_USER_REGISTRATION:-false}
+  ENABLE_ORGANIZATION_CREATION: "false"
+  # Events and their data are deleted after this many days (upstream default 90).
+  GLITCHTIP_MAX_EVENT_LIFE_DAYS: ${GLITCHTIP_MAX_EVENT_LIFE_DAYS:-90}
+  LOG_LEVEL: INFO
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    # A query that cannot be narrowed to one partition locks every partition and index; upstream
+    # recommends raising the default of 64.
+    command: ["postgres", "-c", "max_locks_per_transaction=512"]
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glitchtip -d glitchtip"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:9
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    # Pin a version; upgrade by changing the tag (migrations run on start).
+    image: glitchtip/glitchtip:${GLITCHTIP_VERSION:-7.0.1}
+    restart: unless-stopped
+    # One process serves HTTP and runs the task worker and scheduler; it migrates the database on start.
+    command: ./bin/start.sh
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment: *glitchtip-environment
+    # Only on the host: put the company TLS reverse proxy (nginx) in front, see the README.
+    ports:
+      - "127.0.0.1:${GLITCHTIP_PORT:-8010}:8000"
+    volumes:
+      - uploads:/code/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "python3 /code/healthcheck.py || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+volumes:
+  postgres_data: {}
+  uploads: {}
