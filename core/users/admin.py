@@ -102,16 +102,17 @@ _ROLE_LABELS = {
     "member": _("Lab Member"),
     "": _("No role"),
 }
-# Badge styles: (background, text, border). Soft tints with dark text; main roles in cool tones, the extra roles
-# in warm and green tones so they read as additions.
+# Badge styles: (background, text, border). Each role gets its own hue at a clearly different strength: the
+# main roles are solid fills (admin violet, coordinator blue, member slate-outline), the extra roles are
+# saturated tints (storekeeper orange, finance green), "no role" is plain, and superuser is near-black.
 _ROLE_STYLES = {
-    "admin": ("#eef2ff", "#3730a3", "#c7d2fe"),
-    "coord": ("#eff6ff", "#1e40af", "#bfdbfe"),
-    "member": ("#f1f5f9", "#334155", "#cbd5e1"),
-    "storekeeper": ("#fffbeb", "#92400e", "#fde68a"),
-    "finance": ("#ecfdf5", "#065f46", "#a7f3d0"),
-    "": ("#ffffff", "#64748b", "#e2e8f0"),
-    "superuser": ("#1e293b", "#ffffff", "#1e293b"),
+    "admin": ("#6d28d9", "#ffffff", "#5b21b6"),
+    "coord": ("#0369a1", "#ffffff", "#075985"),
+    "member": ("#ffffff", "#475569", "#94a3b8"),
+    "storekeeper": ("#fed7aa", "#9a3412", "#fb923c"),
+    "finance": ("#bbf7d0", "#14532d", "#4ade80"),
+    "": ("#f8fafc", "#94a3b8", "#cbd5e1"),
+    "superuser": ("#be123c", "#ffffff", "#9f1239"),
 }
 _ROLE_RIGHTS = (
     ("admin", _("Everything a coordinator can do, plus the user directory (groups and members).")),
