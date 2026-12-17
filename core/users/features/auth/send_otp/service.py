@@ -20,7 +20,7 @@ def send_otp(*, username: str, otp: str) -> None:
     exposed to callers — fixes old backend security leak.
     """
     email_sent = send_email(
-        subject="[Lab Mango] One-Time Login Code",
+        subject="Your Lab Mango sign-in code",
         context={"username": username, "otp": otp},
         template="emails/send_otp.html",
         receivers=[f"{username}@{settings.EMAIL_USER_DOMAIN}"],

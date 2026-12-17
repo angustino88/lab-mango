@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import BooleanField, CharField
 from django.db.models.functions import Lower
@@ -6,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 from model_utils.fields import MonitorField
 
 from core.infrastructure.storage.uploads import ResourceImageUploadPath
+from core.users.roles import EXTRA_LABS_ROLES, LabsRole
 
 
 class User(AbstractUser):
@@ -41,6 +43,18 @@ class User(AbstractUser):
     display_name = CharField(max_length=255, blank=True)
     department = CharField(max_length=255, blank=True)
     is_urs_managed = BooleanField(default=True)
+    # Extra Labs roles given to this person directly, on top of their URS groups. URS sync never changes them.
+    extra_labs_roles = ArrayField(
+        CharField(max_length=20, choices=[(role, LabsRole(role).label) for role in EXTRA_LABS_ROLES]),
+        verbose_name=_("Extra Labs roles"),
+        blank=True,
+        default=list,
+        help_text=_(
+            "Lab Storekeeper or Lab Finance, given to this person directly in addition to the roles of their URS "
+            "groups. They count only while the person is a Lab Coordinator or Lab Administrator. URS sync does "
+            "not change them."
+        ),
+    )
     avatar = models.ImageField(
         upload_to=ResourceImageUploadPath("avatars/"),
         blank=True,
@@ -59,6 +73,10 @@ class User(AbstractUser):
             models.CheckConstraint(
                 condition=models.Q(status__in=["ONLINE", "OFFLINE"]),
                 name="users_user_valid_presence",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(extra_labs_roles__contained_by=["storekeeper", "finance"]),
+                name="users_user_valid_extra_labs_roles",
             ),
         ]
 

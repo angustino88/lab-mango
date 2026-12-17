@@ -25,6 +25,8 @@ templates or docs. The problems were concentrated in the email templates and in 
 
 ## Changed in this branch
 
+Note: #117 (merged to `main` afterwards) rewrote the notification emails and Teams texts. Where both changed the same email, the #117 version is kept.
+
 | Area | Before | After |
 | --- | --- | --- |
 | `emails/email_base.html` (unused) | `© EDS-XC-Core. All rights reserved.` (wrong product/team name) | `© <year> Lab Mango` |
@@ -45,7 +47,7 @@ templates or docs. The problems were concentrated in the email templates and in 
 
 | Item | Change |
 | --- | --- |
-| Unused email templates | Deleted `email_base.html`, `booking_notification.html`, `borrow_return_reminder.html`, `license_expiry_reminder.html`, `maintenance_due_reminder.html` and `monitoring_report.html`; no code referenced them. |
+| Unused email templates | Deleted `borrow_return_reminder.html`, `license_expiry_reminder.html`, `maintenance_due_reminder.html` and `monitoring_report.html`. `email_base.html` and `booking_notification.html` are kept: #117 uses them again. |
 | "Wont Fix" resolution label | Now "Won't Fix" (`core/service_desk/contracts.py`, label override). The label is set in `service_desk/0001_initial` (no new migration; production databases are blank). OpenAPI regenerated. |
 | Hard-coded OTP email domain | `send_otp` uses the existing `EMAIL_USER_DOMAIN` setting (default `bosch.com`, so deployed behavior is unchanged). |
 | Terse messages | "Give …" / "Say …" validation messages now read "Provide …", "Describe …", "Explain …", "Specify …" (for example "Explain why the remaining units will not be delivered."). |

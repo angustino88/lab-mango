@@ -52,8 +52,11 @@ allowlisting, verified-recipient payload construction, and durable retry policy.
 ambient proxies and redirects for this workflow. OTP retains the `send_ms_teams_notification()`
 boolean compatibility wrapper and its explicitly configured proxy behavior.
 
-Email uses `core.infrastructure.email.service.send_email()` with the existing
-`emails/booking_confirmation.html` visual format and an allowlisted snapshot-only context.
+Email uses `core.infrastructure.email.service.send_email()` with
+`emails/booking_notification.html` and an allowlisted snapshot-only context. Email and Teams
+share one wording (`notification_message()`): an outcome-first title and summary, friendly
+bench/equipment names, local times in `TIME_ZONE` and readable statuses. The email subject
+names the outcome and booking code.
 Notification rendering does not invent a user's name, lab/equipment labels, project or
 purpose, and has no CTA until a trusted booking detail URL is configured. Reminder copy
 states that a notification does not change booking/resource status. The helper returns a

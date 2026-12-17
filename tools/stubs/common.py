@@ -57,6 +57,7 @@ class Persona:
     labs_role: str
     bound: bool
     active: bool
+    extra_labs_roles: tuple[str, ...] = ()
 
     @property
     def username(self) -> str:
@@ -105,9 +106,14 @@ def load_personas(path: Path = PERSONAS_FILE) -> PersonaManifest:
             labs_role=item.get("labs_role", ""),
             bound=bool(item.get("bound", True)),
             active=bool(item.get("active", True)),
+            extra_labs_roles=tuple(item.get("extra_labs_roles", ())),
         )
-        if persona.labs_role not in {"", "member", "storekeeper", "coord", "admin"}:
+        if persona.labs_role not in {"", "member", "coord", "admin"}:
             raise ValueError(f"persona {persona.key}: unknown labs_role {persona.labs_role!r}")
+        if not set(persona.extra_labs_roles) <= {"storekeeper", "finance"}:
+            raise ValueError(f"persona {persona.key}: unknown extra_labs_roles {persona.extra_labs_roles!r}")
+        if persona.extra_labs_roles and persona.labs_role not in {"coord", "admin"}:
+            raise ValueError(f"persona {persona.key}: extra roles need labs_role coord or admin")
         personas[persona.key] = persona
     return PersonaManifest(namespace=uuid.UUID(raw["namespace"]), personas=personas)
 

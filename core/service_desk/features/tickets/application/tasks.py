@@ -6,8 +6,8 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
+from django.template.loader import render_to_string
 from django.utils import timezone
-from django.utils.html import escape, linebreaks
 
 from config.celery_app import app as celery_app
 from core.service_desk.contracts import (
@@ -42,6 +42,28 @@ def _absolute_link(deep_link: str) -> str:
     if deep_link.startswith("/") and base:
         return f"{base}{deep_link}"
     return deep_link
+
+
+def _email_bodies(payload: dict, *, subject: str, message: str, link: str) -> tuple[str, str]:
+    """Plain-text and HTML bodies. Only the changes the notification filter kept are listed (``payload['changes']``)."""
+    key = str(payload.get("ticket_key", ""))
+    heading = subject.removeprefix(f"[{key}] ") if key else subject
+    changes = [row for row in payload.get("changes") or [] if isinstance(row, dict)]
+    lines = [message]
+    if changes:
+        lines.append("")
+        for row in changes:
+            old = row.get("old")
+            lines.append(
+                f"{row.get('label')}: {old} -> {row.get('new')}" if old else f"{row.get('label')}: {row.get('new')}"
+            )
+    if link:
+        lines += ["", f"View ticket: {link}"]
+    html_body = render_to_string(
+        "emails/service_desk_notification.html",
+        {"heading": heading, "ticket_key": key, "message": message, "changes": changes, "link": link},
+    )
+    return "\n".join(lines), html_body
 
 
 def _claim_outbox_batch(batch_size: int) -> list[int]:
@@ -85,10 +107,7 @@ def process_notification_outbox(batch_size: int = 50) -> int:
                     message = payload.get("message", "")
                     deep_link = _absolute_link(payload.get("deep_link", ""))
 
-                    text_body = f"{message}\n\nView details: {deep_link}" if deep_link else message
-                    html_body = linebreaks(escape(message))
-                    if deep_link:
-                        html_body += f'<p><a href="{escape(deep_link)}">View ticket in Lab Mango</a></p>'
+                    text_body, html_body = _email_bodies(payload, subject=subject, message=message, link=deep_link)
 
                     email = EmailMultiAlternatives(
                         subject=subject,

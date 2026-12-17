@@ -1,74 +1,38 @@
-{% load static %}
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f7fb;padding:24px 0;">
-  <tr>
-    <td align="center">
-      <table width="800" cellpadding="0" cellspacing="0" border="0" style="max-width:800px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
-        
-        <!-- Header -->
-        <tr>
-          <td style="padding:28px;border-bottom:1px solid #e5e7eb;">
-            <h1 style="margin:0;font-size:24px;font-weight:800;color:#2563eb;">
-              Weekly Storage Quota Report
-            </h1>
-            <p style="margin:12px 0 8px 0;font-size:16px;font-weight:600;color:#0f172a;">
-              Hello Lab Management Team,
-            </p>
-            <p style="margin:0;font-size:14px;color:#475569;">
-              This is the weekly summary of users who have exceeded their storage quotas on lab computers. Please review the details below.
-            </p>
-          </td>
-        </tr>
-
-        <!-- Table -->
-        <tr>
-          <td style="padding:24px;overflow-x:auto;">
-            <table style="border-collapse: collapse; width: 100%; margin-top: 15px;">
-                <thead>
-                    <tr>
-                        <th style="border: 1px solid #ddd; padding: 8px;">ID</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Computer</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">User</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Display Name</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Used [GiB]</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Quota [GiB]</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Exceeded [GiB]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for computer_id, users in quotas %}
-                        {% for user_entry in users %}
-                            <tr>
-                                {% if forloop.first %}
-                                    <td style="border: 1px solid #ddd; padding: 8px; text-align: center;" rowspan="{{ users|length }}">
-                                        {{ forloop.parentloop.counter }}
-                                    </td>
-                                    <td style="border: 1px solid #ddd; padding: 8px; text-align: center;" rowspan="{{ users|length }}">
-                                        {{ computer_id }}
-                                    </td>
-                                {% endif %}
-                                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ user_entry.account_identifier }}</td>
-                                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ user_entry.account_display_name }}</td>
-                                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ user_entry.used_gibibytes|floatformat:2 }}</td>
-                                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ user_entry.quota_gibibytes|floatformat:2 }}</td>
-                                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{{ user_entry.exceeded_gibibytes|floatformat:2 }}</td>
-                            </tr>
-                        {% endfor %}
-                    {% endfor %}
-                </tbody>
-            </table>
-          </td>
-        </tr>
-
-        <!-- Footer -->
-        <tr>
-          <td style="padding:18px 24px 24px;border-top:1px dashed #e5e7eb;font-size:13px;color:#475569;">
-            <p style="margin:0;">© {% now "Y" %} Lab Mango</p>
-            <p style="margin:12px 0 0 0;font-size:12px;">This is an automated message. Please do not reply.</p>
-          </td>
-        </tr>
-
-      </table>
-    </td>
-  </tr>
-</table>
+{% extends "emails/email_base.html" %}
+{% block title %}Storage quota report{% endblock %}
+{% block preheader %}Lab computers with accounts over their storage quota.{% endblock %}
+{% block badge %}<span style="display:inline-block;font-size:12px;font-weight:600;color:#6d3fd6;background:#f5f1ff;border:1px solid #ddd3fb;border-radius:999px;padding:2px 10px;">Report</span>{% endblock %}
+{% block heading %}Storage quota report{% endblock %}
+{% block intro %}
+                <p style="margin:0 0 8px;">Hello Lab Management team,</p>
+                <p style="margin:0;">The following lab computers have accounts that exceed their storage quota. Affected users are emailed separately.</p>
+{% endblock %}
+{% block content %}
+            <tr>
+              <td style="padding:16px 32px 4px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e7eb;border-radius:10px;font-size:13px;line-height:1.5;">
+                  <tr style="background:#f9fafb;">
+                    <td style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Computer</td>
+                    <td style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Account</td>
+                    <td align="right" style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Used (GiB)</td>
+                    <td align="right" style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Quota (GiB)</td>
+                    <td align="right" style="padding:10px 12px;color:#6b7280;font-size:12px;font-weight:600;">Over by (GiB)</td>
+                  </tr>
+                  {% for computer_id, users in quotas %}
+                  {% for user_entry in users %}
+                  <tr>
+                    {% if forloop.first %}
+                    <td valign="top" rowspan="{{ users|length }}" style="padding:10px 12px;border-top:1px solid #e5e7eb;color:#111827;font-weight:600;">{{ computer_id }}</td>
+                    {% endif %}
+                    <td style="padding:10px 12px;border-top:1px solid #f3f4f6;color:#374151;">{{ user_entry.account_identifier }}{% if user_entry.account_display_name %}<br><span style="color:#6b7280;">{{ user_entry.account_display_name }}</span>{% endif %}</td>
+                    <td align="right" style="padding:10px 12px;border-top:1px solid #f3f4f6;color:#374151;">{{ user_entry.used_gibibytes|floatformat:2 }}</td>
+                    <td align="right" style="padding:10px 12px;border-top:1px solid #f3f4f6;color:#374151;">{{ user_entry.quota_gibibytes|floatformat:2 }}</td>
+                    <td align="right" style="padding:10px 12px;border-top:1px solid #f3f4f6;color:#b91c1c;font-weight:700;">{{ user_entry.exceeded_gibibytes|floatformat:2 }}</td>
+                  </tr>
+                  {% endfor %}
+                  {% endfor %}
+                </table>
+              </td>
+            </tr>
+{% endblock %}
+{% block footer_reason %}You're receiving this because you are on the Lab Mango storage quota report list.{% endblock %}

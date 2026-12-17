@@ -342,6 +342,7 @@ def browser_personas(issuer: StubIssuer) -> list[dict[str, Any]]:
             "name": p.name,
             "username": p.username,
             "labs_role": p.labs_role,
+            "extra_labs_roles": list(p.extra_labs_roles),
             "backend": p.backend,
             "bound": p.bound,
             "active": p.active,
@@ -564,6 +565,7 @@ def main(argv: list[str] | None = None) -> int:
         for persona in manifest.personas.values():
             print(
                 f"{persona.key:<6} {persona.username:<11} role={persona.labs_role or '-':<5} "
+                f"extra={','.join(persona.extra_labs_roles) or '-'} "
                 f"backend={persona.backend} bound={persona.bound} active={persona.active} "
                 f"oid={manifest.object_id(persona)} key={manifest.user_key(persona)}"
             )

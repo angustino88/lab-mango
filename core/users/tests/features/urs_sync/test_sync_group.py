@@ -36,6 +36,37 @@ def test_sync_urs_group_adds_new_user_to_group(db):
 
 
 @pytest.mark.django_db
+def test_sync_keeps_extra_roles_given_directly(db):
+    """URS sync rewrites group membership but never the extra roles a superuser gave one person directly."""
+    from core.users.access import effective_labs_roles
+    from core.users.features.urs_sync.sync_group.service import sync_urs_group
+    from core.users.models import URSGroup, User
+
+    grp = GroupFactory(name="lab-coords-extra")
+    urs_group = URSGroupFactory(group=grp, labs_role="coord")
+    keeper = UserFactory(username="keeper_manual", is_urs_managed=True, extra_labs_roles=["finance", "storekeeper"])
+    grp.user_set.add(keeper)
+
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.text = '{"Info": {"UserMembers": ["apac\\\\keeper_manual"]}}'
+
+    with (
+        patch("core.users.features.urs_sync.sync_group.service.requests.post", return_value=mock_response),
+        patch(
+            "core.users.features.urs_sync.sync_group.service.settings.URS_API_URL",
+            "https://urs.example.test/service/info",
+            create=True,
+        ),
+    ):
+        sync_urs_group(URSGroup.objects.filter(pk=urs_group.pk))
+
+    keeper = User.objects.get(pk=keeper.pk)
+    assert keeper.is_active and keeper.extra_labs_roles == ["finance", "storekeeper"]
+    assert effective_labs_roles(keeper) == {"coord", "finance", "storekeeper"}
+
+
+@pytest.mark.django_db
 def test_sync_urs_group_removes_user_no_longer_in_urs(db):
     """Users that were in the Django group but removed from URS should be removed."""
     from core.users.features.urs_sync.sync_group.service import sync_urs_group

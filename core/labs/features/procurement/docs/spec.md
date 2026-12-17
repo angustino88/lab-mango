@@ -22,8 +22,10 @@ and the automatic `ordered` step are derived from goods receipts; nobody sets th
   (FK labs `Department`, PROTECT) with an optional `source_group` (FK labs `Group`, of that department), or
   `source_user` (FK user, PROTECT), or `source_name` (a team or person outside Lab Mango, typed in). Transfers only
   (check `requisition_source_only_for_transfers`); required before the transfer is approved; `supplier` holds the
-  label. Storekeepers (`procurement.receive` without `procurement.request`) may raise internal transfers only, and
-  those always need an approval.
+  label. Every requisition raised by a storekeeper (`procurement.receive`) needs an approval, since they could
+  receive it themselves. Storekeeper is an extra role of Lab Coordinators and Lab Administrators, so storekeepers
+  may raise any channel; someone holding `procurement.receive` without `procurement.request` (no role does today)
+  would be limited to internal transfers.
 - `request_date`, `needed_by_date` (drives the overdue flag), `submitted_at`, `loan_return_date` (loans).
 - `currency`, `total_amount` (≥ 0; 0 means "to be quoted").
 - `status`: `draft`, `submitted` (sent to company), `ordered`, `received`, `cancelled`, `returned` (loan returned

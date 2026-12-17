@@ -2,12 +2,14 @@
 
 import uuid
 from collections.abc import Iterable
+from datetime import datetime, timedelta
 from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils import timezone
 
-from core.service_desk.contracts import OutboxChannel, OutboxStatus
+from core.service_desk.contracts import TICKET_TYPE_CHOICES, OutboxChannel, OutboxStatus
 from core.service_desk.features.tickets.application.policies import can_view_ticket
 from core.service_desk.features.tickets.application.shared import actor_display_name
 from core.service_desk.models.outbox import NotificationOutbox
@@ -19,6 +21,53 @@ User = get_user_model()
 
 BOTH_CHANNELS = (OutboxChannel.EMAIL, OutboxChannel.IN_APP)
 IN_APP_ONLY = (OutboxChannel.IN_APP,)
+
+# Ticket edits that people on the ticket are told about, in display order. Every other edit (impact, urgency,
+# external reference, team, labels, parent) stays in the ticket history only: it is triage, not news.
+NOTIFIED_UPDATE_FIELDS = {
+    "subject": "Subject",
+    "priority": "Priority",
+    "category": "Category",
+    "ticket_type": "Type",
+    "due_date": "Due date",
+    "description": "Description",
+}
+# Free text that can be long or sensitive: say that it changed, never copy it into the message.
+CHANGED_ONLY_FIELDS = frozenset({"description"})
+_TICKET_TYPE_LABELS = dict(TICKET_TYPE_CHOICES)
+
+
+def _display(field: str, value: Any) -> str:
+    if value in (None, ""):
+        return "None"
+    if field == "ticket_type":
+        return str(_TICKET_TYPE_LABELS.get(value, value))
+    if field == "due_date":
+        from datetime import date
+
+        return f"{date.fromisoformat(value):%a %d %b %Y}"
+    return str(value)
+
+
+def notified_changes(changes: dict[str, dict[str, Any]]) -> list[dict[str, str]]:
+    """The subset of an update's ``changes`` worth notifying about, as display rows ``{field, label, old, new}``."""
+    rows = []
+    for field, label in NOTIFIED_UPDATE_FIELDS.items():
+        change = changes.get(field)
+        if change is None:
+            continue
+        if field in CHANGED_ONLY_FIELDS:
+            rows.append({"field": field, "label": label, "old": "", "new": "Updated"})
+        else:
+            rows.append(
+                {
+                    "field": field,
+                    "label": label,
+                    "old": _display(field, change.get("old")),
+                    "new": _display(field, change.get("new")),
+                }
+            )
+    return rows
 
 
 def _get_service_desk_agents_and_admins() -> list[Any]:
@@ -40,6 +89,111 @@ def _team_or_all_agents(ticket: Ticket) -> list[Any]:
 
 def _watchers(ticket: Ticket) -> list[Any]:
     return [w.user for w in TicketWatcher.objects.filter(ticket=ticket, user__is_active=True).select_related("user")]
+
+
+# Anti-spam for ticket edits: edits to one ticket are merged into a single pending message per recipient and
+# channel, sent once the ticket has been quiet for UPDATE_QUIET_PERIOD, and at the latest UPDATE_MAX_DELAY after
+# the first edit (so a long editing session still produces a timely message).
+UPDATE_QUIET_PERIOD = timedelta(minutes=5)
+UPDATE_MAX_DELAY = timedelta(minutes=15)
+
+
+def _join(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
+def _update_text(ticket: Ticket, actor_names: list[str], rows: list[dict[str, str]]) -> tuple[str, str]:
+    """(subject, message) for a merged ticket update."""
+    fields = _join([row["label"].lower() for row in rows])
+    return (
+        f"[{ticket.key}] Ticket Updated: {ticket.subject}",
+        f"{_join(actor_names)} updated the {fields} of ticket [{ticket.key}].",
+    )
+
+
+def _merge_changes(existing: list[dict[str, str]], new: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Per field: keep the first 'before' and the latest 'now'. A field edited back to its original value is dropped."""
+    merged = {row["field"]: dict(row) for row in existing}
+    for row in new:
+        if row["field"] in merged:
+            merged[row["field"]]["new"] = row["new"]
+        else:
+            merged[row["field"]] = dict(row)
+    order = list(NOTIFIED_UPDATE_FIELDS)
+    rows = [row for row in merged.values() if row["field"] in CHANGED_ONLY_FIELDS or row["old"] != row["new"]]
+    return sorted(rows, key=lambda row: order.index(row["field"]) if row["field"] in order else len(order))
+
+
+def _queue_coalesced_update(
+    ticket: Ticket,
+    recipient: Any,
+    channel: OutboxChannel,
+    rows: list[dict[str, str]],
+    *,
+    base_payload: dict[str, Any],
+    actor_name: str,
+) -> None:
+    """Merge this edit into the recipient's pending update message for the ticket, or start a new one.
+
+    A pending message is only merged while its ``next_attempt_at`` still equals the hold time stored in its payload:
+    once a worker claims it (the claim moves ``next_attempt_at`` to a lease) or a send fails (backoff), the next edit
+    starts a fresh message, so nothing is merged into a message that is already being sent.
+    """
+    now = timezone.now()
+    pending = (
+        NotificationOutbox.objects.select_for_update()
+        .filter(
+            recipient=recipient,
+            channel=channel.value,
+            status=OutboxStatus.PENDING.value,
+            payload__event_name="ticket_updated",
+            payload__ticket_key=ticket.key,
+            next_attempt_at__gt=now,
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if pending is not None and pending.payload.get("hold_until") == pending.next_attempt_at.isoformat():
+        data = pending.payload
+        merged = _merge_changes(data.get("changes") or [], rows)
+        if not merged:  # every edit was undone before the message went out
+            pending.delete()
+            return
+        actor_names = data.get("actor_names") or [data.get("actor_name", "System")]
+        if actor_name not in actor_names:
+            actor_names.append(actor_name)
+        hold_until = min(now + UPDATE_QUIET_PERIOD, datetime.fromisoformat(data["first_edit_at"]) + UPDATE_MAX_DELAY)
+        subject, message = _update_text(ticket, actor_names, merged)
+        pending.payload = {
+            **data,
+            "ticket_subject": ticket.subject,
+            "subject": subject,
+            "message": message,
+            "changes": merged,
+            "actor_names": actor_names,
+            "hold_until": hold_until.isoformat(),
+        }
+        pending.next_attempt_at = hold_until
+        pending.save(update_fields=["payload", "next_attempt_at"])
+        return
+
+    hold_until = now + UPDATE_QUIET_PERIOD
+    subject, message = _update_text(ticket, [actor_name], rows)
+    NotificationOutbox.objects.create(
+        event_id=base_payload["event_id"],
+        recipient=recipient,
+        channel=channel.value,
+        next_attempt_at=hold_until,
+        payload={
+            **base_payload,
+            "subject": subject,
+            "message": message,
+            "changes": rows,
+            "actor_names": [actor_name],
+            "first_edit_at": now.isoformat(),
+            "hold_until": hold_until.isoformat(),
+        },
+    )
 
 
 def queue_notification(
@@ -167,6 +321,25 @@ def queue_ticket_notifications(
                     f"Ticket [{ticket.key}] is now assigned to {actor_display_name(ticket.assignee, default='nobody')}.",
                 ),
             )
+
+        elif event_name == "ticket_updated":
+            rows = (extra or {}).get("changes") or []
+            if rows:
+                seen: set[int] = set()
+                for recipient in [ticket.requester, assignee, *_watchers(ticket)]:
+                    pk = getattr(recipient, "pk", None)
+                    if pk is None or pk == actor_pk or pk in seen:
+                        continue
+                    seen.add(pk)
+                    for channel in BOTH_CHANNELS:
+                        _queue_coalesced_update(
+                            ticket,
+                            recipient,
+                            channel,
+                            rows,
+                            base_payload=base_payload,
+                            actor_name=base_payload["actor_name"],
+                        )
 
         elif event_name == "ticket_routed":
             send(
