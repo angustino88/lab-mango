@@ -27,7 +27,7 @@ Constraints: `service_record_due_after_service` (check), `service_record_unique_
 | `GET /api/labs/service-records/due` | `ServiceRecordDueListAPIView` | Latest record per resource and kind due before now + `within_days` (default 30, 1-365), resources in service only; `due_state`, `kind`, `resource_type`; oldest due first |
 | `GET /api/labs/service-records/{id}` | `ServiceRecordDetailAPIView` | |
 | `GET /api/labs/service-records/{id}/certificate` | `ServiceRecordCertificateAPIView` | Attachment download; 404 without a certificate |
-| `POST /api/labs/service-records/{id}/certificate` | same | Multipart `file`: PDF, PNG or JPEG, at most 10 MB, magic bytes checked; 409 `service_record_certificate_exists` |
+| `POST /api/labs/service-records/{id}/actions/attach-certificate` | `ServiceRecordAttachCertificateAPIView` | Multipart `file`: PDF, PNG or JPEG, at most 10 MB, magic bytes checked; 409 `service_record_certificate_exists` |
 
 Payload: `resource` `{id, name, type}`, `kind`, `result`, `due_state` (`overdue`, `due_soon` or null),
 `has_certificate`, `certificate_download_url` (the authenticated endpoint above, never the storage URL).

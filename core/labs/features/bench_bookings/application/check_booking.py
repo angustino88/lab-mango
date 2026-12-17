@@ -28,6 +28,7 @@ from core.labs.features.bench_bookings.queries.availability import MAX_WINDOW, R
 from core.labs.models import Bench, BenchBooking, BookingApprovalStatus, BookingStatus
 
 from . import policies
+from .limits import ensure_within_limits
 from .update_booking import TERMINAL_STATUSES, ensure_can_modify
 
 MAX_OCCURRENCES = 10
@@ -130,6 +131,7 @@ def check_bench_booking(*, actor: Any, data: CheckBenchBookingInput) -> BenchBoo
             lab_operator=lab_operator,
             shared=shared,
             now=now,
+            holder=holder,
         )
         for period in periods
     ]
@@ -234,6 +236,7 @@ def _check_period(
     lab_operator: bool,
     shared: list[BookingProblem],
     now: datetime,
+    holder: Any = None,
 ) -> BookingCheckResult:
     problems = list(shared)
     starts_at, ends_at = period.starts_at, period.ends_at
@@ -265,6 +268,18 @@ def _check_period(
             problems,
             lambda: policies.ensure_no_downtime(
                 bench_downtime_blocker(bench=bench, starts_at=starts_at, ends_at=ends_at, lab_operator=lab_operator)
+            ),
+        )
+        _collect(
+            problems,
+            lambda: ensure_within_limits(
+                holder=holder,
+                bench=bench,
+                starts_at=starts_at,
+                ends_at=ends_at,
+                now=now,
+                exclude_id=booking.pk if booking is not None else None,
+                lock=False,
             ),
         )
 

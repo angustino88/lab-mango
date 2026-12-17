@@ -8,6 +8,7 @@ from .distribution.views import (
 )
 from .finance.views import FinanceBreakdownAPIView, FinanceMonthlyTrendsAPIView, FinanceSummaryAPIView
 from .insights.views import BookedVsUsedAPIView, EquipmentAvailabilityAPIView
+from .no_shows.views import NoShowReportAPIView
 from .observations.views import BookingCountAPIView, LabCountAPIView, LabVisitsAPIView, UserCountAPIView
 from .storage.views import StorageQuotaAPIView
 from .utilization.views import (
@@ -39,5 +40,6 @@ urlpatterns = [
     path("lab-count", LabCountAPIView.as_view(), name="analytics-lab-count"),
     path("user-count", UserCountAPIView.as_view(), name="analytics-user-count"),
     path("booked-vs-used", BookedVsUsedAPIView.as_view(), name="analytics-booked-vs-used"),
+    path("no-shows", NoShowReportAPIView.as_view(), name="analytics-no-shows"),
     path("equipment-availability", EquipmentAvailabilityAPIView.as_view(), name="analytics-equipment-availability"),
 ]

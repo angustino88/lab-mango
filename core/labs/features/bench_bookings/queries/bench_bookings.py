@@ -1,6 +1,7 @@
 """Read-only bench booking selectors and overlap projections."""
 
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
 from django.db.models import Q, QuerySet
@@ -9,8 +10,10 @@ from core.common.queries.text_search import text_search_q
 from core.labs.features.bench_bookings.contracts import SessionBookingFacts
 from core.labs.models import (
     BenchBooking,
+    BenchBookingSeries,
     Booking,
     BookingApprovalStatus,
+    BookingCalendarFeed,
     BookingStatus,
     DowntimeBookingAccess,
     EquipmentAssignment,
@@ -319,3 +322,55 @@ def bench_booking_summary(*, bench_id: int, evaluated_at: datetime) -> dict[str,
         "is_current_reservations_complete": count <= 5,
         "next_reservation": project(next_row) if next_row is not None else None,
     }
+
+
+@dataclass(frozen=True, slots=True)
+class BenchBookingSeriesView:
+    """A series with its occurrences, oldest first. ``skipped`` is filled only by a create response."""
+
+    series: BenchBookingSeries
+    bookings: list[BenchBooking]
+    skipped: tuple[Any, ...] = ()
+
+
+def get_bench_booking_series(*, series_id: int, skipped: tuple[Any, ...] = ()) -> BenchBookingSeriesView:
+    """Two queries whatever the number of occurrences."""
+    series = BenchBookingSeries.objects.select_related("bench", "project", "creator").get(pk=series_id)
+    bookings = list(_booking_detail_queryset().filter(series_id=series.pk).order_by("starts_at", "pk"))
+    return BenchBookingSeriesView(series=series, bookings=bookings, skipped=skipped)
+
+
+def get_visible_bench_booking_series(*, actor: Any, series_id: int) -> BenchBookingSeriesView:
+    """Same object scope as a booking: the creator and ``bench_booking.manage_any``; others get DoesNotExist."""
+    if not getattr(actor, "is_authenticated", False):
+        raise BenchBookingSeries.DoesNotExist
+    scope = BenchBookingSeries.objects.filter(pk=series_id)
+    if not has_permission(actor, LabsPermission.BENCH_BOOKING_MANAGE_ANY):
+        scope = scope.filter(creator_id=actor.pk)
+    if not scope.exists():
+        raise BenchBookingSeries.DoesNotExist
+    return get_bench_booking_series(series_id=series_id)
+
+
+FEED_PAST = timedelta(days=30)
+FEED_FUTURE = timedelta(days=183)
+FEED_MAX_EVENTS = 500
+
+
+def list_calendar_feed_bookings(*, token_hash: str, now: datetime) -> list[BenchBooking] | None:
+    """The feed owner's bookings from 30 days back to six months ahead, or None for an unknown token or an
+    inactive owner. Cancelled, expired and rejected bookings are left out. Two queries."""
+    feed = BookingCalendarFeed.objects.select_related("user").filter(token_hash=token_hash).first()
+    if feed is None or not feed.user.is_active:
+        return None
+    return list(
+        BenchBooking.objects.select_related("bench")
+        .filter(
+            creator_id=feed.user_id,
+            status__in=(BookingStatus.RESERVED, BookingStatus.IN_PROGRESS, BookingStatus.COMPLETED),
+            approval_status__in=(BookingApprovalStatus.PENDING, BookingApprovalStatus.APPROVED),
+            starts_at__gte=now - FEED_PAST,
+            starts_at__lt=now + FEED_FUTURE,
+        )
+        .order_by("starts_at", "pk")[:FEED_MAX_EVENTS]
+    )

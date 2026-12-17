@@ -687,6 +687,62 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Create Analytics Lab Visits
+  /api/labs/analytics/no-shows:
+    get:
+      operationId: labs_analytics_no_shows_retrieve
+      description: Approved bench bookings nobody checked in to, per person or per
+        bench, for a date window.
+      parameters:
+      - in: query
+        name: from_date_time
+        schema:
+          type: string
+          format: date-time
+        required: true
+      - in: query
+        name: group_by
+        schema:
+          enum:
+          - user
+          - bench
+          type: string
+          default: user
+          minLength: 1
+        description: '* `user` - Person
+
+          * `bench` - Bench'
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+      - in: query
+        name: to_date_time
+        schema:
+          type: string
+          format: date-time
+        required: true
+      tags:
+      - Analytics
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoShowReportSerializersNoShowReportDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Analytics No Shows
   /api/labs/analytics/project-usage:
     get:
       operationId: labs_analytics_project_usage_retrieve
@@ -1520,6 +1576,82 @@ components:
       required:
       - id
       - name
+    LabsUIDNamedReference:
+      type: object
+      description: Compact `{id, uid, name}` object representation when target defines
+        a UUID.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+      - uid
+    NoShowReport:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/ReportPeriod'
+        group_by:
+          type: string
+        total_bookings:
+          type: integer
+        total_no_shows:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoShowRow'
+      required:
+      - group_by
+      - period
+      - rows
+      - total_bookings
+      - total_no_shows
+    NoShowReportSerializersNoShowReportDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/NoShowReport'
+      required:
+      - data
+    NoShowRow:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          nullable: true
+          description: Set when group_by=user.
+        bench:
+          allOf:
+          - $ref: '#/components/schemas/LabsUIDNamedReference'
+          nullable: true
+          description: Set when group_by=bench.
+        bookings:
+          type: integer
+          description: Approved bookings that started in the window, not cancelled.
+        no_shows:
+          type: integer
+          description: Of those, the ones nobody checked in to (expired).
+        no_show_rate:
+          type: number
+          format: double
+      required:
+      - bench
+      - bookings
+      - no_show_rate
+      - no_shows
+      - user
     ProblemDetail:
       type: object
       properties:
@@ -1735,6 +1867,32 @@ components:
             $ref: '#/components/schemas/UserLabUsage'
       required:
       - data
+    UserReference:
+      type: object
+      description: 'REL-3 user relation ``{id, username, display_name}``.
+
+
+        Every user field (owner, creator, actor, auditor, borrower, ...) has this
+        one shape, so a client can show the
+
+        display name and still offer the username. ``display_name`` is the display
+        name, then the full name, then the
+
+        username. Duck-typed so any feature may use it without importing users.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+      required:
+      - display_name
+      - id
+      - username
   securitySchemes:
     cookieAuth:
       type: apiKey

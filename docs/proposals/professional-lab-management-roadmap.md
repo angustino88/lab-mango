@@ -188,6 +188,8 @@ Tier T2. Effort M to L.
 
 #### P2.1 Recurring bookings
 
+**Status:** implemented on branch `claude/determined-ride-nnun4s`, pending review. Design: [booking scheduling](booking-scheduling.md).
+
 **What it is.** The option to book "every Tuesday from 09:00 to 12:00 for 8 weeks" in one action, instead
 of creating eight bookings by hand.
 
@@ -209,6 +211,8 @@ calendar predictable.
 Tier T2. Effort M.
 
 #### P2.2 Calendar integration (.ics feed and invites)
+
+**Status:** implemented on branch `claude/determined-ride-nnun4s`, pending review. Design: [booking scheduling](booking-scheduling.md); feed and invites only (D4 default).
 
 **What it is.** Users see their lab bookings in Outlook next to their meetings, without opening Lab Mango.
 
@@ -234,6 +238,8 @@ Tier T2. Effort M.
 Tier T2 (new public endpoint, token authentication). Effort S to M for the feed and invites.
 
 #### P2.3 No-show history and check-in without an agent
+
+**Status:** implemented on branch `claude/determined-ride-nnun4s`, pending review. Design: [booking scheduling](booking-scheduling.md); report only (D7 default), QR check-in not built.
 
 **What it is.** A no-show is a booking that the user never turns up for. Professional systems track
 no-shows, release the slot and use the history for fair-use rules.
@@ -262,6 +268,8 @@ using. This improves real utilisation without buying more benches.
 Tier T1 for the report only; T2 if it adds check-in by QR or a rule. Effort S to M.
 
 #### P2.4 Booking limits (fair use)
+
+**Status:** implemented on branch `claude/determined-ride-nnun4s`, pending review. Design: [booking scheduling](booking-scheduling.md).
 
 **What it is.** Rules that stop one person or team from taking all the capacity: maximum booking length,
 how far ahead people can book, how many active bookings each person can have, and blackout periods.

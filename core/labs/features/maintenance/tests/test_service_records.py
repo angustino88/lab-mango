@@ -283,7 +283,9 @@ def test_due_list_query_count_does_not_grow_with_rows(client):
 
 def _upload(client, record_id, content=PDF, name="cert.pdf"):
     return client.post(
-        f"{URL}/{record_id}/certificate", {"file": SimpleUploadedFile(name, content)}, format="multipart"
+        f"{URL}/{record_id}/actions/attach-certificate",
+        {"file": SimpleUploadedFile(name, content)},
+        format="multipart",
     )
 
 

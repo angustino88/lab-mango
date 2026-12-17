@@ -97,12 +97,7 @@ class ServiceRecordDetailAPIView(ServiceRecordAPIView):
 
 
 class ServiceRecordCertificateAPIView(ServiceRecordAPIView):
-    """Download the certificate (GET) or attach one to a record that has none (POST, multipart ``file``)."""
-
-    parser_classes = [MultiPartParser, FormParser]
-    post_contract = operation(
-        "ServiceRecordCertificateAttach", ServiceRecordSerializer, request=ServiceRecordCertificateUploadSerializer
-    )
+    """Download the certificate of a service record."""
 
     @extend_schema(
         tags=["Maintenance"],
@@ -133,6 +128,15 @@ class ServiceRecordCertificateAPIView(ServiceRecordAPIView):
         response["X-Content-Type-Options"] = "nosniff"
         return response
 
+
+class ServiceRecordAttachCertificateAPIView(ServiceRecordAPIView):
+    """Attach a certificate to a record that has none (multipart ``file``)."""
+
+    parser_classes = [MultiPartParser, FormParser]
+    post_contract = operation(
+        "ServiceRecordCertificateAttach", ServiceRecordSerializer, request=ServiceRecordCertificateUploadSerializer
+    )
+
     def handle_post(self, request, service_record_id, **kwargs):
         serializer, error = self.validate_request(serializer_class=ServiceRecordCertificateUploadSerializer)
         if error is not None or serializer is None:
@@ -142,6 +146,7 @@ class ServiceRecordCertificateAPIView(ServiceRecordAPIView):
 
 
 __all__ = [
+    "ServiceRecordAttachCertificateAPIView",
     "ServiceRecordCertificateAPIView",
     "ServiceRecordDetailAPIView",
     "ServiceRecordDueListAPIView",

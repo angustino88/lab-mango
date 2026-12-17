@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 672,
+  "total_endpoints": 681,
   "generated_at": "2026-12-17",
   "endpoints": [
     {
@@ -10020,6 +10020,45 @@
       }
     },
     {
+      "endpoint": "/api/calendar/bench-bookings/{token}.ics",
+      "method": "GET",
+      "operation_id": "bench_booking_calendar_feed_ics",
+      "summary": "Personal bench booking calendar (iCalendar)",
+      "description": "The feed for calendar apps. The secret in the URL is the only credential; unknown secrets get 404.",
+      "tags": [
+        "Bench Bookings"
+      ],
+      "parameters": [
+        {
+          "name": "token",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "text/calendar",
+          "content_type": "application/json",
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          },
+          "example_payload": "string"
+        },
+        "404": {
+          "description": "Unknown or reset feed.",
+          "content_type": null,
+          "schema": null,
+          "example_payload": null
+        }
+      }
+    },
+    {
       "endpoint": "/api/csrf-token",
       "method": "GET",
       "operation_id": "csrf_token_retrieve",
@@ -12697,6 +12736,188 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/analytics/no-shows",
+      "method": "GET",
+      "operation_id": "labs_analytics_no_shows_retrieve",
+      "summary": "Get Analytics No Shows",
+      "description": "Approved bench bookings nobody checked in to, per person or per bench, for a date window.",
+      "tags": [
+        "Analytics"
+      ],
+      "parameters": [
+        {
+          "name": "from_date_time",
+          "in": "query",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        {
+          "name": "group_by",
+          "in": "query",
+          "required": false,
+          "description": "* `user` - Person\n* `bench` - Bench",
+          "schema": {
+            "enum": [
+              "user",
+              "bench"
+            ],
+            "type": "string",
+            "default": "user",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 200,
+            "minimum": 1,
+            "default": 50
+          }
+        },
+        {
+          "name": "to_date_time",
+          "in": "query",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "period": {
+                    "type": "object",
+                    "description": "NAM-9 ``period`` group read from the row's ``period_start`` / ``period_end``.",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  },
+                  "group_by": {
+                    "type": "string"
+                  },
+                  "total_bookings": {
+                    "type": "integer"
+                  },
+                  "total_no_shows": {
+                    "type": "integer"
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "group_by",
+                  "period",
+                  "rows",
+                  "total_bookings",
+                  "total_no_shows"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "period": {
+                "type": null,
+                "description": null
+              },
+              "group_by": "string",
+              "total_bookings": 1,
+              "total_no_shows": 1,
+              "rows": [
+                {}
+              ]
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -20033,6 +20254,1494 @@
       }
     },
     {
+      "endpoint": "/api/labs/bench-booking-series",
+      "method": "POST",
+      "operation_id": "labs_bench_booking_series_create",
+      "summary": "Create Bench Booking Series",
+      "description": "HTTP mapping for domain commands and selector projections.",
+      "tags": [
+        "Bench Bookings"
+      ],
+      "parameters": [
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": false,
+          "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body or booking returns 422.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "description": "A weekly rule in the server time zone (see ``/bench-bookings/policy`` ``time_zone``).",
+          "properties": {
+            "bench_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "project_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "reason": {
+              "type": "string"
+            },
+            "weekdays": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 7,
+                "minimum": 1
+              },
+              "description": "ISO weekdays: 1 = Monday ... 7 = Sunday.",
+              "maxItems": 7,
+              "minItems": 1
+            },
+            "interval_weeks": {
+              "type": "integer",
+              "maximum": 4,
+              "minimum": 1,
+              "default": 1,
+              "description": "1 = every week, 2 = every other week."
+            },
+            "start_date": {
+              "type": "string",
+              "format": "date",
+              "description": "First date the series may start on."
+            },
+            "start_time": {
+              "type": "string",
+              "format": "time",
+              "description": "Local start time of every occurrence."
+            },
+            "end_time": {
+              "type": "string",
+              "format": "time",
+              "description": "Local end time, the same day."
+            },
+            "end_date": {
+              "type": "string",
+              "format": "date",
+              "description": "Last date (inclusive). Give this or count."
+            },
+            "count": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Number of occurrences."
+            },
+            "skip_unavailable": {
+              "type": "boolean",
+              "default": false,
+              "description": "Book only the free occurrences. Without it, any occurrence that cannot be booked refuses the whole series (409 series_not_bookable) and nothing is stored."
+            }
+          },
+          "required": [
+            "bench_id",
+            "end_time",
+            "project_id",
+            "reason",
+            "start_date",
+            "start_time",
+            "weekdays"
+          ]
+        },
+        "example_payload": {
+          "bench_id": 1,
+          "project_id": 1,
+          "reason": "string",
+          "weekdays": [
+            1
+          ],
+          "interval_weeks": 1,
+          "start_date": "2026-10-20",
+          "start_time": "string",
+          "end_time": "string",
+          "end_date": "2026-10-20",
+          "count": 1,
+          "skip_unavailable": false
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "creator": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "bench": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "project": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "reason": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "weekdays": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "readOnly": true
+                  },
+                  "interval_weeks": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "start_time": {
+                    "type": "string",
+                    "format": "time",
+                    "readOnly": true
+                  },
+                  "end_time": {
+                    "type": "string",
+                    "format": "time",
+                    "readOnly": true
+                  },
+                  "time_zone": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "occurrences": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "skipped": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Occurrences left out by skip_unavailable; empty on later reads."
+                  }
+                },
+                "required": [
+                  "bench",
+                  "created_at",
+                  "creator",
+                  "end_date",
+                  "end_time",
+                  "id",
+                  "interval_weeks",
+                  "occurrences",
+                  "project",
+                  "reason",
+                  "skipped",
+                  "start_date",
+                  "start_time",
+                  "time_zone",
+                  "weekdays"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "creator": {},
+              "bench": {},
+              "project": {},
+              "reason": "string",
+              "weekdays": [
+                1
+              ],
+              "interval_weeks": 1,
+              "start_date": "2026-10-20",
+              "end_date": "2026-10-20",
+              "start_time": "string",
+              "end_time": "string",
+              "time_zone": "string",
+              "created_at": "2026-10-20T12:00:00Z",
+              "occurrences": [
+                {}
+              ],
+              "skipped": [
+                {}
+              ]
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/bench-booking-series/actions/check",
+      "method": "POST",
+      "operation_id": "labs_bench_booking_series_actions_check_create",
+      "summary": "Check Bench Booking Series",
+      "description": "Which dates of a weekly series are free now. Writes nothing and takes no locks.",
+      "tags": [
+        "Bench Bookings"
+      ],
+      "parameters": [],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "description": "A weekly rule in the server time zone (see ``/bench-bookings/policy`` ``time_zone``).",
+          "properties": {
+            "bench_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "project_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "reason": {
+              "type": "string"
+            },
+            "weekdays": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 7,
+                "minimum": 1
+              },
+              "description": "ISO weekdays: 1 = Monday ... 7 = Sunday.",
+              "maxItems": 7,
+              "minItems": 1
+            },
+            "interval_weeks": {
+              "type": "integer",
+              "maximum": 4,
+              "minimum": 1,
+              "default": 1,
+              "description": "1 = every week, 2 = every other week."
+            },
+            "start_date": {
+              "type": "string",
+              "format": "date",
+              "description": "First date the series may start on."
+            },
+            "start_time": {
+              "type": "string",
+              "format": "time",
+              "description": "Local start time of every occurrence."
+            },
+            "end_time": {
+              "type": "string",
+              "format": "time",
+              "description": "Local end time, the same day."
+            },
+            "end_date": {
+              "type": "string",
+              "format": "date",
+              "description": "Last date (inclusive). Give this or count."
+            },
+            "count": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Number of occurrences."
+            }
+          },
+          "required": [
+            "bench_id",
+            "end_time",
+            "project_id",
+            "reason",
+            "start_date",
+            "start_time",
+            "weekdays"
+          ]
+        },
+        "example_payload": {
+          "bench_id": 1,
+          "project_id": 1,
+          "reason": "string",
+          "weekdays": [
+            1
+          ],
+          "interval_weeks": 1,
+          "start_date": "2026-10-20",
+          "start_time": "string",
+          "end_time": "string",
+          "end_date": "2026-10-20",
+          "count": 1
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "Advice for now: create checks again under the bench lock.",
+                "properties": {
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "can_book_all": {
+                    "type": "boolean",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "can_book_all",
+                  "results"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "results": [
+                {}
+              ],
+              "can_book_all": true
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/bench-booking-series/{series_id}",
+      "method": "GET",
+      "operation_id": "labs_bench_booking_series_retrieve_by_series_id",
+      "summary": "Get Bench Booking Series by Series ID",
+      "description": "HTTP mapping for domain commands and selector projections.",
+      "tags": [
+        "Bench Bookings"
+      ],
+      "parameters": [
+        {
+          "name": "series_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "creator": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "bench": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "project": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "reason": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "weekdays": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "readOnly": true
+                  },
+                  "interval_weeks": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                  },
+                  "start_time": {
+                    "type": "string",
+                    "format": "time",
+                    "readOnly": true
+                  },
+                  "end_time": {
+                    "type": "string",
+                    "format": "time",
+                    "readOnly": true
+                  },
+                  "time_zone": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "occurrences": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "skipped": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Occurrences left out by skip_unavailable; empty on later reads."
+                  }
+                },
+                "required": [
+                  "bench",
+                  "created_at",
+                  "creator",
+                  "end_date",
+                  "end_time",
+                  "id",
+                  "interval_weeks",
+                  "occurrences",
+                  "project",
+                  "reason",
+                  "skipped",
+                  "start_date",
+                  "start_time",
+                  "time_zone",
+                  "weekdays"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "creator": {},
+              "bench": {},
+              "project": {},
+              "reason": "string",
+              "weekdays": [
+                1
+              ],
+              "interval_weeks": 1,
+              "start_date": "2026-10-20",
+              "end_date": "2026-10-20",
+              "start_time": "string",
+              "end_time": "string",
+              "time_zone": "string",
+              "created_at": "2026-10-20T12:00:00Z",
+              "occurrences": [
+                {}
+              ],
+              "skipped": [
+                {}
+              ]
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/bench-booking-series/{series_id}/actions/cancel",
+      "method": "POST",
+      "operation_id": "labs_bench_booking_series_actions_cancel_create_by_series_id",
+      "summary": "Cancel Bench Booking Series by Series ID",
+      "description": "HTTP mapping for domain commands and selector projections.",
+      "tags": [
+        "Bench Bookings"
+      ],
+      "parameters": [
+        {
+          "name": "series_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "required": false,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "from_booking_id": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Cancel this occurrence and all later ones. Omit to cancel all."
+            },
+            "reason": {
+              "type": "string",
+              "default": "Series cancelled by user"
+            }
+          }
+        },
+        "example_payload": {
+          "from_booking_id": 1,
+          "reason": "Series cancelled by user"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "cancelled": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "cancelled"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "cancelled": [
+                {}
+              ]
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/bench-bookings",
       "method": "GET",
       "operation_id": "labs_bench_bookings_retrieve",
@@ -20286,6 +21995,12 @@
                       "type": "string",
                       "readOnly": true
                     },
+                    "series": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "Id of the recurring series this booking belongs to, or null."
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -20308,6 +22023,7 @@
                     "id",
                     "project",
                     "reason",
+                    "series",
                     "starts_at",
                     "status",
                     "updated_at"
@@ -20340,6 +22056,7 @@
                 "approval_status": {},
                 "project": {},
                 "reason": "string",
+                "series": 1,
                 "created_at": "2026-10-20T12:00:00Z",
                 "updated_at": "2026-10-20T12:00:00Z"
               }
@@ -20611,6 +22328,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -20633,6 +22356,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -20656,6 +22380,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -21280,6 +23005,507 @@
       }
     },
     {
+      "endpoint": "/api/labs/bench-bookings/calendar-feed",
+      "method": "GET",
+      "operation_id": "labs_bench_bookings_calendar_feed_retrieve",
+      "summary": "Get Bench Bookings Calendar Feed",
+      "description": "Whether the caller's feed is on. The URL is never shown again after a reset.",
+      "tags": [
+        "Bench Bookings"
+      ],
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "is_enabled": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The secret feed URL; returned only by the reset action. Anyone with it can read your bookings."
+                  }
+                },
+                "required": [
+                  "created_at",
+                  "is_enabled",
+                  "url"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "is_enabled": true,
+              "created_at": "2026-10-20T12:00:00Z",
+              "url": "https://example.com/resource"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/bench-bookings/calendar-feed/actions/disable",
+      "method": "POST",
+      "operation_id": "labs_bench_bookings_calendar_feed_actions_disable_create",
+      "summary": "Disable Bench Bookings Calendar Feed",
+      "description": "HTTP mapping for domain commands and selector projections.",
+      "tags": [
+        "Bench Bookings"
+      ],
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "is_enabled": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The secret feed URL; returned only by the reset action. Anyone with it can read your bookings."
+                  }
+                },
+                "required": [
+                  "created_at",
+                  "is_enabled",
+                  "url"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "is_enabled": true,
+              "created_at": "2026-10-20T12:00:00Z",
+              "url": "https://example.com/resource"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/bench-bookings/calendar-feed/actions/reset",
+      "method": "POST",
+      "operation_id": "labs_bench_bookings_calendar_feed_actions_reset_create",
+      "summary": "Reset Bench Bookings Calendar Feed",
+      "description": "Turn the feed on with a new secret URL; an earlier URL stops working.",
+      "tags": [
+        "Bench Bookings"
+      ],
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "is_enabled": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The secret feed URL; returned only by the reset action. Anyone with it can read your bookings."
+                  }
+                },
+                "required": [
+                  "created_at",
+                  "is_enabled",
+                  "url"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "is_enabled": true,
+              "created_at": "2026-10-20T12:00:00Z",
+              "url": "https://example.com/resource"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/labs/bench-bookings/code/{booking_code}",
       "method": "GET",
       "operation_id": "labs_bench_bookings_code_retrieve_by_booking_code",
@@ -21388,6 +23614,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -21410,6 +23642,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -21433,6 +23666,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -21712,6 +23946,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -21734,6 +23974,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -21757,6 +23998,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -22116,6 +24358,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -22138,6 +24386,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -22161,6 +24410,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -22424,6 +24674,23 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "max_active_bookings": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Upcoming or running bookings you may hold; null means no limit."
+                  },
+                  "max_hours_per_week": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Booked hours per calendar week; null means no limit."
+                  },
+                  "has_bench_type_limits": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "Some bench types have their own limits; the check action reports them per bench."
+                  },
                   "is_computing_required": {
                     "type": "boolean",
                     "readOnly": true
@@ -22455,8 +24722,11 @@
                   "can_approve",
                   "can_book_during_operator_downtime",
                   "can_manage_others_bookings",
+                  "has_bench_type_limits",
                   "is_computing_required",
+                  "max_active_bookings",
                   "max_horizon_days",
+                  "max_hours_per_week",
                   "min_duration_minutes",
                   "slot_watch",
                   "start_grace_minutes",
@@ -22475,6 +24745,9 @@
               "start_grace_minutes": 1,
               "approval_required_above_minutes": 1,
               "max_horizon_days": 1,
+              "max_active_bookings": 1,
+              "max_hours_per_week": 1,
+              "has_bench_type_limits": true,
               "is_computing_required": true,
               "can_book_during_operator_downtime": true,
               "can_manage_others_bookings": true,
@@ -23405,6 +25678,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -23427,6 +25706,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -23450,6 +25730,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -23729,6 +26010,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -23751,6 +26038,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -23774,6 +26062,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -24112,6 +26401,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -24134,6 +26429,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -24157,6 +26453,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -24410,6 +26707,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -24432,6 +26735,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -24455,6 +26759,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -24783,6 +27088,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -24805,6 +27116,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -24828,6 +27140,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -25369,6 +27682,12 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "series": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Id of the recurring series this booking belongs to, or null."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -25391,6 +27710,7 @@
                   "id",
                   "project",
                   "reason",
+                  "series",
                   "starts_at",
                   "status",
                   "updated_at"
@@ -25414,6 +27734,7 @@
               "approval_status": {},
               "project": {},
               "reason": "string",
+              "series": 1,
               "created_at": "2026-10-20T12:00:00Z",
               "updated_at": "2026-10-20T12:00:00Z"
             }
@@ -153903,203 +156224,11 @@
       }
     },
     {
-      "endpoint": "/api/labs/service-records/{service_record_id}/certificate",
-      "method": "GET",
-      "operation_id": "ServiceRecordCertificateDownload",
-      "summary": "Get Servicerecordcertificatedownload",
-      "description": "Download the certificate (GET) or attach one to a record that has none (POST, multipart ``file``).",
-      "tags": [
-        "Maintenance"
-      ],
-      "parameters": [
-        {
-          "name": "service_record_id",
-          "in": "path",
-          "required": true,
-          "description": "",
-          "schema": {
-            "type": "integer"
-          }
-        }
-      ],
-      "request_body": null,
-      "responses": {
-        "200": {
-          "description": "The certificate file, as an attachment",
-          "content_type": "application/octet-stream",
-          "schema": {
-            "type": "string",
-            "format": "binary"
-          },
-          "example_payload": "string"
-        },
-        "401": {
-          "description": "",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        },
-        "403": {
-          "description": "",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        },
-        "404": {
-          "description": "",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        }
-      }
-    },
-    {
-      "endpoint": "/api/labs/service-records/{service_record_id}/certificate",
+      "endpoint": "/api/labs/service-records/{service_record_id}/actions/attach-certificate",
       "method": "POST",
-      "operation_id": "labs_service_records_certificate_create_by_service_record_id",
-      "summary": "Create Service Records Certificate by Service Record ID",
-      "description": "Download the certificate (GET) or attach one to a record that has none (POST, multipart ``file``).",
+      "operation_id": "labs_service_records_actions_attach_certificate_create_by_service_record_id",
+      "summary": "Attach Certificate Service Records by Service Record ID",
+      "description": "Attach a certificate to a record that has none (multipart ``file``).",
       "tags": [
         "Maintenance"
       ],
@@ -154450,6 +156579,198 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/service-records/{service_record_id}/certificate",
+      "method": "GET",
+      "operation_id": "ServiceRecordCertificateDownload",
+      "summary": "Get Servicerecordcertificatedownload",
+      "description": "Download the certificate of a service record.",
+      "tags": [
+        "Maintenance"
+      ],
+      "parameters": [
+        {
+          "name": "service_record_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "The certificate file, as an attachment",
+          "content_type": "application/octet-stream",
+          "schema": {
+            "type": "string",
+            "format": "binary"
+          },
+          "example_payload": "string"
+        },
+        "401": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
           "description": "",
           "content_type": "application/json",
           "schema": {

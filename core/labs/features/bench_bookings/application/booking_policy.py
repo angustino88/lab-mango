@@ -5,9 +5,11 @@ from typing import Any
 
 from django.conf import settings
 
+from core.labs.features.bench_bookings.queries.limits import default_limit_rule
 from core.users.public import LabsPermission, has_permission
 
 from . import policies
+from .limits import is_limit_exempt
 from .slot_watches import MAX_ACTIVE_WATCHES_PER_USER
 
 
@@ -25,6 +27,9 @@ class BenchBookingPolicy:
     start_grace_minutes: int
     approval_required_above_minutes: int
     max_horizon_days: int | None
+    max_active_bookings: int | None
+    max_hours_per_week: int | None
+    has_bench_type_limits: bool
     is_computing_required: bool
     can_book_during_operator_downtime: bool
     can_manage_others_bookings: bool
@@ -37,13 +42,22 @@ def _minutes(delta) -> int:
 
 
 def get_bench_booking_policy(*, actor: Any) -> BenchBookingPolicy:
-    """No query: constants, settings and the caller's permissions. ``max_horizon_days`` is ``None`` (no limit)."""
+    """Constants, settings, the caller's permissions and the default fair-use rule (P2.4): at most two queries.
+
+    The limits are the default rule's; ``has_bench_type_limits`` says some bench types have their own rule, which
+    the check action reports per bench. ``None`` means no limit; coordinators are never limited.
+    """
+    exempt = is_limit_exempt(actor)
+    rule = None if exempt else default_limit_rule()
     return BenchBookingPolicy(
         time_zone=settings.TIME_ZONE,
         min_duration_minutes=_minutes(policies.MIN_BOOKING_DURATION),
         start_grace_minutes=_minutes(policies.START_GRACE),
         approval_required_above_minutes=_minutes(policies.LONG_BOOKING_APPROVAL_THRESHOLD),
-        max_horizon_days=None,
+        max_horizon_days=rule.max_horizon_days if rule else None,
+        max_active_bookings=rule.max_active_bookings if rule else None,
+        max_hours_per_week=rule.max_hours_per_week if rule else None,
+        has_bench_type_limits=bool(rule and rule.overridden_type_ids),
         is_computing_required=True,
         can_book_during_operator_downtime=has_permission(actor, LabsPermission.BENCH_BOOKING_BOOK_DURING_DOWNTIME),
         can_manage_others_bookings=has_permission(actor, LabsPermission.BENCH_BOOKING_MANAGE_ANY),

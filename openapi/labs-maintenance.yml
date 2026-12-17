@@ -196,53 +196,10 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Get Service Records by Service Record ID
-  /api/labs/service-records/{service_record_id}/certificate:
-    get:
-      operationId: ServiceRecordCertificateDownload
-      description: Download the certificate (GET) or attach one to a record that has
-        none (POST, multipart ``file``).
-      parameters:
-      - in: path
-        name: service_record_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - Maintenance
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/octet-stream:
-              schema:
-                type: string
-                format: binary
-          description: The certificate file, as an attachment
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Get Servicerecordcertificatedownload
+  /api/labs/service-records/{service_record_id}/actions/attach-certificate:
     post:
-      operationId: labs_service_records_certificate_create_by_service_record_id
-      description: Download the certificate (GET) or attach one to a record that has
-        none (POST, multipart ``file``).
+      operationId: labs_service_records_actions_attach_certificate_create_by_service_record_id
+      description: Attach a certificate to a record that has none (multipart ``file``).
       parameters:
       - in: path
         name: service_record_id
@@ -294,7 +251,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-      summary: Create Service Records Certificate by Service Record ID
+      summary: Attach Certificate Service Records by Service Record ID
+  /api/labs/service-records/{service_record_id}/certificate:
+    get:
+      operationId: ServiceRecordCertificateDownload
+      description: Download the certificate of a service record.
+      parameters:
+      - in: path
+        name: service_record_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Maintenance
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: The certificate file, as an attachment
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Servicerecordcertificatedownload
   /api/labs/service-records/due:
     get:
       operationId: labs_service_records_due_retrieve

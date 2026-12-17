@@ -1,0 +1,39 @@
+openapi: 3.0.3
+info:
+  title: Lab Mango API
+  version: 1.0.0
+  description: Lab Mango Backend REST API
+paths:
+  /api/calendar/bench-bookings/{token}.ics:
+    get:
+      operationId: bench_booking_calendar_feed_ics
+      description: The feed for calendar apps. The secret in the URL is the only credential;
+        unknown secrets get 404.
+      summary: Personal bench booking calendar (iCalendar)
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - Bench Bookings
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: text/calendar
+        '404':
+          description: Unknown or reset feed.
+components: {}
+servers:
+- url: ''
+  description: Local Development Server
+tags:
+- name: Bench Bookings
+  description: Bench Bookings endpoints

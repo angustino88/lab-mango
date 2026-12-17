@@ -15,4 +15,9 @@ urlpatterns = [
         views.ServiceRecordCertificateAPIView.as_view(),
         name="service-record-certificate",
     ),
+    path(
+        "service-records/<int:service_record_id>/actions/attach-certificate",
+        views.ServiceRecordAttachCertificateAPIView.as_view(),
+        name="service-record-attach-certificate",
+    ),
 ]
