@@ -545,7 +545,7 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
                 ]))}
                 if row["product_model_id"] is not None else None
             ),
-            "footprint_mm": equipment_footprint(row["dimensions"]),
+            "footprint_mm": equipment_footprint(row["dimensions"], row["kind__category__name"]),
             "bench_id": row["mapping_bench_id"],
             "bench_assignment": (
                 {

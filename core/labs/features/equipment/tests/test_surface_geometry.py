@@ -1,5 +1,6 @@
 from core.labs.features.equipment.surface_geometry import (
     equipment_footprint,
+    equipment_height_mm,
     fits_surface,
     overlap_warnings,
     resolve_surfaces,
@@ -20,6 +21,19 @@ def test_footprint_fallback_requires_both_positive_dimensions():
     for dimensions in (None, [], {"width_mm": 22}, {"width_mm": "40", "length_mm": 20}):
         assert equipment_footprint(dimensions) == {"width": 160, "depth": 100}
     assert equipment_footprint({"width_mm": 120, "length_mm": 42}) == {"width": 120, "depth": 42}
+
+
+def test_missing_dimensions_fall_back_to_the_category_typical_size():
+    assert equipment_footprint({}, "Computing") == {"width": 180, "depth": 360}
+    assert equipment_height_mm({}, "Computing") == 350.0
+    # Recorded dimensions always win over the category default.
+    recorded = {"width_mm": 120, "length_mm": 42, "height_mm": 30}
+    assert equipment_footprint(recorded, "Computing") == {"width": 120, "depth": 42}
+    assert equipment_height_mm(recorded, "Computing") == 30.0
+    # Unknown or absent categories keep the generic default and an unknown height.
+    for category in (None, "Other", "Mechanical"):
+        assert equipment_footprint({}, category) == {"width": 160, "depth": 100}
+        assert equipment_height_mm({}, category) is None
 
 
 def test_rotated_footprint_at_edge():

@@ -150,8 +150,9 @@ def load_station_storage_state(station_id: int, *, for_update: bool = False) -> 
     items: list[dict[str, Any]] = []
     for row in rows:
         equipment = row.equipment
-        footprint = equipment_footprint(equipment.dimensions)
-        height_mm = equipment_height_mm(equipment.dimensions)
+        category = equipment.kind.category.name if equipment.kind_id and equipment.kind.category_id else None
+        footprint = equipment_footprint(equipment.dimensions, category)
+        height_mm = equipment_height_mm(equipment.dimensions, category)
         compartment_id = row.storage_compartment or None
         position = (
             {

@@ -66,7 +66,7 @@ def latest_layout_change(bench: Bench) -> ResourceChangeLog | None:
 
 def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState:
     benches = Bench.objects.select_related("station_slot")
-    assignments = EquipmentAssignment.objects.select_related("equipment").filter(
+    assignments = EquipmentAssignment.objects.select_related("equipment__kind__category").filter(
         bench_id=bench_id,
         unassigned_at__isnull=True,
         equipment__deleted_at__isnull=True,
@@ -93,7 +93,10 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
     rows.sort(key=lambda row: (row.position, row.equipment_id))
     items = []
     for row in rows:
-        footprint = equipment_footprint(row.equipment.dimensions)
+        kind = row.equipment.kind if row.equipment.kind_id else None
+        footprint = equipment_footprint(
+            row.equipment.dimensions, kind.category.name if kind and kind.category_id else None
+        )
         position = (
             {key: getattr(row, f"layout_{key}") for key in POSITION_FIELDS} if row.layout_x_mm is not None else None
         )

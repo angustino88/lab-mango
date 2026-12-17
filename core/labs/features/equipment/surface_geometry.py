@@ -7,6 +7,19 @@ from sys import float_info
 
 DEFAULT_SURFACE_MM = (1600, 800)
 DEFAULT_FOOTPRINT_MM = (160, 100)
+# Typical sizes (width, length, height in mm) for devices whose own dimensions were never recorded,
+# so a computer is drawn like a desktop and not like a 160 x 100 mm puck. Recorded dimensions always win.
+CATEGORY_DEFAULT_DIMENSIONS_MM: dict[str, tuple[int, int, int]] = {
+    "Accessory": (160, 100, 60),
+    "Computing": (180, 360, 350),
+    "Debugging": (120, 80, 30),
+    "Display": (540, 200, 400),
+    "Instrument": (380, 260, 200),
+    "Laboratory": (300, 300, 200),
+    "Networking": (440, 250, 44),
+    "Power": (220, 320, 110),
+    "Sample": (120, 80, 20),
+}
 EPSILON_MM = 1e-7
 
 
@@ -46,16 +59,21 @@ def resolve_surfaces(
     return surfaces
 
 
-def equipment_footprint(dimensions: object) -> dict:
-    """Use a stable pair even when optional or historic JSON dimensions are incomplete."""
+def _positive(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value <= float_info.max
+
+
+def equipment_footprint(dimensions: object, category: str | None = None) -> dict:
+    """Use a stable pair even when optional or historic JSON dimensions are incomplete.
+
+    Without a recorded width and length, fall back to the category's typical size, then the generic default.
+    """
     if isinstance(dimensions, Mapping):
         width, depth = dimensions.get("width_mm"), dimensions.get("length_mm")
-        if all(
-            isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value <= float_info.max
-            for value in (width, depth)
-        ):
+        if _positive(width) and _positive(depth):
             return {"width": width, "depth": depth}
-    width, depth = DEFAULT_FOOTPRINT_MM
+    typical = CATEGORY_DEFAULT_DIMENSIONS_MM.get(category or "")
+    width, depth = typical[:2] if typical else DEFAULT_FOOTPRINT_MM
     return {"width": width, "depth": depth}
 
 
@@ -93,13 +111,14 @@ def _overlaps(a, b):
     return True
 
 
-def equipment_height_mm(dimensions: object) -> float | None:
-    """Return equipment height in millimetres when recorded as a positive finite number."""
+def equipment_height_mm(dimensions: object, category: str | None = None) -> float | None:
+    """Return the recorded equipment height in millimetres, else the category's typical height, else None."""
     if isinstance(dimensions, Mapping):
         height = dimensions.get("height_mm")
-        if isinstance(height, (int, float)) and not isinstance(height, bool) and 0 < height <= float_info.max:
+        if _positive(height):
             return float(height)
-    return None
+    typical = CATEGORY_DEFAULT_DIMENSIONS_MM.get(category or "")
+    return float(typical[2]) if typical else None
 
 
 def overlap_warnings(items: Iterable[dict]) -> list[dict]:
