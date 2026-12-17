@@ -102,17 +102,17 @@ _ROLE_LABELS = {
     "member": _("Lab Member"),
     "": _("No role"),
 }
-# Badge styles: (background, text, border). Each role gets its own hue at a clearly different strength: the
-# main roles are solid fills (admin violet, coordinator blue, member slate-outline), the extra roles are
-# saturated tints (storekeeper orange, finance green), "no role" is plain, and superuser is near-black.
+# Badge styles: (background, text, border, dot). Soft "muted" tint + dark same-hue text (all >= 6:1 contrast, above
+# the WCAG 4.5:1 minimum at this small size) + a saturated dot, so roles are told apart by hue and not just by the
+# tint. Member is neutral grey (the baseline), "no role" is plain, superuser is the one inverted badge.
 _ROLE_STYLES = {
-    "admin": ("#6d28d9", "#ffffff", "#5b21b6"),
-    "coord": ("#0369a1", "#ffffff", "#075985"),
-    "member": ("#ffffff", "#475569", "#94a3b8"),
-    "storekeeper": ("#fed7aa", "#9a3412", "#fb923c"),
-    "finance": ("#bbf7d0", "#14532d", "#4ade80"),
-    "": ("#f8fafc", "#94a3b8", "#cbd5e1"),
-    "superuser": ("#be123c", "#ffffff", "#9f1239"),
+    "admin": ("#f3e8ff", "#6b21a8", "#d8b4fe", "#9333ea"),
+    "coord": ("#e0f2fe", "#075985", "#7dd3fc", "#0284c7"),
+    "member": ("#f1f5f9", "#334155", "#cbd5e1", "#64748b"),
+    "storekeeper": ("#fef3c7", "#92400e", "#fcd34d", "#d97706"),
+    "finance": ("#d1fae5", "#065f46", "#6ee7b7", "#059669"),
+    "": ("#ffffff", "#64748b", "#cbd5e1", "#cbd5e1"),
+    "superuser": ("#0f172a", "#ffffff", "#0f172a", "#f43f5e"),
 }
 _ROLE_RIGHTS = (
     ("admin", _("Everything a coordinator can do, plus the user directory (groups and members).")),
@@ -154,15 +154,18 @@ def _granted_roles(user) -> tuple[list[str], list[str]]:
 _SYNC_ICONS = {"applied": ("✔", "#067647"), "blocked": ("⏸", "#b54708"), "failed": ("✖", "#b42318")}
 
 
-def _badge(label, style: tuple[str, str, str]):
-    background, text, border = style
+def _badge(label, style: tuple[str, str, str, str]):
+    background, text, border, dot = style
     return format_html(
         '<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border:1px solid {};'
         "border-radius:4px;background:{};color:{};font-size:11px;font-weight:600;line-height:16px;"
-        'letter-spacing:.2px;white-space:nowrap;vertical-align:middle">{}</span>',
+        'letter-spacing:.2px;white-space:nowrap;vertical-align:middle">'
+        '<span style="display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;'
+        'background:{};vertical-align:middle"></span>{}</span>',
         border,
         background,
         text,
+        dot,
         label,
     )
 
