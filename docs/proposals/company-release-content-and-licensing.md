@@ -46,7 +46,7 @@ templates or docs. The problems were concentrated in the email templates and in 
 | Item | Change |
 | --- | --- |
 | Unused email templates | Deleted `email_base.html`, `booking_notification.html`, `borrow_return_reminder.html`, `license_expiry_reminder.html`, `maintenance_due_reminder.html` and `monitoring_report.html`; no code referenced them. |
-| "Wont Fix" resolution label | Now "Won't Fix" (`core/service_desk/contracts.py`, label override). Migration `service_desk/0002_resolution_code_wont_fix_label` changes choices only; `sqlmigrate` reports a no-op. OpenAPI regenerated. |
+| "Wont Fix" resolution label | Now "Won't Fix" (`core/service_desk/contracts.py`, label override). The label is set in `service_desk/0001_initial` (no new migration; production databases are blank). OpenAPI regenerated. |
 | Hard-coded OTP email domain | `send_otp` uses the existing `EMAIL_USER_DOMAIN` setting (default `bosch.com`, so deployed behavior is unchanged). |
 | Terse messages | "Give …" / "Say …" validation messages now read "Provide …", "Describe …", "Explain …", "Specify …" (for example "Explain why the remaining units will not be delivered."). |
 | Service desk subjects | Sentence case, matching booking mails ("Ticket created: …", "Status changed to …", "SLA breached (…)", "Service desk notification"); "marked Resolved" → "marked as resolved". |
