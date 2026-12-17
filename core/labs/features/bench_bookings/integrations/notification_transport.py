@@ -1,10 +1,12 @@
 """Sanitized transport outcomes. Never log exception text, URLs, recipients or bodies."""
 
 import logging
+from datetime import datetime
 from uuid import UUID
 
 from django.conf import settings
 from django.template.loader import render_to_string
+from django.utils import timezone
 
 from core.common.notifications import DeliveryOutcome, NotificationChannel
 from core.infrastructure.email.service import send_email
@@ -16,7 +18,9 @@ from ..contracts import BookingNotificationSnapshot
 __all__ = [
     "DeliveryOutcome",
     "deliver",
+    "email_subject",
     "notification_email_context",
+    "notification_message",
     "notification_text",
     "teams_notification_payload",
 ]
@@ -40,20 +44,124 @@ def protect_workflow_logs() -> None:
             logger.addFilter(_WORKFLOW_LOG_FILTER)
 
 
-def notification_text(*, kind: str, snapshot: BookingNotificationSnapshot) -> str:
-    labels = {
-        "created": "Booking created",
-        "updated": "Booking materially updated",
-        "start": "Scheduled booking time has arrived",
-        "inactive": "Equipment inactivity reminder (over 60 minutes)",
+EMAIL_TEMPLATE = "emails/booking_notification.html"
+
+STATUS_LABELS = {
+    "reserved": "Reserved",
+    "in_progress": "In progress",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "expired": "Expired",
+}
+APPROVAL_LABELS = {"pending": "Pending approval", "approved": "Approved", "rejected": "Not approved"}
+REMINDER_NOTE = "This is a reminder only. It does not change your booking or the equipment status."
+
+# Email accent per tone: (accent colour, badge background, badge border).
+EMAIL_THEMES = {
+    "success": ("#15803d", "#f0fdf4", "#bbf7d0"),
+    "warning": ("#b45309", "#fffbeb", "#fde68a"),
+    "danger": ("#b91c1c", "#fef2f2", "#fecaca"),
+    "neutral": ("#475569", "#f8fafc", "#e2e8f0"),
+    "info": ("#6d3fd6", "#f5f1ff", "#ddd3fb"),  # Lab Mango brand purple
+}
+
+
+def _label(value: str, labels: dict[str, str]) -> str:
+    return labels.get(value) or value.replace("_", " ").capitalize()
+
+
+def _local(value: str) -> datetime:
+    return timezone.localtime(datetime.fromisoformat(value))
+
+
+def _when(starts: datetime, ends: datetime) -> str:
+    """'Tue 20 Oct 2026, 17:30 – 20:00', with the end date only when the booking crosses midnight."""
+    start = f"{starts:%a %d %b %Y}, {starts:%H:%M}"
+    if ends.date() == starts.date():
+        return f"{start} – {ends:%H:%M}"
+    return f"{start} – {ends:%a %d %b %Y}, {ends:%H:%M}"
+
+
+def _headline(*, kind: str, snapshot: BookingNotificationSnapshot) -> tuple[str, str, str]:
+    """(title, summary, tone) written for the booking owner. Tone picks the email accent colour."""
+    bench = snapshot.bench_name
+    for_bench = f" for {bench}" if bench else ""
+    if kind == "start":
+        title = f"Your booking on {bench} starts now" if bench else "Your booking starts now"
+        summary = "Your scheduled booking time has arrived. Sign in on the bench computer with your booking code."
+        return title, summary, "info"
+    if kind == "inactive":
+        device = snapshot.equipment_name or bench or "your equipment"
+        summary = (
+            f"No activity has been reported on {device} for more than 60 minutes. If you have finished, "
+            "please end your booking so the bench is available to others."
+        )
+        return f"No activity on {device} for over an hour", summary, "warning"
+    if snapshot.approval_status == "rejected":
+        summary = f"Your booking request{for_bench} was not approved. Please contact lab management if you have any questions."
+        return "Booking request not approved", summary, "danger"
+    if snapshot.status == "cancelled":
+        return "Booking cancelled", f"Your booking{for_bench} has been cancelled.", "danger"
+    if snapshot.status == "expired":
+        return "Booking expired", f"Your booking{for_bench} has expired.", "neutral"
+    if snapshot.status == "completed":
+        return "Booking completed", f"Your booking{for_bench} has been completed.", "neutral"
+    if snapshot.approval_status == "pending":
+        verb = "has been received" if kind == "created" else "has been updated"
+        summary = (
+            f"Your booking request{for_bench} {verb} and is awaiting approval from lab management. "
+            "You will be notified when its status changes."
+        )
+        return "Booking request awaiting approval", summary, "warning"
+    if kind == "created":
+        return "Booking confirmed", f"Your booking{for_bench} is confirmed.", "success"
+    return "Booking updated", f"Your booking{for_bench} has changed. Please review the latest details below.", "info"
+
+
+def notification_message(*, kind: str, snapshot: BookingNotificationSnapshot) -> dict:
+    """Channel-neutral wording shared by the Teams text and the email.
+
+    Built only from the allowlisted snapshot: friendly names, local times, readable statuses.
+    Internal numeric IDs and free text never appear.
+    """
+    title, summary, tone = _headline(kind=kind, snapshot=snapshot)
+    starts, ends = _local(snapshot.starts_at), _local(snapshot.ends_at)
+    details = [("Booking code", snapshot.booking_code)]
+    if snapshot.bench_name:
+        details.append(("Bench", snapshot.bench_name))
+    if snapshot.equipment_name:
+        details.append(("Equipment", snapshot.equipment_name))
+    details.append(("When", _when(starts, ends)))
+    details.append(("Time zone", settings.TIME_ZONE))
+    details.append(
+        ("Status", f"{_label(snapshot.status, STATUS_LABELS)} · {_label(snapshot.approval_status, APPROVAL_LABELS)}")
+    )
+    if kind == "inactive" and snapshot.inactive_at:
+        inactive = _local(snapshot.inactive_at)
+        same_day = inactive.date() == starts.date()
+        details.append(
+            ("Last activity", f"{inactive:%H:%M}" if same_day else f"{inactive:%a %d %b %Y}, {inactive:%H:%M}")
+        )
+    return {
+        "title": title,
+        "summary": summary,
+        "tone": tone,
+        "details": details,
+        "note": REMINDER_NOTE if kind in {"start", "inactive"} else "",
+        "booking_code": snapshot.booking_code,
     }
+
+
+def notification_text(*, kind: str, snapshot: BookingNotificationSnapshot) -> str:
     return render_to_string(
-        "labs/bench_bookings/notification.txt",
-        {
-            "heading": labels[kind],
-            "snapshot": snapshot,
-        },
+        "labs/bench_bookings/notification.txt", notification_message(kind=kind, snapshot=snapshot)
     ).strip()
+
+
+def email_subject(*, kind: str, snapshot: BookingNotificationSnapshot) -> str:
+    title, _, _ = _headline(kind=kind, snapshot=snapshot)
+    # Names come from reference data; a stray newline would make Django reject the header.
+    return " ".join(f"{title} · {snapshot.booking_code} · Lab Mango".split())
 
 
 def teams_notification_payload(
@@ -72,18 +180,14 @@ def teams_notification_payload(
 
 
 def notification_email_context(*, kind: str, snapshot: BookingNotificationSnapshot, event_id: UUID) -> dict:
-    """Build an allowlisted, factual snapshot context for the existing HTML layout."""
-    labels = {
-        "created": "Booking created",
-        "updated": "Booking materially updated",
-        "start": "Scheduled booking time has arrived",
-        "inactive": "Equipment inactivity reminder (over 60 minutes)",
-    }
-    action = kind if kind in {"created", "updated"} else "notification"
-    return {
-        "action": action,
-        "snapshot": snapshot,
-        "notification_heading": labels[kind],
+    """Build an allowlisted, factual context for the booking notification email."""
+    message = notification_message(kind=kind, snapshot=snapshot)
+    accent, badge_bg, badge_border = EMAIL_THEMES[message["tone"]]
+    return message | {
+        "badge": "Reminder" if kind in {"start", "inactive"} else "Booking update",
+        "accent": accent,
+        "badge_bg": badge_bg,
+        "badge_border": badge_border,
         "event_id": str(event_id),
     }
 
@@ -125,9 +229,9 @@ def deliver(
         )
         return _teams_delivery_outcome(result)
     sent = send_email(
-        subject="Lab Mango booking notification",
+        subject=email_subject(kind=kind, snapshot=snapshot),
         context=notification_email_context(kind=kind, snapshot=snapshot, event_id=event_id),
-        template="emails/booking_confirmation.html",
+        template=EMAIL_TEMPLATE,
         receivers=[recipient],
         log_failure_details=False,
     )
@@ -136,10 +240,6 @@ def deliver(
 
 def booking_web_message(*, kind: str, snapshot: BookingNotificationSnapshot) -> tuple[str, str, str]:
     """(title, details, action_path) for the bell, toast and desktop notification of a reminder."""
-    from datetime import datetime
-
-    from django.utils import timezone
-
     from .slot_watch_transport import describe_window
 
     now = timezone.now()

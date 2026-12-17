@@ -162,7 +162,7 @@ def reminder_context(batch: EquipmentLoanBatch, lines: list[EquipmentLoan], *, s
 def _subject(slot: int, count: int) -> str:
     noun = "item" if count == 1 else "items"
     prefix = "Final reminder" if slot >= REMINDER_LAST_SLOT else "Reminder"
-    return f"{prefix}: please return {count} borrowed {noun}"
+    return f"{prefix}: please return {count} borrowed {noun} · Lab Mango"
 
 
 __all__ = (

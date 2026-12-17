@@ -201,11 +201,16 @@ def test_private_teams_contract_and_timeouts():
         assert payload["recipient_object_id"] == str(TEAMS_RECIPIENT.object_id)
         assert "recipient_upn" not in payload
         assert payload["event_id"] == str(row.event_id)
-        assert "Scheduled booking time has arrived" in payload["text"]
+        assert payload["text"].startswith("**Your booking on Clean Bench starts now**")
         assert "channel" not in payload
         assert set(payload) == {"event_id", "recipient_tenant_id", "recipient_object_id", "text"}
         assert "Clean Bench" in payload["text"]
-        assert "7" not in payload["text"]
+        # Local times (17:30) may contain the digit; the booking's numeric ID must not appear on its own.
+        assert re.search(r"\b7\b", payload["text"]) is None
+        assert "T10:30:00" not in payload["text"] and "in_progress" not in payload["text"]
+        assert "When: Tue 20 Oct 2026, 17:30 – 20:00" in payload["text"]
+        assert "Status: In progress · Approved" in payload["text"]
+        assert "does not change your booking" in payload["text"]
         assert "Bench resource" not in payload["text"]
         assert "Computing resource" not in payload["text"]
 
@@ -227,7 +232,8 @@ def test_inactive_teams_text_uses_friendly_names_without_numeric_ids():
         )
     assert result.state == "sent"
     text = post.call_args.args[1]["text"]
-    assert "Equipment inactivity reminder (over 60 minutes)" in text
+    assert "**No activity on Microscope for over an hour**" in text
+    assert "Last activity: 17:59" in text
     assert "Clean Bench" in text and "Microscope" in text
     assert re.search(r"\b(?:3|4)\b", text) is None
     assert "Computing resource" not in text
@@ -296,12 +302,13 @@ def test_email_uses_existing_html_sender_and_allowlisted_context():
         )
     assert result.state == "sent"
     args = send_email.call_args.kwargs
-    assert args["template"] == "emails/booking_confirmation.html"
+    assert args["template"] == "emails/booking_notification.html"
+    assert args["subject"] == "Your booking on Clean Bench starts now · BOOK-SYNTHETIC · Lab Mango"
     assert args["receivers"] == ["owner@example.invalid"]
     assert args["log_failure_details"] is False
-    assert args["context"]["action"] == "notification"
-    assert args["context"]["notification_heading"] == "Scheduled booking time has arrived"
-    assert args["context"]["snapshot"] == snapshot
+    assert args["context"]["title"] == "Your booking on Clean Bench starts now"
+    assert args["context"]["booking_code"] == "BOOK-SYNTHETIC"
+    assert "snapshot" not in args["context"]
     assert "booking" not in args["context"]
     assert "booking_url" not in args["context"]
     assert args["context"]["event_id"] == str(row.event_id)
@@ -313,15 +320,16 @@ def test_email_uses_existing_html_sender_and_allowlisted_context():
 def test_booking_email_template_renders_html_snapshot_without_free_text():
     snapshot = BookingNotificationSnapshot(**notice().snapshot)
     rendered = render_to_string(
-        "emails/booking_confirmation.html",
+        "emails/booking_notification.html",
         transport.notification_email_context(kind="inactive", snapshot=snapshot, event_id=uuid.uuid4()),
     )
 
     assert "<table" in rendered.lower()
     assert "BOOK-SYNTHETIC" in rendered
-    assert "Equipment inactivity reminder (over 60 minutes)" in rendered
-    assert "This message does not change the booking or equipment status" in rendered
-    assert "No activity has been reported for the assigned equipment for more than 60 minutes" in rendered
+    assert "<title>No activity on Microscope for over an hour</title>" in rendered
+    assert "It does not change your booking or the equipment status" in rendered
+    assert "No activity has been reported on Microscope for more than 60 minutes" in rendered
+    assert "In progress · Approved" in rendered and "In_Progress" not in rendered
     assert "view booking details" not in rendered.lower()
     assert "Clean Bench" in rendered and "Microscope" in rendered
     assert "Bench ID" not in rendered and "Equipment ID" not in rendered
@@ -330,6 +338,31 @@ def test_booking_email_template_renders_html_snapshot_without_free_text():
     assert "Bench resource" not in rendered and "Computing resource" not in rendered
     assert re.search(r"\b(?:7|19)\b", rendered) is None
     assert "original synthetic reason" not in rendered
+
+
+@pytest.mark.parametrize(
+    "kind,changes,title",
+    [
+        ("created", {}, "Booking confirmed"),
+        ("created", {"approval_status": "pending"}, "Booking request awaiting approval"),
+        ("updated", {}, "Booking updated"),
+        ("updated", {"approval_status": "rejected"}, "Booking request not approved"),
+        ("updated", {"status": "cancelled"}, "Booking cancelled"),
+    ],
+)
+def test_booking_messages_lead_with_the_outcome(kind, changes, title):
+    snapshot = BookingNotificationSnapshot(**(notice().snapshot | changes))
+    text = transport.notification_text(kind=kind, snapshot=snapshot)
+    assert text.startswith(f"**{title}**")
+    # Created/updated messages are real changes, so they do not carry the reminder disclaimer.
+    assert transport.REMINDER_NOTE not in text
+    assert transport.email_subject(kind=kind, snapshot=snapshot) == f"{title} · BOOK-SYNTHETIC · Lab Mango"
+
+
+def test_teams_text_is_plain_text_not_html_escaped():
+    snapshot = BookingNotificationSnapshot(**(notice().snapshot | {"bench_name": "R&D Bench"}))
+    text = transport.notification_text(kind="created", snapshot=snapshot)
+    assert "R&D Bench" in text and "&amp;" not in text
 
 
 @override_settings(**FLAGS)

@@ -85,7 +85,7 @@ def send_storage_quota_user_email(username: str, quotas: list, email_domain: str
             {"user": username, "quotas": [_quota_email_row(item) for item in quotas]},
         )
         email = EmailMessage(
-            subject="[Lab Mango] Storage Quota Exceeded",
+            subject="Action needed: storage quota exceeded · Lab Mango",
             body=html_content,
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[f"{username}@{email_domain}"],
@@ -109,7 +109,7 @@ def send_storage_quota_management_email(exceeded_quotas: list, receivers: list[s
         grouped[str(row["computer_identifier"])].append(row)
 
     return send_email(
-        subject="[Lab Mango] Storage Quota Incident Summary",
+        subject="Storage quota report · Lab Mango",
         context={"quotas": grouped.items()},
         template="emails/manage_exceed_quota.html",
         receivers=receivers,

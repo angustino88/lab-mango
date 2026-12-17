@@ -14,7 +14,7 @@ from core.service_desk.exceptions import (
     PermissionDeniedError,
     TicketNotFoundError,
 )
-from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
+from core.service_desk.features.tickets.application.notifications import notified_changes, queue_ticket_notifications
 from core.service_desk.features.tickets.application.policies import (
     can_change_category_or_priority,
     can_modify_ticket_fields,
@@ -266,5 +266,9 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
 
         if team_changed and ticket.team_id:
             queue_ticket_notifications(ticket, "ticket_routed", actor)
+
+        # Only edits in NOTIFIED_UPDATE_FIELDS reach people; the rest stay in the activity history.
+        if rows := notified_changes(changes):
+            queue_ticket_notifications(ticket, "ticket_updated", actor, {"changes": rows})
 
     return ticket
