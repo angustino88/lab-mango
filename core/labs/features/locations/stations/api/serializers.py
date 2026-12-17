@@ -20,7 +20,7 @@ from core.labs.features.base.serializers import (
 )
 from core.labs.features.locations.api.serializers import LocationLifecycleWriteSerializer, LocationStateFieldsMixin
 from core.labs.models.resource.base.status import ResourceLifecycleStatus
-from core.labs.models.resource.location.station import Station, StationStatusRecord, StationType
+from core.labs.models.resource.location.station import Station, StationKind, StationStatusRecord, StationType
 from core.labs.models.resource.location.station_slot import StationSlot, StationSlotStatus
 
 from .filters import STATION_FILTERS
@@ -168,6 +168,18 @@ class StationSlotUpdateSerializer(StationSlotCreateSerializer):
 
 class StationTypeWriteSerializer(ResourceWriteSerializerMixin, serializers.Serializer):
     name = serializers.CharField(max_length=255)
+    kind = serializers.ChoiceField(
+        choices=StationKind.choices,
+        required=False,
+        help_text="Physical kind. When omitted on create, it is read from the name (e.g. 'Rack').",
+    )
+    default_rack_units = serializers.IntegerField(
+        min_value=1,
+        max_value=60,
+        allow_null=True,
+        required=False,
+        help_text="Rack height in U given to new stations of this type. Rack kind only.",
+    )
 
 
 StationListQuerySerializer = STATION_FILTERS.serializer("StationListQuerySerializer")
@@ -204,6 +216,9 @@ class StationSerializer(LocationStateFieldsMixin, AppModelSerializer):
     department = NamedReferenceSerializer(read_only=True, allow_null=True)
     owner = UserReferenceSerializer(read_only=True, allow_null=True)
     type = NamedReferenceSerializer(read_only=True, allow_null=True)
+    kind = serializers.SerializerMethodField(
+        help_text="Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+    )
     room = UIDNamedReferenceSerializer(read_only=True, allow_null=True)
     slot = NamedReferenceSerializer(read_only=True, allow_null=True)
     position = serializers.SerializerMethodField(read_only=True)
@@ -229,6 +244,7 @@ class StationSerializer(LocationStateFieldsMixin, AppModelSerializer):
             "remark",
             "label",
             "type",
+            "kind",
             "room",
             "slot",
             "position",
@@ -271,6 +287,11 @@ class StationSerializer(LocationStateFieldsMixin, AppModelSerializer):
             return pos
         return None
 
+    @extend_schema_field(ChoiceReferenceSerializer(allow_null=True))
+    def get_kind(self, obj) -> dict[str, str] | None:
+        station_type = obj.type
+        return to_choice_reference(station_type.kind, StationKind.choices) if station_type is not None else None
+
     def get_available_power_w(self, obj) -> int | None:
         if obj.power_capacity_w is None:
             return None
@@ -284,10 +305,16 @@ class StationSerializer(LocationStateFieldsMixin, AppModelSerializer):
 
 @embedded_resource
 class StationTypeSerializer(AppModelSerializer):
+    kind = serializers.SerializerMethodField(help_text="rack, table, cabinet, shelf or generic.")
+
     class Meta:
         model = StationType
-        fields = ("id", "name", "created_at", "updated_at")
+        fields = ("id", "name", "kind", "default_rack_units", "created_at", "updated_at")
         read_only_fields = fields
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_kind(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.kind, StationKind.choices)
 
 
 class StationStatusRecordSerializer(AppModelSerializer):

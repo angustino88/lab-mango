@@ -26,6 +26,7 @@ from core.labs.features.locations.stations.application.policies import (
     validate_room_slot,
     validate_station_capacity,
 )
+from core.labs.features.locations.stations.application.station_kind import classify_station_type
 from core.labs.models import ResourceChangeLog, ResourceDowntime
 from core.labs.models.resource.base.availability import (
     bench_bookings_blocked_by_parents,
@@ -36,7 +37,7 @@ from core.labs.models.resource.bench.bench import Bench
 from core.labs.models.resource.bench.bench_type import BenchType
 from core.labs.models.resource.location.room import Room
 from core.labs.models.resource.location.room_slot import RoomSlot
-from core.labs.models.resource.location.station import Station, StationStatusRecord, StationType
+from core.labs.models.resource.location.station import Station, StationKind, StationStatusRecord, StationType
 from core.labs.models.resource.location.station_slot import StationSlot
 from core.users.public import LabsPermission, users_with_permission
 
@@ -178,6 +179,7 @@ def create_station(*, actor, **data):
     """
     station = Station()
     _apply(station, data, STATION_WRITE_FIELDS)
+    _default_rack_units(station)
     rooms = _lock_rooms((station.room_id,))
     station = _placement(station, rooms, old_slot_id=None, actor=actor)
     record_initial(station, record_model=StationStatusRecord, record_field="station", actor=actor)
@@ -193,14 +195,40 @@ def update_station(*, station_id, actor, **data):
     data = drop_unchanged_immutable_fields(station, data)
     _apply(station, data, STATION_WRITE_FIELDS)
     footprint_changed = tuple(getattr(station, field) for field in FOOTPRINT_FIELDS) != old_footprint
+    if "type_id" in data and "rack_units" not in data:
+        _default_rack_units(station)
     if "rack_units" in data:
         # The station row lock (above) is the one place_equipment takes before mounting a unit.
         top = highest_rack_unit(station_id=station.pk)
         if top and (station.rack_units is None or top > station.rack_units):
             raise ValidationError({"rack_units": f"Mounted equipment reaches unit {top}; unmount it first."})
+        shelf_top = max(
+            (
+                unit + height - 1
+                for unit, height in Bench.objects.filter(setup_location_id=station.pk, rack_unit__isnull=False)
+                .values_list("rack_unit", "rack_unit_height")
+            ),
+            default=None,
+        )
+        if shelf_top and (station.rack_units is None or shelf_top > station.rack_units):
+            raise ValidationError({"rack_units": f"A rack shelf reaches unit {shelf_top}; move the shelf first."})
     if station.room_id is not None and station.room_id != old_room_id:
         _ensure_bookings_fit_new_room(station, rooms[station.room_id])
     return _placement(station, rooms, old_slot_id=old_slot_id, actor=actor, footprint_changed=footprint_changed)
+
+
+def _default_rack_units(station):
+    """A station of a rack type with no rack height takes the type's height. It never shrinks a set height,
+    so mounted equipment always still fits (the check in ``update_station`` still runs for explicit changes)."""
+    if station.rack_units is not None or station.type_id is None:
+        return
+    units = (
+        StationType.objects.filter(pk=station.type_id, kind=StationKind.RACK)
+        .values_list("default_rack_units", flat=True)
+        .first()
+    )
+    if units is not None:
+        station.rack_units = units
 
 
 def _ensure_bookings_fit_new_room(station, room):
@@ -418,8 +446,14 @@ def change_station_lifecycle(*, station_id, actor, lifecycle_status=None, access
     return station
 
 
-def _save_type(instance, name, actor):
+def _save_type(instance, name, actor, **rack):
     instance.name = name.strip()
+    for field, value in rack.items():
+        setattr(instance, field, value)
+    if instance.kind != StationKind.RACK and instance.default_rack_units is not None:
+        if "default_rack_units" in rack:
+            raise ValidationError({"default_rack_units": "Only a rack type has a rack height."})
+        instance.default_rack_units = None  # the kind changed away from rack
     if StationType.objects.filter(name=instance.name).exclude(pk=instance.pk).exists():
         raise LocationConflict("The station type name already exists.")
     instance.full_clean()
@@ -427,15 +461,26 @@ def _save_type(instance, name, actor):
     return instance
 
 
-@_atomic_command
-def create_station_type(*, actor, name):
-    return _save_type(StationType(), name, actor)
+_UNSET = object()
 
 
 @_atomic_command
-def update_station_type(*, type_id, actor, name=None):
+def create_station_type(*, actor, name, kind=None, default_rack_units=_UNSET):
+    """Create a type. Without a ``kind``, the kind (and a rack's height) are read from the name, e.g. "42U Rack"."""
+    guessed_kind, guessed_units = classify_station_type(name)
+    rack = {"kind": kind or guessed_kind}
+    if default_rack_units is not _UNSET:
+        rack["default_rack_units"] = default_rack_units
+    elif rack["kind"] == StationKind.RACK:
+        rack["default_rack_units"] = guessed_units
+    return _save_type(StationType(), name, actor, **rack)
+
+
+@_atomic_command
+def update_station_type(*, type_id, actor, name=None, **rack):
     instance = StationType.objects.select_for_update().get(pk=type_id)
-    return _save_type(instance, instance.name if name is None else name, actor)
+    rack = {field: value for field, value in rack.items() if field in ("kind", "default_rack_units")}
+    return _save_type(instance, instance.name if name is None else name, actor, **rack)
 
 
 @_atomic_command

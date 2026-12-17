@@ -29,6 +29,7 @@ from .serializers import (
     RoomPlacementReviewQuerySerializer,
     RoomPlacementReviewSerializer,
     RoomSerializer,
+    RoomSlotReserveSerializer,
     RoomSlotSerializer,
     RoomStatusRecordSerializer,
     RoomStatusSummarySerializer,
@@ -131,6 +132,26 @@ class RoomSlotGenerateAPIView(RoomAPIView):
         return self._execute(
             lambda: services.generate_room_slots(room_id=room_id, actor=request.user),
             project=lambda room: selectors.list_room_slots(room_id=room.pk),
+        )
+
+
+class RoomSlotReserveAPIView(RoomAPIView):
+    """Hold a free slot for a team or project, optionally until a date; find-space skips reserved slots."""
+
+    post_contract = operation("RoomSlotReserve", RoomSlotSerializer, request=RoomSlotReserveSerializer)
+
+    def handle_post(self, request, room_id, slot_id, **kwargs):
+        return self._write(services.reserve_room_slot, lookup={"room_id": room_id, "slot_id": slot_id})
+
+
+class RoomSlotReleaseAPIView(RoomAPIView):
+    """End a slot's reservation."""
+
+    post_contract = operation("RoomSlotRelease", RoomSlotSerializer)
+
+    def handle_post(self, request, room_id, slot_id, **kwargs):
+        return self._execute(
+            lambda: services.release_room_slot(room_id=room_id, slot_id=slot_id, actor=request.user)
         )
 
 

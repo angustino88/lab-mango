@@ -27,6 +27,23 @@ class RackFace(models.TextChoices):
     REAR = "rear", "Rear"
 
 
+class RackMountType(models.TextChoices):
+    """How a rack-mounted unit is held: on slide rails, standing on a shelf, by its ears only, or in a 0U side channel."""
+
+    RAILS = "rails", "Rails"
+    SHELF = "shelf", "Shelf"
+    EARS = "ears", "Ears"
+    ZERO_U = "zero_u", "0U side channel"
+
+
+class RackSide(models.TextChoices):
+    LEFT = "left", "Left"
+    RIGHT = "right", "Right"
+
+
+RACK_DEPTH_MAX_MM = 1500
+
+
 class Int4Range(models.Func):
     """SQL ``int4range(lower, upper, '[)')`` for exclusion constraints."""
 
@@ -94,6 +111,14 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
     rack_unit = models.PositiveSmallIntegerField(null=True, blank=True)
     rack_unit_height = models.PositiveSmallIntegerField(null=True, blank=True)
     rack_face = models.CharField(max_length=8, choices=RackFace.choices, blank=True, default="")
+    # How the unit is held (blank when not rack-mounted). A 0U unit sits in a side channel, uses no rack units and
+    # spans rack_unit..rack_unit+rack_unit_height-1 of that channel.
+    rack_mount_type = models.CharField(max_length=8, choices=RackMountType.choices, blank=True, default="")
+    rack_zero_u_side = models.CharField(max_length=8, choices=RackSide.choices, blank=True, default="")
+    # Depth from the mounting face, for half-depth units sharing units on both faces, and for depth clearance.
+    rack_depth_mm = models.PositiveSmallIntegerField(null=True, blank=True)
+    # A unit standing on a shelf: how far behind the mounting face its front sits.
+    rack_shelf_offset_mm = models.PositiveSmallIntegerField(null=True, blank=True)
     assigned_at = models.DateTimeField()
     unassigned_at = models.DateTimeField(null=True, blank=True)
 
@@ -129,10 +154,7 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
                 name="one_active_bench_per_equipment",
             ),
             models.CheckConstraint(
-                condition=(
-                    Q(unassigned_at__isnull=True)
-                    | Q(unassigned_at__gte=F("assigned_at"))
-                ),
+                condition=(Q(unassigned_at__isnull=True) | Q(unassigned_at__gte=F("assigned_at"))),
                 name="assignment_end_after_start",
             ),
             models.CheckConstraint(
@@ -198,25 +220,59 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
             # Rack position: all three fields or none, only for station placements, within 1..60 U.
             models.CheckConstraint(
                 condition=(
-                    Q(rack_unit__isnull=True, rack_unit_height__isnull=True, rack_face="")
+                    Q(
+                        rack_unit__isnull=True,
+                        rack_unit_height__isnull=True,
+                        rack_face="",
+                        rack_mount_type="",
+                        rack_zero_u_side="",
+                        rack_depth_mm__isnull=True,
+                        rack_shelf_offset_mm__isnull=True,
+                    )
                     | Q(
                         station__isnull=False,
                         rack_unit__gte=1,
                         rack_unit_height__gte=1,
                         rack_unit_height__lte=60,
                         rack_face__in=RackFace.values,
+                        rack_mount_type__in=RackMountType.values,
                     )
                 ),
                 name="equipment_placement_rack_position",
             ),
-            # Two active rack-mounted units never share a unit of the same station.
+            # Mount details: a side only for 0U, a shelf offset only on a shelf, depths within 1..1500 mm.
+            models.CheckConstraint(
+                condition=(
+                    (
+                        Q(rack_mount_type=RackMountType.ZERO_U, rack_zero_u_side__in=RackSide.values)
+                        | (~Q(rack_mount_type=RackMountType.ZERO_U) & Q(rack_zero_u_side=""))
+                    )
+                    & (Q(rack_shelf_offset_mm__isnull=True) | Q(rack_mount_type=RackMountType.SHELF))
+                    & (Q(rack_shelf_offset_mm__isnull=True) | Q(rack_shelf_offset_mm__lte=RACK_DEPTH_MAX_MM))
+                    & (Q(rack_depth_mm__isnull=True) | Q(rack_depth_mm__range=(1, RACK_DEPTH_MAX_MM)))
+                ),
+                name="equipment_placement_rack_mount",
+            ),
+            # Two active units in the rack never share a unit on the same face. Units on opposite faces may share
+            # units when both are shallow enough; place_equipment checks their depths under the station lock.
             ExclusionConstraint(
                 name="equipment_placement_rack_no_overlap",
                 expressions=[
                     ("station", RangeOperators.EQUAL),
+                    ("rack_face", RangeOperators.EQUAL),
                     (Int4Range("rack_unit", F("rack_unit") + F("rack_unit_height")), RangeOperators.OVERLAPS),
                 ],
-                condition=Q(unassigned_at__isnull=True, rack_unit__isnull=False),
+                condition=Q(unassigned_at__isnull=True, rack_unit__isnull=False) & ~Q(rack_mount_type="zero_u"),
+            ),
+            # Two 0U units never overlap in the same side channel.
+            ExclusionConstraint(
+                name="equipment_placement_zero_u_no_overlap",
+                expressions=[
+                    ("station", RangeOperators.EQUAL),
+                    ("rack_zero_u_side", RangeOperators.EQUAL),
+                    (Int4Range("rack_unit", F("rack_unit") + F("rack_unit_height")), RangeOperators.OVERLAPS),
+                ],
+                condition=Q(unassigned_at__isnull=True, rack_mount_type="zero_u"),
             ),
         ]
         indexes = [

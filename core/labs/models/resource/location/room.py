@@ -88,6 +88,24 @@ class Building(TimeStampedModel, UserStampedModel):
         ]
 
 
+def _validate_geometry(value):
+    from core.labs.features.locations.rooms.geometry import InvalidRoomGeometry, validate_room_geometry
+
+    try:
+        validate_room_geometry(value)
+    except InvalidRoomGeometry as exc:
+        raise ValidationError(str(exc)) from exc
+
+
+def _validate_floor_tiles(value):
+    from core.labs.features.locations.rooms.geometry import InvalidRoomGeometry, validate_floor_tiles
+
+    try:
+        validate_floor_tiles(value)
+    except InvalidRoomGeometry as exc:
+        raise ValidationError(str(exc)) from exc
+
+
 class Room(ResourceModel, PhysicalLocationNode):
     """Static room configuration, separate from timestamped RoomObservation data.
 
@@ -141,6 +159,26 @@ class Room(ResourceModel, PhysicalLocationNode):
         validators=[MinValueValidator(Decimal("0.001"))],
         null=True,
         blank=True,
+    )
+    floor_load_kn_m2 = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+        null=True,
+        blank=True,
+        help_text="Rated distributed floor load in kN/m².",
+    )
+    geometry = models.JSONField(
+        default=dict,
+        blank=True,
+        validators=[_validate_geometry],
+        help_text="Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded.",
+    )
+    floor_tiles = models.JSONField(
+        default=dict,
+        blank=True,
+        validators=[_validate_floor_tiles],
+        help_text="Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded.",
     )
     coordinate_unit = models.CharField(max_length=8, default="mm", editable=False)
     floor_plan_revision = models.CharField(max_length=64, blank=True, default="")

@@ -5,7 +5,7 @@ from __future__ import annotations
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 
-from core.labs.models import DcimInfrastructureNode
+from core.labs.models import DcimInfrastructureNode, VisualModelAsset
 
 from ..contracts import UNSET, CreateDcimNodeInput, DeleteDcimNodeInput, UpdateDcimNodeInput
 from ..exceptions import DcimTopologyNotFound, DcimTopologyValidationError
@@ -30,11 +30,21 @@ _MUTABLE_FIELDS = (
     "airflow_cfm",
     "is_redundant",
     "metadata",
+    "visual_model_id",
 )
+
+
+def _check_visual_model(model_id) -> None:
+    if model_id not in (None, UNSET) and not VisualModelAsset.objects.filter(pk=model_id).exists():
+        raise DcimTopologyValidationError(
+            "One or more DCIM topology fields are invalid.",
+            details={"visual_model_id": ["The 3D model was not found."]},
+        )
 
 
 @transaction.atomic
 def create_dcim_node(command: CreateDcimNodeInput, *, actor) -> DcimInfrastructureNode:
+    _check_visual_model(command.visual_model_id)
     """Create a facility infrastructure node inside a room.
 
     Race guard: ``Room`` row lock + PostgreSQL ``dcim_node_room_code_uniq``.
@@ -64,6 +74,7 @@ def create_dcim_node(command: CreateDcimNodeInput, *, actor) -> DcimInfrastructu
         airflow_cfm=command.airflow_cfm,
         is_redundant=command.is_redundant,
         metadata=dict(command.metadata),
+        visual_model_id=command.visual_model_id,
         creator=actor if getattr(actor, "is_authenticated", False) else None,
         last_modified_by=actor if getattr(actor, "is_authenticated", False) else None,
     )
@@ -82,6 +93,7 @@ def create_dcim_node(command: CreateDcimNodeInput, *, actor) -> DcimInfrastructu
 
 @transaction.atomic
 def update_dcim_node(command: UpdateDcimNodeInput, *, actor) -> DcimInfrastructureNode:
+    _check_visual_model(command.visual_model_id)
     """Partially update an infrastructure node.
 
     Race guard: locks ``Room`` first, then locks ``DcimInfrastructureNode``, backed by ``dcim_node_room_code_uniq``.

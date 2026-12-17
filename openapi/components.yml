@@ -1585,6 +1585,11 @@ components:
         url:
           type: string
           readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: Close-up GLB with smoother curves, or an empty string when
+            only the main file exists.
         sha256:
           type: string
           maxLength: 64
@@ -1621,6 +1626,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - detail_url
       - id
       - name
       - sha256
@@ -2836,6 +2842,18 @@ components:
           format: date
           readOnly: true
           nullable: true
+        rack_unit:
+          type: integer
+          readOnly: true
+          nullable: true
+        rack_unit_height:
+          type: integer
+          readOnly: true
+          nullable: true
+        rack_face:
+          type: string
+          readOnly: true
+          description: front or rear; blank when not a shelf.
         created_at:
           type: string
           format: date-time
@@ -2878,6 +2896,9 @@ components:
       - lifecycle_status
       - name
       - owner
+      - rack_face
+      - rack_unit
+      - rack_unit_height
       - remark
       - requested_cooling_w
       - requested_load_kg
@@ -3592,6 +3613,22 @@ components:
           type: string
           format: date
           nullable: true
+        rack_unit:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Lowest rack unit (1 = bottom) when the bench is a shelf in
+            a rack station. Set with height and face.
+        rack_unit_height:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+        rack_face:
+          oneOf:
+          - $ref: '#/components/schemas/RackFaceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
       required:
       - sku
     BenchCreateSerializersBenchDetailResponse:
@@ -4643,6 +4680,18 @@ components:
           format: date
           readOnly: true
           nullable: true
+        rack_unit:
+          type: integer
+          readOnly: true
+          nullable: true
+        rack_unit_height:
+          type: integer
+          readOnly: true
+          nullable: true
+        rack_face:
+          type: string
+          readOnly: true
+          description: front or rear; blank when not a shelf.
         created_at:
           type: string
           format: date-time
@@ -4685,6 +4734,9 @@ components:
       - lifecycle_status
       - name
       - owner
+      - rack_face
+      - rack_unit
+      - rack_unit_height
       - remark
       - requested_cooling_w
       - requested_load_kg
@@ -5615,6 +5667,22 @@ components:
           type: string
           format: date
           nullable: true
+        rack_unit:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Lowest rack unit (1 = bottom) when the bench is a shelf in
+            a rack station. Set with height and face.
+        rack_unit_height:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+        rack_face:
+          oneOf:
+          - $ref: '#/components/schemas/RackFaceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
       required:
       - sku
     BenchUpdateSerializersBenchDetailResponse:
@@ -8100,6 +8168,10 @@ components:
           type: object
           additionalProperties: {}
           readOnly: true
+        visual_model_id:
+          type: integer
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -8129,6 +8201,7 @@ components:
       - room_id
       - supply_air_temp_c
       - updated_at
+      - visual_model_id
       - width_mm
       x-embedded-resource: true
     DcimNodeCreate:
@@ -8206,6 +8279,10 @@ components:
         metadata:
           type: object
           additionalProperties: {}
+        visual_model_id:
+          type: integer
+          minimum: 1
+          nullable: true
       required:
       - code
       - kind
@@ -8227,6 +8304,10 @@ components:
       - crah
       - cable_tray
       - patch_panel
+      - in_row_cooler
+      - rear_door_hx
+      - fire_panel
+      - leak_sensor
       type: string
       description: '* `ups` - UPS
 
@@ -8240,7 +8321,15 @@ components:
 
         * `cable_tray` - Overhead cable tray
 
-        * `patch_panel` - Core switch / patch panel'
+        * `patch_panel` - Core switch / patch panel
+
+        * `in_row_cooler` - In-row cooler
+
+        * `rear_door_hx` - Rear-door heat exchanger
+
+        * `fire_panel` - Fire alarm / suppression panel
+
+        * `leak_sensor` - Leak detection sensor'
     DcimNodeUpdateSerializersDcimNodeDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -8358,6 +8447,36 @@ components:
       - cooling_utilization_ratio
       - heat_load_w
       - max_inlet_temp_c
+    DcimVisualModel:
+      type: object
+      description: 3D model of a node, as the room mapping sends station models.
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+          readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: 'Close-up GLB, or an empty string: then use url.'
+        sha256:
+          type: string
+        rotation:
+          type: number
+          format: double
+        surface:
+          type: number
+          format: double
+        storage_spec: {}
+      required:
+      - detail_url
+      - id
+      - rotation
+      - sha256
+      - surface
+      - url
+      x-embedded-resource: true
     DeliveryUpload:
       type: object
       description: 'Multipart form data: the delivery as JSON text and its proof of
@@ -12686,14 +12805,35 @@ components:
         rack_face:
           type: string
           readOnly: true
+        mount_type:
+          type: string
+          readOnly: true
+          description: rails, shelf, ears or zero_u; blank when not rack-mounted.
+        zero_u_side:
+          type: string
+          readOnly: true
+          description: left or right, for a 0U unit.
+        depth_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Depth from the mounting face.
+        shelf_offset_mm:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: 'For a unit on a shelf: how far behind the mounting face its
+            front sits.'
         placed_at:
           type: string
           format: date-time
           readOnly: true
       required:
       - bench
+      - depth_mm
       - id
       - location_note
+      - mount_type
       - placed_at
       - position
       - rack_face
@@ -12701,9 +12841,11 @@ components:
       - rack_unit_height
       - role
       - room
+      - shelf_offset_mm
       - station
       - storage_compartment
       - target_type
+      - zero_u_side
       x-embedded-resource: true
     EquipmentPlacementDetailSerializersEquipmentPlacementDetailResponse:
       type: object
@@ -12768,6 +12910,46 @@ components:
           oneOf:
           - $ref: '#/components/schemas/RackFaceEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        mount_type:
+          default: ''
+          description: 'Rack placements: how the unit is held. Defaults to rails.
+
+
+            * `rails` - rails
+
+            * `shelf` - shelf
+
+            * `ears` - ears
+
+            * `zero_u` - zero_u'
+          oneOf:
+          - $ref: '#/components/schemas/MountTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        zero_u_side:
+          default: ''
+          description: 'Required for a 0U unit: its side channel.
+
+
+            * `left` - left
+
+            * `right` - right'
+          oneOf:
+          - $ref: '#/components/schemas/ZeroUSideEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        depth_mm:
+          type: integer
+          maximum: 1500
+          minimum: 1
+          nullable: true
+          description: 'Rack placements: depth from the mounting face. Needed for
+            units on both faces of a unit.'
+        shelf_offset_mm:
+          type: integer
+          maximum: 1500
+          minimum: 0
+          nullable: true
+          description: 'A unit on a shelf: how far behind the mounting face its front
+            sits.'
         storage_compartment:
           type: string
           default: ''
@@ -20132,6 +20314,12 @@ components:
             $ref: '#/components/schemas/Surface'
         layout_version:
           type: integer
+        rack:
+          allOf:
+          - $ref: '#/components/schemas/MappingBenchRack'
+          nullable: true
+          description: Unit position when the bench is a shelf in a rack station;
+            null when not set.
       required:
       - id
       - layout_version
@@ -20142,6 +20330,21 @@ components:
       - surfaces
       - uid
       x-embedded-resource: true
+    MappingBenchRack:
+      type: object
+      properties:
+        rack_unit:
+          type: integer
+          description: Lowest unit of the shelf, 1 = bottom.
+        rack_unit_height:
+          type: integer
+        rack_face:
+          type: string
+          description: front or rear.
+      required:
+      - rack_face
+      - rack_unit
+      - rack_unit_height
     MappingConditions:
       type: object
       description: Current conditions from fresh telemetry placed in the room or station;
@@ -20347,15 +20550,41 @@ components:
           type: integer
         rack_face:
           type: string
+        mount_type:
+          type: string
+          description: rails, shelf, ears or zero_u.
+        zero_u_side:
+          type: string
+          nullable: true
+          description: left or right for a 0U unit, else null.
+        depth_mm:
+          type: integer
+          nullable: true
+          description: Depth from the mounting face, when known.
+        shelf_offset_mm:
+          type: integer
+          nullable: true
+          description: 'A unit on a shelf: how far behind the mounting face its front
+            sits.'
+        visual_model_id:
+          type: integer
+          nullable: true
+          description: 3D library model of the unit (equipment, then product model,
+            then category). Its asset is in visual_models on a room read.
       required:
       - category
+      - depth_mm
       - equipment_id
+      - mount_type
       - name
       - power_draw_w
       - rack_face
       - rack_unit
       - rack_unit_height
+      - shelf_offset_mm
       - sku
+      - visual_model_id
+      - zero_u_side
     MappingRoom:
       type: object
       properties:
@@ -20384,6 +20613,23 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        usable_height_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+          nullable: true
+          description: Clear height to the ceiling.
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated floor load in kN/m\xB2."
+        geometry:
+          description: Walls, door and window openings and columns in mm; {} if not
+            recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not solid; {} if not recorded.
         conditions:
           allOf:
           - $ref: '#/components/schemas/MappingConditions'
@@ -20429,6 +20675,14 @@ components:
         status:
           type: string
           description: usable, blocked or retired.
+        reserved_for:
+          type: string
+          description: Who holds the slot (team or project); empty if free.
+        reserved_until_date:
+          type: string
+          format: date
+          nullable: true
+          description: Last day of the reservation.
       required:
       - col_index
       - depth_mm
@@ -20465,7 +20719,7 @@ components:
           description: 3D library model shown for this resource, after catalog defaults.
         type:
           allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
+          - $ref: '#/components/schemas/MappingStationType'
           nullable: true
         layout:
           $ref: '#/components/schemas/MappingStationLayout'
@@ -20574,6 +20828,26 @@ components:
       - slot_code
       - station_id
       x-embedded-resource: true
+    MappingStationType:
+      type: object
+      description: The station's type in the mapping graph, with the physical kind
+        the dashboard draws from.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        kind:
+          type: string
+          description: rack, table, cabinet, shelf or generic. Only rack stations
+            have rack units.
+        default_rack_units:
+          type: integer
+          nullable: true
+      required:
+      - id
+      - name
+      x-embedded-resource: true
     MappingVisualModel:
       type: object
       properties:
@@ -20582,6 +20856,11 @@ components:
         url:
           type: string
           readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: 'Close-up GLB with smoother curves, or an empty string: then
+            use url for close-ups too.'
         sha256:
           type: string
         rotation:
@@ -20594,6 +20873,7 @@ components:
           description: Interactive compartment and actuator metadata for 3D storage
             cabinets and shelves.
       required:
+      - detail_url
       - id
       - rotation
       - sha256
@@ -21048,6 +21328,20 @@ components:
       - key
       - name
       - type
+    MountTypeEnum:
+      enum:
+      - rails
+      - shelf
+      - ears
+      - zero_u
+      type: string
+      description: '* `rails` - rails
+
+        * `shelf` - shelf
+
+        * `ears` - ears
+
+        * `zero_u` - zero_u'
     NetworkingProtocolCatalogCreate:
       type: object
       properties:
@@ -21853,6 +22147,22 @@ components:
           type: string
           format: date
           nullable: true
+        rack_unit:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Lowest rack unit (1 = bottom) when the bench is a shelf in
+            a rack station. Set with height and face.
+        rack_unit_height:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+        rack_face:
+          oneOf:
+          - $ref: '#/components/schemas/RackFaceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
     PatchedChannelUpdate:
       type: object
       properties:
@@ -22033,6 +22343,10 @@ components:
         metadata:
           type: object
           additionalProperties: {}
+        visual_model_id:
+          type: integer
+          minimum: 1
+          nullable: true
     PatchedDraftLinePatchInput:
       type: object
       properties:
@@ -22464,6 +22778,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -22610,6 +22936,29 @@ components:
         name:
           type: string
           maxLength: 255
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/StationTypeWriteKindEnum'
+          description: 'Physical kind. When omitted on create, it is read from the
+            name (e.g. ''Rack'').
+
+
+            * `rack` - Rack
+
+            * `table` - Table / workbench
+
+            * `cabinet` - Cabinet
+
+            * `shelf` - Shelving
+
+            * `generic` - Other / unspecified'
+        default_rack_units:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Rack height in U given to new stations of this type. Rack kind
+            only.
     PatchedStationUpdate:
       type: object
       description: Reject unsupported keys and return a stable error when SKU is supplied
@@ -22934,7 +23283,7 @@ components:
           type: string
           description: outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle,
             intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space,
-            off_grid_rotation or unmeasured.
+            off_grid_rotation, unmeasured, rack_without_units or rack_model_not_rack.
         severity:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -26523,6 +26872,21 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           readOnly: true
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          readOnly: true
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          readOnly: true
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         coordinate_unit:
           type: string
           readOnly: true
@@ -26596,8 +26960,11 @@ components:
       - created_at
       - department
       - floor
+      - floor_load_kn_m2
       - floor_plan_revision
       - floor_plan_url
+      - floor_tiles
+      - geometry
       - group
       - id
       - image_url
@@ -26700,6 +27067,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -26752,6 +27131,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DcimNode'
+        visual_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/DcimVisualModel'
+          description: Models of the nodes that have one.
         links:
           type: array
           items:
@@ -27272,6 +27656,14 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        reserved_for:
+          type: string
+          readOnly: true
+        reserved_until_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -27291,6 +27683,8 @@ components:
       - max_load_kg
       - orientation_degrees
       - power_capacity_w
+      - reserved_for
+      - reserved_until_date
       - room_id
       - row_index
       - service_status
@@ -27389,6 +27783,37 @@ components:
           $ref: '#/components/schemas/RoomSlotListSerializersRoomSlotPagination'
       required:
       - pagination
+    RoomSlotReleaseSerializersRoomSlotDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
+    RoomSlotReserve:
+      type: object
+      properties:
+        reserved_for:
+          type: string
+          description: 'Who holds the slot: a team, project or ticket, e.g. "GPU cluster
+            phase 2".'
+          maxLength: 120
+        reserved_until_date:
+          type: string
+          format: date
+          nullable: true
+          description: Last day of the reservation; omit for an open-ended hold.
+      required:
+      - reserved_for
+    RoomSlotReserveSerializersRoomSlotDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
     RoomStatusRecord:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -27530,6 +27955,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -27807,6 +28244,12 @@ components:
           description: '''own'', or the catalog the shown model is inherited from
             (station_type, product_model, equipment_category); null when no model
             applies.'
+        warnings:
+          type: array
+          items:
+            type: string
+          description: Problems with the shown model that do not block saving, e.g.
+            a cabinet model on a rack station.
       required:
       - effective_visual_model_id
       - id
@@ -28616,6 +29059,13 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          nullable: true
+          readOnly: true
+          description: Physical kind from the station type (rack, table, cabinet,
+            shelf, generic); null without a type.
         room:
           allOf:
           - $ref: '#/components/schemas/LabsUIDNamedReference'
@@ -28768,6 +29218,7 @@ components:
       - height_mm
       - id
       - image_url
+      - kind
       - label
       - last_audit
       - lifecycle_status
@@ -29628,6 +30079,17 @@ components:
         name:
           type: string
           readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: rack, table, cabinet, shelf or generic.
+        default_rack_units:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Rack height in units (U) copied to a new station of this type
+            when it has none.
         created_at:
           type: string
           format: date-time
@@ -29638,7 +30100,9 @@ components:
           readOnly: true
       required:
       - created_at
+      - default_rack_units
       - id
+      - kind
       - name
       - updated_at
       x-embedded-resource: true
@@ -29799,8 +30263,48 @@ components:
         name:
           type: string
           maxLength: 255
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/StationTypeWriteKindEnum'
+          description: 'Physical kind. When omitted on create, it is read from the
+            name (e.g. ''Rack'').
+
+
+            * `rack` - Rack
+
+            * `table` - Table / workbench
+
+            * `cabinet` - Cabinet
+
+            * `shelf` - Shelving
+
+            * `generic` - Other / unspecified'
+        default_rack_units:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Rack height in U given to new stations of this type. Rack kind
+            only.
       required:
       - name
+    StationTypeWriteKindEnum:
+      enum:
+      - rack
+      - table
+      - cabinet
+      - shelf
+      - generic
+      type: string
+      description: '* `rack` - Rack
+
+        * `table` - Table / workbench
+
+        * `cabinet` - Cabinet
+
+        * `shelf` - Shelving
+
+        * `generic` - Other / unspecified'
     StationUpdate:
       type: object
       description: Reject unsupported keys and return a stable error when SKU is supplied
@@ -30322,6 +30826,11 @@ components:
         url:
           type: string
           readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: 'Close-up GLB with smoother curves, or an empty string: then
+            use url for close-ups too.'
         sha256:
           type: string
         rotation:
@@ -30332,6 +30841,7 @@ components:
           format: double
         storage_spec: {}
       required:
+      - detail_url
       - id
       - rotation
       - sha256
@@ -33710,6 +34220,14 @@ components:
             /workbook-imports/progress/{progress_key}.
       required:
       - file
+    ZeroUSideEnum:
+      enum:
+      - left
+      - right
+      type: string
+      description: '* `left` - left
+
+        * `right` - right'
     ZoneTypeEnum:
       enum:
       - cold_aisle

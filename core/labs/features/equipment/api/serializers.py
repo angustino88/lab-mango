@@ -82,6 +82,20 @@ class EquipmentPlacementSerializer(serializers.Serializer):
     rack_unit = serializers.IntegerField(read_only=True, allow_null=True, help_text="Lowest rack unit (1 = bottom).")
     rack_unit_height = serializers.IntegerField(read_only=True, allow_null=True)
     rack_face = serializers.CharField(read_only=True, allow_blank=True)
+    mount_type = serializers.CharField(
+        source="rack_mount_type", read_only=True, allow_blank=True,
+        help_text="rails, shelf, ears or zero_u; blank when not rack-mounted.",
+    )
+    zero_u_side = serializers.CharField(
+        source="rack_zero_u_side", read_only=True, allow_blank=True, help_text="left or right, for a 0U unit."
+    )
+    depth_mm = serializers.IntegerField(
+        source="rack_depth_mm", read_only=True, allow_null=True, help_text="Depth from the mounting face."
+    )
+    shelf_offset_mm = serializers.IntegerField(
+        source="rack_shelf_offset_mm", read_only=True, allow_null=True,
+        help_text="For a unit on a shelf: how far behind the mounting face its front sits.",
+    )
     placed_at = serializers.DateTimeField(source="assigned_at", read_only=True)
 
     class Meta:
@@ -703,6 +717,22 @@ class EquipmentPlacementWriteSerializer(ResourceWriteSerializerMixin, serializer
     )
     rack_unit_height = serializers.IntegerField(min_value=1, max_value=60, required=False, allow_null=True, default=None)
     rack_face = serializers.ChoiceField(choices=("front", "rear"), required=False, allow_blank=True, default="")
+    mount_type = serializers.ChoiceField(
+        choices=("rails", "shelf", "ears", "zero_u"), required=False, allow_blank=True, default="",
+        help_text="Rack placements: how the unit is held. Defaults to rails.",
+    )
+    zero_u_side = serializers.ChoiceField(
+        choices=("left", "right"), required=False, allow_blank=True, default="",
+        help_text="Required for a 0U unit: its side channel.",
+    )
+    depth_mm = serializers.IntegerField(
+        min_value=1, max_value=1500, required=False, allow_null=True, default=None,
+        help_text="Rack placements: depth from the mounting face. Needed for units on both faces of a unit.",
+    )
+    shelf_offset_mm = serializers.IntegerField(
+        min_value=0, max_value=1500, required=False, allow_null=True, default=None,
+        help_text="A unit on a shelf: how far behind the mounting face its front sits.",
+    )
     storage_compartment = serializers.CharField(
         max_length=STORAGE_COMPARTMENT_MAX_LENGTH,
         required=False,

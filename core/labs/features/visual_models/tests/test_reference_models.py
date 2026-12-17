@@ -1,22 +1,29 @@
+import hashlib
 import io
 import json
 import struct
+from pathlib import Path
 
 import pytest
 from django.core.management import call_command
 from PIL import Image
 
+from core.labs.features.visual_models import surface_maps
 from core.labs.features.visual_models.application.reference import match_reference, seed_reference_models
 from core.labs.features.visual_models.reference_models import (
     BOARDS,
     DESKTOPS,
+    EMBEDDED_BATCH_3,
     FACILITIES,
+    MATERIALS,
     RACK_DEVICE_UNITS,
     RACK_DEVICES,
     RACK_SHELL_CAP,
     RACK_SHELLS,
     REFERENCE_MODELS,
+    adaptive_segments,
     build_glb,
+    build_reference_asset,
 )
 from core.labs.features.visual_models.validation import validate_glb
 from core.labs.models.resource.equipment.reference_data import EquipmentCategory
@@ -80,7 +87,7 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("mobile-lab-cart", 0.878),
         ("fume-hood", 0.922),
         ("hil-test-rack", 0.983),
-        ("embedded-test-rack", 0.908),
+        ("embedded-test-rack", 0.857),
         ("cable-tray-overhead", 0.900),
         ("esd-assembly-table", 0.900),
         ("two-tier-instrument-bench", 0.900),
@@ -88,6 +95,8 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("vibration-isolation-table", 0.860),
         ("perforated-cleanroom-table", 0.900),
         ("mobile-tool-drawer-cabinet", 0.839),
+        ("hil-operator-workstation", 0.743),
+        ("mobile-hil-rack-cart-16u", 0.907),
     ],
 )
 def test_work_surface_models_align_with_their_deck_height(key, expected_surface_m):
@@ -185,6 +194,15 @@ def test_water_bath_models_preserve_liquid_translucency(key):
         ("Mobile instrument cart", "mobile-lab-cart"),
         ("Overhead power gantry", "cable-tray-overhead"),
         ("ESD lab stool", "lab-chair"),
+        ("Tabletop rack", "tabletop-rack-6u"),
+        ("Mobile HIL rack", "mobile-hil-rack-cart-16u"),
+        ("HIL operator workstation", "hil-operator-workstation"),
+        ("ECU harness test board", "ecu-harness-test-board"),
+        ("Battery test cabinet", "battery-test-cabinet"),
+        ("Pegboard", "pegboard-tool-wall"),
+        ("Cable rack", "cable-harness-rack"),
+        ("DUT charging locker", "device-charging-locker"),
+        ("PLC test panel", "din-rail-test-panel"),
         ("Cleanroom airlock", None),
     ],
 )
@@ -349,7 +367,8 @@ def test_seed_adds_models_once_and_only_fills_empty_defaults():
 
     report = seed_reference_models(storage=storage)
     assert not report.created and len(report.existing) == len(REFERENCE_MODELS)
-    assert storage.saved == len(REFERENCE_MODELS)
+    detail_files = VisualModelAsset.objects.exclude(detail_sha256="").count()
+    assert storage.saved == len(REFERENCE_MODELS) + detail_files
     assert report.station_types == ["Server rack → server-rack"]
     for row in (rack, bench, airlock):
         row.refresh_from_db()
@@ -395,7 +414,8 @@ def test_command_sets_equipment_category_defaults(monkeypatch):
         ("electronics-dry-cabinet", 6, 2),
         ("safety-cabinet", 4, 2),
         ("ventilated-equipment-locker", 6, 6),
-        ("embedded-test-rack", 7, 4),
+        ("embedded-test-rack", 7, 7),
+        ("battery-test-cabinet", 3, 2),
     ],
 )
 def test_storage_reference_models_have_articulated_nodes_and_valid_storage_spec(
@@ -546,7 +566,7 @@ def test_dcim_dimensions_and_nodes(model):
             "u_top_m": pytest.approx(RACK_SHELL_CAP + u * 0.04445),
         }
         assert {"door_front", "panel_left", "panel_right"} <= names
-        assert len(spec["actuators"]) == (3 if w == 0.8 else 2)
+        assert len(spec["actuators"]) == (3 if w == 0.8 else 2) + 2  # doors, then the two side panels
         rail = next(i for i, m in enumerate(data["materials"]) if m["name"] == "rail")
         prim = next(p for p in data["meshes"][0]["primitives"] if p["material"] == rail)
         bounds = data["accessors"][prim["attributes"]["POSITION"]]
@@ -624,3 +644,238 @@ def test_only_generated_rack_shells_carry_a_rack_zone():
     legacy = next(m for m in REFERENCE_MODELS if m.key == "server-rack")
     data, _, _ = _bounds(build_glb(legacy))
     assert "extras" not in data["asset"]
+
+
+# --- Batch 3: embedded lab devices, stations and embedded racks ---------------------------------------------
+
+
+def _triangles(data) -> int:
+    return sum(
+        data["accessors"][prim["indices"]]["count"] // 3 for mesh in data["meshes"] for prim in mesh["primitives"]
+    )
+
+
+def _texture_sizes(content: bytes, data) -> list[int]:
+    offset = 28 + struct.unpack_from("<I", content, 12)[0]
+    sizes = []
+    for image in data.get("images", []):
+        view = data["bufferViews"][image["bufferView"]]
+        start = offset + view.get("byteOffset", 0)
+        with Image.open(io.BytesIO(content[start : start + view["byteLength"]])) as png:
+            sizes.append(max(png.size))
+    return sizes
+
+
+BATCH_3_KEYS = [key for key, _name, _build in EMBEDDED_BATCH_3] + ["hil-operator-workstation"]
+
+
+def test_batch_3_adds_at_least_twenty_original_models():
+    keys = {model.key for model in REFERENCE_MODELS}
+    assert len(BATCH_3_KEYS) >= 20 and set(BATCH_3_KEYS) <= keys
+    names = [model.name for model in REFERENCE_MODELS if model.key in BATCH_3_KEYS]
+    # Original designs: no vendor or product names in the library names.
+    for word in ("vector", "keysight", "fluke", "rigol", "segger", "raspberry", "nucleo", "dspace"):
+        assert not any(word in name.lower() for name in names)
+
+
+@pytest.mark.parametrize("key", BATCH_3_KEYS)
+def test_batch_3_models_are_detailed_and_textured(key):
+    model = next(item for item in REFERENCE_MODELS if item.key == key)
+    content = build_glb(model)
+    data, _low, _high = _bounds(content)
+    assert _triangles(data) >= 1000
+    sizes = _texture_sizes(content, data)
+    assert sizes and max(sizes) >= 1024
+
+
+@pytest.mark.parametrize(
+    ("key", "units"), [("open-frame-rack-12u", 12), ("tabletop-rack-6u", 6), ("mobile-hil-rack-cart-16u", 16)]
+)
+def test_small_racks_record_a_rack_zone_that_matches_their_rails(key, units):
+    from core.labs.features.visual_models.rack_models import RACK_MODEL_KEYS
+
+    model = next(item for item in REFERENCE_MODELS if item.key == key)
+    data, _low, _high = _bounds(build_glb(model))
+    zone = data["asset"]["extras"]["labmango_rack"]
+    assert zone["units"] == units
+    assert zone["u_top_m"] - zone["u_bottom_m"] == pytest.approx(units * 0.04445, abs=1e-6)
+    rail = next(i for i, m in enumerate(data["materials"]) if m["name"] == "rail")
+    prim = next(p for p in data["meshes"][0]["primitives"] if p["material"] == rail)
+    bounds = data["accessors"][prim["attributes"]["POSITION"]]
+    assert bounds["min"][1] == pytest.approx(zone["u_bottom_m"], abs=1e-6)
+    assert bounds["max"][1] == pytest.approx(zone["u_top_m"], abs=1e-6)
+    assert key in RACK_MODEL_KEYS
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Bench multimeter", "bench-digital-multimeter"),
+        ("USB oscilloscope", "usb-oscilloscope-module"),
+        ("CAN FD interface", "multi-channel-can-interface"),
+        ("Automotive Ethernet media converter", "automotive-ethernet-converter"),
+        ("Relay board", "din-relay-module"),
+        ("Power strip", "switched-bench-power-strip"),
+        ("USB serial hub", "usb-serial-console-hub"),
+        ("Vehicle battery emulator", "vehicle-battery-emulator"),
+        ("Wireless router", "wireless-test-router"),
+        ("Remote I/O module", "din-remote-io-module"),
+        ("SBC cluster", "sbc-cluster-tray"),
+        ("Thermocouple logger", "thermocouple-data-logger"),
+        ("Inspection camera", "inspection-camera-arm"),
+        ("HIL I/O chassis", "hil-io-chassis"),
+        ("Power shelf", "programmable-power-shelf"),
+        ("CAN gateway", "can-gateway"),
+        ("Console server", "serial-console-server"),
+        ("Relay matrix", "relay-switch-matrix"),
+        # General words still reach the older models.
+        ("Multimeter", "fluke-multimeter"),
+        ("Data logger", "data-acquisition-mainframe"),
+        ("Router", "network-switch"),
+    ],
+)
+def test_batch_3_category_names_match_reference_models(name, expected):
+    from core.labs.features.visual_models.application.reference import CATEGORY_WORDS
+
+    assert match_reference(name, CATEGORY_WORDS) == expected
+
+
+# --- Two detail levels: a light room file and a close-up file -------------------------------------------------
+
+
+def test_adaptive_segments_keep_room_counts_and_smooth_large_circles_in_detail():
+    assert adaptive_segments(12, 0.05, "room") == 12
+    assert adaptive_segments(12, 0.0001, "detail") == 12  # too small to need more
+    assert 12 < adaptive_segments(12, 0.005, "detail") < adaptive_segments(12, 0.02, "detail") <= 64
+    assert adaptive_segments(12, 1.0, "detail") == 64
+    assert adaptive_segments(80, 1.0, "detail") == 80  # never fewer than asked
+
+
+def test_room_level_is_the_default_and_keeps_the_legacy_rack_file():
+    model = next(item for item in REFERENCE_MODELS if item.key == "server-rack")
+    content, _spec = build_reference_asset(model)
+    assert content == build_reference_asset(model, detail="room")[0] == build_glb(model)
+    assert hashlib.sha256(content).hexdigest() == "c59813ba724bc094d2a1b236842adf0fff7c5f0dbcce9cf85e792b89f8bdb842"
+    with pytest.raises(ValueError):
+        build_reference_asset(model, detail="ultra")
+
+
+@pytest.mark.parametrize("model", REFERENCE_MODELS, ids=lambda model: model.key)
+def test_detail_file_is_valid_deterministic_and_within_budget(model):
+    room, room_spec = build_reference_asset(model)
+    detail, detail_spec = build_reference_asset(model, detail="detail")
+    validate_glb(detail)
+    assert detail == build_reference_asset(model, detail="detail")[0]
+    assert detail_spec == room_spec  # same compartments and actuators at both levels
+    assert len(detail) <= 2 * 1024 * 1024
+    room_data, room_low, room_high = _bounds(room)
+    detail_data, detail_low, detail_high = _bounds(detail)
+    assert _triangles(room_data) <= _triangles(detail_data) <= 40_000
+    # Same outline, within 0.5 mm: the close-up must not move or resize the model in the room.
+    assert all(abs(a - b) < 0.0005 for a, b in zip(room_low + room_high, detail_low + detail_high, strict=True))
+    room_rack = room_data["asset"].get("extras", {}).get("labmango_rack")
+    assert detail_data["asset"].get("extras", {}).get("labmango_rack") == room_rack
+
+
+# --- Close-up finish and hardware (detail level only) ---------------------------------------------------------
+
+ROOM_SHA256 = json.loads((Path(__file__).parent / "room_level_sha256.json").read_text())
+
+
+def _gltf(content: bytes) -> dict:
+    return json.loads(content[20 : 20 + struct.unpack_from("<I", content, 12)[0]])
+
+
+def test_room_files_keep_their_bytes():
+    """Close-up work must not touch the room level: every room file is pinned. Update the list on purpose only."""
+    assert set(ROOM_SHA256) == {model.key for model in REFERENCE_MODELS}
+    changed = [
+        model.key
+        for model in REFERENCE_MODELS
+        if hashlib.sha256(build_glb(model)).hexdigest() != ROOM_SHA256[model.key]
+    ]
+    assert changed == []
+
+
+def test_surface_maps_are_seamless_deterministic_pngs():
+    for kind in surface_maps.SURFACES:
+        normal, orm = surface_maps.surface_maps(kind)
+        surface_maps.surface_maps.cache_clear()
+        assert (normal, orm) == surface_maps.surface_maps(kind)
+        with Image.open(io.BytesIO(normal)) as image:
+            assert image.mode == "RGB" and image.size == (128, 128)
+            # Flat areas point straight out of the surface: blue dominates.
+            assert sum(pixel[2] for pixel in image.getdata()) / (128 * 128) > 200
+        with Image.open(io.BytesIO(orm)) as image:
+            assert {pixel[2] for pixel in image.getdata()} == {255}  # metallic factor kept as is
+    field = surface_maps.height_field(surface_maps.SURFACES["powder_coat"])
+    # The tile wraps: the jump across the seam is no bigger than between neighbours inside the tile.
+    seam = max(abs(row[0] - row[-1]) for row in field)
+    inside = max(abs(row[i] - row[i + 1]) for row in field for i in range(len(row) - 1))
+    assert seam <= inside + 1e-9
+    assert set(surface_maps.SURFACE_OF_MATERIAL) <= set(MATERIALS)
+
+
+def test_planar_tangents_are_unit_length_and_orthogonal_to_the_normal():
+    for normal in ((1, 0, 0), (0, -1, 0), (0, 0, 1), (0.6, 0.8, 0), (0, 0.6, -0.8)):
+        tx, ty, tz, w = surface_maps.planar_tangent(normal)
+        assert abs(tx * tx + ty * ty + tz * tz - 1) < 1e-5
+        assert abs(tx * normal[0] + ty * normal[1] + tz * normal[2]) < 1e-5
+        assert w in (-1.0, 1.0)
+
+
+def test_detail_level_gives_plain_materials_a_tiling_finish_and_exact_bounds():
+    model = next(item for item in REFERENCE_MODELS if item.key == "server-rack-42u-600x1200")
+    room = _gltf(build_glb(model))
+    detail_bytes = build_reference_asset(model, detail="detail")[0]
+    detail = _gltf(detail_bytes)
+    assert all("normalTexture" not in material for material in room["materials"])
+    frame = next(material for material in detail["materials"] if material["name"] == "frame")
+    assert {"normalTexture", "occlusionTexture"} <= set(frame)
+    assert frame["pbrMetallicRoughness"]["metallicRoughnessTexture"]["index"] == frame["occlusionTexture"]["index"]
+    glass = next(material for material in detail["materials"] if material["name"] == "smoked_glass")
+    assert "normalTexture" not in glass
+    # Surface maps repeat; decals keep the clamped sampler.
+    assert detail["samplers"][1]["wrapS"] == detail["samplers"][1]["wrapT"] == 10497
+    frame_index = detail["materials"].index(frame)
+    primitives = [p for mesh in detail["meshes"] for p in mesh["primitives"] if p["material"] == frame_index]
+    assert primitives and all({"TEXCOORD_0", "TANGENT"} <= set(p["attributes"]) for p in primitives)
+    offset = 28 + struct.unpack_from("<I", detail_bytes, 12)[0]
+    for primitive in primitives:
+        accessor = detail["accessors"][primitive["attributes"]["POSITION"]]
+        view = detail["bufferViews"][accessor["bufferView"]]
+        start = offset + view["byteOffset"]
+        values = struct.unpack_from(f"<{accessor['count'] * 3}f", detail_bytes, start)
+        # The glTF validator wants the stored float32 values, not rounded ones.
+        assert accessor["min"] == [min(values[k::3]) for k in range(3)]
+        assert accessor["max"] == [max(values[k::3]) for k in range(3)]
+
+
+def _mesh_names(content: bytes) -> dict[str, int]:
+    data = _gltf(content)
+    return {
+        mesh["name"]: sum(data["accessors"][p["indices"]]["count"] // 3 for p in mesh["primitives"])
+        for mesh in data["meshes"]
+    }
+
+
+def test_rack_shell_close_up_has_rail_holes_hinges_and_ventilated_doors():
+    model = next(item for item in REFERENCE_MODELS if item.key == "server-rack-48u-600x1200")
+    room = _mesh_names(build_glb(model))
+    detail = _mesh_names(build_reference_asset(model, detail="detail")[0])
+    # 48 U x 3 holes x 4 rails, 12 triangles a hole, on the shell itself.
+    shell = next(iter(room))
+    assert detail[shell] - room[shell] >= 48 * 3 * 4 * 12
+    # Hinge knuckles and one ventilation bar per unit on each door.
+    for door in ("door_front", "door_rear"):
+        assert detail[door] - room[door] >= 47 * 12
+    for panel in ("panel_left", "panel_right"):
+        assert detail[panel] > room[panel]
+
+
+@pytest.mark.parametrize("key", ["rack-server", "fiber-patch-panel", "modular-ups", "battery-cabinet"])
+def test_it_and_facility_close_ups_add_hardware(key):
+    model = next(item for item in REFERENCE_MODELS if item.key == key)
+    room = _triangles(_gltf(build_glb(model)))
+    detail = _triangles(_gltf(build_reference_asset(model, detail="detail")[0]))
+    assert detail >= room + 300

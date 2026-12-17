@@ -663,19 +663,6 @@ components:
       required:
       - data
       - meta
-    LabsNamedReference:
-      type: object
-      description: Compact `{id, name}` object representation of a related entity.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        name:
-          type: string
-          readOnly: true
-      required:
-      - id
-      - name
     MappingBench:
       type: object
       properties:
@@ -704,6 +691,12 @@ components:
             $ref: '#/components/schemas/Surface'
         layout_version:
           type: integer
+        rack:
+          allOf:
+          - $ref: '#/components/schemas/MappingBenchRack'
+          nullable: true
+          description: Unit position when the bench is a shelf in a rack station;
+            null when not set.
       required:
       - id
       - layout_version
@@ -714,6 +707,21 @@ components:
       - surfaces
       - uid
       x-embedded-resource: true
+    MappingBenchRack:
+      type: object
+      properties:
+        rack_unit:
+          type: integer
+          description: Lowest unit of the shelf, 1 = bottom.
+        rack_unit_height:
+          type: integer
+        rack_face:
+          type: string
+          description: front or rear.
+      required:
+      - rack_face
+      - rack_unit
+      - rack_unit_height
     MappingConditions:
       type: object
       description: Current conditions from fresh telemetry placed in the room or station;
@@ -919,15 +927,41 @@ components:
           type: integer
         rack_face:
           type: string
+        mount_type:
+          type: string
+          description: rails, shelf, ears or zero_u.
+        zero_u_side:
+          type: string
+          nullable: true
+          description: left or right for a 0U unit, else null.
+        depth_mm:
+          type: integer
+          nullable: true
+          description: Depth from the mounting face, when known.
+        shelf_offset_mm:
+          type: integer
+          nullable: true
+          description: 'A unit on a shelf: how far behind the mounting face its front
+            sits.'
+        visual_model_id:
+          type: integer
+          nullable: true
+          description: 3D library model of the unit (equipment, then product model,
+            then category). Its asset is in visual_models on a room read.
       required:
       - category
+      - depth_mm
       - equipment_id
+      - mount_type
       - name
       - power_draw_w
       - rack_face
       - rack_unit
       - rack_unit_height
+      - shelf_offset_mm
       - sku
+      - visual_model_id
+      - zero_u_side
     MappingRoom:
       type: object
       properties:
@@ -956,6 +990,23 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        usable_height_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+          nullable: true
+          description: Clear height to the ceiling.
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated floor load in kN/m\xB2."
+        geometry:
+          description: Walls, door and window openings and columns in mm; {} if not
+            recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not solid; {} if not recorded.
         conditions:
           allOf:
           - $ref: '#/components/schemas/MappingConditions'
@@ -1001,6 +1052,14 @@ components:
         status:
           type: string
           description: usable, blocked or retired.
+        reserved_for:
+          type: string
+          description: Who holds the slot (team or project); empty if free.
+        reserved_until_date:
+          type: string
+          format: date
+          nullable: true
+          description: Last day of the reservation.
       required:
       - col_index
       - depth_mm
@@ -1037,7 +1096,7 @@ components:
           description: 3D library model shown for this resource, after catalog defaults.
         type:
           allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
+          - $ref: '#/components/schemas/MappingStationType'
           nullable: true
         layout:
           $ref: '#/components/schemas/MappingStationLayout'
@@ -1146,6 +1205,26 @@ components:
       - slot_code
       - station_id
       x-embedded-resource: true
+    MappingStationType:
+      type: object
+      description: The station's type in the mapping graph, with the physical kind
+        the dashboard draws from.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        kind:
+          type: string
+          description: rack, table, cabinet, shelf or generic. Only rack stations
+            have rack units.
+        default_rack_units:
+          type: integer
+          nullable: true
+      required:
+      - id
+      - name
+      x-embedded-resource: true
     MappingVisualModel:
       type: object
       properties:
@@ -1154,6 +1233,11 @@ components:
         url:
           type: string
           readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: 'Close-up GLB with smoother curves, or an empty string: then
+            use url for close-ups too.'
         sha256:
           type: string
         rotation:
@@ -1166,6 +1250,7 @@ components:
           description: Interactive compartment and actuator metadata for 3D storage
             cabinets and shelves.
       required:
+      - detail_url
       - id
       - rotation
       - sha256

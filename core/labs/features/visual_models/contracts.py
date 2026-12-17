@@ -27,6 +27,7 @@ class ModelSelection:
     visual_model_id: int | None
     effective_visual_model_id: int | None
     origin: str | None  # "own", the catalog it is inherited from (e.g. "station_type"), or None when none applies
+    warnings: tuple[str, ...] = ()  # e.g. a storage cabinet model shown on a rack station
 
 
 class VisualRenderAsset(TypedDict):
@@ -34,6 +35,8 @@ class VisualRenderAsset(TypedDict):
 
     id: int
     url: str
+    # Close-up file with smoother curves, or "" when the main file is the only one.
+    detail_url: str
     sha256: str
     rotation: float
     surface: float

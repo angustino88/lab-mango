@@ -8,6 +8,7 @@ from typing import Any
 from core.labs.features.equipment.public import station_installed_totals
 from core.labs.features.locations.public import station_mapping_rows
 from core.labs.features.telemetry.public import current_conditions, room_feed_power
+from core.labs.features.visual_models.public import visual_render_assets
 from core.labs.models import (
     DcimContainmentZone,
     DcimInfrastructureNode,
@@ -23,6 +24,10 @@ from .exceptions import DcimTopologyNotFound
 MAX_TOPOLOGY_NODES = 250
 MAX_TOPOLOGY_LINKS = 500
 MAX_TOPOLOGY_ZONES = 100
+# Node kinds that remove heat from the room: room units and close-coupled coolers.
+COOLING_NODE_KINDS = frozenset(
+    {DcimNodeKind.CRAC, DcimNodeKind.CRAH, DcimNodeKind.IN_ROW_COOLER, DcimNodeKind.REAR_DOOR_HEAT_EXCHANGER}
+)
 
 # ASHRAE TC 9.9 (5th Ed.) Recommended Envelope for A-class IT equipment.
 ASHRAE_RECOMMENDED_TEMP_MIN_C = 18.0
@@ -140,13 +145,11 @@ def _compute_summaries(
     total_power_capacity_w = pdu_capacity_w or ups_capacity_w or int(room.power_capacity_w or 0)
 
     cooling_capacity_w = sum(
-        int(node.rated_cooling_w)
-        for node in nodes
-        if node.kind in (DcimNodeKind.CRAC, DcimNodeKind.CRAH) and node.rated_cooling_w
+        int(node.rated_cooling_w) for node in nodes if node.kind in COOLING_NODE_KINDS and node.rated_cooling_w
     ) or int(room.cooling_capacity_w or 0)
 
     # Estimate facility overhead for PUE when IT load is non-zero.
-    crac_count = sum(1 for node in nodes if node.kind in (DcimNodeKind.CRAC, DcimNodeKind.CRAH))
+    crac_count = sum(1 for node in nodes if node.kind in COOLING_NODE_KINDS)
     estimated_pue: float | None = None
     if it_load_w > 0:
         cooling_overhead_w = it_load_w * (0.22 if crac_count > 0 else 0.30)
@@ -253,6 +256,9 @@ def get_room_dcim_topology(*, room_id: int) -> dict[str, Any]:
     return {
         "room_id": room.pk,
         "nodes": nodes,
+        "visual_models": [
+            dict(asset) for asset in visual_render_assets({n.visual_model_id for n in nodes if n.visual_model_id})
+        ],
         "links": links,
         "containment_zones": zones,
         "power_summary": power_summary,

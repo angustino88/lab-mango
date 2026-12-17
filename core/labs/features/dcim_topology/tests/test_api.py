@@ -375,3 +375,18 @@ def test_pue_is_measured_only_when_the_feed_and_every_station_are_metered(room_w
     assert (no_feed["pue_basis"], no_feed["facility_power_w"]) == ("estimated", None)
     inconsistent = _summaries(room_with_stations, live_w=[3000, 3000, 4000], facility_power_w=9000.0)
     assert inconsistent["measured_pue"] is None
+
+
+def test_close_coupled_coolers_count_toward_room_cooling(room_with_stations):
+    room, _ = room_with_stations
+    for code, kind, cooling_w in (
+        ("CRAH-01", DcimNodeKind.CRAH, 40000),
+        ("IRC-01", DcimNodeKind.IN_ROW_COOLER, 25000),
+        ("RDHX-01", DcimNodeKind.REAR_DOOR_HEAT_EXCHANGER, 20000),
+        ("FIRE-01", DcimNodeKind.FIRE_PANEL, None),
+    ):
+        DcimInfrastructureNode.objects.create(
+            room=room, code=code, name=code, kind=kind, rated_cooling_w=cooling_w, position_x_mm=600, position_y_mm=600
+        )
+    payload = _client("member").get(f"/api/labs/rooms/{room.pk}/dcim-topology").json()["data"]
+    assert payload["thermal_summary"]["cooling_capacity_w"] == 85000

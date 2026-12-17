@@ -1886,6 +1886,105 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Get Rooms Slots by Room ID
+  /api/labs/rooms/{room_id}/slots/{slot_id}/actions/release:
+    post:
+      operationId: labs_rooms_slots_actions_release_create_by_room_id_slot_id
+      description: End a slot's reservation.
+      parameters:
+      - in: path
+        name: room_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: slot_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Rooms
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomSlotReleaseSerializersRoomSlotDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Release Rooms Slots by Room ID Slot ID
+  /api/labs/rooms/{room_id}/slots/{slot_id}/actions/reserve:
+    post:
+      operationId: labs_rooms_slots_actions_reserve_create_by_room_id_slot_id
+      description: Hold a free slot for a team or project, optionally until a date;
+        find-space skips reserved slots.
+      parameters:
+      - in: path
+        name: room_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: slot_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Rooms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomSlotReserve'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RoomSlotReserve'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RoomSlotReserve'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomSlotReserveSerializersRoomSlotDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Reserve Rooms Slots by Room ID Slot ID
   /api/labs/rooms/filters:
     get:
       operationId: labs_rooms_filters_retrieve
@@ -4387,6 +4486,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -4506,6 +4617,29 @@ components:
         name:
           type: string
           maxLength: 255
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/StationTypeWriteKindEnum'
+          description: 'Physical kind. When omitted on create, it is read from the
+            name (e.g. ''Rack'').
+
+
+            * `rack` - Rack
+
+            * `table` - Table / workbench
+
+            * `cabinet` - Cabinet
+
+            * `shelf` - Shelving
+
+            * `generic` - Other / unspecified'
+        default_rack_units:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Rack height in U given to new stations of this type. Rack kind
+            only.
     PatchedStationUpdate:
       type: object
       description: Reject unsupported keys and return a stable error when SKU is supplied
@@ -4681,7 +4815,7 @@ components:
           type: string
           description: outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle,
             intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space,
-            off_grid_rotation or unmeasured.
+            off_grid_rotation, unmeasured, rack_without_units or rack_model_not_rack.
         severity:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -4896,6 +5030,21 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           readOnly: true
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          readOnly: true
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          readOnly: true
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         coordinate_unit:
           type: string
           readOnly: true
@@ -4969,8 +5118,11 @@ components:
       - created_at
       - department
       - floor
+      - floor_load_kn_m2
       - floor_plan_revision
       - floor_plan_url
+      - floor_tiles
+      - geometry
       - group
       - id
       - image_url
@@ -5073,6 +5225,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -5538,6 +5702,14 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        reserved_for:
+          type: string
+          readOnly: true
+        reserved_until_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -5557,6 +5729,8 @@ components:
       - max_load_kg
       - orientation_degrees
       - power_capacity_w
+      - reserved_for
+      - reserved_until_date
       - room_id
       - row_index
       - service_status
@@ -5655,6 +5829,37 @@ components:
           $ref: '#/components/schemas/RoomSlotListSerializersRoomSlotPagination'
       required:
       - pagination
+    RoomSlotReleaseSerializersRoomSlotDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
+    RoomSlotReserve:
+      type: object
+      properties:
+        reserved_for:
+          type: string
+          description: 'Who holds the slot: a team, project or ticket, e.g. "GPU cluster
+            phase 2".'
+          maxLength: 120
+        reserved_until_date:
+          type: string
+          format: date
+          nullable: true
+          description: Last day of the reservation; omit for an open-ended hold.
+      required:
+      - reserved_for
+    RoomSlotReserveSerializersRoomSlotDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
     RoomStatusRecord:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -5796,6 +6001,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
           nullable: true
+        floor_load_kn_m2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          description: "Rated distributed floor load in kN/m\xB2."
+        geometry:
+          description: Walls with door and window openings, and columns, in mm (see
+            rooms/geometry.py). {} = not recorded.
+        floor_tiles:
+          description: Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py).
+            {} = not recorded.
         floor_plan_revision:
           type: string
           maxLength: 64
@@ -5887,6 +6104,13 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          nullable: true
+          readOnly: true
+          description: Physical kind from the station type (rack, table, cabinet,
+            shelf, generic); null without a type.
         room:
           allOf:
           - $ref: '#/components/schemas/LabsUIDNamedReference'
@@ -6039,6 +6263,7 @@ components:
       - height_mm
       - id
       - image_url
+      - kind
       - label
       - last_audit
       - lifecycle_status
@@ -6899,6 +7124,17 @@ components:
         name:
           type: string
           readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: rack, table, cabinet, shelf or generic.
+        default_rack_units:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Rack height in units (U) copied to a new station of this type
+            when it has none.
         created_at:
           type: string
           format: date-time
@@ -6909,7 +7145,9 @@ components:
           readOnly: true
       required:
       - created_at
+      - default_rack_units
       - id
+      - kind
       - name
       - updated_at
       x-embedded-resource: true
@@ -7070,8 +7308,48 @@ components:
         name:
           type: string
           maxLength: 255
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/StationTypeWriteKindEnum'
+          description: 'Physical kind. When omitted on create, it is read from the
+            name (e.g. ''Rack'').
+
+
+            * `rack` - Rack
+
+            * `table` - Table / workbench
+
+            * `cabinet` - Cabinet
+
+            * `shelf` - Shelving
+
+            * `generic` - Other / unspecified'
+        default_rack_units:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Rack height in U given to new stations of this type. Rack kind
+            only.
       required:
       - name
+    StationTypeWriteKindEnum:
+      enum:
+      - rack
+      - table
+      - cabinet
+      - shelf
+      - generic
+      type: string
+      description: '* `rack` - Rack
+
+        * `table` - Table / workbench
+
+        * `cabinet` - Cabinet
+
+        * `shelf` - Shelving
+
+        * `generic` - Other / unspecified'
     StationUpdate:
       type: object
       description: Reject unsupported keys and return a stable error when SKU is supplied
@@ -7416,6 +7694,11 @@ components:
         url:
           type: string
           readOnly: true
+        detail_url:
+          type: string
+          readOnly: true
+          description: 'Close-up GLB with smoother curves, or an empty string: then
+            use url for close-ups too.'
         sha256:
           type: string
         rotation:
@@ -7426,6 +7709,7 @@ components:
           format: double
         storage_spec: {}
       required:
+      - detail_url
       - id
       - rotation
       - sha256

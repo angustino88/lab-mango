@@ -15,8 +15,31 @@ if TYPE_CHECKING:
     from core.labs.models.resource.location.room import Room
 
 
+class StationKind(models.TextChoices):
+    """What a station physically is. Rack features (U mounting, rack shelves) apply to ``rack`` only."""
+
+    RACK = "rack", "Rack"
+    TABLE = "table", "Table / workbench"
+    CABINET = "cabinet", "Cabinet"
+    SHELF = "shelf", "Shelving"
+    GENERIC = "generic", "Other / unspecified"
+
+
 class StationType(TimeStampedModel, UserStampedModel):
     name = models.CharField(max_length=255, unique=True)
+    kind = models.CharField(
+        max_length=16,
+        choices=StationKind.choices,
+        default=StationKind.GENERIC,
+        db_default=StationKind.GENERIC,
+        help_text="Physical kind of stations of this type. Only rack-kind stations get rack units.",
+    )
+    default_rack_units = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(60)],
+        help_text="Rack height in units (U) copied to a new station of this type when it has none.",
+    )
     visual_model = models.ForeignKey(
         "labs.VisualModelAsset",
         related_name="station_types",
@@ -32,6 +55,14 @@ class StationType(TimeStampedModel, UserStampedModel):
     class Meta:
         app_label = "labs"
         ordering = ("name",)
+        constraints = [
+            models.CheckConstraint(condition=models.Q(kind__in=StationKind.values), name="station_type_kind_valid"),
+            models.CheckConstraint(
+                condition=models.Q(default_rack_units__isnull=True)
+                | models.Q(kind=StationKind.RACK, default_rack_units__range=(1, 60)),
+                name="station_type_rack_units_rack_only",
+            ),
+        ]
 
 
 class Station(ResourceModel, PhysicalLocationNode):

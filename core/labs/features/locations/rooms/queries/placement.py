@@ -29,6 +29,10 @@ Rules and their sources (figures from the standards' common readings; check the 
 - ``off_grid_rotation`` (info): orientation is not a multiple of 90 degrees, so the footprint cannot follow the
   floor-tile grid.
 - ``unmeasured`` (info): the slot has no coordinates, so nothing else could be checked.
+- ``rack_without_units`` (warning): the station type is a rack, but the station has no rack height, so no unit can
+  be mounted and the dashboard shows no rack elevation.
+- ``rack_model_not_rack`` (warning): a rack station shows a built-in model that is not a rack (for example a
+  storage cabinet), so it has no rails.
 
 Each placed station also gets a TIA-606 style grid location: the 600 mm floor tile under the back-left corner of
 its footprint, columns lettered from ``AA`` and rows numbered from ``01`` (``AC07`` = third tile across, seventh
@@ -43,6 +47,7 @@ from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
 
+from core.labs.features.visual_models.public import station_rack_model_warnings
 from core.labs.models.dcim_topology.models import (
     ContainmentZoneType,
     DcimContainmentZone,
@@ -51,7 +56,7 @@ from core.labs.models.dcim_topology.models import (
 )
 from core.labs.models.resource.location.room import Room
 from core.labs.models.resource.location.room_slot import RoomSlot
-from core.labs.models.resource.location.station import Station
+from core.labs.models.resource.location.station import Station, StationKind
 
 TILE_MM = 600
 SERVICE_CLEARANCE_MM = 914  # 36 in
@@ -188,6 +193,9 @@ class Placed:
     slot_code: str
     is_rack: bool
     footprint: Footprint | None
+    # A rack-kind station with no rack height, and the warning for a non-rack model on a rack (both from the data).
+    rack_units_missing: bool = False
+    rack_model_warning: str | None = None
     footprint_assumed: bool = False
     required_front_mm: int = SERVICE_CLEARANCE_MM
     front_clearance_mm: int | None = None
@@ -242,6 +250,7 @@ def review(
     """Fill in clearances and findings of each placed station (see the module docstring for the rules)."""
     measured = [item for item in placed if item.footprint is not None]
     for item in placed:
+        _check_rack_setup(item)
         footprint = item.footprint
         if footprint is None:
             item.findings.append(
@@ -269,6 +278,19 @@ def review(
                 )
             )
     return placed
+
+
+def _check_rack_setup(item):
+    if item.rack_units_missing:
+        item.findings.append(
+            Finding(
+                "rack_without_units",
+                WARNING,
+                "The station type is a rack, but the station has no rack height (U), so nothing can be mounted.",
+            )
+        )
+    if item.rack_model_warning:
+        item.findings.append(Finding("rack_model_not_rack", WARNING, item.rack_model_warning))
 
 
 def _check_bounds_and_overlaps(item, footprint, measured, nodes, room_size):
@@ -413,14 +435,14 @@ def review_room_placement(
     room = Room.objects.get(pk=room_id, deleted_at__isnull=True)
     stations = list(
         Station.objects.filter(room_id=room_id, slot__isnull=False, deleted_at__isnull=True)
-        .select_related("slot")
+        .select_related("slot", "type")
         .order_by("slot__row_index", "slot__col_index", "pk")
     )
     if (station_id is None) != (slot_id is None):
         raise ValidationError({"slot_id": "Provide both station_id and slot_id to preview a move."})
     preview_id = None
     if station_id is not None and slot_id is not None:
-        moving = Station.objects.filter(pk=station_id, deleted_at__isnull=True).first()
+        moving = Station.objects.filter(pk=station_id, deleted_at__isnull=True).select_related("type").first()
         target = RoomSlot.objects.filter(pk=slot_id, room_id=room_id).first()
         if moving is None:
             raise ValidationError({"station_id": "Unknown station."})
@@ -433,8 +455,10 @@ def review_room_placement(
         stations = [item for item in stations if item.pk != moving.pk] + [moving]
         preview_id = moving.pk
 
+    model_warnings = station_rack_model_warnings([station.pk for station in stations])
     placed = []
     for station in stations:
+        rack_kind = station.type is not None and station.type.kind == StationKind.RACK
         slot = station.slot
         degrees = orientation_degrees if station.pk == preview_id else None
         footprint, assumed = station_footprint(station, slot, degrees=degrees)
@@ -444,7 +468,9 @@ def review_room_placement(
                 name=station.name,
                 slot_id=slot.pk,
                 slot_code=slot.slot_code,
-                is_rack=station.rack_units is not None,
+                is_rack=station.rack_units is not None or rack_kind,
+                rack_units_missing=rack_kind and station.rack_units is None,
+                rack_model_warning=model_warnings.get(station.pk),
                 footprint=footprint,
                 footprint_assumed=assumed,
                 required_front_mm=max(SERVICE_CLEARANCE_MM, slot.clearance_width_mm or 0),

@@ -110,6 +110,10 @@ def rack_mounted_rows(*, station_ids):
             "rack_unit",
             "rack_unit_height",
             "rack_face",
+            "rack_mount_type",
+            "rack_zero_u_side",
+            "rack_depth_mm",
+            "rack_shelf_offset_mm",
         )
     )
 

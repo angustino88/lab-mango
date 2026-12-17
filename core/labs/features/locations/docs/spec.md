@@ -68,3 +68,61 @@ The Locations feature represents geographic and facility real-estate topology: c
 | `GET /api/labs/stations/{station_id}/history` | `StationHistoryAPIView` | Lifecycle records as for rooms; each row has `actor` (`{id, username, display_name}`, null when unknown). |
 | `GET` / `PUT` / `DELETE /api/labs/stations/{station_id}/image` | `StationImageAPIView` | As for rooms; station reads return `image_url`. |
 | `GET /api/labs/station-slots/options` | `StationSlotSelectAPIView` | Selector `{id, sku, name}`. |
+
+## Rack stations
+
+- A station type has a `kind` (`rack`, `table`, `cabinet`, `shelf`, `generic`) and, for racks only, a
+  `default_rack_units`. A new type without a kind gets both from its name ("42U Test Rack" → `rack`, 42).
+  A type created outside the API (admin, fixtures) keeps `generic` until its kind is set.
+- A station created with, or moved to, a rack type and no `rack_units` takes the type's height. A set height is
+  never replaced, and it never shrinks below mounted equipment or rack shelves.
+- A bench at a rack station can be a rack shelf: `rack_unit`, `rack_unit_height` and `rack_face`, set together.
+  It must fit inside `rack_units` and must not overlap mounted equipment (checked under the station lock) or
+  another shelf (`bench_rack_no_overlap` exclusion constraint). Moving the bench to another station clears it.
+  Equipment on the shelf already counts toward the station's power and load; the shelf's units count in
+  `rack_units_used` of the mapping payload.
+- Mounted equipment (`PUT /equipment/{id}/placement` with `rack_unit`, `rack_unit_height`, `rack_face`) also takes
+  mount details: `mount_type` (`rails` by default, `shelf`, `ears`, `zero_u`), `zero_u_side` (`left` or `right`,
+  required for `zero_u` only), `depth_mm` (from the mounting face) and `shelf_offset_mm` (`shelf` only). They are
+  stored on the placement, because the same unit can sit differently in different racks.
+  - Units on the same face never share a rack unit (`equipment_placement_rack_no_overlap`, now per face).
+  - Units on opposite faces may share one only when the rack's `depth_mm` and both unit depths are known and
+    `depth + shelf offset` of both fit in the usable depth: rack depth minus 120 mm for posts, doors and cables.
+    Checked under the station lock. A single unit deeper than the usable depth is refused.
+  - A `zero_u` unit sits in a side channel along the rack: it uses no rack units, is not blocked by shelves, and
+    two never overlap in the same channel (`equipment_placement_zero_u_no_overlap`).
+  - The mapping payload's `stations[].rack[]` carries `mount_type`, `zero_u_side`, `depth_mm`, `shelf_offset_mm`
+    and `visual_model_id` (equipment, then product model, then category; the asset is in `visual_models` on a room
+    read). `rack_units_used` counts each unit once, whatever its faces, and leaves out 0U units.
+- Placement review adds `rack_without_units` and `rack_model_not_rack`. Choosing a built-in non-rack model for a
+  rack type or rack station is saved, and the selection response carries a `warnings` entry.
+
+### Repairing existing rack stations
+
+```
+python manage.py audit_rack_stations --place-shelves          # list only, changes nothing
+python manage.py audit_rack_stations --fix --place-shelves    # repair
+```
+
+`--fix` sets the rack height from the type (or `--units N`), shows the sized rack shell that matches the
+station's width, depth and units (run `seed_reference_models` first), and gives each bench with no position the
+lowest free units as a shelf (`--shelf-units`, default 2). A rack-mountable device can instead be mounted at a U
+position from the rack inspector.
+
+## Room geometry, floor tiles and floor load
+
+`Room.geometry`, `Room.floor_tiles` and `Room.floor_load_kn_m2` describe the room for the 3D data hall. Both JSON
+fields are optional (`{}` = not recorded) and normalized on write by `rooms/geometry.py`:
+
+- `geometry` (schema 1): `walls` from `[x_mm, y_mm]` to `[x_mm, y_mm]` in the room frame (the same frame as slot
+  `x_mm`/`y_mm`), `thickness_mm` (default 200) and `openings` (`door`, `double_door`, `window`) at `offset_mm`
+  along the wall with `width_mm`, `sill_mm` and `height_mm` (defaults: door 0 / 2100 mm, window 900 / 1200 mm).
+  Openings must fit their wall and not overlap. `columns` at `x_mm`/`y_mm` with `width_mm`/`depth_mm`.
+- `floor_tiles` (schema 1): `tile_mm` (500, 600 or 610) and the tiles that are not plain solid tiles by `col`/`row`:
+  `perforated` and `grate` with `open_percent` (defaults 25 and 56), and `cutout`. Solid tiles are dropped.
+- The ceiling is `usable_height_m`.
+
+The room mapping and the dashboard layout send all four on each room.
+
+DCIM nodes take an optional `visual_model_id`; the topology read sends those models in `visual_models`. New node
+kinds: `in_row_cooler`, `rear_door_hx`, `fire_panel`, `leak_sensor`.

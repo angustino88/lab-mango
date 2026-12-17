@@ -50,6 +50,8 @@ def test_public_module_is_the_room_station_command_and_query_facade():
         "update_station_slot", "update_station_type",
         # Floor geometry, shared with the DCIM topology bootstrap.
         "Footprint", "overlaps", "station_footprint",
+        # Rack station audit, used by the audit_rack_stations command.
+        "RackAuditRow", "audit_rack_stations",
     }
     imports = {
         ("." * node.level + (node.module or "")): {alias.name for alias in node.names}
@@ -92,7 +94,7 @@ def test_nested_application_and_query_packages_export_explicit_names():
     for layer, names in (
         ("rooms/application", {
             "change_room_lifecycle", "room_images", "create_room", "delete_room", "force_delete_room", "generate_room_slots",
-            "record_room_observation", "update_room",
+            "record_room_observation", "release_room_slot", "reserve_room_slot", "update_room",
         }),
         ("rooms/queries", {
             "get_room", "get_room_for_mapping", "list_room_slots", "list_rooms", "live_room_ids", "room_mapping_rows", "room_observations", "room_slot_mapping_rows", "room_status_history",
@@ -110,7 +112,7 @@ def test_nested_application_and_query_packages_export_explicit_names():
         assert set(_public_names(FEATURE_ROOT / layer / "__init__.py")) == names
     assert set(_public_names(FEATURE_ROOT / "rooms" / "application" / "services.py")) == {
         "change_room_lifecycle", "create_room", "delete_room", "force_delete_room", "generate_room_slots", "record_room_observation",
-        "update_room",
+        "release_room_slot", "reserve_room_slot", "update_room",
     }
     assert set(_public_names(FEATURE_ROOT / "rooms" / "queries" / "selectors.py")) == {
         "get_room", "get_room_for_mapping", "list_room_slots", "list_rooms", "live_room_ids", "room_mapping_rows", "room_observations", "room_slot_mapping_rows", "room_status_history",

@@ -40331,6 +40331,172 @@
         "summary": "Get Rooms Slots by Room ID"
       }
     },
+    "/api/labs/rooms/{room_id}/slots/{slot_id}/actions/release": {
+      "post": {
+        "operationId": "labs_rooms_slots_actions_release_create_by_room_id_slot_id",
+        "description": "End a slot's reservation.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "slot_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Rooms"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomSlotReleaseSerializersRoomSlotDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Release Rooms Slots by Room ID Slot ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/slots/{slot_id}/actions/reserve": {
+      "post": {
+        "operationId": "labs_rooms_slots_actions_reserve_create_by_room_id_slot_id",
+        "description": "Hold a free slot for a team or project, optionally until a date; find-space skips reserved slots.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "slot_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Rooms"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomSlotReserve"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomSlotReserve"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomSlotReserve"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomSlotReserveSerializersRoomSlotDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Reserve Rooms Slots by Room ID Slot ID"
+      }
+    },
     "/api/labs/rooms/filters": {
       "get": {
         "operationId": "labs_rooms_filters_retrieve",
@@ -57622,6 +57788,11 @@
             "type": "string",
             "readOnly": true
           },
+          "detail_url": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Close-up GLB with smoother curves, or an empty string when only the main file exists."
+          },
           "sha256": {
             "type": "string",
             "maxLength": 64
@@ -57668,6 +57839,7 @@
           }
         },
         "required": [
+          "detail_url",
           "id",
           "name",
           "sha256",
@@ -59392,6 +59564,21 @@
             "readOnly": true,
             "nullable": true
           },
+          "rack_unit": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rack_face": {
+            "type": "string",
+            "readOnly": true,
+            "description": "front or rear; blank when not a shelf."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -59441,6 +59628,9 @@
           "lifecycle_status",
           "name",
           "owner",
+          "rack_face",
+          "rack_unit",
+          "rack_unit_height",
           "remark",
           "requested_cooling_w",
           "requested_load_kg",
@@ -60418,6 +60608,29 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "rack_unit": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face."
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true
+          },
+          "rack_face": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RackFaceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
           }
         },
         "required": [
@@ -61926,6 +62139,21 @@
             "readOnly": true,
             "nullable": true
           },
+          "rack_unit": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rack_face": {
+            "type": "string",
+            "readOnly": true,
+            "description": "front or rear; blank when not a shelf."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -61975,6 +62203,9 @@
           "lifecycle_status",
           "name",
           "owner",
+          "rack_face",
+          "rack_unit",
+          "rack_unit_height",
           "remark",
           "requested_cooling_w",
           "requested_load_kg",
@@ -63255,6 +63486,29 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "rack_unit": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face."
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true
+          },
+          "rack_face": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RackFaceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
           }
         },
         "required": [
@@ -66602,6 +66856,11 @@
             "additionalProperties": {},
             "readOnly": true
           },
+          "visual_model_id": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -66634,6 +66893,7 @@
           "room_id",
           "supply_air_temp_c",
           "updated_at",
+          "visual_model_id",
           "width_mm"
         ],
         "x-embedded-resource": true
@@ -66732,6 +66992,11 @@
           "metadata": {
             "type": "object",
             "additionalProperties": {}
+          },
+          "visual_model_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
           }
         },
         "required": [
@@ -66760,10 +67025,14 @@
           "crac",
           "crah",
           "cable_tray",
-          "patch_panel"
+          "patch_panel",
+          "in_row_cooler",
+          "rear_door_hx",
+          "fire_panel",
+          "leak_sensor"
         ],
         "type": "string",
-        "description": "* `ups` - UPS\n* `pdu` - Floor PDU\n* `busway` - Overhead busway\n* `crac` - CRAC cooling unit\n* `crah` - CRAH cooling unit\n* `cable_tray` - Overhead cable tray\n* `patch_panel` - Core switch / patch panel"
+        "description": "* `ups` - UPS\n* `pdu` - Floor PDU\n* `busway` - Overhead busway\n* `crac` - CRAC cooling unit\n* `crah` - CRAH cooling unit\n* `cable_tray` - Overhead cable tray\n* `patch_panel` - Core switch / patch panel\n* `in_row_cooler` - In-row cooler\n* `rear_door_hx` - Rear-door heat exchanger\n* `fire_panel` - Fire alarm / suppression panel\n* `leak_sensor` - Leak detection sensor"
       },
       "DcimNodeUpdateSerializersDcimNodeDetailResponse": {
         "type": "object",
@@ -66909,6 +67178,45 @@
           "heat_load_w",
           "max_inlet_temp_c"
         ]
+      },
+      "DcimVisualModel": {
+        "type": "object",
+        "description": "3D model of a node, as the room mapping sends station models.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string",
+            "readOnly": true
+          },
+          "detail_url": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Close-up GLB, or an empty string: then use url."
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "rotation": {
+            "type": "number",
+            "format": "double"
+          },
+          "surface": {
+            "type": "number",
+            "format": "double"
+          },
+          "storage_spec": {}
+        },
+        "required": [
+          "detail_url",
+          "id",
+          "rotation",
+          "sha256",
+          "surface",
+          "url"
+        ],
+        "x-embedded-resource": true
       },
       "DeliveryUpload": {
         "type": "object",
@@ -72805,6 +73113,28 @@
             "type": "string",
             "readOnly": true
           },
+          "mount_type": {
+            "type": "string",
+            "readOnly": true,
+            "description": "rails, shelf, ears or zero_u; blank when not rack-mounted."
+          },
+          "zero_u_side": {
+            "type": "string",
+            "readOnly": true,
+            "description": "left or right, for a 0U unit."
+          },
+          "depth_mm": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Depth from the mounting face."
+          },
+          "shelf_offset_mm": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true,
+            "description": "For a unit on a shelf: how far behind the mounting face its front sits."
+          },
           "placed_at": {
             "type": "string",
             "format": "date-time",
@@ -72813,8 +73143,10 @@
         },
         "required": [
           "bench",
+          "depth_mm",
           "id",
           "location_note",
+          "mount_type",
           "placed_at",
           "position",
           "rack_face",
@@ -72822,9 +73154,11 @@
           "rack_unit_height",
           "role",
           "room",
+          "shelf_offset_mm",
           "station",
           "storage_compartment",
-          "target_type"
+          "target_type",
+          "zero_u_side"
         ],
         "x-embedded-resource": true
       },
@@ -72910,6 +73244,44 @@
                 "$ref": "#/components/schemas/BlankEnum"
               }
             ]
+          },
+          "mount_type": {
+            "default": "",
+            "description": "Rack placements: how the unit is held. Defaults to rails.\n\n* `rails` - rails\n* `shelf` - shelf\n* `ears` - ears\n* `zero_u` - zero_u",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MountTypeEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "zero_u_side": {
+            "default": "",
+            "description": "Required for a 0U unit: its side channel.\n\n* `left` - left\n* `right` - right",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ZeroUSideEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "depth_mm": {
+            "type": "integer",
+            "maximum": 1500,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Rack placements: depth from the mounting face. Needed for units on both faces of a unit."
+          },
+          "shelf_offset_mm": {
+            "type": "integer",
+            "maximum": 1500,
+            "minimum": 0,
+            "nullable": true,
+            "description": "A unit on a shelf: how far behind the mounting face its front sits."
           },
           "storage_compartment": {
             "type": "string",
@@ -83043,6 +83415,15 @@
           },
           "layout_version": {
             "type": "integer"
+          },
+          "rack": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MappingBenchRack"
+              }
+            ],
+            "nullable": true,
+            "description": "Unit position when the bench is a shelf in a rack station; null when not set."
           }
         },
         "required": [
@@ -83056,6 +83437,27 @@
           "uid"
         ],
         "x-embedded-resource": true
+      },
+      "MappingBenchRack": {
+        "type": "object",
+        "properties": {
+          "rack_unit": {
+            "type": "integer",
+            "description": "Lowest unit of the shelf, 1 = bottom."
+          },
+          "rack_unit_height": {
+            "type": "integer"
+          },
+          "rack_face": {
+            "type": "string",
+            "description": "front or rear."
+          }
+        },
+        "required": [
+          "rack_face",
+          "rack_unit",
+          "rack_unit_height"
+        ]
       },
       "MappingConditions": {
         "type": "object",
@@ -83345,17 +83747,46 @@
           },
           "rack_face": {
             "type": "string"
+          },
+          "mount_type": {
+            "type": "string",
+            "description": "rails, shelf, ears or zero_u."
+          },
+          "zero_u_side": {
+            "type": "string",
+            "nullable": true,
+            "description": "left or right for a 0U unit, else null."
+          },
+          "depth_mm": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Depth from the mounting face, when known."
+          },
+          "shelf_offset_mm": {
+            "type": "integer",
+            "nullable": true,
+            "description": "A unit on a shelf: how far behind the mounting face its front sits."
+          },
+          "visual_model_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "3D library model of the unit (equipment, then product model, then category). Its asset is in visual_models on a room read."
           }
         },
         "required": [
           "category",
+          "depth_mm",
           "equipment_id",
+          "mount_type",
           "name",
           "power_draw_w",
           "rack_face",
           "rack_unit",
           "rack_unit_height",
-          "sku"
+          "shelf_offset_mm",
+          "sku",
+          "visual_model_id",
+          "zero_u_side"
         ]
       },
       "MappingRoom": {
@@ -83393,6 +83824,26 @@
             "format": "decimal",
             "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
             "nullable": true
+          },
+          "usable_height_m": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,6}(?:\\.\\d{0,3})?$",
+            "nullable": true,
+            "description": "Clear height to the ceiling."
+          },
+          "floor_load_kn_m2": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+            "nullable": true,
+            "description": "Rated floor load in kN/m²."
+          },
+          "geometry": {
+            "description": "Walls, door and window openings and columns in mm; {} if not recorded."
+          },
+          "floor_tiles": {
+            "description": "Raised-floor tiles that are not solid; {} if not recorded."
           },
           "conditions": {
             "allOf": [
@@ -83457,6 +83908,16 @@
           "status": {
             "type": "string",
             "description": "usable, blocked or retired."
+          },
+          "reserved_for": {
+            "type": "string",
+            "description": "Who holds the slot (team or project); empty if free."
+          },
+          "reserved_until_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Last day of the reservation."
           }
         },
         "required": [
@@ -83505,7 +83966,7 @@
           "type": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/MappingStationType"
               }
             ],
             "nullable": true
@@ -83657,6 +84118,31 @@
         ],
         "x-embedded-resource": true
       },
+      "MappingStationType": {
+        "type": "object",
+        "description": "The station's type in the mapping graph, with the physical kind the dashboard draws from.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "rack, table, cabinet, shelf or generic. Only rack stations have rack units."
+          },
+          "default_rack_units": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "x-embedded-resource": true
+      },
       "MappingVisualModel": {
         "type": "object",
         "properties": {
@@ -83666,6 +84152,11 @@
           "url": {
             "type": "string",
             "readOnly": true
+          },
+          "detail_url": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Close-up GLB with smoother curves, or an empty string: then use url for close-ups too."
           },
           "sha256": {
             "type": "string"
@@ -83683,6 +84174,7 @@
           }
         },
         "required": [
+          "detail_url",
           "id",
           "rotation",
           "sha256",
@@ -84300,6 +84792,16 @@
           "name",
           "type"
         ]
+      },
+      "MountTypeEnum": {
+        "enum": [
+          "rails",
+          "shelf",
+          "ears",
+          "zero_u"
+        ],
+        "type": "string",
+        "description": "* `rails` - rails\n* `shelf` - shelf\n* `ears` - ears\n* `zero_u` - zero_u"
       },
       "NetworkingProtocolCatalogCreate": {
         "type": "object",
@@ -85409,6 +85911,29 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "rack_unit": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Lowest rack unit (1 = bottom) when the bench is a shelf in a rack station. Set with height and face."
+          },
+          "rack_unit_height": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true
+          },
+          "rack_face": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RackFaceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
           }
         }
       },
@@ -85647,6 +86172,11 @@
           "metadata": {
             "type": "object",
             "additionalProperties": {}
+          },
+          "visual_model_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
           }
         }
       },
@@ -86203,6 +86733,19 @@
             "pattern": "^-?\\d{0,6}(?:\\.\\d{0,3})?$",
             "nullable": true
           },
+          "floor_load_kn_m2": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+            "nullable": true,
+            "description": "Rated distributed floor load in kN/m²."
+          },
+          "geometry": {
+            "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+          },
+          "floor_tiles": {
+            "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+          },
           "floor_plan_revision": {
             "type": "string",
             "maxLength": 64
@@ -86383,6 +86926,21 @@
           "name": {
             "type": "string",
             "maxLength": 255
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StationTypeWriteKindEnum"
+              }
+            ],
+            "description": "Physical kind. When omitted on create, it is read from the name (e.g. 'Rack').\n\n* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
+          },
+          "default_rack_units": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Rack height in U given to new stations of this type. Rack kind only."
           }
         }
       },
@@ -86795,7 +87353,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation or unmeasured."
+            "description": "outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation, unmeasured, rack_without_units or rack_model_not_rack."
           },
           "severity": {
             "allOf": [
@@ -91451,6 +92009,22 @@
             "readOnly": true,
             "nullable": true
           },
+          "floor_load_kn_m2": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Rated distributed floor load in kN/m²."
+          },
+          "geometry": {
+            "readOnly": true,
+            "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+          },
+          "floor_tiles": {
+            "readOnly": true,
+            "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+          },
           "coordinate_unit": {
             "type": "string",
             "readOnly": true
@@ -91556,8 +92130,11 @@
           "created_at",
           "department",
           "floor",
+          "floor_load_kn_m2",
           "floor_plan_revision",
           "floor_plan_url",
+          "floor_tiles",
+          "geometry",
           "group",
           "id",
           "image_url",
@@ -91683,6 +92260,19 @@
             "pattern": "^-?\\d{0,6}(?:\\.\\d{0,3})?$",
             "nullable": true
           },
+          "floor_load_kn_m2": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+            "nullable": true,
+            "description": "Rated distributed floor load in kN/m²."
+          },
+          "geometry": {
+            "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+          },
+          "floor_tiles": {
+            "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
+          },
           "floor_plan_revision": {
             "type": "string",
             "maxLength": 64
@@ -91756,6 +92346,13 @@
             "items": {
               "$ref": "#/components/schemas/DcimNode"
             }
+          },
+          "visual_models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DcimVisualModel"
+            },
+            "description": "Models of the nodes that have one."
           },
           "links": {
             "type": "array",
@@ -92470,6 +93067,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "reserved_for": {
+            "type": "string",
+            "readOnly": true
+          },
+          "reserved_until_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true,
+            "nullable": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -92492,6 +93099,8 @@
           "max_load_kg",
           "orientation_degrees",
           "power_capacity_w",
+          "reserved_for",
+          "reserved_until_date",
           "room_id",
           "row_index",
           "service_status",
@@ -92626,6 +93235,49 @@
         },
         "required": [
           "pagination"
+        ]
+      },
+      "RoomSlotReleaseSerializersRoomSlotDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomSlot"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RoomSlotReserve": {
+        "type": "object",
+        "properties": {
+          "reserved_for": {
+            "type": "string",
+            "description": "Who holds the slot: a team, project or ticket, e.g. \"GPU cluster phase 2\".",
+            "maxLength": 120
+          },
+          "reserved_until_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Last day of the reservation; omit for an open-ended hold."
+          }
+        },
+        "required": [
+          "reserved_for"
+        ]
+      },
+      "RoomSlotReserveSerializersRoomSlotDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomSlot"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "RoomStatusRecord": {
@@ -92812,6 +93464,19 @@
             "format": "decimal",
             "pattern": "^-?\\d{0,6}(?:\\.\\d{0,3})?$",
             "nullable": true
+          },
+          "floor_load_kn_m2": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$",
+            "nullable": true,
+            "description": "Rated distributed floor load in kN/m²."
+          },
+          "geometry": {
+            "description": "Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded."
+          },
+          "floor_tiles": {
+            "description": "Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded."
           },
           "floor_plan_revision": {
             "type": "string",
@@ -93206,6 +93871,13 @@
             "type": "string",
             "nullable": true,
             "description": "'own', or the catalog the shown model is inherited from (station_type, product_model, equipment_category); null when no model applies."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Problems with the shown model that do not block saving, e.g. a cabinet model on a rack station."
           }
         },
         "required": [
@@ -94222,6 +94894,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Physical kind from the station type (rack, table, cabinet, shelf, generic); null without a type."
+          },
           "room": {
             "allOf": [
               {
@@ -94434,6 +95116,7 @@
           "height_mm",
           "id",
           "image_url",
+          "kind",
           "label",
           "last_audit",
           "lifecycle_status",
@@ -95576,6 +96259,21 @@
             "type": "string",
             "readOnly": true
           },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "rack, table, cabinet, shelf or generic."
+          },
+          "default_rack_units": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Rack height in units (U) copied to a new station of this type when it has none."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -95589,7 +96287,9 @@
         },
         "required": [
           "created_at",
+          "default_rack_units",
           "id",
+          "kind",
           "name",
           "updated_at"
         ],
@@ -95816,11 +96516,37 @@
           "name": {
             "type": "string",
             "maxLength": 255
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StationTypeWriteKindEnum"
+              }
+            ],
+            "description": "Physical kind. When omitted on create, it is read from the name (e.g. 'Rack').\n\n* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
+          },
+          "default_rack_units": {
+            "type": "integer",
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Rack height in U given to new stations of this type. Rack kind only."
           }
         },
         "required": [
           "name"
         ]
+      },
+      "StationTypeWriteKindEnum": {
+        "enum": [
+          "rack",
+          "table",
+          "cabinet",
+          "shelf",
+          "generic"
+        ],
+        "type": "string",
+        "description": "* `rack` - Rack\n* `table` - Table / workbench\n* `cabinet` - Cabinet\n* `shelf` - Shelving\n* `generic` - Other / unspecified"
       },
       "StationUpdate": {
         "type": "object",
@@ -96524,6 +97250,11 @@
             "type": "string",
             "readOnly": true
           },
+          "detail_url": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Close-up GLB with smoother curves, or an empty string: then use url for close-ups too."
+          },
           "sha256": {
             "type": "string"
           },
@@ -96538,6 +97269,7 @@
           "storage_spec": {}
         },
         "required": [
+          "detail_url",
           "id",
           "rotation",
           "sha256",
@@ -101238,6 +101970,14 @@
         "required": [
           "file"
         ]
+      },
+      "ZeroUSideEnum": {
+        "enum": [
+          "left",
+          "right"
+        ],
+        "type": "string",
+        "description": "* `left` - left\n* `right` - right"
       },
       "ZoneTypeEnum": {
         "enum": [

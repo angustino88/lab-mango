@@ -2575,6 +2575,18 @@ components:
           format: date
           readOnly: true
           nullable: true
+        rack_unit:
+          type: integer
+          readOnly: true
+          nullable: true
+        rack_unit_height:
+          type: integer
+          readOnly: true
+          nullable: true
+        rack_face:
+          type: string
+          readOnly: true
+          description: front or rear; blank when not a shelf.
         created_at:
           type: string
           format: date-time
@@ -2617,6 +2629,9 @@ components:
       - lifecycle_status
       - name
       - owner
+      - rack_face
+      - rack_unit
+      - rack_unit_height
       - remark
       - requested_cooling_w
       - requested_load_kg
@@ -2780,6 +2795,22 @@ components:
           type: string
           format: date
           nullable: true
+        rack_unit:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Lowest rack unit (1 = bottom) when the bench is a shelf in
+            a rack station. Set with height and face.
+        rack_unit_height:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+        rack_face:
+          oneOf:
+          - $ref: '#/components/schemas/RackFaceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
       required:
       - sku
     BenchCreateSerializersBenchDetailResponse:
@@ -3727,6 +3758,18 @@ components:
           format: date
           readOnly: true
           nullable: true
+        rack_unit:
+          type: integer
+          readOnly: true
+          nullable: true
+        rack_unit_height:
+          type: integer
+          readOnly: true
+          nullable: true
+        rack_face:
+          type: string
+          readOnly: true
+          description: front or rear; blank when not a shelf.
         created_at:
           type: string
           format: date-time
@@ -3769,6 +3812,9 @@ components:
       - lifecycle_status
       - name
       - owner
+      - rack_face
+      - rack_unit
+      - rack_unit_height
       - remark
       - requested_cooling_w
       - requested_load_kg
@@ -4538,6 +4584,22 @@ components:
           type: string
           format: date
           nullable: true
+        rack_unit:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Lowest rack unit (1 = bottom) when the bench is a shelf in
+            a rack station. Set with height and face.
+        rack_unit_height:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+        rack_face:
+          oneOf:
+          - $ref: '#/components/schemas/RackFaceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
       required:
       - sku
     BenchUpdateSerializersBenchDetailResponse:
@@ -4548,6 +4610,9 @@ components:
           $ref: '#/components/schemas/Bench'
       required:
       - data
+    BlankEnum:
+      enum:
+      - ''
     BookingBenchChoice:
       type: object
       properties:
@@ -4919,6 +4984,22 @@ components:
           type: string
           format: date
           nullable: true
+        rack_unit:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+          description: Lowest rack unit (1 = bottom) when the bench is a shelf in
+            a rack station. Set with height and face.
+        rack_unit_height:
+          type: integer
+          maximum: 60
+          minimum: 1
+          nullable: true
+        rack_face:
+          oneOf:
+          - $ref: '#/components/schemas/RackFaceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
     ProblemDetail:
       type: object
       properties:
@@ -4946,6 +5027,14 @@ components:
           $ref: '#/components/schemas/ProblemDetail'
       required:
       - error
+    RackFaceEnum:
+      enum:
+      - front
+      - rear
+      type: string
+      description: '* `front` - front
+
+        * `rear` - rear'
     ResourceImage:
       type: object
       properties:

@@ -27,6 +27,7 @@ class CreateDcimNodeInput:
     airflow_cfm: int | None = None
     is_redundant: bool = False
     metadata: dict[str, Any] = field(default_factory=dict)
+    visual_model_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +50,7 @@ class UpdateDcimNodeInput:
     airflow_cfm: Any = UNSET
     is_redundant: Any = UNSET
     metadata: Any = UNSET
+    visual_model_id: Any = UNSET
 
 
 @dataclass(frozen=True, slots=True)
