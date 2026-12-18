@@ -26,7 +26,8 @@ The [contact sheets](../../../../../docs/screenshots/visual-models/quality-pass)
 isometric, opened, and close-up views. Existing models use the same view settings before and after.
 
 The [rack inspector](../../../../../docs/screenshots/visual-models/quality-pass/rack-inspector.png) loaded
-the revised 42U model and operated its detachable left panel.
+the revised 42U model and operated its detachable left panel. The [bench inspector](../../../../../docs/screenshots/visual-models/quality-pass/bench-inspector.png)
+showed both the keyboard and mouse on the same tray at their typical sizes.
 
 Sizes use the published values or typical dimensions in the brief. The 20-key cabinet uses 50 mm-wide usable
 bays to satisfy the supported storage spec minimum. The thumb-size key fobs are smaller. WP3 retains representative
