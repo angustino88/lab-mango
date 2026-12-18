@@ -63,3 +63,9 @@ def test_keyboard_and_mouse_fit_together_on_embedded_test_rack_tray():
 def test_rack_kvm_defaults_take_precedence_over_the_desktop_switch():
     assert match_reference("Rack KVM Switch", CATEGORY_WORDS) == "rack-kvm-console"
     assert match_reference("ATEN CL5708 KVM switch", PRODUCT_MODEL_WORDS) == "rack-kvm-console"
+
+
+@pytest.mark.parametrize("label", ["Zebra DS2278-SR", "Zebra DS 2278"])
+def test_zebra_ds2278_maps_to_docked_scanner(label):
+    assert match_reference(label, PRODUCT_MODEL_WORDS) == "barcode-scanner-stand"
+    assert match_reference("Zebra ZD421 label printer", PRODUCT_MODEL_WORDS) == "lab-label-printer"

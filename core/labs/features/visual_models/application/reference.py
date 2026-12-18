@@ -234,6 +234,7 @@ CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
 # Specific hardware product model keywords (matched against "<manufacturer> <model name>").
 PRODUCT_MODEL_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"gyc20", "gyc 20"}), "smart-key-cabinet-20"),
+    (frozenset({"ds2278", "ds 2278"}), "barcode-scanner-stand"),
     (frozenset({"thinkpad p16", "precision 7680"}), "workstation-laptop-16"),
     (frozenset({"macbook air 13", "xps 13"}), "laptop-13"),
     (frozenset({"intel nuc", "mac mini"}), "mini-pc"),

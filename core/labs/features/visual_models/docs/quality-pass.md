@@ -39,17 +39,19 @@ dimensions for most existing devices, so this pass does not certify each manufac
 
 The optical mouse uses a curved shell that follows the lower moulding, with a recessed wheel and click seam,
 a cable exit, and optical sensor details underneath. The webcam exposes its lens at rest and retains its sliding
-privacy cover. The barcode scanner has a rounded trigger and side grips. Room and close-up sizes remain within
-the original catalogue tolerances.
+privacy cover. The barcode scanner uses the Zebra DS2278 cordless 2D imager as its design reference, with a
+wide scan head and a desktop charging cradle. The docked model uses an approximate 82 × 184 × 114 mm
+envelope (width × height × depth). The catalogue matches DS2278 product names to the existing scanner key.
+[Zebra DS2200 Series reference](https://www.zebra.com/us/en/products/scanners/general-purpose-handheld-scanners/ds2200-series.html)
 
 | Model | Room triangles | Close-up triangles | Longest close-up texture edge |
 |---|---:|---:|---:|
 | Optical mouse | 1,914 | 8,016 | 2,048 px |
 | Monitor webcam | 1,570 | 2,498 | 2,048 px |
-| Barcode scanner | 1,534 | 2,566 | 2,048 px |
+| Barcode scanner | 2,390 | 3,614 | 2,048 px |
 
 The [comparison sheet](../../../../../docs/screenshots/visual-models/quality-pass/desk-peripheral-refinement.jpg)
-shows the revised models under the same lighting as their previous versions.
+records the first peripheral refinements. The [scanner comparison](../../../../../docs/screenshots/visual-models/quality-pass/zebra-ds2278-scanner.jpg) shows the subsequent DS2278-inspired model.
 
 ## Verification commands
 

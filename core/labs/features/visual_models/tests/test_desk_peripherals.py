@@ -26,7 +26,7 @@ DESK_MODELS = {model.key: model for model in REFERENCE_MODELS if model.key in {r
         ("usb-c-dock", (200, 28, 80)),
         ("multiport-gan-charger", (72, 32, 72)),
         ("monitor-webcam", (95, 44, 25)),  # clip adds 14 mm to the camera head
-        ("barcode-scanner-stand", (70, 160, 95)),
+        ("barcode-scanner-stand", (82, 184, 114)),
         ("desktop-rfid-reader", (100, 20, 70)),
         ("desktop-kvm-switch", (220, 45, 110)),
         ("portable-monitor", (360, 230, 10)),

@@ -11464,54 +11464,143 @@ def monitor_webcam() -> Builder:
     return b
 
 
+def _scanner_shell(
+    b: Builder,
+    material: str,
+    sections: tuple[tuple[float, float, float, float, float], ...],
+    *,
+    axis: str,
+) -> None:
+    """Loft rounded sections given axial position, transverse centre, width, height and radius."""
+    orient, direction = _axis_frame((0, 0, 0), axis)
+    segments = 7 if b.detail == "detail" else 3
+    mesh = b._mesh(material)
+    start = len(mesh.positions)
+    rings = [
+        [(orient(u, v + centre, axial), nu, nv) for u, v, nu, nv in _rounded_rect_loop(w, h, radius, segments)]
+        for axial, centre, w, h, radius in sections
+    ]
+    count = len(rings[0])
+    for row, ring in enumerate(rings):
+        for i, (point, nu, nv) in enumerate(ring):
+            prior = rings[max(0, row - 1)][i][0]
+            following = rings[min(len(rings) - 1, row + 1)][i][0]
+            du, dv, advance = (
+                following[0] - prior[0],
+                following[1] - prior[1] if axis == "z" else prior[2] - following[2],
+                following[2] - prior[2] if axis == "z" else following[1] - prior[1],
+            )
+            slope = -(nu * du + nv * dv) / advance
+            length = math.hypot(1, slope)
+            mesh.positions.append(point)
+            mesh.normals.append(direction(nu / length, nv / length, slope / length))
+            if row < len(rings) - 1:
+                low = start + row * count
+                a, next_a = low + i, low + (i + 1) % count
+                mesh.indices.extend((a, next_a, next_a + count, a, next_a + count, a + count))
+    for row, sign in ((0, -1), (-1, 1)):
+        cap = len(mesh.positions)
+        axial, centre, *_ = sections[row]
+        mesh.positions.append(orient(0, centre, axial))
+        mesh.positions.extend(point for point, _, _ in rings[row])
+        mesh.normals.extend([direction(0, 0, sign)] * (count + 1))
+        for i in range(count):
+            first, second = cap + i + 1, cap + (i + 1) % count + 1
+            mesh.indices.extend((cap, first, second) if sign > 0 else (cap, second, first))
+
+
 def barcode_scanner_stand() -> Builder:
-    """Typical 70 × 160 × 95 mm handheld laser scanner docked in a desktop cradle."""
+    """Zebra DS2278-inspired cordless 2D imager in an approximate desktop charging cradle."""
     b = Builder()
-    b.rounded_box("plastic_matte_black", (0, 0.006, 0), (0.070, 0.012, 0.095), 0.019, axis="y", corner_segs=5)
-    b.rounded_box("plastic_matte_grey", (0, 0.014, -0.010), (0.046, 0.004, 0.055), 0.009, axis="y")
-    b.frustum("rubber", (0, 0.024, -0.010), 0.020, 0.017, 0.016, segments=20)
-    for side in (-1, 1):
-        b.rounded_box("plastic_matte_black", (side * 0.019, 0.030, -0.010), (0.006, 0.030, 0.035), 0.006, axis="x")
-    b.tube(
-        "plastic_matte_grey",
-        [(0, 0.031, -0.010), (0, 0.090, 0.007), (0, 0.109, 0.003), (0, 0.120, -0.003)],
-        0.014,
-        segments=16,
+    # Low presentation cradle. The saddle wraps the heel without obscuring the grip.
+    _scanner_shell(
+        b,
+        "moulded_charcoal",
+        (
+            (0, 0, 0.078, 0.110, 0.012),
+            (0.003, 0, 0.082, 0.114, 0.014),
+            (0.012, 0, 0.081, 0.113, 0.014),
+            (0.017, 0.002, 0.071, 0.102, 0.012),
+        ),
+        axis="y",
     )
-    b.rounded_box("moulded_charcoal", (0, 0.105, 0.019), (0.021, 0.024, 0.010), 0.005)
-    b.rounded_box("red_safety", (0, 0.104, 0.025), (0.015, 0.018, 0.005), 0.005)
-    b.rounded_box("plastic_matte_black", (0, 0.138, 0), (0.063, 0.044, 0.081), 0.012, corner_segs=6)
-    b.rounded_box("moulded_slate", (0, 0.138, 0.043), (0.060, 0.041, 0.005), 0.011, corner_segs=5)
-    for x in (-0.019, 0.019):
-        b.cylinder("stainless_brushed", (x, 0.016, 0.012), 0.0026, 0.0005, segments=12)
-        b.box("cavity", (x, 0.0164, 0.012), (0.003, 0.0003, 0.0006))
-    b.beveled_box("cavity", (0, 0.138, 0.046), (0.050, 0.029, 0.001), 0.0004)
-    b.beveled_box("glass", (0, 0.138, 0.04675), (0.047, 0.025, 0.0005), 0.0002)
-    b.box("red_safety", (0, 0.138, 0.0472), (0.032, 0.00045, 0.00015))
-    b.rounded_box("moulded_slate", (0, 0.147, -0.038), (0.026, 0.011, 0.004), 0.004)
-    b.cylinder("led_green", (0, 0.147, -0.0403), 0.0015, 0.0003, "z", 12)
+    _scanner_shell(
+        b,
+        "moulded_slate",
+        (
+            (0.016, 0.012, 0.061, 0.071, 0.013),
+            (0.024, 0.016, 0.054, 0.060, 0.012),
+            (0.032, 0.020, 0.046, 0.048, 0.011),
+        ),
+        axis="y",
+    )
+    b.rounded_box("cavity", (0, 0.032, -0.019), (0.041, 0.002, 0.043), 0.010, axis="y")
+    for x in (-0.022, 0.022):
+        b.rounded_box("moulded_charcoal", (x, 0.033, -0.024), (0.005, 0.018, 0.034), 0.007, axis="x")
+    for x in (-0.007, 0.007):
+        b.rounded_box("gold", (x, 0.0333, -0.014), (0.0035, 0.0007, 0.007), 0.0014, axis="y")
+    b.beveled_box("led_green", (0, 0.014, 0.054), (0.010, 0.002, 0.003), 0.0008)
+    b.rounded_box("cavity", (0, 0.008, -0.0567), (0.012, 0.004, 0.0008), 0.0014)
+
+    scanner = b.part("docked_imager", (0, 0.029, -0.018), rotation_deg=(7, 0, 0))
+    # Pistol grip narrows above the battery heel and sweeps forward into the head.
+    _scanner_shell(
+        scanner,
+        "moulded_charcoal",
+        (
+            (0.001, 0.003, 0.036, 0.034, 0.011),
+            (0.006, 0.003, 0.039, 0.036, 0.012),
+            (0.020, 0.001, 0.034, 0.032, 0.011),
+            (0.052, -0.004, 0.030, 0.033, 0.010),
+            (0.074, -0.008, 0.035, 0.036, 0.012),
+            (0.099, -0.009, 0.043, 0.044, 0.014),
+            (0.111, -0.006, 0.044, 0.047, 0.014),
+        ),
+        axis="y",
+    )
+    scanner.rounded_box("moulded_slate", (0, 0.079, 0.024), (0.019, 0.024, 0.010), 0.005)
+    scanner.rounded_box("moulded_charcoal", (0, 0.078, 0.029), (0.014, 0.015, 0.004), 0.004)
+
+    # The wide imager face and short, sloped shoulders distinguish it from a tubular laser scanner.
+    _scanner_shell(
+        scanner,
+        "moulded_charcoal",
+        (
+            (-0.039, 0.115, 0.042, 0.026, 0.009),
+            (-0.030, 0.124, 0.050, 0.036, 0.010),
+            (-0.011, 0.130, 0.057, 0.043, 0.011),
+            (0.013, 0.130, 0.064, 0.043, 0.011),
+            (0.039, 0.125, 0.066, 0.037, 0.009),
+            (0.044, 0.123, 0.063, 0.034, 0.008),
+        ),
+        axis="z",
+    )
+    scanner.rounded_box("moulded_slate", (0, 0.123, 0.0446), (0.059, 0.030, 0.002), 0.006)
+    scanner.rounded_box("cavity", (0, 0.123, 0.046), (0.050, 0.022, 0.0016), 0.004)
+    scanner.rounded_box("coated_lens", (0, 0.123, 0.047), (0.046, 0.018, 0.0008), 0.003)
+    scanner.cylinder("cavity", (0, 0.123, 0.0475), 0.005, 0.0006, "z", 18)
+    scanner.cylinder("coated_lens", (0, 0.123, 0.0480), 0.0036, 0.0006, "z", 18)
+    for x in (-0.014, 0.014):
+        scanner.rounded_box("glass", (x, 0.123, 0.0475), (0.0055, 0.005, 0.0006), 0.0014)
+    scanner.rounded_box("led_green", (0, 0.149, 0.003), (0.018, 0.0015, 0.003), 0.001, axis="y")
     b.decal(
-        "scan",
-        textures.power_rating("LASER  /  CLASS 2", "650 nm   ·   < 1 mW", "AVOID EYE EXPOSURE"),
-        (0, 0.1604, 0),
-        0.037,
-        0.016,
-        face="+y",
+        "charger_rating",
+        textures.power_rating("2D IMAGER", "CORDLESS · USB BASE", "CHARGE / STATUS"),
+        (0, 0.004, 0.0571),
+        0.030,
+        0.0058,
     )
-    for side in (-1, 1):
-        # Long elastomer grip pads follow the curve of the moulded handle.
-        b.tube(
-            "moulded_charcoal",
-            [(side * 0.0105, 0.044, -0.003), (side * 0.0105, 0.066, 0.004), (side * 0.0105, 0.086, 0.011)],
-            0.004,
-            segments=14 if b.detail == "detail" else 8,
-        )
     if b.detail == "detail":
+        for x in (-0.027, 0.027):
+            b.cylinder("stainless_brushed", (x, 0.001, 0.015), 0.002, 0.0006, segments=12)
         for side in (-1, 1):
             for i in range(5):
-                y = 0.049 + i * 0.0075
-                z = -0.002 + (y - 0.049) * 0.333
-                b.beveled_box("moulded_slate", (side * 0.014, y, z), (0.0014, 0.0012, 0.005), 0.00045)
+                scanner.beveled_box(
+                    "moulded_slate",
+                    (side * 0.0154, 0.035 + i * 0.004, 0.003 + i * 0.001),
+                    (0.0012, 0.0014, 0.012),
+                    0.00035,
+                )
     return b
 
 
