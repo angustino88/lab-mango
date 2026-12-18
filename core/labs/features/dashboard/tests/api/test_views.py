@@ -554,7 +554,9 @@ class TestDashboardBenchDetailAPI:
         assert response.status_code == 200
         data = response.json()["data"]
         assert data["current_booking"]["booking_code"] == (current_code if sees_code else "")
-        assert [b["booking_code"] for b in data["upcoming_bookings"]] == [upcoming_code if sees_code else ""]
+        # The in-progress booking is listed among the upcoming ones too.
+        expected = {current_code, upcoming_code} if sees_code else {""}
+        assert {b["booking_code"] for b in data["upcoming_bookings"]} == expected
         body = response.content.decode()
         assert sees_code or (current_code not in body and upcoming_code not in body)
 
