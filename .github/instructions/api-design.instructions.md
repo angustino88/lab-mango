@@ -38,6 +38,10 @@ Do not restate those rules elsewhere; cite them by rule ID.
   `x-embedded-resource` (REL-15). Enums are `{value, label}` (ENU-1); booleans `is_`/`has_`/`can_` (NAM-2);
   date-times `_at`, dates `_date` (NAM-3).
 - Status changes are actions `POST .../{id}/actions/<verb>`, never a writable `status` field (ACT-1, ACT-3).
+- Date and time range filters are `<field>_after` (inclusive) / `<field>_before` (exclusive), never `_from` /
+  `_to` (QRY-5). Parse them with `core/common/api/temporal_query.py` (`TemporalBoundField`,
+  `TemporalRangeQueryMixin`) so a blank value, an equal or reversed pair and a naive datetime are a `400`
+  (QRY-4, ADR 003). Do not copy `from_date` / `to_date` from older endpoints.
 - `/options` endpoints return only `id`, `sku`, `name`; `sku` is a stable string or `null`; search is `q`;
   one shared base in `core/common/api`; enums get no `/options` (OPT-1 to OPT-13). Route naming, lookup classes
   and the route ledger: `docs/architecture/decisions/002-catalog-and-selector-api.md`.
