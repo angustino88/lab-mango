@@ -9,6 +9,9 @@ Version 2 adds, and version 1 refuses:
 - ``requires`` on any actuator: actuators that must be open first (a KVM screen needs its drawer out);
 - ``linked`` on an actuator with ``requires``: it also opens as soon as they are all open (a monitor that stands
   up as its carriage slides out, and folds flat when it slides back in);
+- ``group`` on an actuator: actuators with the same group open and close together (both monitor carriages);
+- ``exclusive: false`` on a slide: it may stay out while other drawers open, and opening it closes none (a
+  keyboard tray or monitor carriage; by default one drawer is out at a time, as a tip-over interlock);
 - models with moving parts and no compartments (a laptop lid), and hinges that cover no compartment.
 Any version may give a compartment ``holds``: the one equipment category it carries (a monitor carriage holds
 "Display"). Such a compartment is listed only once a device of that category is there, and takes nothing else.
@@ -169,8 +172,20 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
                     raise InvalidStorageSpec(f"actuators[{index}].linked must be a boolean, true only with requires.")
                 if raw["linked"]:
                     extra["linked"] = True
-        elif "requires" in raw or "snap_deg" in raw or "linked" in raw:
-            raise InvalidStorageSpec(f"actuators[{index}]: requires, linked and snap_deg need schema_version 2.")
+            if "group" in raw:
+                group = raw["group"]
+                if not isinstance(group, str) or not COMPARTMENT_ID_RE.match(group):
+                    raise InvalidStorageSpec(f"actuators[{index}].group must be a short lowercase name.")
+                extra["group"] = group
+            if "exclusive" in raw:
+                if not isinstance(raw["exclusive"], bool) or kind != "slide":
+                    raise InvalidStorageSpec(f"actuators[{index}].exclusive must be a boolean, on a slide.")
+                if not raw["exclusive"]:
+                    extra["exclusive"] = False
+        elif any(key in raw for key in ("requires", "snap_deg", "linked", "group", "exclusive")):
+            raise InvalidStorageSpec(
+                f"actuators[{index}]: requires, linked, group, exclusive and snap_deg need schema_version 2."
+            )
 
         actuator_nodes[node] = kind
         if kind == "detach":

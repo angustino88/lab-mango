@@ -95,8 +95,18 @@ def test_the_carriages_hold_displays_and_slide_with_their_carriage():
     ]
     # They come last, so the other tiers keep their levels whether or not the carriages are shown.
     assert [c["id"] for c in spec["compartments"][-2:]] == CARRIAGES
-    slides = {a["node"]: a["compartment_id"] for a in spec["actuators"] if a["node"] in CARRIAGES}
-    assert slides == {"monitor_left": "monitor_left", "monitor_right": "monitor_right"}
+    slides = {
+        a["node"]: (a["compartment_id"], a["group"], a["exclusive"])
+        for a in spec["actuators"]
+        if a["node"] in CARRIAGES
+    }
+    # Both carriages move together, and they and the keyboard tray stay out while other drawers open.
+    assert slides == {
+        "monitor_left": ("monitor_left", "monitors", False),
+        "monitor_right": ("monitor_right", "monitors", False),
+    }
+    keyboard = next(a for a in spec["actuators"] if a["node"] == "keyboard_tray")
+    assert keyboard["exclusive"] is False and "group" not in keyboard
 
 
 def test_a_monitor_folds_flat_in_the_rack_and_stands_up_when_its_carriage_is_out():
@@ -116,8 +126,13 @@ def test_a_monitor_folds_flat_in_the_rack_and_stands_up_when_its_carriage_is_out
         assert carriage["attach_to_node"] == screen
         assert tilt.rest_rotation_deg == (-90.0, 0.0, 0.0)
         assert actuators[screen] == {
-            "node": screen, "kind": "hinge", "axis": "x", "open_angle_deg": 90.0, "covers_compartments": [],
-            "requires": [carriage["id"]], "linked": True,
+            "node": screen,
+            "kind": "hinge",
+            "axis": "x",
+            "open_angle_deg": 90.0,
+            "covers_compartments": [],
+            "requires": [carriage["id"]],
+            "linked": True,
         }
         hinge_y = pivot[1] + hinge[1]
         # Folded: 60 mm of monitor on its back plate, under the rail's top cap, and inside the cabinet.
@@ -147,8 +162,34 @@ def test_linked_needs_requires_and_schema_version_2():
         with pytest.raises(InvalidStorageSpec):
             validate_storage_spec({**base, "actuators": [base["actuators"][0], bad]})
     with pytest.raises(InvalidStorageSpec):
-        validate_storage_spec({"schema_version": 1, "compartments": [], "actuators": [
-            {"node": "door", "kind": "hinge", "axis": "y", "open_angle_deg": 90, "linked": False}]})
+        validate_storage_spec(
+            {
+                "schema_version": 1,
+                "compartments": [],
+                "actuators": [{"node": "door", "kind": "hinge", "axis": "y", "open_angle_deg": 90, "linked": False}],
+            }
+        )
+
+
+def test_group_and_exclusive_need_schema_version_2_and_valid_values():
+    slide = {"node": "carriage", "kind": "slide", "axis": "z", "travel_m": 0.25}
+    spec = {"schema_version": 2, "compartments": [], "actuators": [{**slide, "group": "monitors", "exclusive": False}]}
+    assert validate_storage_spec(spec)["actuators"][0] == {
+        **slide,
+        "compartment_id": None,
+        "requires": [],
+        "group": "monitors",
+        "exclusive": False,
+    }
+    assert (
+        "exclusive" not in validate_storage_spec({**spec, "actuators": [{**slide, "exclusive": True}]})["actuators"][0]
+    )
+    hinge = {"node": "door", "kind": "hinge", "axis": "y", "open_angle_deg": 90}
+    for bad in ({**slide, "group": "Monitors!"}, {**slide, "exclusive": "no"}, {**hinge, "exclusive": False}):
+        with pytest.raises(InvalidStorageSpec):
+            validate_storage_spec({**spec, "actuators": [bad]})
+    with pytest.raises(InvalidStorageSpec):
+        validate_storage_spec({"schema_version": 1, "compartments": [], "actuators": [{**slide, "group": "monitors"}]})
 
 
 def test_holds_must_be_a_category_name():
@@ -183,7 +224,9 @@ def test_the_carriage_tiers_appear_only_once_a_monitor_is_on_the_bench(rack_benc
     assert not set(CARRIAGES) & set(ids)
     assert {s["holds"] for s in before["surfaces"]} == {None}
     mapping = list_bench_mappings(bench_id=rack_bench.pk)["data"]["benches"]
-    assert not set(CARRIAGES) & {s["compartment_id"] for s in next(b for b in mapping if b["id"] == rack_bench.pk)["surfaces"]}
+    assert not set(CARRIAGES) & {
+        s["compartment_id"] for s in next(b for b in mapping if b["id"] == rack_bench.pk)["surfaces"]
+    }
 
     screen = assign(rack_bench, monitor())
     after = layout(client, rack_bench)
@@ -223,7 +266,9 @@ def test_storage_lists_a_carriage_once_a_monitor_is_stored_and_takes_only_monito
     url = f"/api/labs/stations/{cabinet.pk}/storage-layout"
     actor = grant_labs_role(UserFactory(), "coord")
     pc = ComputingEquipmentFactory()
-    place_equipment(PlaceEquipmentInput(equipment_id=pc.pk, station_id=cabinet.pk, storage_compartment=""), actor=actor)
+    place_equipment(
+        PlaceEquipmentInput(equipment_id=pc.pk, station_id=cabinet.pk, storage_compartment=""), actor=actor
+    )
     data = client.get(url).json()["data"]
     assert not set(CARRIAGES) & {c["id"] for c in data["compartments"]}
 
@@ -237,7 +282,14 @@ def test_storage_lists_a_carriage_once_a_monitor_is_stored_and_takes_only_monito
     body = {
         "version": data["version"],
         "revision": data["revision"],
-        "items": [{"equipment_id": pc.pk, "assignment_id": pc_item["assignment_id"], "compartment_id": "monitor_left", "position": None}],
+        "items": [
+            {
+                "equipment_id": pc.pk,
+                "assignment_id": pc_item["assignment_id"],
+                "compartment_id": "monitor_left",
+                "position": None,
+            }
+        ],
     }
     refused = client.put(url, body, format="json")
     assert refused.status_code == 422, refused.data

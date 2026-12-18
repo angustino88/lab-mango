@@ -3839,15 +3839,28 @@ def embedded_test_rack() -> Builder:
         "actuators": [
             {"node": "tray_lower", "kind": "slide", "axis": "z", "travel_m": 0.45, "compartment_id": "tray_lower"},
             {"node": "tray_esd", "kind": "slide", "axis": "z", "travel_m": 0.45, "compartment_id": "tray_esd"},
+            # The working position is both monitors up and the keyboard out: those stay out while other drawers open,
+            # and the two carriages slide out and in together.
             {
                 "node": "keyboard_tray",
                 "kind": "slide",
                 "axis": "z",
                 "travel_m": 0.27,
                 "compartment_id": "keyboard_tray",
+                "exclusive": False,
             },
-            {"node": "monitor_left", "kind": "slide", "axis": "z", "travel_m": 0.25, "compartment_id": "monitor_left"},
-            {"node": "monitor_right", "kind": "slide", "axis": "z", "travel_m": 0.25, "compartment_id": "monitor_right"},
+            *(
+                {
+                    "node": cid,
+                    "kind": "slide",
+                    "axis": "z",
+                    "travel_m": 0.25,
+                    "compartment_id": cid,
+                    "group": "monitors",
+                    "exclusive": False,
+                }
+                for cid in ("monitor_left", "monitor_right")
+            ),
             # Each monitor stands up as its carriage slides out and folds flat as it slides back in.
             *(
                 {
