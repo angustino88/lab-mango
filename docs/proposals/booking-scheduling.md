@@ -109,7 +109,8 @@ Tokens are compared by hash lookup, never stored in clear.
 ## Migrations
 
 `labs/0003_bench_booking_series` (new table and a nullable FK with an index on `labs_benchbooking`),
-`labs/0004_bench_booking_limit`, `labs/0005_booking_calendar_feed`. All additive. The FK index on the bookings
+`labs/0004_bench_booking_limit`, `labs/0005_booking_calendar_feed`. All additive; since 2026-12-18 they are
+folded into `labs/0001_initial` (the database is blank). The FK index on the bookings
 table is built without `CONCURRENTLY`, which briefly blocks writes to bench bookings on a large table; build it
 concurrently first if the table is large in production (not verified).
 

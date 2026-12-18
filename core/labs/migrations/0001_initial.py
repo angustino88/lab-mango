@@ -75,8 +75,16 @@ Written plan (AGENTS.md rule 6), 2026-12-16: `0002_station_kind_rack_shelves` (S
 at the end under ADR 005, operations unchanged, without its data step: the database is blank, so there are no station
 types to classify (new types are classified by `create_station_type`). Verified by migrating two fresh databases,
 before and after the fold, and comparing `pg_dump --schema-only`: identical. Rollback: restore 0002 from git history.
+
+Written plan (AGENTS.md rule 6), 2026-12-18: `0002_service_record_unique_event` (the
+`service_record_unique_event` unique constraint), `0003_bench_booking_series` (BenchBookingSeries, BenchBooking.series
+and the six series constraints), `0004_bench_booking_limit` (BenchBookingLimit) and `0005_booking_calendar_feed`
+(BookingCalendarFeed) are folded in at the end, in that order, operations unchanged, under ADR 005 (one initial
+migration per app; the database is blank). A local database that applied those four files only needs their
+`django_migrations` rows deleted (the schema is the same). Rollback: restore the four files from git history.
 """
 
+import datetime
 import uuid
 from decimal import Decimal
 
@@ -16038,5 +16046,334 @@ class Migration(migrations.Migration):
                 ),
                 name='equipment_placement_layout_range',
             ),
+        ),
+        # Folded from 0002_service_record_unique_event.
+        migrations.AddConstraint(
+            model_name="resourceservicerecord",
+            constraint=models.UniqueConstraint(
+                fields=(
+                    "resource_content_type",
+                    "resource_object_id",
+                    "kind",
+                    "performed_at",
+                ),
+                name="service_record_unique_event",
+            ),
+        ),
+        # Folded from 0003_bench_booking_series.
+        migrations.CreateModel(
+            name="BenchBookingSeries",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("reason", models.TextField(blank=True, default="")),
+                (
+                    "weekdays",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.PositiveSmallIntegerField(),
+                        help_text="ISO weekdays the series repeats on: 1 = Monday ... 7 = Sunday.",
+                        size=None,
+                    ),
+                ),
+                (
+                    "interval_weeks",
+                    models.PositiveSmallIntegerField(default=1, help_text="1 = every week, 2 = every other week."),
+                ),
+                (
+                    "starts_on",
+                    models.DateField(help_text="First date the rule may produce, in time_zone."),
+                ),
+                (
+                    "ends_on",
+                    models.DateField(help_text="Last date the rule may produce, in time_zone (inclusive)."),
+                ),
+                ("start_time", models.TimeField()),
+                ("end_time", models.TimeField()),
+                ("time_zone", models.CharField(max_length=64)),
+                ("idempotency_key", models.UUIDField(blank=True, null=True)),
+                (
+                    "request_hash",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "bench",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="booking_series",
+                        to="labs.bench",
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "project",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="bench_booking_series",
+                        to="labs.labproject",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-created",),
+            },
+        ),
+        migrations.AddField(
+            model_name="benchbooking",
+            name="series",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="The recurring series this booking was created from, if any.",
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="bookings",
+                to="labs.benchbookingseries",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("end_time__gt", models.F("start_time"))),
+                name="bench_series_valid_times",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("ends_on__gte", models.F("starts_on"))),
+                name="bench_series_valid_dates",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "ends_on__lte",
+                        django.db.models.expressions.CombinedExpression(
+                            models.F("starts_on"),
+                            "+",
+                            models.Value(datetime.timedelta(days=183)),
+                        ),
+                    )
+                ),
+                name="bench_series_max_span",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("interval_weeks__gte", 1), ("interval_weeks__lte", 4)),
+                name="bench_series_valid_interval",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("weekdays", []), _negated=True),
+                name="bench_series_has_weekdays",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("idempotency_key__isnull", False)),
+                fields=("creator", "idempotency_key"),
+                name="bench_series_creator_key_uniq",
+            ),
+        ),
+        # Folded from 0004_bench_booking_limit.
+        migrations.CreateModel(
+            name="BenchBookingLimit",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "max_horizon_days",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="How many days ahead a booking may start.",
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(1)],
+                    ),
+                ),
+                (
+                    "max_active_bookings",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="Upcoming or running bookings one person may hold on benches this rule covers.",
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(1)],
+                    ),
+                ),
+                (
+                    "max_hours_per_week",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="Booked hours one person may hold per calendar week (Monday to Sunday, local time).",
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(1)],
+                    ),
+                ),
+                (
+                    "bench_type",
+                    models.OneToOneField(
+                        blank=True,
+                        help_text="Empty: the default for benches whose type has no row of its own.",
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="booking_limit",
+                        to="labs.benchtype",
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+            ],
+            options={
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("bench_type",),
+                        name="bench_booking_limit_one_default",
+                        nulls_distinct=False,
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(
+                                ("max_horizon_days__isnull", True),
+                                ("max_horizon_days__gte", 1),
+                                _connector="OR",
+                            ),
+                            models.Q(
+                                ("max_active_bookings__isnull", True),
+                                ("max_active_bookings__gte", 1),
+                                _connector="OR",
+                            ),
+                            models.Q(
+                                ("max_hours_per_week__isnull", True),
+                                ("max_hours_per_week__gte", 1),
+                                _connector="OR",
+                            ),
+                        ),
+                        name="bench_booking_limit_positive",
+                    ),
+                ],
+            },
+        ),
+        # Folded from 0005_booking_calendar_feed.
+        migrations.CreateModel(
+            name="BookingCalendarFeed",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("token_hash", models.CharField(max_length=64, unique=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "user",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="booking_calendar_feed",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
         ),
     ]
