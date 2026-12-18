@@ -49,6 +49,14 @@ class TestFeed:
         assert mine.booking_code not in body
         assert "SUMMARY:Lab booking: Bench 01" in body
 
+    def test_reset_response_with_the_secret_url_is_not_stored(self, api_client):
+        # D-11: the reset body holds the feed's only credential; browsers and proxies must not keep it.
+        response = api_client.post(f"{FEED}/actions/reset")
+
+        assert response.status_code == 200
+        assert response.json()["data"]["url"]
+        assert response["Cache-Control"] == "no-store"
+
     def test_reset_invalidates_the_old_url_and_disable_turns_it_off(self, api_client):
         first = api_client.post(f"{FEED}/actions/reset").json()["data"]["url"]
         second = api_client.post(f"{FEED}/actions/reset").json()["data"]["url"]

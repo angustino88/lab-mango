@@ -30,6 +30,21 @@ def _approval_action(booking_id, action):
     return f"/api/labs/bench-bookings/{booking_id}/actions/{action}"
 
 
+# (method, url, body) for each booking write that must hide another user's booking (D-02).
+_OTHER_USERS_WRITES = [
+    pytest.param(lambda pk, code: ("patch", _detail(pk), {"reason": "Hijacked"}), id="patch-id"),
+    pytest.param(lambda pk, code: ("patch", _detail_by_code(code), {"reason": "Hijacked"}), id="patch-code"),
+    pytest.param(
+        lambda pk, code: ("post", f"{_detail(pk)}/actions/cancel", {"reason": "Hijacked"}), id="cancel-id"
+    ),
+    pytest.param(
+        lambda pk, code: ("post", f"{_detail_by_code(code)}/actions/cancel", {"reason": "Hijacked"}),
+        id="cancel-code",
+    ),
+    pytest.param(lambda pk, code: ("post", f"{_detail(pk)}/actions/complete", {}), id="complete-id"),
+]
+
+
 def _idempotency_headers(key=None):
     return {"HTTP_IDEMPOTENCY_KEY": key or str(uuid.uuid4())}
 
@@ -232,6 +247,70 @@ class TestGetAndUpdateEndpoints:
 
         assert response.status_code == 200
         assert response.json()["data"]["id"] == booking.pk
+
+    @pytest.mark.parametrize("write", _OTHER_USERS_WRITES)
+    def test_other_user_cannot_change_booking_and_gets_404(self, make_booking, future_window, write):
+        # D-02: writes answered 403 for another user's booking and 404 for a missing one, so ids and
+        # codes (the agent login) could be confirmed. Out of scope must look exactly like missing.
+        starts_at, ends_at = future_window
+        booking = make_booking(starts_at=starts_at, ends_at=ends_at, code="BOOKING-PRIVATE03")
+        client = APIClient()
+        client.force_authenticate(user=grant_labs_role(UserFactory(username="booking-write-outsider"), "member"))
+        method, url, body = write(booking.pk, booking.booking_code)
+
+        response = getattr(client, method)(url, body, format="json")
+        missing = getattr(client, method)(*write(999999, "BOOKING-DOES-NOT-EXIST")[1:], format="json")
+
+        assert response.status_code == 404
+        assert missing.status_code == 404
+        assert response.json()["error"]["code"] == missing.json()["error"]["code"] == "not_found"
+        assert response.json()["error"]["message"] == missing.json()["error"]["message"]
+        stored = BenchBooking.objects.get(pk=booking.pk)
+        assert (stored.status, stored.reason, stored.cancellation_reason) == (
+            booking.status,
+            booking.reason,
+            booking.cancellation_reason,
+        )
+
+    @pytest.mark.parametrize("write", _OTHER_USERS_WRITES)
+    def test_other_user_gets_404_with_idempotency_key(self, make_booking, future_window, write):
+        starts_at, ends_at = future_window
+        booking = make_booking(starts_at=starts_at, ends_at=ends_at, code="BOOKING-PRIVATE04")
+        client = APIClient()
+        client.force_authenticate(user=grant_labs_role(UserFactory(username="booking-write-outsider-key"), "member"))
+        method, url, body = write(booking.pk, booking.booking_code)
+
+        response = getattr(client, method)(url, body, format="json", **_idempotency_headers())
+
+        assert response.status_code == 404
+
+    def test_coordinator_can_cancel_another_users_booking_by_code(self, make_booking, future_window):
+        starts_at, ends_at = future_window
+        booking = make_booking(starts_at=starts_at, ends_at=ends_at, code="BOOKING-COORDCANCEL")
+        coordinator = _grant_role(UserFactory(username="booking-cancel-coordinator"), LabsRole.COORDINATOR)
+        client = APIClient()
+        grant_labs_role(coordinator, "member")
+        client.force_authenticate(user=coordinator)
+
+        response = client.post(
+            f"{_detail_by_code(booking.booking_code)}/actions/cancel", {"reason": "Lab closed"}, format="json"
+        )
+
+        assert response.status_code == 200
+        assert response.json()["data"]["status"]["value"] == "cancelled"
+
+    def test_coordinator_can_patch_another_users_booking(self, make_booking, future_window):
+        starts_at, ends_at = future_window
+        booking = make_booking(starts_at=starts_at, ends_at=ends_at)
+        coordinator = _grant_role(UserFactory(username="booking-patch-coordinator"), LabsRole.COORDINATOR)
+        client = APIClient()
+        grant_labs_role(coordinator, "member")
+        client.force_authenticate(user=coordinator)
+
+        response = client.patch(_detail(booking.pk), {"reason": "Moved by coordinator"}, format="json")
+
+        assert response.status_code == 200
+        assert response.json()["data"]["reason"] == "Moved by coordinator"
 
     def test_patch_by_code_updates_booking(self, api_client, bench, make_booking, future_window):
         starts_at, ends_at = future_window
