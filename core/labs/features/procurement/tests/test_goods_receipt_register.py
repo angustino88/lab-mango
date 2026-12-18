@@ -109,6 +109,42 @@ def test_search_matches_requisition_and_receipt_numbers_and_supplier(client):
     assert _numbers(client.get(REGISTER, {"q": "no such supplier"})) == []
 
 
+def _received_at(client, at):
+    requisition_id, item_id, document_id = _ordered_with_evidence(client, quantity=1)
+    response = client.post(
+        f"{BASE}/{requisition_id}/receipts",
+        {"received_at": at, "lines": [{"item_id": item_id, "quantity_accepted": 1}], "document_ids": [document_id]},
+        format="json",
+        HTTP_IF_MATCH=_etag(client, requisition_id)[0],
+    )
+    assert response.status_code == 201, response.content
+    return response.json()["data"]
+
+
+def test_register_filters_by_received_day_in_the_server_time_zone(client, settings):
+    settings.TIME_ZONE = "Asia/Ho_Chi_Minh"
+    late_evening = _received_at(client, "2026-12-10T23:30:00+07:00")  # 16:30 UTC, 10 Dec in Ho Chi Minh City
+    next_morning = _received_at(client, "2026-12-10T17:30:00Z")  # 00:30 on 11 Dec in Ho Chi Minh City
+    week_later = _received_at(client, "2026-12-17T09:00:00+07:00")
+
+    def numbers(**params):
+        return set(_numbers(client.get(REGISTER, params)))
+
+    assert numbers(received_from="2026-12-10", received_to="2026-12-10") == {late_evening["receipt_number"]}
+    assert numbers(received_from="2026-12-11") == {next_morning["receipt_number"], week_later["receipt_number"]}
+    assert numbers(received_to="2026-12-11") == {late_evening["receipt_number"], next_morning["receipt_number"]}
+    assert numbers(received_from="2026-12-12", received_to="2026-12-16") == set()
+    counted = client.get(REGISTER, {"received_from": "2026-12-11", "page_size": 1})
+    assert counted.json()["meta"]["pagination"]["count"] == 2
+
+
+def test_received_range_must_run_forwards_and_take_days(client):
+    backwards = client.get(REGISTER, {"received_from": "2026-12-11", "received_to": "2026-12-10"})
+    assert backwards.status_code == 400, backwards.content
+    assert "received_to" in backwards.content.decode()
+    assert client.get(REGISTER, {"received_from": "11/12/2026"}).status_code == 400
+
+
 def test_unknown_state_and_unknown_filters_are_rejected(client):
     assert client.get(REGISTER, {"state": "lost"}).status_code == 400
     assert client.get(REGISTER, {"colour": "red"}).status_code == 400

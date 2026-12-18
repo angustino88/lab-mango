@@ -81,11 +81,11 @@ All paths are under `/api/labs/`. Writes to a requisition require `If-Match` wit
 ### Register and queries
 | Method & Path | Purpose |
 |---|---|
-| `GET requisitions` | Paginated register. Filters: `status`, `q` (number, vendor, PO, notes, line text), `overdue`, `shared_with_me`, `ordering`. Rows carry `is_overdue`. |
+| `GET requisitions` | Paginated register. Filters: `status`, `q` (number, vendor, PO, notes, line text), `overdue`, `shared_with_me`, `ordering`, day ranges `request_date_from`/`request_date_to` and `needed_by_from`/`needed_by_to` (YYYY-MM-DD, ends included; no needed-by date is outside a needed-by range). Rows carry `is_overdue`. |
 | `POST requisitions` | Create a draft. |
 | `GET requisitions/summary` | Totals for the whole filtered register (`shared_with_me`, `q`): per-status counts, overdue, awaiting delivery, vendors, lines, estimated totals per currency (cancelled excluded). |
-| `GET requisition-lines/outstanding` | Ordered lines not yet fully received, across requisitions (`q`, `overdue`, `requisition_id`, `receivable`), with `days_late`, the requisition ETag and `can_receive` (whether the caller may receive the line; `receivable=true` keeps only those). |
-| `GET goods-receipts` | Goods receipt register across requisitions (`state`, `q`, `receivable`), each row with `can_receive`. |
+| `GET requisition-lines/outstanding` | Ordered lines not yet fully received, across requisitions (`q`, `overdue`, `requisition_id`, `receivable`, `needed_by_from`/`needed_by_to`), with `days_late`, the requisition ETag and `can_receive` (whether the caller may receive the line; `receivable=true` keeps only those). |
+| `GET goods-receipts` | Goods receipt register across requisitions (`state`, `q`, `receivable`, `received_from`/`received_to`: delivery day in the server time zone), each row with `can_receive`. |
 | `GET requisitions/{id}` | Detail with `access`, `receiving` summary, `approval`, `is_overdue` and the `can_*` flags the UI uses. |
 
 ### Drafting and collaboration

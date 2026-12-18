@@ -2,6 +2,7 @@
 
 import hashlib
 from dataclasses import dataclass
+from datetime import date
 from typing import IO, Any
 
 from django.contrib.postgres.expressions import ArraySubquery
@@ -11,6 +12,7 @@ from django.db.models.functions import Coalesce
 from core.common.queries.text_search import text_search_q
 from core.labs.features.procurement.exceptions import RequisitionDocumentIntegrityFailed, RequisitionNotFound
 from core.labs.features.procurement.queries.audit import canonical_json
+from core.labs.features.procurement.queries.date_ranges import timestamp_day_range_q
 from core.labs.features.procurement.queries.visibility import visible_requisitions, with_receive_access
 from core.labs.models import (
     GoodsReceipt,
@@ -133,14 +135,21 @@ RECEIPT_STATES = ("active", "voided", "awaiting_signature")
 
 
 def list_all_goods_receipts(
-    *, actor, state: str | None = None, search: str = "", receivable: bool = False
+    *,
+    actor,
+    state: str | None = None,
+    search: str = "",
+    receivable: bool = False,
+    received_from: date | None = None,
+    received_to: date | None = None,
 ) -> QuerySet[GoodsReceipt]:
     """Goods receipts across the requisitions ``actor`` may see, newest delivery first (Receiving Management).
 
     ``state``: ``active``, ``voided`` or ``awaiting_signature`` (active, no signed record uploaded yet).
     ``search`` matches the requisition or receipt number digits, the supplier, delivery note and carrier.
     Each row says whether ``actor`` may receive on its requisition (``can_receive``: upload the signed copy,
-    void); ``receivable`` keeps only those.
+    void); ``receivable`` keeps only those. ``received_from`` / ``received_to`` keep receipts delivered on a day in
+    that range (the server's time zone), ends included.
     """
     receipts = with_receive_access(
         visible_requisitions(GoodsReceipt.objects.all(), actor, prefix="requisition__"),
@@ -164,6 +173,7 @@ def list_all_goods_receipts(
             uploaded_at__gt=OuterRef("recorded_at"),
         )
         receipts = receipts.exclude(Exists(signed))
+    receipts = receipts.filter(timestamp_day_range_q("received_at", received_from, received_to))
     term = search.strip()
     if term:
         matches = text_search_q(term, ("requisition__supplier", "delivery_note_number", "carrier"))

@@ -1168,12 +1168,33 @@ class GoodsReceiptRegisterSerializer(GoodsReceiptSerializer):
         read_only_fields = fields
 
 
+def _day_field(help_text: str) -> serializers.DateField:
+    return serializers.DateField(required=False, help_text=help_text)
+
+
+def _check_day_ranges(attrs: dict, *ranges: tuple[str, str]) -> dict:
+    """A range's start may not come after its end; either end may be left open."""
+    errors = {
+        end: f"Must be on or after {start}."
+        for start, end in ranges
+        if attrs.get(start) is not None and attrs.get(end) is not None and attrs[start] > attrs[end]
+    }
+    if errors:
+        raise serializers.ValidationError(errors)
+    return attrs
+
+
 class GoodsReceiptRegisterQuerySerializer(serializers.Serializer):
     state = serializers.ChoiceField(choices=public.RECEIPT_STATES, required=False)
     q = serializers.CharField(required=False, allow_blank=True, max_length=100)
     receivable = serializers.ChoiceField(
         choices=["true", "false"], required=False, help_text="`true`: only receipts the caller may receive on."
     )
+    received_from = _day_field("Only receipts delivered on or after this day (YYYY-MM-DD, server time zone).")
+    received_to = _day_field("Only receipts delivered on or before this day (YYYY-MM-DD, server time zone).")
+
+    def validate(self, attrs):
+        return _check_day_ranges(super().validate(attrs), ("received_from", "received_to"))
 
 
 class RequisitionLinePriceInputSerializer(serializers.Serializer):
@@ -1270,6 +1291,17 @@ class RequisitionListQuerySerializer(PageNumberQuerySerializer, RequisitionRegis
         help_text="true: only late requisitions (past needed-by while awaiting goods, or a loan past its return).",
     )
     ordering = serializers.ChoiceField(choices=tuple(public.REQUISITION_ORDERINGS), required=False)
+    request_date_from = _day_field("Only requisitions requested on or after this day (YYYY-MM-DD).")
+    request_date_to = _day_field("Only requisitions requested on or before this day (YYYY-MM-DD).")
+    needed_by_from = _day_field("Only requisitions needed by this day or later (YYYY-MM-DD); none without a date.")
+    needed_by_to = _day_field("Only requisitions needed by this day or earlier (YYYY-MM-DD); none without a date.")
+
+    def validate(self, attrs):
+        return _check_day_ranges(
+            super().validate(attrs),
+            ("request_date_from", "request_date_to"),
+            ("needed_by_from", "needed_by_to"),
+        )
 
 
 class RequisitionCollaboratorSerializer(serializers.Serializer):
@@ -1469,6 +1501,11 @@ class OutstandingLineQuerySerializer(serializers.Serializer):
     receivable = serializers.ChoiceField(
         choices=["true", "false"], required=False, help_text="`true`: only lines the caller may receive."
     )
+    needed_by_from = _day_field("Only lines whose requisition is needed by this day or later (YYYY-MM-DD).")
+    needed_by_to = _day_field("Only lines whose requisition is needed by this day or earlier (YYYY-MM-DD).")
+
+    def validate(self, attrs):
+        return _check_day_ranges(super().validate(attrs), ("needed_by_from", "needed_by_to"))
 
 
 class OutstandingLineSerializer(serializers.ModelSerializer):

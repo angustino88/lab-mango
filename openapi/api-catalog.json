@@ -93515,6 +93515,26 @@
           }
         },
         {
+          "name": "received_from",
+          "in": "query",
+          "required": false,
+          "description": "Only receipts delivered on or after this day (YYYY-MM-DD, server time zone).",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "received_to",
+          "in": "query",
+          "required": false,
+          "description": "Only receipts delivered on or before this day (YYYY-MM-DD, server time zone).",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
           "name": "state",
           "in": "query",
           "required": false,
@@ -121795,6 +121815,26 @@
       ],
       "parameters": [
         {
+          "name": "needed_by_from",
+          "in": "query",
+          "required": false,
+          "description": "Only lines whose requisition is needed by this day or later (YYYY-MM-DD).",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "needed_by_to",
+          "in": "query",
+          "required": false,
+          "description": "Only lines whose requisition is needed by this day or earlier (YYYY-MM-DD).",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
           "name": "overdue",
           "in": "query",
           "required": false,
@@ -122283,6 +122323,26 @@
       ],
       "parameters": [
         {
+          "name": "needed_by_from",
+          "in": "query",
+          "required": false,
+          "description": "Only requisitions needed by this day or later (YYYY-MM-DD); none without a date.",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "needed_by_to",
+          "in": "query",
+          "required": false,
+          "description": "Only requisitions needed by this day or earlier (YYYY-MM-DD); none without a date.",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
           "name": "ordering",
           "in": "query",
           "required": false,
@@ -122342,6 +122402,26 @@
           "schema": {
             "type": "string",
             "maxLength": 100
+          }
+        },
+        {
+          "name": "request_date_from",
+          "in": "query",
+          "required": false,
+          "description": "Only requisitions requested on or after this day (YYYY-MM-DD).",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "request_date_to",
+          "in": "query",
+          "required": false,
+          "description": "Only requisitions requested on or before this day (YYYY-MM-DD).",
+          "schema": {
+            "type": "string",
+            "format": "date"
           }
         },
         {

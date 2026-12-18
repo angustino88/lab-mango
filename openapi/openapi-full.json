@@ -25728,6 +25728,24 @@
           },
           {
             "in": "query",
+            "name": "received_from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only receipts delivered on or after this day (YYYY-MM-DD, server time zone)."
+          },
+          {
+            "in": "query",
+            "name": "received_to",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only receipts delivered on or before this day (YYYY-MM-DD, server time zone)."
+          },
+          {
+            "in": "query",
             "name": "state",
             "schema": {
               "enum": [
@@ -34131,6 +34149,24 @@
         "parameters": [
           {
             "in": "query",
+            "name": "needed_by_from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only lines whose requisition is needed by this day or later (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "needed_by_to",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only lines whose requisition is needed by this day or earlier (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
             "name": "overdue",
             "schema": {
               "enum": [
@@ -34298,6 +34334,24 @@
         "parameters": [
           {
             "in": "query",
+            "name": "needed_by_from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only requisitions needed by this day or later (YYYY-MM-DD); none without a date."
+          },
+          {
+            "in": "query",
+            "name": "needed_by_to",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only requisitions needed by this day or earlier (YYYY-MM-DD); none without a date."
+          },
+          {
+            "in": "query",
             "name": "ordering",
             "schema": {
               "enum": [
@@ -34350,6 +34404,24 @@
               "maxLength": 100
             },
             "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
+          },
+          {
+            "in": "query",
+            "name": "request_date_from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only requisitions requested on or after this day (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "request_date_to",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only requisitions requested on or before this day (YYYY-MM-DD)."
           },
           {
             "in": "query",

@@ -184,6 +184,58 @@ def test_register_filters_on_the_server_and_summarizes_every_page(client):
     assert client.get(f"{BASE}/summary", {"q": "beta"}).json()["data"]["total_count"] == 1
 
 
+def test_register_filters_by_request_and_needed_by_day_ranges(client):
+    early = _create(client, supplier="Early", request_date="2026-10-05", needed_by_date="2026-11-30")
+    mid = _create(client, supplier="Mid", request_date="2026-11-01", needed_by_date="2026-12-15")
+    undated = _create(client, supplier="Undated", request_date="2026-11-20")
+
+    def ids(**params):
+        response = client.get(BASE, params)
+        assert response.status_code == 200, response.content
+        return {row["id"] for row in response.json()["data"]}
+
+    assert ids(request_date_from="2026-11-01") == {mid, undated}
+    assert ids(request_date_to="2026-11-01") == {early, mid}
+    assert ids(request_date_from="2026-11-01", request_date_to="2026-11-01") == {mid}
+    # A requisition without a needed-by date is outside any needed-by range.
+    assert ids(needed_by_from="2026-11-30") == {early, mid}
+    assert ids(needed_by_to="2026-12-14") == {early}
+    assert ids(request_date_from="2026-11-01", needed_by_from="2026-12-01") == {mid}
+    # The range combines with the other filters, and the count covers every page.
+    paged = client.get(BASE, {"request_date_from": "2026-10-01", "q": "mid", "page_size": 1})
+    assert paged.json()["meta"]["pagination"]["count"] == 1
+
+
+def test_register_rejects_a_backwards_or_malformed_day_range(client):
+    backwards = client.get(BASE, {"needed_by_from": "2026-12-02", "needed_by_to": "2026-12-01"})
+    assert backwards.status_code == 400, backwards.content
+    assert "needed_by_to" in backwards.content.decode()
+    assert client.get(BASE, {"request_date_from": "yesterday"}).status_code == 400
+    assert (
+        client.get(
+            "/api/labs/requisition-lines/outstanding", {"needed_by_from": "2026-12-02", "needed_by_to": "2026-12-01"}
+        ).status_code
+        == 400
+    )
+
+
+def test_outstanding_lines_filter_by_needed_by_day_range(client):
+    soon = _create(client, items=(("Probe", 2),), needed_by_date="2026-12-01")
+    later = _create(client, items=(("Cable", 1),), needed_by_date="2026-12-20")
+    undated = _create(client, items=(("Fuse", 1),))
+    for requisition_id in (soon, later, undated):
+        _order(client, requisition_id)
+
+    def requisitions(**params):
+        response = client.get("/api/labs/requisition-lines/outstanding", params)
+        assert response.status_code == 200, response.content
+        return [row["requisition"]["id"] for row in response.json()["data"]]
+
+    assert requisitions(needed_by_from="2026-12-01", needed_by_to="2026-12-01") == [soon]
+    assert requisitions(needed_by_from="2026-12-02") == [later]
+    assert requisitions(needed_by_to="2026-12-31") == [soon, later]
+
+
 def test_outstanding_lines_list_what_is_still_expected(client):
     requisition_id = _create(client, items=(("Probe", 4), ("Cable", 1)), needed_by_date="2026-02-01")
     _order(client, requisition_id)

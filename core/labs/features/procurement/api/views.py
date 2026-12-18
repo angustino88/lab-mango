@@ -432,6 +432,10 @@ class RequisitionListCreateAPIView(ProcurementAPIView):
                 source_department=filters.get("source_department"),
                 source_group=filters.get("source_group"),
                 source_user=filters.get("source_user"),
+                request_date_from=filters.get("request_date_from"),
+                request_date_to=filters.get("request_date_to"),
+                needed_by_from=filters.get("needed_by_from"),
+                needed_by_to=filters.get("needed_by_to"),
             )
         )
 
@@ -794,6 +798,8 @@ class GoodsReceiptRegisterAPIView(ProcurementAPIView):
                 state=filters.get("state"),
                 search=filters.get("q", ""),
                 receivable=filters.get("receivable") == "true",
+                received_from=filters.get("received_from"),
+                received_to=filters.get("received_to"),
             )
         )
 
@@ -1382,6 +1388,8 @@ class OutstandingLineListAPIView(ProcurementAPIView):
                 overdue=filters.get("overdue") == "true",
                 requisition_id=filters.get("requisition_id"),
                 receivable=filters.get("receivable") == "true",
+                needed_by_from=filters.get("needed_by_from"),
+                needed_by_to=filters.get("needed_by_to"),
             )
         )
 
