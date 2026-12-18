@@ -196,16 +196,20 @@ def _draw(img: Image.Image) -> Any:
 # --- Vector & Lauterbach automotive interfaces -------------------------------------------------------------
 
 
+_INTERFACE_SLATE = (41, 58, 74)
+_INTERFACE_TEAL = (0, 99, 111)
+
+
 @_decal
 def tex_vn1630a_top() -> bytes:
-    """Vector VN1630A white top faceplate with grey/crimson bands and 5 labeled LEDs."""
+    """Vector VN1630A light grey top faceplate with slate/teal bands and 5 labeled LEDs."""
     w, h = 640, 500
-    img = _canvas("RGB", (w, h), (242, 244, 246))
+    img = _canvas("RGB", (w, h), (226, 233, 236))
     d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    d.rectangle([48, 134, w - 48, 236], fill=(122, 126, 132))
+    d.rectangle([48, 134, w - 48, 236], fill=_INTERFACE_SLATE)
     d.text((70, 152), "CAN-LIN 2", fill=(250, 251, 252), font=_font(62, bold=True))
-    d.rectangle([48, 236, w - 48, 314], fill=(196, 16, 46))
+    d.rectangle([48, 236, w - 48, 314], fill=_INTERFACE_TEAL)
     d.text((70, 254), "CAN/LIN Interface", fill=(252, 252, 253), font=_font(38, bold=True))
     labels = ("CH1", "CH2", "CH3", "CH4", "Status")
     led_fills = ((40, 210, 110), (40, 210, 110), (240, 175, 35), (40, 210, 110), (50, 220, 125))
@@ -235,14 +239,14 @@ def tex_vn1630a_front() -> bytes:
 
 @_decal
 def tex_vn5620_top() -> bytes:
-    """Vector VN5620 white top faceplate with bold crimson banner, BroadR-Reach specs & ETH/CAN legend."""
+    """Vector VN5620 light grey top faceplate with bold teal banner, BroadR-Reach specs & ETH/CAN legend."""
     w, h = 640, 620
-    img = _canvas("RGB", (w, h), (242, 244, 246))
+    img = _canvas("RGB", (w, h), (226, 233, 236))
     d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    d.rectangle([42, 134, w - 42, 314], fill=(196, 16, 46))
+    d.rectangle([42, 134, w - 42, 314], fill=_INTERFACE_TEAL)
     d.text((76, 162), "ETH-T1 4", fill=(252, 252, 253), font=_font(64, bold=True))
-    d.text((76, 246), "Ethernet/CAN Interface", fill=(246, 238, 240), font=_font(30, bold=False))
+    d.text((76, 246), "Ethernet/CAN Interface", fill=(236, 250, 250), font=_font(30, bold=False))
     specs = ("Auto Ethernet", "100BASE-T1", "1000BASE-T1", "100BASE-TX", "1000BASE-T")
     f_spec = _font(21, bold=True)
     for i, line in enumerate(specs):
@@ -287,9 +291,9 @@ def tex_vt_system_front() -> bytes:
     w, h = 960, 290
     img = _canvas("RGB", (w, h), (28, 32, 38))
     d = _draw(img)
-    # Top Vector header bar with crimson accent stripe.
+    # Top Vector header bar with teal accent stripe.
     d.rectangle([0, 0, w, 46], fill=(22, 26, 32))
-    d.rectangle([0, 46, w, 54], fill=(196, 16, 46))
+    d.rectangle([0, 46, w, 54], fill=_INTERFACE_TEAL)
     d.text((220, 13), "HIL SYSTEM  ·  12-SLOT Modular Test Chassis", fill=(208, 216, 226), font=_font(18, bold=True))
     d.text((826, 15), "SIM RT", fill=(240, 190, 60), font=_font(16, bold=True))
     # 8 individual brushed-aluminum VT modular card blades.
@@ -403,17 +407,20 @@ def tex_saleae_logic_top() -> bytes:
 
 @_decal
 def tex_segger_jlink_top() -> bytes:
-    """SEGGER J-Link PRO iconic emerald-green & white top label on matte-black debugger."""
+    """Debug probe with a signal trace above the interface and link legends."""
     w, h = 640, 420
     img = _canvas("RGB", (w, h), (22, 25, 30))
     d = _draw(img)
-    # White & SEGGER emerald-green rounded decal inlay.
-    d.rounded_rectangle([24, 24, w - 24, h - 24], radius=24, fill=(244, 247, 249), outline=(42, 48, 56), width=4)
-    # Signature diagonal green upper banner.
-    d.rectangle([28, 28, w - 28, 178], fill=(14, 138, 68))
-    # Main J-Link PRO designation.
+    d.rounded_rectangle([24, 24, w - 24, h - 24], radius=24, fill=(226, 233, 236), outline=(42, 48, 56), width=4)
+    # Three clock pulses with a common baseline.
+    for x in (56, 232, 408):
+        d.line(
+            [(x, 146), (x + 44, 146), (x + 44, 78), (x + 132, 78), (x + 132, 146), (x + 176, 146)],
+            fill=_INTERFACE_TEAL,
+            width=9,
+        )
     d.text((56, 206), "SWD PROBE", fill=(24, 30, 38), font=_font(52, bold=True))
-    d.text((58, 274), "JTAG / SWD  ·  USB & 100M Ethernet Debug Probe", fill=(72, 80, 92), font=_font(20, bold=True))
+    d.text((58, 274), "JTAG / SWD  ·  USB + 100M Ethernet", fill=(72, 80, 92), font=_font(20, bold=True))
     # Bottom status LED legends.
     d.line([54, 326, w - 54, 326], fill=(195, 204, 212), width=2)
     d.ellipse([60, 344, 80, 364], fill=(42, 215, 110), outline=(72, 80, 88), width=2)
@@ -1421,14 +1428,14 @@ def tex_thermal_preview() -> bytes:
 
 @_decal
 def tex_vn1640a_top() -> bytes:
-    """Vector VN1640A white top faceplate matching VN1630A design language with 5 labeled LEDs."""
+    """Vector VN1640A light grey top faceplate matching VN1630A design language with 5 labeled LEDs."""
     w, h = 640, 560
-    img = _canvas("RGB", (w, h), (242, 244, 246))
+    img = _canvas("RGB", (w, h), (226, 233, 236))
     d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    d.rectangle([48, 128, w - 48, 228], fill=(122, 126, 132))
+    d.rectangle([48, 128, w - 48, 228], fill=_INTERFACE_SLATE)
     d.text((70, 145), "CAN-FD 4", fill=(250, 251, 252), font=_font(60, bold=True))
-    d.rectangle([48, 228, w - 48, 304], fill=(196, 16, 46))
+    d.rectangle([48, 228, w - 48, 304], fill=_INTERFACE_TEAL)
     d.text((70, 246), "CAN FD/LIN Interface", fill=(252, 252, 253), font=_font(36, bold=True))
     d.text((66, 326), "4 x Piggyback  ·  CAN FD  ·  LIN  ·  IO", fill=(72, 78, 86), font=_font(22, bold=True))
     leds = (
@@ -1473,14 +1480,14 @@ def tex_vn1640a_rear() -> bytes:
 
 @_decal
 def tex_vn5610a_top() -> bytes:
-    """Vector VN5610A white top faceplate matching the VN5000 Ethernet family aesthetic."""
+    """Vector VN5610A light grey top faceplate matching the VN5000 Ethernet family aesthetic."""
     w, h = 640, 580
-    img = _canvas("RGB", (w, h), (242, 244, 246))
+    img = _canvas("RGB", (w, h), (226, 233, 236))
     d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    d.rectangle([44, 126, w - 44, 294], fill=(196, 16, 46))
+    d.rectangle([44, 126, w - 44, 294], fill=_INTERFACE_TEAL)
     d.text((74, 150), "ETH-T1 2", fill=(252, 252, 253), font=_font(62, bold=True))
-    d.text((74, 232), "Ethernet/CAN Interface", fill=(246, 238, 240), font=_font(30, bold=False))
+    d.text((74, 232), "Ethernet/CAN Interface", fill=(236, 250, 250), font=_font(30, bold=False))
     specs = ("100BASE-T1 (Auto Ethernet)", "100BASE-TX  ·  1000BASE-T", "2 x CAN / CAN FD  ·  DoIP IO")
     f_spec = _font(21, bold=True)
     for i, line in enumerate(specs):
@@ -1526,14 +1533,14 @@ def tex_vn5610a_rear() -> bytes:
 
 @_decal
 def tex_vn7640_top() -> bytes:
-    """Vector VN7640 white top faceplate for FlexRay / CAN FD / LIN multi-bus interface."""
+    """Vector VN7640 light grey top faceplate for FlexRay / CAN FD / LIN multi-bus interface."""
     w, h = 640, 560
-    img = _canvas("RGB", (w, h), (242, 244, 246))
+    img = _canvas("RGB", (w, h), (226, 233, 236))
     d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    d.rectangle([48, 126, w - 48, 224], fill=(122, 126, 132))
+    d.rectangle([48, 126, w - 48, 224], fill=_INTERFACE_SLATE)
     d.text((70, 142), "FLX-CAN 4", fill=(250, 251, 252), font=_font(60, bold=True))
-    d.rectangle([48, 224, w - 48, 300], fill=(196, 16, 46))
+    d.rectangle([48, 224, w - 48, 300], fill=_INTERFACE_TEAL)
     d.text((70, 242), "FlexRay / CAN FD / LIN", fill=(252, 252, 253), font=_font(34, bold=True))
     d.text((64, 324), "4 x Piggyback  ·  CH5 DAIO  ·  ETH Host  ·  Sync", fill=(68, 74, 82), font=_font(20, bold=True))
     leds = (
@@ -1582,14 +1589,14 @@ def tex_vn7640_rear() -> bytes:
 
 @_decal
 def tex_vn4610_top() -> bytes:
-    """Vector VN4610 white top faceplate for 802.11p V2X / GNSS / CAN FD interface."""
+    """Vector VN4610 light grey top faceplate for 802.11p V2X / GNSS / CAN FD interface."""
     w, h = 640, 680
-    img = _canvas("RGB", (w, h), (242, 244, 246))
+    img = _canvas("RGB", (w, h), (226, 233, 236))
     d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
-    d.rectangle([48, 138, w - 48, 242], fill=(122, 126, 132))
+    d.rectangle([48, 138, w - 48, 242], fill=_INTERFACE_SLATE)
     d.text((70, 156), "V2X-RF 2", fill=(250, 251, 252), font=_font(62, bold=True))
-    d.rectangle([48, 242, w - 48, 324], fill=(196, 16, 46))
+    d.rectangle([48, 242, w - 48, 324], fill=_INTERFACE_TEAL)
     d.text((70, 260), "V2X / 802.11p / GNSS", fill=(252, 252, 253), font=_font(36, bold=True))
     specs = ("2 x IEEE 802.11p (5.9 GHz)", "Integrated GNSS Receiver", "2 x CAN / CAN FD  ·  DAIO")
     f_spec = _font(22, bold=True)
@@ -1641,15 +1648,15 @@ def tex_vn4610_rear() -> bytes:
 
 @_decal
 def tex_vn8914_top() -> bytes:
-    """Vector VN8914 white top faceplate seated forward of the extruded heatsink fins."""
+    """Vector VN8914 light grey top faceplate seated forward of the extruded heatsink fins."""
     w, h = 720, 340
-    img = _canvas("RGB", (w, h), (242, 244, 246))
+    img = _canvas("RGB", (w, h), (226, 233, 236))
     d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
     d.text((430, 34), "RT MODULAR BASE", fill=(102, 108, 118), font=_font(20, bold=True))
-    d.rectangle([40, 96, 310, 178], fill=(122, 126, 132))
+    d.rectangle([40, 96, 310, 178], fill=_INTERFACE_SLATE)
     d.text((62, 110), "RT BASE", fill=(250, 251, 252), font=_font(48, bold=True))
-    d.rectangle([310, 96, w - 40, 178], fill=(196, 16, 46))
+    d.rectangle([310, 96, w - 40, 178], fill=_INTERFACE_TEAL)
     d.text((330, 114), "Bus Plug-In", fill=(252, 252, 253), font=_font(32, bold=True))
     d.text((44, 198), "FlexRay  ·  CAN FD  ·  LIN  ·  Standalone RT", fill=(64, 70, 78), font=_font(20, bold=True))
     leds = (
@@ -1672,7 +1679,7 @@ def tex_vn8914_front() -> bytes:
     d = _draw(img)
     # Upper brushed aluminum plug-in module fascia
     d.rectangle([8, 8, w - 9, 160], fill=(196, 202, 210), outline=(92, 98, 108), width=3)
-    d.rectangle([10, 10, w - 11, 22], fill=(196, 16, 46))
+    d.rectangle([10, 10, w - 11, 22], fill=_INTERFACE_TEAL)
     f_ch = _font(19, bold=True)
     for i, lbl in enumerate(("CH1", "CH2", "CH3", "CH4", "CH5")):
         _draw_centered_text(d, 112 + i * 134, 28, lbl, fill=(32, 36, 44), font=f_ch)
@@ -1706,14 +1713,14 @@ def tex_vn8914_rear() -> bytes:
 
 @_decal
 def tex_vn5650_top() -> bytes:
-    """Vector VN5650 flagship multi-channel Automotive Ethernet white top faceplate."""
+    """Vector VN5650 flagship multi-channel Automotive Ethernet light grey top faceplate."""
     w, h = 840, 680
-    img = _canvas("RGB", (w, h), (242, 244, 246))
+    img = _canvas("RGB", (w, h), (226, 233, 236))
     d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=5)
-    d.rectangle([48, 136, w - 48, 308], fill=(196, 16, 46))
+    d.rectangle([48, 136, w - 48, 308], fill=_INTERFACE_TEAL)
     d.text((80, 158), "ETH-T1 12", fill=(252, 252, 253), font=_font(68, bold=True))
-    d.text((80, 244), "Multi-Channel Ethernet / CAN Interface", fill=(246, 238, 240), font=_font(31, bold=False))
+    d.text((80, 244), "Multi-Channel Ethernet / CAN Interface", fill=(236, 250, 250), font=_font(31, bold=False))
     left_specs = ("100BASE-T1 / 1000BASE-T1", "100BASE-TX / 1000BASE-T", "10GBASE-T Host  ·  SFP+")
     right_specs = ("12 x Automotive Ethernet", "2 x CAN / CAN FD  ·  DAIO", "IEEE 802.1AS / PTP Sync")
     f_spec = _font(21, bold=True)
