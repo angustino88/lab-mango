@@ -1876,7 +1876,9 @@ def facility(key: str) -> Builder:
                         b.rounded_collar("steel", (x, y, d / 2 - 0.0025), (outer, outer, 0.003), 0.003, outer / 2)
                     for sx in (-1, 1):
                         for sy in (-1, 1):
-                            _flush_screw(b, (x+sx*radius*0.74, y+sy*radius*0.74, d/2-0.004),radius=0.005)
+                            _flush_screw(
+                                b, (x + sx * radius * 0.74, y + sy * radius * 0.74, d / 2 - 0.004), radius=0.005
+                            )
     else:
         rows = {
             "instrument-stack": 5,
@@ -1926,7 +1928,9 @@ def facility(key: str) -> Builder:
                 # Rear service covers exhaust at both ends of the enclosure.
                 _vent_bank(b, (sx * w * 0.21, h / 2 + sy * h * 0.32, -d / 2), w * 0.34, 0.124, 17)
                 for edge in (-1, 1):
-                    _flush_screw(b, (sx*(w/2-0.036), h/2+sy*h*0.32+edge*0.081, -d/2), sign=-1, radius=0.005)
+                    _flush_screw(
+                        b, (sx * (w / 2 - 0.036), h / 2 + sy * h * 0.32 + edge * 0.081, -d / 2), sign=-1, radius=0.005
+                    )
     return b
 
 
@@ -2296,7 +2300,7 @@ def lab_workbench() -> Builder:
         b.box("socket", (-0.7 + i * 0.2, top + 0.12, -(d / 2 - 0.077)), (0.06, 0.045, 0.004))
     if b.detail == "detail":
         _bench_outlets(b, top + 0.12, -d / 2 + 0.079)
-        _equipment_plate(b, "ESD WORKSTATION", (-0.66, top-0.02, d/2+0.004))
+        _equipment_plate(b, "ESD WORKSTATION", (-0.66, top - 0.02, d / 2 + 0.004))
     return b
 
 
@@ -3020,7 +3024,7 @@ def embedded_dev_kit() -> Builder:
         _decoupling_caps(b, -0.018, 0.0324, 0.029, 23)
         for sx in (-1, 1):
             for sz in (-1, 1):
-                _flush_screw(b, (sx*(w/2-0.026), 0.0324, sz*(d/2-0.026)), axis="y")
+                _flush_screw(b, (sx * (w / 2 - 0.026), 0.0324, sz * (d / 2 - 0.026)), axis="y")
     return b
 
 
@@ -3345,7 +3349,7 @@ def thermal_chamber() -> Builder:
     _hollow_carcass(b, "white_enclosure", w, h - 0.08, d, 0.08, wall=0.08, back=0.08, bottom=0.66, top=0.19)
     b.box("steel", (0, 0.745, -0.277), (0.74, 0.010, 0.336))
     b.box("steel", (0, 1.155, -0.361), (0.74, 0.810, 0.168))
-    b.box("rubber", (0,0.745,0.124), (0.730,0.010,0.796))
+    b.box("rubber", (0, 0.745, 0.124), (0.730, 0.010, 0.796))
     b.box("dark_blue", (0, h - 0.032, d / 2 + 0.002), (w - 0.04, 0.032, 0.008))
     # Lower slatted compressor intake louver panel.
     b.beveled_box("bezel_dark", (0, 0.36, d / 2 + 0.004), (w - 0.12, 0.44, 0.010), bevel=0.004)
@@ -3421,6 +3425,7 @@ def rack_ups_pdu() -> Builder:
     Sizes follow typical 3 kVA line-interactive rack UPS datasheets: 3U (132 mm), 432-482 mm wide with ears,
     about 520 mm deep, C20 inlet, C13/C19 outputs and a network management card slot at the rear.
     """
+    dx: float
     b = Builder()
     w, h, d = 0.442, 0.132, 0.52
     b.beveled_box("bezel_dark", (0, h / 2, 0), (w, h, d), bevel=0.003)
@@ -3605,12 +3610,16 @@ def esd_corner_bench() -> Builder:
         _equipment_plate(b, "ESD WORKSTATION", (-0.66, top - 0.02, back_z + main_d / 2))
         for row in range(6):
             for column in range(31):
-                b.cylinder("cavity", ((column-15)*0.051, 1.114+row*0.05, -0.6408), 0.004, 0.0004, "z", segments=8)
+                b.cylinder(
+                    "cavity", ((column - 15) * 0.051, 1.114 + row * 0.05, -0.6408), 0.004, 0.0004, "z", segments=8
+                )
     return b
 
 
 def mobile_lab_cart() -> Builder:
     """900 × 980 × 600 mm rolling 3-tier ESD instrument trolley, top tray at 860 mm."""
+    x: float
+    z: float
     b = Builder()
     w, h, d = 0.90, 0.98, 0.60
     tray_y = (0.16, 0.51, 0.86)
@@ -3906,7 +3915,7 @@ def lab_chair() -> Builder:
         _equipment_plate(b, "ESD SEATING", (0, 0.59, 0.17), 0.094)
         b.cylinder("chrome", (0.142, 0.558, 0.08), 0.005, 0.138, "x")
         b.box("steel", (0.083, 0.566, 0.08), (0.024, 0.018, 0.022))
-        b.rounded_box("rubber", (0.205,0.558,0.08), (0.045,0.018,0.056), 0.008,axis="y")
+        b.rounded_box("rubber", (0.205, 0.558, 0.08), (0.045, 0.018, 0.056), 0.008, axis="y")
     return b
 
 
@@ -4420,7 +4429,7 @@ def toellner_toe8952() -> Builder:
     if b.detail == "detail":
         for sx in (-1, 1):
             for sz in (-1, 1):
-                _flush_screw(b, (sx*(w/2-0.016), h, sz*d*0.34), axis="y")
+                _flush_screw(b, (sx * (w / 2 - 0.016), h, sz * d * 0.34), axis="y")
     return b
 
 
@@ -4900,7 +4909,7 @@ def segger_jlink() -> Builder:
     b.box("chrome", (0.022, body_cy, rz - 0.0025), (0.014, 0.012, 0.006))
     b.box("cavity", (0.022, body_cy, rz - 0.0052), (0.009, 0.008, 0.0018))
     if b.detail == "detail":
-        _case_sides(b, w, body_cy-0.006, 0, 0.042, grip=True)
+        _case_sides(b, w, body_cy - 0.006, 0, 0.042, grip=True)
     return b
 
 
@@ -5094,7 +5103,7 @@ def electronic_dc_load() -> Builder:
     if b.detail == "detail":
         for sx in (-1, 1):
             for sz in (-1, 1):
-                _flush_screw(b, (sx*(w/2-0.016), h, sz*d*0.34), axis="y")
+                _flush_screw(b, (sx * (w / 2 - 0.016), h, sz * d * 0.34), axis="y")
     return b
 
 
@@ -5145,7 +5154,7 @@ def stereo_microscope() -> Builder:
     b.cylinder("bezel_dark", (0, 0.342, head_z - 0.004), 0.018, 0.064, segments=18)
     b.beveled_box("weller_teal", (0, 0.392, head_z - 0.004), (0.052, 0.038, 0.052), bevel=0.004)
     if b.detail == "detail":
-        _equipment_plate(b, "STEREO  /  10×", (0, 0.020, bd/2), 0.090)
+        _equipment_plate(b, "STEREO  /  10×", (0, 0.020, bd / 2), 0.090)
     return b
 
 
@@ -5477,7 +5486,7 @@ def pcb_assembly_holder() -> Builder:
         _decoupling_caps(b, -0.014, 0.0762, 0.012, 12)
         for x in (-0.084, 0.084):
             for z in (-0.057, 0.057):
-                _flush_screw(b, (x,0.0405,z), axis="y")
+                _flush_screw(b, (x, 0.0405, z), axis="y")
     return b
 
 
@@ -6028,7 +6037,7 @@ def rf_shielded_test_box() -> Builder:
             for i in range(8):
                 _flush_screw(drawer, (sx * 0.206, 0.026, 0.19 - 0.046 * i), axis="x", sign=sx)
             for sy in (-1, 1):
-                _flush_screw(drawer, (sx*0.208,0.067+sy*0.066,0.2495))
+                _flush_screw(drawer, (sx * 0.208, 0.067 + sy * 0.066, 0.2495))
     return b
 
 
@@ -6855,7 +6864,7 @@ def programmable_ac_source() -> Builder:
     if b.detail == "detail":
         for sx in (-1, 1):
             for sz in (-1, 1):
-                _flush_screw(b, (sx*(w/2-0.016), h, sz*d*0.34), axis="y")
+                _flush_screw(b, (sx * (w / 2 - 0.016), h, sz * d * 0.34), axis="y")
     return b
 
 
@@ -6965,7 +6974,7 @@ def hot_air_rework_station() -> Builder:
     b.box("led_amber", (px - 0.032, 0.032, 0.084), (0.010, 0.006, 0.002))
     b.cylinder("rubber", (px + 0.024, 0.032, 0.088), 0.011, 0.010, axis="z", segments=16)
     if b.detail == "detail":
-        _instrument_rear(b, w, h-0.008, d, 0.008+(h-0.008)/2, cx=cx, cz=-0.008)
+        _instrument_rear(b, w, h - 0.008, d, 0.008 + (h - 0.008) / 2, cx=cx, cz=-0.008)
     return b
 
 
@@ -7238,6 +7247,7 @@ def industrial_edge_gateway() -> Builder:
 
 def automotive_radar_lidar_sensor() -> Builder:
     """240 × 270 × 180 mm ADAS LiDAR & 77 GHz mmWave radar sensor DUT rig on anodized bench calibration mount."""
+    z: float
     b = Builder()
     # Weighted anodized aluminum calibration baseplate standing on 4 rubber feet at y = 0.
     bw, bd = 0.240, 0.180
@@ -7285,7 +7295,7 @@ def automotive_radar_lidar_sensor() -> Builder:
             for i in range(6):
                 z = (i - 2.5) * 0.025
                 b.cylinder("steel", (sx * 0.101, 0.02409, z), 0.005, 0.00018)
-                b.cylinder("cavity", (sx*0.101,0.02422,z), 0.0025,0.00008)
+                b.cylinder("cavity", (sx * 0.101, 0.02422, z), 0.0025, 0.00008)
     return b
 
 
@@ -11066,6 +11076,7 @@ def desk_keyboard(*, compact: bool) -> Builder:
 
 def optical_mouse() -> Builder:
     """Typical 66 × 38 × 120 mm wired office mouse with separate left and right click shells."""
+    z: float
     b = Builder()
     b.rounded_box("plastic_matte_black", (0, 0.0045, 0.005), (0.062, 0.007, 0.108), 0.029, axis="y", corner_segs=6)
     # Loft two split buttons and a palm rest using elliptical sections, narrow at the waist.

@@ -353,7 +353,9 @@ def station_type_reference_key(name: str, kind: str, default_rack_units: int | N
     key = match_reference(name, STATION_TYPE_WORDS)
     if kind != StationKind.RACK or key in SMALL_RACK_KEYS:
         return key
-    if key in NAMED_RACK_CAPACITIES and (default_rack_units is None or default_rack_units <= NAMED_RACK_CAPACITIES[key]):
+    if key in NAMED_RACK_CAPACITIES and (
+        default_rack_units is None or default_rack_units <= NAMED_RACK_CAPACITIES[key]
+    ):
         return key
     if default_rack_units is not None:
         # The smallest frame that holds the units: 6U tabletop, 12U open frame, 16U mobile cart.

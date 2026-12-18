@@ -1934,8 +1934,8 @@ def tex_key_grid(count: int, cols: int, *, touchscreen: bool = False) -> bytes:
         draw.text((545, 31), "SIGN IN", font=_font(24, bold=True), fill="#ffffff", anchor="mm")
     dx, dy = w / cols, (h - header) / rows
     for i in range(count):
-        y, x = divmod(i, cols)
-        x, y = x * dx, header + y * dy
+        row, col = divmod(i, cols)
+        x, y = col * dx, header + row * dy
         draw.rounded_rectangle((x + 3, y + 3, x + dx - 4, y + dy - 4), 6, fill="#243c54", outline="#466785", width=2)
         draw.text(
             (x + dx * 0.24, y + dy * 0.28),
