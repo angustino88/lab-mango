@@ -17,6 +17,9 @@ The brief covers three kinds of work:
 | [7](#7-consistency-across-the-library) | Consistency across the whole library | in every package |
 | [8](#8-dcim-data-and-integrations-design-first) | The data and links that make the 3D views a professional DCIM system | D1–D7, each a design note first |
 
+Ready-to-paste prompts for each package, with the order to run them in, are in
+[`docs/dcim/prompts/reference-model-quality-pass-prompts.md`](../../../../../docs/dcim/prompts/reference-model-quality-pass-prompts.md).
+
 Read the earlier hand-off before you start:
 - [`docs/dcim/HANDOFF.md`](../../../../../docs/dcim/HANDOFF.md): decisions that still hold;
 - https://github.com/angustino88/lab-mango/issues/113: open hi-res phases;
