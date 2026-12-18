@@ -64240,43 +64240,32 @@
         "description": "",
         "schema": {
           "type": "object",
-          "description": "Move the window of the reserved lines, add items, or drop items.",
+          "description": "JSON Merge Patch of a reservation slip (NUL-5): a field left out stays as it is.\n\n``starts_at`` and ``ends_at`` move the window of the reserved lines and cannot be cleared.\n``equipment_ids`` is the full set of reserved items afterwards: items not in it are dropped, new ones\nare added (equipment audit A-13).",
           "properties": {
             "starts_at": {
               "type": "string",
-              "format": "date-time",
-              "nullable": true
+              "format": "date-time"
             },
             "ends_at": {
               "type": "string",
-              "format": "date-time",
-              "nullable": true
+              "format": "date-time"
             },
-            "add_equipment_ids": {
+            "equipment_ids": {
               "type": "array",
               "items": {
                 "type": "integer",
                 "minimum": 1
               },
-              "maxItems": 50
-            },
-            "remove_equipment_ids": {
-              "type": "array",
-              "items": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "maxItems": 50
+              "description": "Every item the slip keeps reserved after the change; to drop all, cancel the slip.",
+              "maxItems": 50,
+              "minItems": 1
             }
           }
         },
         "example_payload": {
           "starts_at": "2026-10-20T12:00:00Z",
           "ends_at": "2026-10-20T12:00:00Z",
-          "add_equipment_ids": [
-            1
-          ],
-          "remove_equipment_ids": [
+          "equipment_ids": [
             1
           ]
         }

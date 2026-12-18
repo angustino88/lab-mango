@@ -67,9 +67,9 @@ def test_reserve_list_change_hand_over(coord, items):
     detail = coord.get(ROOT + f"equipment/{items[0].pk}").data["data"]
     assert [row["batch_id"] for row in detail["reservations"]] == [slip["id"]]
 
-    changed = coord.patch(
-        ROOT + f"equipment-reservations/{slip['id']}", {"add_equipment_ids": [items[2].pk]}, format="json"
-    )
+    url = ROOT + f"equipment-reservations/{slip['id']}"
+    assert coord.patch(url, {"starts_at": None}, format="json").status_code in {400, 422}  # NUL-5: cannot clear
+    changed = coord.patch(url, {"equipment_ids": [items[0].pk, items[1].pk, items[2].pk]}, format="json")
     assert changed.status_code == 200, changed.data
     assert len([line for line in changed.data["data"]["reservations"] if line["status"]["value"] == "reserved"]) == 3
 

@@ -336,15 +336,21 @@ class EquipmentReserveSerializer(ResourceWriteSerializerMixin, BorrowerInputMixi
 
 
 class EquipmentReservationUpdateSerializer(ResourceWriteSerializerMixin, serializers.Serializer):
-    """Move the window of the reserved lines, add items, or drop items."""
+    """JSON Merge Patch of a reservation slip (NUL-5): a field left out stays as it is.
 
-    starts_at = serializers.DateTimeField(required=False, allow_null=True, default=None)
-    ends_at = serializers.DateTimeField(required=False, allow_null=True, default=None)
-    add_equipment_ids = serializers.ListField(
-        child=serializers.IntegerField(min_value=1), required=False, max_length=50, default=list
-    )
-    remove_equipment_ids = serializers.ListField(
-        child=serializers.IntegerField(min_value=1), required=False, max_length=50, default=list
+    ``starts_at`` and ``ends_at`` move the window of the reserved lines and cannot be cleared.
+    ``equipment_ids`` is the full set of reserved items afterwards: items not in it are dropped, new ones
+    are added (equipment audit A-13).
+    """
+
+    starts_at = serializers.DateTimeField(required=False)
+    ends_at = serializers.DateTimeField(required=False)
+    equipment_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        min_length=1,
+        max_length=50,
+        help_text="Every item the slip keeps reserved after the change; to drop all, cancel the slip.",
     )
 
 

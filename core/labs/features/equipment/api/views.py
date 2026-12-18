@@ -88,6 +88,7 @@ from core.labs.features.equipment.queries.reference_data import (
 )
 from core.labs.features.equipment.queries.reservations import list_reservation_slips
 from core.labs.features.equipment.queries.status_history import equipment_status_history
+from core.labs.models import BookingStatus
 
 from ..queries.summaries import (
     get_computing_activity_summary,
@@ -562,13 +563,19 @@ class EquipmentReservationDetailAPIView(EquipmentAPIView):
         if serializer is None:
             raise TypeError("Request validation returned no serializer.")
         data = serializer.validated_data
+        reserved = {
+            line.equipment_id
+            for line in get_loan_batch(batch_id=batch_id).reservations.all()
+            if line.status == BookingStatus.RESERVED
+        }
+        wanted = set(data.get("equipment_ids", reserved))
         update_reservation(
             UpdateReservationInput(
                 batch_id=batch_id,
-                starts_at=data["starts_at"],
-                ends_at=data["ends_at"],
-                add_equipment_ids=tuple(data["add_equipment_ids"]),
-                remove_equipment_ids=tuple(data["remove_equipment_ids"]),
+                starts_at=data.get("starts_at"),
+                ends_at=data.get("ends_at"),
+                add_equipment_ids=tuple(sorted(wanted - reserved)),
+                remove_equipment_ids=tuple(sorted(reserved - wanted)),
             ),
             actor=self.acting_user,
         )
