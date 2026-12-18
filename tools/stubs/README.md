@@ -24,7 +24,8 @@ The former `tools/stub_agent.py` and `tools/stub_router.py` are now `agent` and 
 ## Quick start: several users in the browser (one command)
 
 Needs PostgreSQL and Redis running (as for normal local development), Node.js, and the frontend checked out
-next to this repository (`../beauty`; otherwise pass `--frontend PATH`). From this repository's root:
+next to this repository, in a folder of any name: it is found by its `package.json` name, `labmango-frontend`.
+If it is elsewhere, set `LABMANGO_FRONTEND_DIR` or pass `--frontend PATH`. From this repository's root:
 
 ```bash
 uv run python -m tools.stubs dev up
@@ -40,7 +41,7 @@ elsewhere are commented out, not deleted), starts the stub issuer with browser l
 |---|---|
 | `--approval-required` | also sets `PROCUREMENT_APPROVAL_REQUIRED=True` |
 | `--no-migrate`, `--no-seed` | faster restarts once the database is set up |
-| `--frontend PATH` / `--no-frontend` | where the frontend is / leave it alone |
+| `--frontend PATH` / `--no-frontend` | where the frontend is (default `$LABMANGO_FRONTEND_DIR`, else found by package name) / leave it alone |
 
 `dev init` only writes the settings; `dev urls` prints the URLs again. The steps below do the same by hand.
 

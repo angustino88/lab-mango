@@ -11,6 +11,7 @@ backend refuses the stub settings outside DEBUG (users.E014). Standard library o
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -28,7 +29,11 @@ from tools.stubs.common import DEFAULT_JWKS_PORT, load_personas
 REPO_DIR = Path(__file__).resolve().parents[2]
 BACKEND_ENV = REPO_DIR / ".env"
 BACKEND_ENV_EXAMPLE = REPO_DIR / ".env.example"
-DEFAULT_FRONTEND = REPO_DIR.parent / "beauty"
+# The frontend is found by its package.json "name", never by its folder name, so a checkout can be called
+# anything. Order: --frontend PATH, then $LABMANGO_FRONTEND_DIR, then a sibling folder whose package.json has
+# this name, then the conventional sibling folder of the same name.
+FRONTEND_PACKAGE_NAME = "labmango-frontend"
+FRONTEND_ENV_VAR = "LABMANGO_FRONTEND_DIR"
 BACKEND_PORT = 8000
 FRONTEND_PORT = 3000
 PERSONA_ORIGINS = f"http://*.localhost:{FRONTEND_PORT}"
@@ -57,6 +62,25 @@ ROLES = {
     "dave": "binds on first login",
     "ivy": "inactive: sign-in refused",
 }
+
+
+def default_frontend(parent: Path | None = None) -> Path:
+    """Where the frontend checkout is, when ``--frontend`` is not given (see FRONTEND_PACKAGE_NAME)."""
+    if configured := os.environ.get(FRONTEND_ENV_VAR, "").strip():
+        return Path(configured).expanduser()
+    parent = REPO_DIR.parent if parent is None else parent
+    try:
+        siblings = sorted(path for path in parent.iterdir() if path.is_dir() and path != REPO_DIR)
+    except OSError:
+        siblings = []
+    for sibling in siblings:
+        try:
+            name = json.loads((sibling / "package.json").read_text(encoding="utf-8")).get("name")
+        except OSError, ValueError, AttributeError:
+            continue
+        if name == FRONTEND_PACKAGE_NAME:
+            return sibling
+    return parent / FRONTEND_PACKAGE_NAME
 
 
 # .env files ----------------------------------------------------------------------------------------------
@@ -251,10 +275,17 @@ def print_urls() -> None:
     print(flush=True)
 
 
+def _no_frontend(frontend: Path) -> str:
+    return (
+        f"No frontend at {frontend}. Pass --frontend PATH, set {FRONTEND_ENV_VAR}, or pass --no-frontend "
+        f"(a sibling checkout is found when its package.json name is {FRONTEND_PACKAGE_NAME!r})."
+    )
+
+
 def up(args: argparse.Namespace) -> int:
     frontend: Path | None = None if args.no_frontend else Path(args.frontend).resolve()
     if frontend is not None and not (frontend / "package.json").exists():
-        raise SystemExit(f"No frontend at {frontend} (pass --frontend PATH, or --no-frontend).")
+        raise SystemExit(_no_frontend(frontend))
     npm = shutil.which("npm")
     if frontend is not None and npm is None:
         raise SystemExit("npm is not on PATH; install Node.js or pass --no-frontend.")
@@ -302,13 +333,17 @@ def up(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.stubs dev", description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    frontend_default = default_frontend()
     for name, help_text in (
         ("init", "write the stub settings into .env and the frontend's .env.local"),
         ("up", "init, then start issuer + backend + frontend, migrate, seed and print a URL per persona"),
     ):
         sub = commands.add_parser(name, help=help_text)
         sub.add_argument(
-            "--frontend", default=str(DEFAULT_FRONTEND), help=f"frontend checkout (default {DEFAULT_FRONTEND})"
+            "--frontend",
+            default=str(frontend_default),
+            help=f"frontend checkout (default ${FRONTEND_ENV_VAR}, else the sibling folder whose package.json "
+            f"name is {FRONTEND_PACKAGE_NAME}; now {frontend_default})",
         )
         sub.add_argument("--no-frontend", action="store_true", help="leave the frontend alone (start it yourself)")
         sub.add_argument(
@@ -330,7 +365,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.no_frontend:
             frontend = Path(args.frontend).resolve()
             if not (frontend / "package.json").exists():
-                raise SystemExit(f"No frontend at {frontend} (pass --frontend PATH, or --no-frontend).")
+                raise SystemExit(_no_frontend(frontend))
             configure_frontend(frontend)
         print("Done. Start everything with: uv run python -m tools.stubs dev up")
         return 0
