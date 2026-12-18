@@ -1,6 +1,14 @@
 """`python -m tools.stubs dev`: the .env merging that makes per-persona hosts work."""
 
+import json
+
 from tools.stubs import dev
+
+
+def _checkout(path, name):
+    path.mkdir()
+    (path / "package.json").write_text(json.dumps({"name": name}))
+    return path
 
 
 def test_merge_env_adds_block_and_comments_out_old_keys():
@@ -33,8 +41,7 @@ def test_configure_writes_both_env_files(tmp_path, monkeypatch, stub_home):
         "DJANGO_SETTINGS_MODULE=config.settings.local\nCSRF_TRUSTED_ORIGINS=http://localhost:3000\n"
     )
     monkeypatch.setattr(dev, "BACKEND_ENV", backend_env)
-    frontend = tmp_path / "beauty"
-    frontend.mkdir()
+    frontend = _checkout(tmp_path / "web", dev.FRONTEND_PACKAGE_NAME)
     (frontend / ".env.local").write_text("VITE_API_URL=http://localhost:8000\nVITE_OTHER=keep\n")
 
     dev.configure_backend(approval_required=True)
@@ -58,3 +65,25 @@ def test_print_urls_lists_a_host_per_persona(capsys):
     out = capsys.readouterr().out
     assert "http://olivia.localhost:3000" in out
     assert "http://paul.localhost:3000" in out
+
+
+def test_default_frontend_finds_the_sibling_by_package_name_not_folder_name(tmp_path, monkeypatch):
+    monkeypatch.delenv(dev.FRONTEND_ENV_VAR, raising=False)
+    _checkout(tmp_path / "another-app", "something-else")
+    (tmp_path / "not-node").mkdir()
+    found = _checkout(tmp_path / "any-folder-name", dev.FRONTEND_PACKAGE_NAME)
+
+    assert dev.default_frontend(tmp_path) == found
+
+
+def test_default_frontend_env_var_wins(tmp_path, monkeypatch):
+    _checkout(tmp_path / "sibling", dev.FRONTEND_PACKAGE_NAME)
+    monkeypatch.setenv(dev.FRONTEND_ENV_VAR, str(tmp_path / "elsewhere"))
+
+    assert dev.default_frontend(tmp_path) == tmp_path / "elsewhere"
+
+
+def test_default_frontend_falls_back_to_the_package_name(tmp_path, monkeypatch):
+    monkeypatch.delenv(dev.FRONTEND_ENV_VAR, raising=False)
+
+    assert dev.default_frontend(tmp_path) == tmp_path / dev.FRONTEND_PACKAGE_NAME
