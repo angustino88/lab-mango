@@ -114,7 +114,7 @@ def test_permissions_input_and_foreign_keys(client):
     )
     for payload in ({"name": "Valid", "creator": 1}, {"name": ""}, {"name": 123}):
         assert client.post(url, payload, format="json", HTTP_IDEMPOTENCY_KEY="invalid").status_code == 422
-    assert client.post(url, {"name": "No key"}, format="json").status_code == 422
+    assert client.post(url, {"name": "No key"}, format="json").status_code == 400
     missing = client.post(
         ROOT + "equipment/reference-data/kinds",
         {"name": "Missing", "category_id": 99999999},

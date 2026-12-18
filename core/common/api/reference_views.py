@@ -15,6 +15,8 @@ from rest_framework import serializers
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from core.common.domain.errors import BadRequest
+
 from .api_views import AppAPIView, AppListAPIView
 from .pagination import PageNumberQuerySerializer
 from .search import SearchQueryMixin
@@ -46,6 +48,7 @@ def reference_urlpatterns(
     permission_classes: Sequence[Any] | None = None,
     can_write: Callable[[Any], bool] | None = None,
     read_only: bool = False,
+    parser_classes: Sequence[Any] | None = None,
 ) -> list:
     """Bind one explicitly declared resource to owner commands and queries.
 
@@ -53,8 +56,10 @@ def reference_urlpatterns(
     ``can_write`` is the owner's write rule ``(actor) -> bool`` (normally a permission check); without it every
     write is refused.
     ``read_only`` publishes list and detail only: the collection has no POST (405), and ``create`` is unused.
+    ``parser_classes`` lets the owner restrict accepted request media types; the default is DRF's parsers.
     """
     access = list(permission_classes) if permission_classes is not None else [IsAuthenticated]
+    collection_parsers = list(parser_classes) if parser_classes is not None else None
     if can_write is not None:
         # The owner's write rule travels with the resource into the import command's policy check.
         resource = dataclasses.replace(resource, can_write=can_write)
@@ -163,6 +168,8 @@ def reference_urlpatterns(
     class Collection(AppListAPIView):
         permission_classes = access
         schema_tags = (tag,)
+        if collection_parsers is not None:
+            parser_classes = collection_parsers
         read_cache_namespace = cache_namespace
         read_cache_ttl = 60
         get_contract = OperationContract(
@@ -189,6 +196,12 @@ def reference_urlpatterns(
             def handle_post(self, request, **kwargs):
                 from core.common.cache import bump_namespace_version_on_commit
 
+                idempotency_key = request.headers.get("Idempotency-Key", "")
+                if not idempotency_key.strip():
+                    # WRT-8: a required key that is missing is a malformed request (400), not a 422.
+                    raise BadRequest(
+                        "Send an Idempotency-Key header with this request.", code="idempotency_key_required"
+                    )
                 serializer, error = self.validate_request()
                 if error is not None:
                     return error
@@ -197,7 +210,7 @@ def reference_urlpatterns(
                 result = create(
                     resource,
                     values=dict(serializer.validated_data),
-                    idempotency_key=request.headers.get("Idempotency-Key", ""),
+                    idempotency_key=idempotency_key,
                     actor=request.user,
                 )
                 bump_namespace_version_on_commit(cache_namespace)

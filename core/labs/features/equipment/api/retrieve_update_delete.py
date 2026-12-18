@@ -12,13 +12,14 @@ from core.labs.features.equipment.application import (
 )
 from core.labs.features.equipment.exceptions import SkuAlreadyExists
 
-from .common import EQUIPMENT_PERMISSIONS, is_active_sku_unique_error
+from .common import EQUIPMENT_PERMISSIONS, JSON_OBJECT_PARSERS, is_active_sku_unique_error
 
 
 class EquipmentRetrieveUpdateDeleteAPIView(ResourceChangeLogMixin, RetrieveUpdateDeleteAPIView):
     """Adds equipment validation and change logging to single-object endpoints."""
 
     permission_classes = EQUIPMENT_PERMISSIONS
+    parser_classes = JSON_OBJECT_PARSERS
     lock_on_write = True
 
     def get_save_kwargs(self, request):

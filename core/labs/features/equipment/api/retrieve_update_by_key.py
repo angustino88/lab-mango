@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from core.labs.features.base.resource_change_log import ResourceChangeLogMixin
 from core.labs.features.equipment.application import UpdateEquipmentInput, update_equipment
 
-from .common import EquipmentAPIView
+from .common import LEGACY_PARSERS, EquipmentAPIView
 
 
 class EquipmentByKeyRetrieveUpdateAPIView(ResourceChangeLogMixin, EquipmentAPIView):
@@ -20,6 +20,8 @@ class EquipmentByKeyRetrieveUpdateAPIView(ResourceChangeLogMixin, EquipmentAPIVi
     key stays valid for the write.
     """
 
+    # Not verified which media types the desktop audit tool sends; see LEGACY_PARSERS.
+    parser_classes = LEGACY_PARSERS
     model = None
     queryset_provider = None
     entity_name = None

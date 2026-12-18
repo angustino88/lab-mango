@@ -15573,16 +15573,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentCreate"
-              }
             }
           },
           "required": true
@@ -16413,16 +16403,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentLendBatch"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentLendBatch"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentLendBatch"
-              }
             }
           },
           "required": true
@@ -16493,16 +16473,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentExtendLoans"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentExtendLoans"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentExtendLoans"
-              }
             }
           },
           "required": true
@@ -16570,16 +16540,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReturnBatch"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReturnBatch"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReturnBatch"
               }
@@ -17430,16 +17390,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReserve"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReserve"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReserve"
-              }
             }
           },
           "required": true
@@ -17568,16 +17518,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedEquipmentReservationUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentReservationUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentReservationUpdate"
-              }
             }
           }
         },
@@ -17664,16 +17604,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReservationCancel"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReservationCancel"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReservationCancel"
               }
@@ -17764,16 +17694,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReservationHandOver"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReservationHandOver"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReservationHandOver"
               }
@@ -18125,16 +18045,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentChangeCondition"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentChangeCondition"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentChangeCondition"
-              }
             }
           },
           "required": true
@@ -18222,16 +18132,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentChangeLifecycle"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentChangeLifecycle"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentChangeLifecycle"
               }
@@ -18325,16 +18225,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentExtendLoan"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentExtendLoan"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentExtendLoan"
-              }
             }
           },
           "required": true
@@ -18422,16 +18312,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentForceDelete"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentForceDelete"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentForceDelete"
               }
@@ -18525,16 +18405,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentHandOver"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentHandOver"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentHandOver"
-              }
             }
           },
           "required": true
@@ -18622,16 +18492,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReturn"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReturn"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReturn"
               }
@@ -18820,16 +18680,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterHardwareIdRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterHardwareIdRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RegisterHardwareIdRequest"
               }
@@ -19261,16 +19111,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentPlacementWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentPlacementWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentPlacementWrite"
-              }
             }
           }
         },
@@ -19526,16 +19366,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentUpdate"
-              }
             }
           },
           "required": true
@@ -19621,16 +19451,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedEquipmentUpdate"
               }
@@ -20033,16 +19853,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentMatchRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentMatchRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentMatchRequest"
               }
@@ -21015,16 +20825,6 @@
               "schema": {
                 "$ref": "#/components/schemas/DepartmentCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DepartmentCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DepartmentCatalogCreate"
-              }
             }
           },
           "required": true
@@ -21233,16 +21033,6 @@
               "schema": {
                 "$ref": "#/components/schemas/DisplayResolutionCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DisplayResolutionCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DisplayResolutionCatalogCreate"
-              }
             }
           },
           "required": true
@@ -21448,16 +21238,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DisplaySizeCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DisplaySizeCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/DisplaySizeCatalogCreate"
               }
@@ -21685,16 +21465,6 @@
               "schema": {
                 "$ref": "#/components/schemas/GroupCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/GroupCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/GroupCatalogCreate"
-              }
             }
           },
           "required": true
@@ -21900,16 +21670,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentInterfaceCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentInterfaceCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentInterfaceCatalogCreate"
               }
@@ -22137,16 +21897,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentKindCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentKindCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentKindCatalogCreate"
-              }
             }
           },
           "required": true
@@ -22363,16 +22113,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentManufacturerCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentManufacturerCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentManufacturerCatalogCreate"
-              }
             }
           },
           "required": true
@@ -22581,16 +22321,6 @@
               "schema": {
                 "$ref": "#/components/schemas/MaterialCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/MaterialCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/MaterialCatalogCreate"
-              }
             }
           },
           "required": true
@@ -22796,16 +22526,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NetworkingProtocolCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/NetworkingProtocolCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/NetworkingProtocolCatalogCreate"
               }
@@ -23030,16 +22750,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductModelSpecificationCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductModelSpecificationCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/ProductModelSpecificationCatalogCreate"
               }
@@ -23275,16 +22985,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentProductModelCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentProductModelCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentProductModelCatalogCreate"
-              }
             }
           },
           "required": true
@@ -23493,16 +23193,6 @@
               "schema": {
                 "$ref": "#/components/schemas/SampleCharacteristicCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/SampleCharacteristicCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/SampleCharacteristicCatalogCreate"
-              }
             }
           },
           "required": true
@@ -23708,16 +23398,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SampleCustomerCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/SampleCustomerCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/SampleCustomerCatalogCreate"
               }
@@ -23945,16 +23625,6 @@
               "schema": {
                 "$ref": "#/components/schemas/SpecificationDefinitionCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/SpecificationDefinitionCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/SpecificationDefinitionCatalogCreate"
-              }
             }
           },
           "required": true
@@ -24160,16 +23830,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TechnicalUserCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TechnicalUserCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/TechnicalUserCatalogCreate"
               }
@@ -24394,16 +24054,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentTypeCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentTypeCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentTypeCatalogCreate"
               }
