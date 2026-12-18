@@ -81568,7 +81568,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_hardware_ids_retrieve_by_equipment_id",
       "summary": "Get Equipment Hardware Ids by Equipment ID",
-      "description": "List a unit's hardware IDs, or register one (idempotent for the same unit).",
+      "description": "List a unit's hardware IDs as a paginated collection, or register one (idempotent for the same unit).",
       "tags": [
         "Equipment"
       ],
@@ -81581,6 +81581,27 @@
           "schema": {
             "type": "integer"
           }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
         }
       ],
       "request_body": null,
@@ -81592,31 +81613,152 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
-              "data": {
+              "meta": {
                 "type": "object",
                 "properties": {
-                  "items": {
-                    "type": "array",
-                    "items": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     }
                   }
                 },
                 "required": [
-                  "items"
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "One ID registered on the unit; owned by it.",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "kind": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "computing": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "description": "Set only for IDs valid on one computer."
+                    },
+                    "is_port_bound": {
+                      "type": "boolean",
+                      "readOnly": true,
+                      "description": "Read from a USB port, not from the device."
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "computing",
+                    "created_at",
+                    "id",
+                    "is_port_bound",
+                    "kind",
+                    "value"
+                  ],
+                  "x-embedded-resource": true
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "kind": {},
+                "value": "string",
+                "computing": {},
+                "is_port_bound": true,
+                "created_at": "2026-10-20T12:00:00Z"
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
                 ]
               }
             },
             "required": [
-              "data"
+              "error"
             ]
           },
           "example_payload": {
-            "data": {
-              "items": [
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
                 {}
-              ]
+              ],
+              "request_id": "string"
             }
           }
         },
@@ -81680,7 +81822,7 @@
       "method": "POST",
       "operation_id": "labs_equipment_hardware_ids_create_by_equipment_id",
       "summary": "Create Equipment Hardware Ids by Equipment ID",
-      "description": "List a unit's hardware IDs, or register one (idempotent for the same unit).",
+      "description": "List a unit's hardware IDs as a paginated collection, or register one (idempotent for the same unit).",
       "tags": [
         "Equipment"
       ],

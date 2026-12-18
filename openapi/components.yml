@@ -12058,23 +12058,50 @@ components:
       description: '* `pnp_id` - PnP device ID
 
         * `vector_device` - Vector device name'
-    EquipmentHardwareIdList:
+    EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponse:
       type: object
+      description: Base serializer for successful API responses.
       properties:
-        items:
+        meta:
+          $ref: '#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta'
+        data:
           type: array
           items:
             $ref: '#/components/schemas/EquipmentHardwareId'
       required:
-      - items
-    EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdListDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/EquipmentHardwareIdList'
-      required:
       - data
+      - meta
+    EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination'
+      required:
+      - pagination
     EquipmentInterfaceCatalogCreate:
       type: object
       properties:

@@ -18615,7 +18615,7 @@
     "/api/labs/equipment/{equipment_id}/hardware-ids": {
       "get": {
         "operationId": "labs_equipment_hardware_ids_retrieve_by_equipment_id",
-        "description": "List a unit's hardware IDs, or register one (idempotent for the same unit).",
+        "description": "List a unit's hardware IDs as a paginated collection, or register one (idempotent for the same unit).",
         "parameters": [
           {
             "in": "path",
@@ -18624,6 +18624,23 @@
               "type": "integer"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -18642,7 +18659,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdListDetailResponse"
+                  "$ref": "#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -18663,7 +18690,7 @@
       },
       "post": {
         "operationId": "labs_equipment_hardware_ids_create_by_equipment_id",
-        "description": "List a unit's hardware IDs, or register one (idempotent for the same unit).",
+        "description": "List a unit's hardware IDs as a paginated collection, or register one (idempotent for the same unit).",
         "parameters": [
           {
             "in": "path",
@@ -72735,10 +72762,14 @@
         "type": "string",
         "description": "* `pnp_id` - PnP device ID\n* `vector_device` - Vector device name"
       },
-      "EquipmentHardwareIdList": {
+      "EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponse": {
         "type": "object",
+        "description": "Base serializer for successful API responses.",
         "properties": {
-          "items": {
+          "meta": {
+            "$ref": "#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta"
+          },
+          "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EquipmentHardwareId"
@@ -72746,19 +72777,51 @@
           }
         },
         "required": [
-          "items"
+          "data",
+          "meta"
         ]
       },
-      "EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdListDetailResponse": {
+      "EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination": {
         "type": "object",
-        "description": "Base serializer for successful API responses.",
         "properties": {
-          "data": {
-            "$ref": "#/components/schemas/EquipmentHardwareIdList"
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
-          "data"
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "EquipmentInterfaceCatalogCreate": {
