@@ -147,6 +147,12 @@ class ServiceRecordDueQuerySerializer(serializers.Serializer):
     due_state = serializers.ChoiceField(choices=DUE_STATES, required=False)
     kind = serializers.ChoiceField(choices=ResourceServiceRecord.Kind.choices, required=False)
     resource_type = serializers.ChoiceField(choices=tuple(RESOURCE_MODELS), required=False)
+    q = serializers.CharField(
+        required=False,
+        min_length=1,
+        max_length=200,
+        help_text="Keep resources whose SKU or name contains this text.",
+    )
 
 
 __all__ = [

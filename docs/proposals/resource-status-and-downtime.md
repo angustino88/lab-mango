@@ -69,8 +69,12 @@ computed condition.
    window that has not started; it keeps the row with `cancelled_at`.
 5. The old write paths open or end an unplanned window starting now. Room/station `change-status`
    (`issue`, `closed`, `maintenance`) refuses with 409 `downtime_booking_conflict` while reserving bookings of
-   the covered benches end after now. Equipment `change-condition` and the condition recorded at loan return
-   keep their old behavior: an open-ended equipment window is checked at hand-over, like condition was.
+   the covered benches end after now. Equipment `change-condition` (and the condition recorded at loan
+   return) follows the same rule: it requires `reason`, and `downtime_reason` for `in_maintenance` /
+   `out_of_service`, takes an optional expected end `ends_at`, and refuses with 409
+   `downtime_booking_conflict` while reserving equipment bookings overlap the window unless
+   `cancel_conflicting_bookings` is set. Back to `operational` requires what was done; it is appended to the
+   ended window's notes (`Resolved: ...`). Every lifecycle change requires `reason`.
 6. Moving a bench to another station, or a station to another room, is refused (409, `bench_booking_ids` in
    `details`) while the bench's reserving bookings would fall in downtime of the new parents, or a new parent
    is not in service. A bench cannot be set up at a retired station; a station cannot be placed in a retired room.
@@ -109,8 +113,9 @@ Implementation guide for the React frontend: [resource status frontend guide](..
 
 ## Residual risks
 
-- Equipment `change-condition` opens a window without checking reservations (old behavior kept on
-  purpose; hand-over checks it). New clients should use `/api/labs/downtimes`.
+- Equipment `change-condition` and `/api/labs/downtimes` are two entry points to the same windows; the
+  equipment command cannot import the downtime feature (it depends on equipment), so the booking rule is
+  repeated in `equipment/application/change_state.py`. Keep both in step.
 - Activity is computed when read. It changes as bookings and agent reports change; the page must refresh
   or poll to see it (see the frontend guide).
 - `retired` is terminal for rooms, stations and benches (`LIFECYCLE_TRANSITIONS`); before this change any

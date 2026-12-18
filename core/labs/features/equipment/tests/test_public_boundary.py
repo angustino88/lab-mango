@@ -53,6 +53,7 @@ def test_business_errors_are_separate_from_neutral_contracts():
     assert _exports(exceptions) == [
         "EquipmentAlreadyAssigned",
         "EquipmentAlreadyPlaced",
+        "EquipmentDowntimeBookingConflict",
         "EquipmentInUse",
         "EquipmentNotAvailable",
         "EquipmentNotOnLoan",
@@ -114,6 +115,7 @@ def test_public_module_exports_supported_queries_and_commands():
         "UnassignEquipmentInput",
         "EquipmentAlreadyAssigned",
         "EquipmentAlreadyPlaced",
+        "EquipmentDowntimeBookingConflict",
         "EquipmentInUse",
         "EquipmentNotAvailable",
         "EquipmentNotOnLoan",

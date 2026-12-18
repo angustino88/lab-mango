@@ -98,17 +98,32 @@ def _in_service() -> Q:
     return condition
 
 
+def _resource_matches(search: str) -> Q:
+    """Records whose live resource's SKU or name contains ``search`` (one subquery per resource type)."""
+    condition = Q(pk__in=[])
+    for model in RESOURCE_MODELS.values():
+        ids = (
+            model.objects.filter(deleted_at__isnull=True)
+            .filter(Q(sku__icontains=search) | Q(name__icontains=search))
+            .annotate(object_id=Cast("pk", CharField()))
+            .values("object_id")
+        )
+        condition |= resource_content_type_filter(model) & Q(resource_object_id__in=ids)
+    return condition
+
+
 def list_due_service_records(
     *,
     within_days: int = DEFAULT_DUE_WITHIN_DAYS,
     kind: str | None = None,
     resource_type: str | None = None,
     due_state: str | None = None,
+    q: str | None = None,
 ) -> QuerySet[ResourceServiceRecord]:
     """The latest record per resource and kind whose next due date is before now + ``within_days``.
 
     A newer record of the same kind replaces an older one, so work already done is never listed as due.
-    Oldest due first.
+    ``q`` keeps resources whose SKU or name contains it. Oldest due first.
     """
     now = timezone.now()
     latest = (
@@ -129,6 +144,8 @@ def list_due_service_records(
         queryset = queryset.filter(kind=kind)
     if resource_type is not None:
         queryset = _of_type(queryset, resource_type)
+    if q:
+        queryset = queryset.filter(_resource_matches(q))
     return queryset.order_by("next_due_at", "pk")
 
 

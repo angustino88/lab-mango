@@ -21,10 +21,7 @@ def items(db):
         key="computing", defaults={"name": "Computing", "definition": "Computing", "active": True}
     )
     kind = EquipmentKind.objects.create(category=category, name="LB API")
-    return [
-        create_computing_equipment(sku=f"LB-API-{index}", name=f"Scope {index}", kind=kind)
-        for index in range(3)
-    ]
+    return [create_computing_equipment(sku=f"LB-API-{index}", name=f"Scope {index}", kind=kind) for index in range(3)]
 
 
 @pytest.fixture
@@ -80,7 +77,11 @@ def test_lend_list_slip_return_extend(coord, items):
 
     returned = coord.post(
         ROOT + "equipment-loans/actions/return",
-        {"items": [{"equipment_id": items[0].pk, "condition_in": "ok", "room_id": room.pk}]},
+        {
+            "items": [
+                {"equipment_id": items[0].pk, "condition": "operational", "condition_in": "ok", "room_id": room.pk}
+            ]
+        },
         format="json",
     )
     assert returned.status_code == 200, returned.data
@@ -92,7 +93,9 @@ def test_lend_list_slip_return_extend(coord, items):
 def test_lend_needs_idempotency_key_and_is_all_or_nothing(coord, items):
     assert coord.post(ROOT + "equipment-loans", _body(items), format="json").status_code == 400
     coord.post(
-        ROOT + f"equipment/{items[1].pk}/actions/change-condition", {"condition": "in_maintenance"}, format="json"
+        ROOT + f"equipment/{items[1].pk}/actions/change-condition",
+        {"condition": "in_maintenance", "reason": "Fan noise", "downtime_reason": "maintenance"},
+        format="json",
     )
     refused = coord.post(ROOT + "equipment-loans", _body(items), format="json", HTTP_IDEMPOTENCY_KEY="slip-api-2")
     assert refused.status_code == 409 and refused.data["error"]["code"] == "equipment_not_available"

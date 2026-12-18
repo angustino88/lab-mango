@@ -62,6 +62,10 @@ def equipment_filter_spec(
         ),
         status_choices=EquipmentDisplayStatus.choices,
         status_lookup="display_status",
+        extra_ordering={
+            "last_calibrated_at": "latest_calibration_at",
+            "next_calibration_due_at": "latest_calibration_due_at",
+        },
         distinct=distinct_search or any(item.distinct for item in extra_filters),
     )
 

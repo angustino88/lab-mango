@@ -57,7 +57,10 @@ def test_starting_state_matches_the_separate_commands(kind, room):
     )
     separate = create_equipment(CreateEquipmentInput(fields=(*fields, ("sku", "MON-B"))), actor=None)
     change_condition(
-        ChangeConditionInput(equipment_id=separate.pk, condition="out_of_service", reason="Imported."), actor=None
+        ChangeConditionInput(
+            equipment_id=separate.pk, condition="out_of_service", reason="Imported.", downtime_reason="fault"
+        ),
+        actor=None,
     )
     place_equipment(PlaceEquipmentInput(equipment_id=separate.pk, room_id=room.pk), actor=None)
 

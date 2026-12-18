@@ -139,19 +139,31 @@ class ResourceDowntimeManager(models.Manager["ResourceDowntime"]):
         row = self.for_resource(resource).current(at).worst_first().values_list("condition", flat=True).first()
         return row or ResourceCondition.OPERATIONAL
 
-    def start_now(self, resource: models.Model, *, condition: str, reason: str, notes: str = "", actor=None):
+    def start_now(
+        self,
+        resource: models.Model,
+        *,
+        condition: str,
+        reason: str,
+        notes: str = "",
+        ends_at: datetime | None = None,
+        actor=None,
+    ):
         """Open an unplanned window starting now, or return the current one when it already has ``condition``.
 
-        Persistence primitive for the compatibility write paths (design rule 5). The caller holds the
-        resource row lock; it does not check bookings. An existing current window with another condition
-        is ended first, so the new condition starts now. The new window has no end, so a window planned
-        for later would overlap it: that is refused rather than silently cancelled.
+        Persistence primitive for the write paths that change a condition now (design rule 5). The caller
+        holds the resource row lock and has resolved overlapping bookings. An existing current window with
+        another condition is ended first, so the new condition starts now. A window planned for later that
+        the new one would overlap (any, when ``ends_at`` is empty) is refused rather than silently cancelled.
         """
         now = timezone.now()
         current = self.for_resource(resource).current(now).worst_first().select_for_update().first()
         if current is not None and current.condition == condition:
             return current
-        if self.for_resource(resource).upcoming(now).exists():
+        planned = self.for_resource(resource).upcoming(now)
+        if ends_at is not None:
+            planned = planned.filter(starts_at__lt=ends_at)
+        if planned.exists():
             raise ValidationError(
                 {
                     "condition": "Downtime is already planned for this resource. End or cancel it in the downtime API first."
@@ -165,20 +177,24 @@ class ResourceDowntimeManager(models.Manager["ResourceDowntime"]):
             kind=DowntimeKind.UNPLANNED,
             reason=reason,
             starts_at=now,
+            ends_at=ends_at,
             notes=notes,
         )
-        # The resource row lock is held, the current window was ended and no later window exists, so the
+        # The resource row lock is held, the current window was ended and no later window overlaps, so the
         # new window cannot overlap another; the ``downtime_no_overlap`` exclusion constraint still guards.
         validate_for_write(window, skip_constraints=("downtime_no_overlap",))
         window.save(actor=actor)
         return window
 
-    def end_current(self, resource: models.Model, *, actor=None) -> list[ResourceDowntime]:
-        """End every window of ``resource`` that covers now; the caller holds the resource row lock."""
+    def end_current(self, resource: models.Model, *, actor=None, resolution: str = "") -> list[ResourceDowntime]:
+        """End every window of ``resource`` that covers now; the caller holds the resource row lock.
+
+        ``resolution`` (what was done) is added to each window's notes.
+        """
         now = timezone.now()
         windows = list(self.for_resource(resource).current(now).select_for_update().order_by("pk"))
         for window in windows:
-            window.end(at=now, actor=actor)
+            window.end(at=now, actor=actor, resolution=resolution)
         return windows
 
     def close_all(self, resource: models.Model, *, actor=None) -> None:
@@ -246,10 +262,16 @@ class ResourceDowntime(TimeStampedModel, UserStampedModel):
     def is_cancelled(self) -> bool:
         return self.cancelled_at is not None
 
-    def end(self, *, at: datetime, actor=None) -> None:
+    def end(self, *, at: datetime, actor=None, resolution: str = "") -> None:
         self.ends_at = at
         self.ended_by = actor if getattr(actor, "is_authenticated", False) else None
-        self.save(actor=actor, update_fields=("ends_at", "ended_by", "modified"))
+        fields = ["ends_at", "ended_by", "modified"]
+        resolution = (resolution or "").strip()
+        if resolution:
+            line = f"Resolved: {resolution}"
+            self.notes = f"{self.notes}\n{line}" if self.notes else line
+            fields.append("notes")
+        self.save(actor=actor, update_fields=tuple(fields))
 
     def cancel(self, *, at: datetime, actor=None) -> None:
         self.cancelled_at = at

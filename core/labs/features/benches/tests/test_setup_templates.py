@@ -168,7 +168,12 @@ def test_check_counts_bench_units_allocates_and_reports_shortfall(coordinator, r
     rest(unit(ref["scope"], "Other scope"), station_id=site["station"].pk)
     rest(unit(ref["psu"], "PSU on bench"), bench_id=site["bench"].pk)
     broken_psu = unit(ref["psu"], "PSU broken")
-    change_condition(ChangeConditionInput(equipment_id=broken_psu.pk, condition="out_of_service"), actor=None)
+    change_condition(
+        ChangeConditionInput(
+            equipment_id=broken_psu.pk, condition="out_of_service", reason="Test.", downtime_reason="fault"
+        ),
+        actor=None,
+    )
 
     response = coordinator.get(f"{ROOT}/{template_id}/check", {"bench_id": site["bench"].pk})
     assert response.status_code == 200, response.data

@@ -73,6 +73,7 @@ from .contracts import ActiveEquipmentBenchAssignment, SaveStationStorageLayoutI
 from .exceptions import (
     EquipmentAlreadyAssigned,
     EquipmentAlreadyPlaced,
+    EquipmentDowntimeBookingConflict,
     EquipmentInUse,
     EquipmentNotAvailable,
     EquipmentNotOnLoan,
@@ -190,6 +191,7 @@ __all__ = (
     "EquipmentAlreadyAssigned",
     "EquipmentAlreadyPlaced",
     "EquipmentNotAvailable",
+    "EquipmentDowntimeBookingConflict",
     "EquipmentNotOnLoan",
     "EquipmentOnLoan",
     "ExtendLoanInput",

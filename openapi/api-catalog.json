@@ -60744,25 +60744,27 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "description": "Close the loan; optionally record the condition and where the equipment now is.",
+                "description": "Close the loan, recording the condition it came back in; optionally where the equipment now is.",
                 "properties": {
                   "condition_in": {
                     "type": "string",
                     "default": "",
+                    "description": "What is wrong with it; required when condition is in_maintenance or out_of_service.",
                     "maxLength": 255
                   },
                   "condition": {
-                    "nullable": true,
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "description": "The condition it came back in. in_maintenance or out_of_service takes it out of use now.\n\n* `operational` - Operational\n* `in_maintenance` - In maintenance\n* `out_of_service` - Out of service"
+                  },
+                  "cancel_conflicting_bookings": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Returned not working: cancel the reservations the downtime overlaps (409 lists them otherwise)."
                   },
                   "bench_id": {
                     "type": "integer",
@@ -60790,6 +60792,7 @@
                   }
                 },
                 "required": [
+                  "condition",
                   "equipment_id"
                 ]
               },
@@ -60806,6 +60809,7 @@
             {
               "condition_in": "",
               "condition": {},
+              "cancel_conflicting_bookings": false,
               "bench_id": 1,
               "station_id": 1,
               "room_id": 1,
@@ -81347,17 +81351,55 @@
             },
             "reason": {
               "type": "string",
-              "default": "",
+              "description": "What is wrong or being serviced; back to operational, what was done. Kept in the downtime record.",
               "maxLength": 500
+            },
+            "downtime_reason": {
+              "nullable": true,
+              "description": "Required for in_maintenance and out_of_service.\n\n* `maintenance` - Maintenance\n* `fault` - Fault\n* `calibration` - Calibration\n* `safety_hold` - Safety hold\n* `renovation` - Renovation\n* `other` - Other",
+              "oneOf": [
+                {
+                  "enum": [
+                    "maintenance",
+                    "fault",
+                    "calibration",
+                    "safety_hold",
+                    "renovation",
+                    "other"
+                  ],
+                  "type": "string",
+                  "description": "* `maintenance` - Maintenance\n* `fault` - Fault\n* `calibration` - Calibration\n* `safety_hold` - Safety hold\n* `renovation` - Renovation\n* `other` - Other"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "ends_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true,
+              "description": "When the unit is expected back in use; empty while not known."
+            },
+            "cancel_conflicting_bookings": {
+              "type": "boolean",
+              "default": false,
+              "description": "Cancel the reservations the downtime overlaps (409 downtime_booking_conflict lists them otherwise)."
             }
           },
           "required": [
-            "condition"
+            "condition",
+            "reason"
           ]
         },
         "example_payload": {
           "condition": "operational",
-          "reason": ""
+          "reason": "string",
+          "downtime_reason": "maintenance",
+          "ends_at": "2026-10-20T12:00:00Z",
+          "cancel_conflicting_bookings": false
         }
       },
       "responses": {
@@ -82123,7 +82165,7 @@
             },
             "reason": {
               "type": "string",
-              "default": "",
+              "description": "Why: last seen (lost), how it was found, why it is retired or transferred. Kept in the history.",
               "maxLength": 500
             },
             "receiving_organisation": {
@@ -82140,12 +82182,13 @@
             }
           },
           "required": [
-            "lifecycle_state"
+            "lifecycle_state",
+            "reason"
           ]
         },
         "example_payload": {
           "lifecycle_state": "planned",
-          "reason": "",
+          "reason": "string",
           "receiving_organisation": "",
           "transfer_date": "2026-10-20"
         }
@@ -84025,20 +84068,20 @@
           "application/x-www-form-urlencoded",
           "multipart/form-data"
         ],
-        "required": false,
+        "required": true,
         "description": "",
         "schema": {
           "type": "object",
-          "description": "Close the loan; optionally record the condition and where the equipment now is.",
+          "description": "Close the loan, recording the condition it came back in; optionally where the equipment now is.",
           "properties": {
             "condition_in": {
               "type": "string",
               "default": "",
+              "description": "What is wrong with it; required when condition is in_maintenance or out_of_service.",
               "maxLength": 255
             },
             "condition": {
-              "nullable": true,
-              "oneOf": [
+              "allOf": [
                 {
                   "enum": [
                     "operational",
@@ -84047,13 +84090,14 @@
                   ],
                   "type": "string",
                   "description": "* `operational` - Operational\n* `in_maintenance` - In maintenance\n* `out_of_service` - Out of service"
-                },
-                {
-                  "enum": [
-                    null
-                  ]
                 }
-              ]
+              ],
+              "description": "The condition it came back in. in_maintenance or out_of_service takes it out of use now.\n\n* `operational` - Operational\n* `in_maintenance` - In maintenance\n* `out_of_service` - Out of service"
+            },
+            "cancel_conflicting_bookings": {
+              "type": "boolean",
+              "default": false,
+              "description": "Returned not working: cancel the reservations the downtime overlaps (409 lists them otherwise)."
             },
             "bench_id": {
               "type": "integer",
@@ -84075,11 +84119,15 @@
               "default": "",
               "maxLength": 255
             }
-          }
+          },
+          "required": [
+            "condition"
+          ]
         },
         "example_payload": {
           "condition_in": "",
-          "condition": "operational",
+          "condition": {},
+          "cancel_conflicting_bookings": false,
           "bench_id": 1,
           "station_id": 1,
           "room_id": 1,
@@ -156354,6 +156402,17 @@
             "type": "integer",
             "maximum": 100,
             "minimum": 1
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Keep resources whose SKU or name contains this text.",
+          "schema": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
