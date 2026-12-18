@@ -103,11 +103,12 @@ def test_a_hung_monitor_clears_the_control_boxes_and_the_keyboard_tray():
     """As in the rack's original design, the monitor hangs just under the control crossbar, above the keyboard."""
     pivots = {name: pivot for name, pivot, _ in embedded_test_rack().parts}
     _, spec = build_reference_asset(next(item for item in REFERENCE_MODELS if item.key == "embedded-test-rack"))
-    crossbar_bottom = 0.08 + 1.408 - 0.032  # orange boxes, 64 mm tall around 1.408 m above the carcass base
+    crossbar_bottom = 0.08 + 1.54 - 0.032  # orange boxes, 64 mm tall around 1.540 m above the carcass base
     keyboard_lip_top = 0.08 + 0.95
     for carriage in (c for c in spec["compartments"] if c["id"] in CARRIAGES):
         floor = pivots[carriage["id"]][1] + carriage["surface_origin_m"][1]
-        assert floor > keyboard_lip_top
+        # Room to see and reach the keyboard tray under the monitor (rack.glb leaves 160 mm).
+        assert floor - keyboard_lip_top > 0.14
         assert floor + carriage["height_mm"] / 1000 < crossbar_bottom
         # The panel's back rests on the VESA plate (front at z = 0.360), half the tier's depth behind its middle.
         assert carriage["surface_origin_m"][2] - carriage["depth_mm"] / 2000 == pytest.approx(0.360)

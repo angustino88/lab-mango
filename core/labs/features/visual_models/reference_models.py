@@ -3550,8 +3550,9 @@ def embedded_test_rack() -> Builder:
     b.beveled_box(frame, (0.0, y(1.370), deck_z), (inner_w, 0.010, deck_d), bevel=0.002)
     b.box(frame, (0.0, y(1.235), front_z - 0.01), (inner_w, 0.020, 0.02))
 
-    # Control crossbar between the rail and the top shelf (1.378-1.438 m), with the two orange boxes.
-    bar_y = y(1.408)
+    # Control crossbar along the top shelf's front edge (1.510-1.570 m), with the two orange boxes, as in rack.glb:
+    # high enough that the monitors hang under it and well clear of the keyboard tray.
+    bar_y = y(1.54)
     b.beveled_box(frame, (0.0, bar_y, front_z - 0.018), (inner_w, 0.060, 0.036), bevel=0.003)
     face = front_z + 0.036  # front face of the orange boxes
 
@@ -3674,15 +3675,15 @@ def embedded_test_rack() -> Builder:
     estop(0.600)
 
     # Two monitor carriages: a plate between its guide rails, a front post and a VESA 100 mount. As in rack.glb,
-    # the mount hangs the monitor just under the control crossbar (VESA centre 240 mm below the buttons), so a
-    # drop bracket carries the plate 77 mm below the carriage and the screen clears the e-stop boxes.
-    vesa_y = -0.077
+    # the VESA centre is 1.300 m above the base, 240 mm under the control buttons, so a monitor hangs below the
+    # crossbar and about 150 mm above the keyboard tray.
+    vesa_y = 0.055
     for name, sx in (("monitor_left", -1), ("monitor_right", 1)):
         car = b.part(name, pivot=(sx * 0.31, y(1.245), 0.0))
         car.beveled_box(frame, (0.0, 0.015, 0.1125), (0.40, 0.030, 0.275), bevel=0.002)
         car.box("aluminum_brushed", (0.0, 0.030, 0.270), (0.06, 0.030, 0.040))
         car.box("bezel_dark", (0.0, 0.030, 0.300), (0.030, 0.030, 0.030))
-        car.box("aluminum_brushed", (0.0, (0.045 + vesa_y - 0.030) / 2, 0.3175), (0.040, 0.075 - vesa_y, 0.015))
+        car.box("aluminum_brushed", (0.0, (0.015 + vesa_y + 0.030) / 2, 0.3175), (0.040, vesa_y + 0.015, 0.015))
         car.box("bezel_dark", (0.0, vesa_y, 0.3375), (0.034, 0.034, 0.025))
         car.beveled_box("aluminum_brushed", (0.0, vesa_y, 0.355), (0.100, 0.100, 0.010), bevel=0.0015)
         if b.detail == "detail":
@@ -3771,7 +3772,7 @@ def embedded_test_rack() -> Builder:
         }
 
     def monitor_carriage(cid: str, label: str) -> dict[str, Any]:
-        """One monitor on the carriage's VESA 100 mount, screen facing out, centred on the mount (77 mm down).
+        """One monitor on the carriage's VESA 100 mount, screen facing out, centred on the mount (55 mm up).
 
         The tier is the space in front of the mount plate (front at z = 0.360 on the carriage): up to 600 mm wide,
         250 mm deep and 400 mm tall, up to the control crossbar, so a 400 mm tall display hangs with its middle on
