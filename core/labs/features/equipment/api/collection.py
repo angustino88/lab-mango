@@ -30,6 +30,13 @@ from .category_serializers import (
     EquipmentWriteSerializer,
 )
 from .common import EquipmentAPIView
+from .deprecated_query import (
+    CATEGORY_ALIAS,
+    DIMENSION_ALIASES,
+    RELATION_FILTER_ALIASES,
+    DeprecatedQueryAliasMixin,
+    with_deprecated_query_parameters,
+)
 from .facets import EquipmentFacetsAPIView, EquipmentFacetSerializer, facet_filter_spec, facet_query_serializer
 from .list_create import EquipmentListCreateAPIView
 from .retrieve_update_delete import EquipmentRetrieveUpdateDeleteAPIView
@@ -251,9 +258,10 @@ class EquipmentReferenceDataQuerySerializer(serializers.Serializer):
     category_id = serializers.IntegerField(required=False, min_value=1, help_text="Narrow kinds, types and makers.")
 
 
-class EquipmentReferenceDataAPIView(EquipmentAPIView):
+class EquipmentReferenceDataAPIView(DeprecatedQueryAliasMixin, EquipmentAPIView):
     """Everything the equipment form needs, optionally for one category."""
 
+    deprecated_query_aliases = CATEGORY_ALIAS
     read_cache_namespace = "labs:equipment:refdata"
     read_cache_ttl = 60
     get_contract = OperationContract(
@@ -278,7 +286,7 @@ _COMMON: dict[str, Any] = {
 }
 
 
-class EquipmentCollectionAPIView(EquipmentListCreateAPIView):
+class EquipmentCollectionAPIView(DeprecatedQueryAliasMixin, EquipmentListCreateAPIView):
     """List every equipment unit (filter by ``category_id``), or create one."""
 
     model = Equipment  # type: ignore[assignment]
@@ -289,6 +297,7 @@ class EquipmentCollectionAPIView(EquipmentListCreateAPIView):
     create_serializer_class = EquipmentCreateSerializer  # type: ignore[assignment]
     text_search_fields: ClassVar[list[str]] = list(SEARCH_FIELDS)
     list_filters: ClassVar[tuple] = TYPED_FILTERS
+    deprecated_query_aliases = RELATION_FILTER_ALIASES
     read_cache_namespace = "labs:equipment:inventory"
     read_cache_ttl = 15
 
@@ -311,8 +320,10 @@ class EquipmentFiltersAPIView(FilterMetadataMixin, EquipmentAPIView):
 _FACET_SPEC = facet_filter_spec(EquipmentCollectionAPIView.filter_spec)
 
 
-class EquipmentCollectionFacetsAPIView(EquipmentFacetsAPIView):
+class EquipmentCollectionFacetsAPIView(DeprecatedQueryAliasMixin, EquipmentFacetsAPIView):
     queryset_provider = staticmethod(equipment_queryset)
+    deprecated_query_aliases = RELATION_FILTER_ALIASES
+    deprecated_dimension_aliases = DIMENSION_ALIASES
     filter_spec = _FACET_SPEC
     read_cache_namespace = "labs:equipment:inventory"
     read_cache_ttl = 30
@@ -363,4 +374,16 @@ __all__ = (
     "EquipmentItemSerializer",
     "EquipmentReferenceDataAPIView",
     "EquipmentUpdateSerializer",
+)
+
+
+# A-11 renamed the relation filters; the old names stay documented as deprecated until the sunset.
+EquipmentCollectionAPIView.get_contract = with_deprecated_query_parameters(
+    EquipmentCollectionAPIView.get_contract, RELATION_FILTER_ALIASES
+)
+EquipmentCollectionFacetsAPIView.get_contract = with_deprecated_query_parameters(
+    EquipmentCollectionFacetsAPIView.get_contract, RELATION_FILTER_ALIASES
+)
+EquipmentReferenceDataAPIView.get_contract = with_deprecated_query_parameters(
+    EquipmentReferenceDataAPIView.get_contract, CATEGORY_ALIAS
 )

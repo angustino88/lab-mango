@@ -95,6 +95,7 @@ from ..queries.summaries import (
     get_equipment_status_summary,
 )
 from .common import EQUIPMENT_PERMISSIONS, ORGANIZATION_PERMISSIONS, EquipmentAPIView
+from .deprecated_query import CATEGORY_ALIAS, DeprecatedQueryAliasMixin, with_deprecated_query_parameters
 from .resource_filters import EQUIPMENT_FILTERS
 from .serializers import (
     ComputingActivitySummarySerializer,
@@ -171,13 +172,17 @@ class EquipmentStatusSummaryQuerySerializer(serializers.Serializer):
     category_id = serializers.IntegerField(required=False, min_value=1, help_text="Count one category only.")
 
 
-class EquipmentStatusSummaryAPIView(EquipmentAPIView):
+class EquipmentStatusSummaryAPIView(DeprecatedQueryAliasMixin, EquipmentAPIView):
     """Non-deleted equipment by computed display status, optionally for one category."""
 
-    get_contract = OperationContract(
-        query=EquipmentStatusSummaryQuerySerializer,
-        success=ResponseContract.success("EquipmentStatusSummaryData", EquipmentStatusSummarySerializer),
-        bad_request=ResponseContract.bad_request(),
+    deprecated_query_aliases = CATEGORY_ALIAS
+    get_contract = with_deprecated_query_parameters(
+        OperationContract(
+            query=EquipmentStatusSummaryQuerySerializer,
+            success=ResponseContract.success("EquipmentStatusSummaryData", EquipmentStatusSummarySerializer),
+            bad_request=ResponseContract.bad_request(),
+        ),
+        CATEGORY_ALIAS,
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:

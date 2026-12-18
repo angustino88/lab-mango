@@ -153,6 +153,13 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
+        name: category
+        schema:
+          type: string
+        description: 'Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027
+          00:00:00 GMT.'
+        deprecated: true
+      - in: query
         name: category_id
         schema:
           type: string
@@ -200,6 +207,13 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
+        name: kind
+        schema:
+          type: string
+        description: 'Deprecated: use `kind_id`. Accepted until Wed, 30 Jun 2027 00:00:00
+          GMT.'
+        deprecated: true
+      - in: query
         name: kind_id
         schema:
           type: string
@@ -215,6 +229,13 @@ paths:
         name: loan_overdue
         schema:
           type: boolean
+      - in: query
+        name: manufacturer
+        schema:
+          type: string
+        description: 'Deprecated: use `manufacturer_id`. Accepted until Wed, 30 Jun
+          2027 00:00:00 GMT.'
+        deprecated: true
       - in: query
         name: manufacturer_id
         schema:
@@ -300,6 +321,13 @@ paths:
           maximum: 9007199254740991
           minimum: 1
           format: int64
+      - in: query
+        name: type
+        schema:
+          type: string
+        description: 'Deprecated: use `type_id`. Accepted until Wed, 30 Jun 2027 00:00:00
+          GMT.'
+        deprecated: true
       - in: query
         name: type_id
         schema:
@@ -2716,8 +2744,8 @@ paths:
   /api/labs/equipment/facets:
     get:
       operationId: labs_equipment_facets_retrieve
-      description: Conjunctive distinct inventory counts, ordered by value name/id,
-        null last.
+      description: Accept ``deprecated_query_aliases`` (and ``deprecated_dimension_aliases``)
+        for one release.
       parameters:
       - in: query
         name: assigned
@@ -2729,6 +2757,13 @@ paths:
           type: string
           minLength: 1
         description: Comma-separated values; OR within this filter.
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: 'Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027
+          00:00:00 GMT.'
+        deprecated: true
       - in: query
         name: category_id
         schema:
@@ -2804,6 +2839,13 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
+        name: kind
+        schema:
+          type: string
+        description: 'Deprecated: use `kind_id`. Accepted until Wed, 30 Jun 2027 00:00:00
+          GMT.'
+        deprecated: true
+      - in: query
         name: kind_id
         schema:
           type: string
@@ -2819,6 +2861,13 @@ paths:
         name: loan_overdue
         schema:
           type: boolean
+      - in: query
+        name: manufacturer
+        schema:
+          type: string
+        description: 'Deprecated: use `manufacturer_id`. Accepted until Wed, 30 Jun
+          2027 00:00:00 GMT.'
+        deprecated: true
       - in: query
         name: manufacturer_id
         schema:
@@ -2901,6 +2950,13 @@ paths:
           maximum: 9007199254740991
           minimum: 1
           format: int64
+      - in: query
+        name: type
+        schema:
+          type: string
+        description: 'Deprecated: use `type_id`. Accepted until Wed, 30 Jun 2027 00:00:00
+          GMT.'
+        deprecated: true
       - in: query
         name: type_id
         schema:
@@ -3126,6 +3182,13 @@ paths:
       operationId: labs_equipment_reference_data_retrieve
       description: Everything the equipment form needs, optionally for one category.
       parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: 'Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027
+          00:00:00 GMT.'
+        deprecated: true
       - in: query
         name: category_id
         schema:
@@ -5439,6 +5502,13 @@ paths:
       description: Non-deleted equipment by computed display status, optionally for
         one category.
       parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: 'Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027
+          00:00:00 GMT.'
+        deprecated: true
       - in: query
         name: category_id
         schema:
