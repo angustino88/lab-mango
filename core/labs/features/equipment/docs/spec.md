@@ -206,7 +206,7 @@ Append-only history of lifecycle changes, written only by `change_lifecycle` and
 
 | Method & Path | View Class | Request / Contract | Purpose |
 |---|---|---|---|
-| `GET /api/labs/equipment` | `EquipmentCollectionAPIView` | Filters incl. `category_id`, typed `*_id` filters, `q` | Paginated inventory of every category. The old names `category`, `kind`, `type` and `manufacturer` (and those facet dimensions) still work until 2027-06-30, with `Deprecation` and `Sunset` headers (`api/deprecated_query.py`). |
+| `GET /api/labs/equipment` | `EquipmentCollectionAPIView` | Filters incl. `category_id`, typed `*_id` filters, `q` | Paginated inventory of every category. The old names `category`, `kind`, `type` and `manufacturer` are refused with `400 invalid_query`. |
 | `POST /api/labs/equipment` | `EquipmentCollectionAPIView` | `EquipmentCreateSerializer` | Create a unit of any category. |
 | `GET` / `PATCH` / `DELETE /api/labs/equipment/{pk}` | `EquipmentDetailAPIView` | `EquipmentUpdateSerializer` | Read, change (JSON Merge Patch) or soft-delete one unit. `PUT` returns 405. To find a unit by SKU, use the list's `q` filter. |
 | `GET /api/labs/equipment/facets` | `EquipmentCollectionFacetsAPIView` | `dimension` + list filters | Counts per dimension. |

@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 677,
-  "generated_at": "2026-12-18",
+  "generated_at": "2026-12-19",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -56040,15 +56040,6 @@
           }
         },
         {
-          "name": "category",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
           "name": "category_id",
           "in": "query",
           "required": false,
@@ -56131,15 +56122,6 @@
           }
         },
         {
-          "name": "kind",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `kind_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
           "name": "kind_id",
           "in": "query",
           "required": false,
@@ -56166,15 +56148,6 @@
           "description": "",
           "schema": {
             "type": "boolean"
-          }
-        },
-        {
-          "name": "manufacturer",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `manufacturer_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "string"
           }
         },
         {
@@ -56326,15 +56299,6 @@
             "maximum": 9007199254740991,
             "minimum": 1,
             "format": "int64"
-          }
-        },
-        {
-          "name": "type",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `type_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "string"
           }
         },
         {
@@ -66604,7 +66568,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_facets_retrieve",
       "summary": "Get Equipment Facets",
-      "description": "Accept ``deprecated_query_aliases`` (and ``deprecated_dimension_aliases``) for one release.",
+      "description": "Conjunctive distinct inventory counts, ordered by value name/id, null last.",
       "tags": [
         "Equipment"
       ],
@@ -66626,15 +66590,6 @@
           "schema": {
             "type": "string",
             "minLength": 1
-          }
-        },
-        {
-          "name": "category",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "string"
           }
         },
         {
@@ -66739,15 +66694,6 @@
           }
         },
         {
-          "name": "kind",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `kind_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
           "name": "kind_id",
           "in": "query",
           "required": false,
@@ -66774,15 +66720,6 @@
           "description": "",
           "schema": {
             "type": "boolean"
-          }
-        },
-        {
-          "name": "manufacturer",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `manufacturer_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "string"
           }
         },
         {
@@ -66926,15 +66863,6 @@
             "maximum": 9007199254740991,
             "minimum": 1,
             "format": "int64"
-          }
-        },
-        {
-          "name": "type",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `type_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "string"
           }
         },
         {
@@ -67613,15 +67541,6 @@
         "Equipment"
       ],
       "parameters": [
-        {
-          "name": "category",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "integer"
-          }
-        },
         {
           "name": "category_id",
           "in": "query",
@@ -78640,15 +78559,6 @@
         "Equipment"
       ],
       "parameters": [
-        {
-          "name": "category",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
-          "schema": {
-            "type": "integer"
-          }
-        },
         {
           "name": "category_id",
           "in": "query",

@@ -176,3 +176,26 @@ def test_unknown_query_parameter_is_refused_on_a_sub_resource(coord, unit):
     response = coord.get(f"{ROOT}equipment/{unit.pk}/placement?debug=1")
     assert response.status_code == 400
     assert json.loads(response.content)["error"]["details"][0]["field"] == "debug"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("path", "old_name"),
+    [
+        ("equipment", "category"),
+        ("equipment", "kind"),
+        ("equipment", "type"),
+        ("equipment", "manufacturer"),
+        ("equipment/facets?dimension=category_id&", "kind"),
+        ("equipment/status-summary", "category"),
+        ("equipment/reference-data", "category"),
+    ],
+)
+def test_the_removed_filter_names_are_refused(coord, unit, path, old_name):
+    """A-11: only the ``*_id`` names are accepted; the old names are unknown parameters."""
+    separator = "" if path.endswith("&") else "?"
+    response = coord.get(f"{ROOT}{path}{separator}{old_name}=1")
+    assert response.status_code == 400, response.content
+    body = json.loads(response.content)
+    assert body["error"]["code"] == "invalid_query"
+    assert old_name in [detail["field"] for detail in body["error"]["details"]]
