@@ -38,6 +38,7 @@ def test_batch_4_category_matches_registered_model_and_dimensions(profile):
     [
         ("9U wall mount network cabinet", 9, "wall-mount-rack-9u"),
         ("45U two-post relay rack", 45, "two-post-relay-rack-45u"),
+        ("Wall mount rack", 12, "open-frame-rack-12u"),
     ],
 )
 def test_named_rack_stations_keep_their_model(label, units, key):
@@ -57,3 +58,8 @@ def test_keyboard_and_mouse_fit_together_on_embedded_test_rack_tray():
         assert equipment_height_mm({}, name) <= compartment["height_mm"]
         devices.append({"equipment_id": equipment_id, "footprint_mm": footprint, "position": position})
     assert overlap_warnings(devices) == []
+
+
+def test_rack_kvm_defaults_take_precedence_over_the_desktop_switch():
+    assert match_reference("Rack KVM Switch", CATEGORY_WORDS) == "rack-kvm-console"
+    assert match_reference("ATEN CL5708 KVM switch", PRODUCT_MODEL_WORDS) == "rack-kvm-console"

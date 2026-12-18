@@ -94,6 +94,7 @@ STATION_TYPE_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"pdu", "pdus", "rpp", "rpps"}), "power-distribution-cabinet"),
 )
 CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
+    (frozenset({"kvm console", "rack kvm", "kvm drawer"}), "rack-kvm-console"),
     *BATCH_4_WORDS,
     # Embedded lab devices (batch 3): specific phrases before the general words further down.
     (frozenset({"hil io chassis", "hil i o chassis", "hil io"}), "hil-io-chassis"),
@@ -170,7 +171,6 @@ CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"hot air rework", "preheater", "smd rework"}), "hot-air-rework-station"),
     (frozenset({"battery simulator", "cell simulator", "bms simulator"}), "battery-cell-simulator"),
     (frozenset({"fume extractor", "solder fume extractor"}), "esd-fume-extractor"),
-    (frozenset({"kvm console", "rack kvm", "kvm drawer"}), "rack-kvm-console"),
     (frozenset({"edge gateway", "industrial pc", "fanless gateway"}), "industrial-edge-gateway"),
     (frozenset({"lidar", "radar sensor", "adas sensor"}), "automotive-radar-lidar-sensor"),
     (frozenset({"lcr meter", "lcr", "impedance analyzer", "impedance meter"}), "lcr-impedance-meter"),
@@ -234,7 +234,6 @@ CATEGORY_WORDS: tuple[tuple[frozenset[str], str], ...] = (
 # Specific hardware product model keywords (matched against "<manufacturer> <model name>").
 PRODUCT_MODEL_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"gyc20", "gyc 20"}), "smart-key-cabinet-20"),
-    *BATCH_4_WORDS,
     (frozenset({"thinkpad p16", "precision 7680"}), "workstation-laptop-16"),
     (frozenset({"macbook air 13", "xps 13"}), "laptop-13"),
     (frozenset({"intel nuc", "mac mini"}), "mini-pc"),
@@ -313,6 +312,7 @@ PRODUCT_MODEL_WORDS: tuple[tuple[frozenset[str], str], ...] = (
     (frozenset({"weller", "wt2m", "wt1010", "hakko", "fx888d", "quick861dw"}), "soldering-rework-station"),
     (frozenset({"oscilloscope", "mso", "dso", "tektronix", "rto", "rtb", "mxo"}), "oscilloscope"),
     (frozenset({"spectrum", "vna", "fsw", "fsv", "fsva"}), "rf-signal-analyzer"),
+    *BATCH_4_WORDS,
     (frozenset({"switch", "catalyst", "aruba", "netgear"}), "network-switch"),
     (frozenset({"ups", "smartups", "pdu", "apc"}), "rack-ups-pdu"),
     (frozenset({"monitor", "ultrasharp", "display", "thinkvision"}), "monitor"),
@@ -343,14 +343,17 @@ def category_size_mm(name: str) -> tuple[int, int, int] | None:
 
 # Rack models below the sized 42U shells, by the units their rails hold.
 SMALL_RACKS = ((6, "tabletop-rack-6u"), (12, "open-frame-rack-12u"), (16, "mobile-hil-rack-cart-16u"))
-NAMED_RACK_KEYS = frozenset(key for _, key in SMALL_RACKS) | {"wall-mount-rack-9u", "two-post-relay-rack-45u", "hil-test-rack"}
+SMALL_RACK_KEYS = frozenset(key for _, key in SMALL_RACKS) | {"hil-test-rack"}
+NAMED_RACK_CAPACITIES = {"wall-mount-rack-9u": 9, "two-post-relay-rack-45u": 45}
 
 
 def station_type_reference_key(name: str, kind: str, default_rack_units: int | None) -> str | None:
     """The default model for a station type. A rack-kind type gets a sized rack shell (from its units, and 800 mm
     wide for a network rack), never a storage cabinet or bench model; the small frames and HIL cabinet stay."""
     key = match_reference(name, STATION_TYPE_WORDS)
-    if kind != StationKind.RACK or key in NAMED_RACK_KEYS:
+    if kind != StationKind.RACK or key in SMALL_RACK_KEYS:
+        return key
+    if key in NAMED_RACK_CAPACITIES and (default_rack_units is None or default_rack_units <= NAMED_RACK_CAPACITIES[key]):
         return key
     if default_rack_units is not None:
         # The smallest frame that holds the units: 6U tabletop, 12U open frame, 16U mobile cart.
