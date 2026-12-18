@@ -4157,3 +4157,37 @@ def tex_control_box_face(width_mm: int, height_mm: int, parts: tuple[tuple[str, 
         elif kind == "start":
             d.text((cx, cy + 22.5 * k), "START", fill=(28, 22, 16, 255), font=_font(round(4 * k), bold=True), anchor="mm")
     return _to_png(img.convert("RGB"))
+
+
+# --- Rack accessories ---------------------------------------------------------------------------------------
+
+
+@_decal
+def rack_accessory_strip(title: str, rating: str) -> bytes:
+    """Narrow legends for 19-inch accessories, with an asset tag field and alignment marks."""
+    img = _canvas("RGB", (1024, 64), "#20252b")
+    draw = _draw(img)
+    draw.rectangle((10, 10, 18, 54), fill="#ffc553")
+    draw.text((34, 32), title, font=_font(29, bold=True), anchor="lm", fill="#eff3f7")
+    draw.text((745, 32), rating, font=_font(22, mono=True), anchor="rm", fill="#c2cbd5")
+    draw.rounded_rectangle((780, 8, 1014, 56), radius=3, fill="#dfe4e8")
+    draw.text((790, 32), "ID", font=_font(18, bold=True), anchor="lm", fill="#343a42")
+    draw.line((825, 43, 999, 43), fill="#7f8994", width=2)
+    return _to_png(img)
+
+
+@_decal
+def relay_rack_scale(units: int, holes_left: bool) -> bytes:
+    """12-24 tapped holes on EIA pitch, read upward from the lowest unit."""
+    img = _canvas("RGB", (34, 44 * units), "#353d46")
+    draw = _draw(img)
+    for n in range(units):
+        y = n * 44
+        draw.line((0, y, 33, y), fill="#aab5bf")
+        draw.text(
+            (23 if holes_left else 11, y + 22), str(units - n), font=_font(12, mono=True), anchor="mm", fill="white"
+        )
+        for offset in (6, 22, 38):
+            x = 8 if holes_left else 26
+            draw.ellipse((x - 3, y + offset - 3, x + 3, y + offset + 3), fill="#080b0f")
+    return _to_png(img)
