@@ -187,6 +187,8 @@ MIDDLEWARE = [
     "core.common.api.correlation.RequestCorrelationMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "core.common.api.middleware.SafeGZipMiddleware",
+    # Inside GZip: default Cache-Control, strong ETag and 304 on API responses (CCH-1, CCH-2).
+    "core.common.api.middleware.ApiCacheHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",

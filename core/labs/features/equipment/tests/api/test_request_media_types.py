@@ -139,3 +139,20 @@ def test_reference_data_create_without_idempotency_key_is_400(coord):
 
     assert response.status_code == 400
     assert response.data["error"]["code"] == "idempotency_key_required"
+
+
+def test_equipment_detail_returns_a_strong_etag_and_304_when_unchanged(coord, unit):
+    """Audit A-03 (the part that changes no request): detail GETs carry a strong ETag (CCH-2)."""
+    url = f"{ROOT}equipment/{unit.pk}"
+    first = coord.get(url)
+    assert first.status_code == 200
+    assert first["Cache-Control"] == "private, no-cache"
+    etag = first["ETag"]
+    assert etag.startswith('"') and not etag.startswith("W/")
+
+    assert coord.get(url, HTTP_IF_NONE_MATCH=etag).status_code == 304
+
+    assert coord.patch(url, {"name": "Media unit renamed"}, format="json").status_code == 200
+    changed = coord.get(url, HTTP_IF_NONE_MATCH=etag)
+    assert changed.status_code == 200
+    assert changed["ETag"] != etag
