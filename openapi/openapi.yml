@@ -316,6 +316,8 @@ paths:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1actions~1force-delete
   /api/labs/rooms/{room_id}/actions/generate-slots:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1actions~1generate-slots
+  /api/labs/rooms/{room_id}/actions/place-slots:
+    $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1actions~1place-slots
   /api/labs/rooms/{room_id}/history:
     $ref: ./labs-locations.yml#/paths/~1api~1labs~1rooms~1{room_id}~1history
   /api/labs/rooms/{room_id}/image:

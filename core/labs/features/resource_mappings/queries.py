@@ -16,11 +16,15 @@ from core.labs.features.benches.public import (
     get_bench_for_mapping,
 )
 from core.labs.features.equipment.public import (
+    bench_equipment_categories,
     equipment_footprint,
     equipment_mapping_rows,
     get_equipment_for_mapping,
+    model_dimensions_from_row,
+    rack_compartment_surfaces_by_station,
     rack_mounted_rows,
     resolve_surfaces,
+    shown_compartments,
     station_installed_totals,
 )
 from core.labs.features.licenses.public import active_license_assignment_mapping_rows, license_mapping_rows
@@ -321,12 +325,24 @@ def list_bench_mappings(
             "layout_version",
             "station_slot__width_mm",
             "station_slot__depth_mm",
+            "station_slot__station_id",
             "rack_unit",
             "rack_unit_height",
             "rack_face",
         )[offset : offset + page_size]
     )
     bench_ids = [bench["id"] for bench in benches]
+    # A bench in a rack with storage compartments has them as its tiers, as its layout endpoint reports.
+    rack_tiers = rack_compartment_surfaces_by_station(
+        {bench["station_slot__station_id"] for bench in benches if bench["station_slot__station_id"]}
+    )
+    # A tier that holds one category (a monitor carriage) is listed once the bench has a device of that category.
+    categories = bench_equipment_categories(bench_ids) if rack_tiers else {}
+    for bench in benches:
+        tiers = rack_tiers.get(bench["station_slot__station_id"])
+        bench["compartment_surfaces"] = (
+            shown_compartments(tiers, categories.get(bench["id"], ())) if tiers else None
+        )
     station_ids = sorted({bench["setup_location_id"] for bench in benches if bench["setup_location_id"]})
     station_slot_ids = [bench["station_slot_id"] for bench in benches if bench["station_slot_id"]]
     stations = list(station_mapping_rows(station_ids=station_ids)) if station_ids else []
@@ -513,14 +529,18 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
                 key: row[key]
                 for key in ("id", "uid", "sku", "name", "setup_location_id", "station_slot_id", "layout_version")
             },
-            "surfaces": resolve_surfaces(
-                row["surface_width_mm"],
-                row["surface_depth_mm"],
-                row["shelf_count"],
-                row["station_slot__width_mm"],
-                row["station_slot__depth_mm"],
-                default_mm=settings.BENCH_SURFACE_DEFAULT_MM,
-            ),
+            "surfaces": row.get("compartment_surfaces")
+            or [
+                {**surface, "compartment_id": None, "holds": None, "mount_visual_model_id": None}
+                for surface in resolve_surfaces(
+                    row["surface_width_mm"],
+                    row["surface_depth_mm"],
+                    row["shelf_count"],
+                    row["station_slot__width_mm"],
+                    row["station_slot__depth_mm"],
+                    default_mm=settings.BENCH_SURFACE_DEFAULT_MM,
+                )
+            ],
             # A bench at a rack station is a shelf at this unit range; None when no position is set.
             "rack": (
                 {
@@ -545,7 +565,9 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
                 ]))}
                 if row["product_model_id"] is not None else None
             ),
-            "footprint_mm": equipment_footprint(row["dimensions"]),
+            "footprint_mm": equipment_footprint(
+                row["dimensions"], row["kind__category__name"], model_dimensions_from_row(row)
+            ),
             "bench_id": row["mapping_bench_id"],
             "bench_assignment": (
                 {

@@ -5,12 +5,13 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from core.common.api.permissions import HasAPIKeyAccess, api_key_writes_enabled
-from core.common.api.summary_serializers import embedded_resource
+from core.common.api.summary_serializers import choice_field, embedded_resource
 from core.common.cache import compute_strong_etag, etag_matches
 from core.common.domain.errors import InvalidQuery, ValidationFailed
 from core.labs.features.base import CommandAPIView, operation
 from core.labs.features.base.access import STATION_STORAGE_LAYOUT_ACCESS
 from core.labs.features.equipment.public import (
+    DIMENSIONS_SOURCE_CHOICES,
     SaveStationStorageLayoutInput,
     get_station_storage_layout,
     save_station_storage_layout,
@@ -51,6 +52,8 @@ class StorageLayoutItemSerializer(StorageLayoutPlacementSerializer):
     visual_model_id = serializers.IntegerField(allow_null=True)
     footprint_mm = StorageLayoutFootprintSerializer()
     height_mm = serializers.FloatField(allow_null=True)
+    # Recorded: the equipment's own width/length; typical for category; or the generic 160 x 100 mm fallback.
+    dimensions_source = choice_field(DIMENSIONS_SOURCE_CHOICES)
     is_out_of_bounds = serializers.BooleanField()
 
 
@@ -64,6 +67,10 @@ class StorageCompartmentSerializer(serializers.Serializer):
     attach_to_node = serializers.CharField(allow_null=True)
     surface_origin_m = serializers.ListField(child=serializers.FloatField(), min_length=3, max_length=3)
     door_nodes = serializers.ListField(child=serializers.CharField())
+    # The one equipment category the compartment takes (a monitor carriage holds "Display"); absent takes anything.
+    holds = serializers.CharField(required=False)
+    # The built-in model key a device in the compartment is drawn as (a monitor hung with no stand); absent: its own.
+    mount_model = serializers.CharField(required=False)
 
     def get_fields(self):
         fields = super().get_fields()

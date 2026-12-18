@@ -246,6 +246,42 @@ def reserve_room_slot(*, room_id, slot_id, actor, reserved_for, reserved_until_d
     return slot
 
 
+SLOT_SIZE_MM = (100, 10000)
+
+
+@_room_atomic_command
+def place_room_slots(*, room_id, actor, slots):
+    """Set where slots stand on the room's floor plan: centre, footprint and turn, in room millimetres."""
+    room = _lock_room(room_id)
+    wanted = [item["slot_id"] for item in slots]
+    by_id = {slot.pk: slot for slot in RoomSlot.objects.select_for_update().filter(room_id=room.pk, pk__in=wanted)}
+    missing = sorted(set(wanted) - set(by_id))
+    if missing:
+        raise ValidationError({"slots": f"These slots are not in the room: {', '.join(map(str, missing))}."})
+    if len(by_id) != len(slots):
+        raise ValidationError({"slots": "Each slot can be placed once per request."})
+    bounds = (
+        (round(float(room.width_m) * 1000), round(float(room.length_m) * 1000))
+        if room.width_m and room.length_m
+        else None
+    )
+    for item in slots:
+        slot = by_id[item["slot_id"]]
+        if bounds and not (0 <= item["x_mm"] <= bounds[0] and 0 <= item["y_mm"] <= bounds[1]):
+            raise ValidationError(
+                {"slots": f"Slot {slot.slot_code} must stand inside the room ({bounds[0]} x {bounds[1]} mm)."}
+            )
+        slot.x_mm = item["x_mm"]
+        slot.y_mm = item["y_mm"]
+        if "width_mm" in item or "depth_mm" in item:
+            slot.width_mm = item.get("width_mm")
+            slot.depth_mm = item.get("depth_mm")
+        if "orientation_degrees" in item:
+            slot.orientation_degrees = item["orientation_degrees"]
+        slot.save(actor=actor)
+    return room
+
+
 @_room_atomic_command
 def release_room_slot(*, room_id, slot_id, actor):
     room = _lock_room(room_id)

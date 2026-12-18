@@ -1518,6 +1518,66 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Generate Slots Rooms by Room ID
+  /api/labs/rooms/{room_id}/actions/place-slots:
+    post:
+      operationId: labs_rooms_actions_place_slots_create_by_room_id
+      description: Place slots on the room's floor plan (centre, footprint, turn in
+        mm); the response lists every slot.
+      parameters:
+      - in: path
+        name: room_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Rooms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomSlotPlace'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RoomSlotPlace'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RoomSlotPlace'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomSlotPlaceSerializersRoomSlotListResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Place Slots Rooms by Room ID
   /api/labs/rooms/{room_id}/history:
     get:
       operationId: labs_rooms_history_retrieve_by_room_id
@@ -5829,6 +5889,59 @@ components:
           $ref: '#/components/schemas/RoomSlotListSerializersRoomSlotPagination'
       required:
       - pagination
+    RoomSlotPlace:
+      type: object
+      properties:
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomSlotPlacement'
+      required:
+      - slots
+    RoomSlotPlaceSerializersRoomSlotListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
+    RoomSlotPlacement:
+      type: object
+      properties:
+        slot_id:
+          type: integer
+          description: A slot of this room.
+        x_mm:
+          type: integer
+          maximum: 200000
+          minimum: 0
+          description: Slot centre across the room's width (mm).
+        y_mm:
+          type: integer
+          maximum: 200000
+          minimum: 0
+          description: Slot centre along the room's length (mm).
+        width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        orientation_degrees:
+          type: integer
+          maximum: 359
+          minimum: 0
+      required:
+      - slot_id
+      - x_mm
+      - y_mm
     RoomSlotReleaseSerializersRoomSlotDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -7533,6 +7646,10 @@ components:
           type: array
           items:
             type: string
+        holds:
+          type: string
+        mount_model:
+          type: string
         label:
           type: string
       required:
@@ -7601,12 +7718,17 @@ components:
           type: number
           format: double
           nullable: true
+        dimensions_source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         is_out_of_bounds:
           type: boolean
       required:
       - assignment_id
       - category
       - compartment_id
+      - dimensions_source
       - equipment_id
       - footprint_mm
       - height_mm

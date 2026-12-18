@@ -400,7 +400,18 @@ def import_references(run: ImportRun) -> None:
 
     model_resource = _resource(
         EquipmentProductModel,
-        ("name", "manufacturer", "equipment_type", "default_power_draw_w", "default_weight_kg", "active"),
+        (
+            "name",
+            "manufacturer",
+            "equipment_type",
+            "default_power_draw_w",
+            "default_weight_kg",
+            "width_mm",
+            "depth_mm",
+            "height_mm",
+            "size_reference",
+            "active",
+        ),
         ("manufacturer_id", "name"),
     )
 
@@ -418,7 +429,7 @@ def import_references(run: ImportRun) -> None:
             "equipment_type_id": type_id,
             "active": _active(row),
         }
-        for name in ("default_power_draw_w", "default_weight_kg"):
+        for name in ("default_power_draw_w", "default_weight_kg", "width_mm", "depth_mm", "height_mm", "size_reference"):
             if row.get(name) is not None:
                 values[name] = row.get(name)
         _create(run, row, model_resource, values)

@@ -43,21 +43,39 @@ def _bounds(content: bytes):
     low = [float("inf"), float("inf"), float("inf")]
     high = [float("-inf"), float("-inf"), float("-inf")]
 
-    def walk(node_idx: int, offset: tuple[float, float, float]) -> None:
+    def rotate(q, v):
+        # v + 2w(u x v) + 2u x (u x v), for the unit quaternion q = (u, w).
+        x, y, z, w = q
+        cx, cy, cz = y * v[2] - z * v[1], z * v[0] - x * v[2], x * v[1] - y * v[0]
+        return (
+            v[0] + 2 * (w * cx + y * cz - z * cy),
+            v[1] + 2 * (w * cy + z * cx - x * cz),
+            v[2] + 2 * (w * cz + x * cy - y * cx),
+        )
+
+    def walk(node_idx: int, place) -> None:
         node = nodes[node_idx]
         t = node.get("translation", (0.0, 0.0, 0.0))
-        cur = (offset[0] + t[0], offset[1] + t[1], offset[2] + t[2])
+        q = node.get("rotation")
+
+        def here(v, place=place):
+            v = rotate(q, v) if q else v
+            return place((v[0] + t[0], v[1] + t[1], v[2] + t[2]))
+
         if "mesh" in node:
             for prim in meshes[node["mesh"]]["primitives"]:
                 acc = accessors[prim["attributes"]["POSITION"]]
-                for k in range(3):
-                    low[k] = min(low[k], acc["min"][k] + cur[k])
-                    high[k] = max(high[k], acc["max"][k] + cur[k])
+                lo, hi = acc["min"], acc["max"]
+                for corner in ((a, b, c) for a in (lo[0], hi[0]) for b in (lo[1], hi[1]) for c in (lo[2], hi[2])):
+                    p = here(corner)
+                    for k in range(3):
+                        low[k] = min(low[k], p[k])
+                        high[k] = max(high[k], p[k])
         for child_idx in node.get("children", []):
-            walk(child_idx, cur)
+            walk(child_idx, here)
 
     for root_idx in data["scenes"][data.get("scene", 0)]["nodes"]:
-        walk(root_idx, (0.0, 0.0, 0.0))
+        walk(root_idx, lambda v: v)
     return data, low, high
 
 
@@ -414,7 +432,7 @@ def test_command_sets_equipment_category_defaults(monkeypatch):
         ("electronics-dry-cabinet", 6, 2),
         ("safety-cabinet", 4, 2),
         ("ventilated-equipment-locker", 6, 6),
-        ("embedded-test-rack", 7, 7),
+        ("embedded-test-rack", 9, 9),
         ("battery-test-cabinet", 3, 2),
     ],
 )

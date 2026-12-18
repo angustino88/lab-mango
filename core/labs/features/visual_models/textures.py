@@ -3927,3 +3927,83 @@ def lab_pcb(label: str, mask: str) -> bytes:
     draw.rectangle((40, 40, w - 41, h - 41), outline="#f4f4f0", width=5)
     draw.text((80, h - 110), label.upper(), font=_font(54, bold=True), fill="#f4f4f0")
     return _to_png(img)
+
+
+# --- Embedded test rack control boxes -------------------------------------------------------------------------
+
+_CONTROL_BOX_PX_PER_MM = 8
+# sRGB of the linear "safety_orange" material, so the printed face and the moulded box match.
+_SAFETY_ORANGE = (231, 108, 13)
+
+
+def _arc_text(img: Image.Image, text: str, centre: tuple[float, float], radius: float, *, top: bool, size: int) -> None:
+    """Letters along a circle, reading left to right: over the top (``top``) or along the bottom."""
+    font = _font(size, bold=True)
+    widths = [font.getlength(ch) for ch in text]
+    spread = sum(widths) / radius  # radians the text spans
+    angle = -spread / 2
+    for ch, width in zip(text, widths, strict=True):
+        mid = angle + width / (2 * radius)
+        glyph = Image.new("LA", (size * 2, size * 2), (0, 0))
+        ImageDraw.Draw(glyph).text((size, size), ch, fill=(0, 255), font=font, anchor="mm")
+        # Over the top letters lean with the circle; along the bottom they stay upright, read from outside.
+        theta = mid if top else -mid
+        glyph = glyph.rotate(-math.degrees(theta), resample=Image.Resampling.BICUBIC)
+        cx = centre[0] + radius * math.sin(mid)
+        cy = centre[1] - radius * math.cos(mid) if top else centre[1] + radius * math.cos(mid)
+        img.paste(glyph.convert("RGBA"), (round(cx - size), round(cy - size)), glyph)
+        angle += width / radius
+
+
+@functools.lru_cache(maxsize=4)
+def tex_control_box_face(width_mm: int, height_mm: int, parts: tuple[tuple[str, float], ...]) -> bytes:
+    """High-resolution printed front of an orange control box (8 px per mm).
+
+    ``parts`` are (kind, x in mm from the box centre): "estop" prints the yellow EMERGENCY STOP legend disc,
+    "timer" the 0-30 minute scale ring, "start" the START label. The lid seam and screw recesses are printed too.
+    """
+    k = _CONTROL_BOX_PX_PER_MM
+    w, h = width_mm * k, height_mm * k
+    img = Image.new("RGBA", (w, h), (*_SAFETY_ORANGE, 255))
+    d = ImageDraw.Draw(img)
+    # Lid seam 6 mm under the top edge, and a soft moulded edge.
+    d.line([(6 * k, 6 * k), (w - 6 * k, 6 * k)], fill=(70, 32, 6, 255), width=max(2, k // 3))
+    d.rectangle([0, 0, w - 1, h - 1], outline=(196, 88, 10, 255), width=k)
+    for sx in (1, w - 1):
+        for sy in (1, h - 1):
+            x = 10 * k if sx == 1 else w - 10 * k
+            y = 9 * k if sy == 1 else h - 9 * k
+            d.ellipse([x - 4 * k, y - 4 * k, x + 4 * k, y + 4 * k], fill=(205, 94, 11, 255))
+    cy = h / 2
+    for kind, x_mm in parts:
+        cx = w / 2 + x_mm * k
+        if kind == "estop":
+            r = 25 * k
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(250, 204, 21, 255), outline=(40, 34, 6, 255), width=k // 2)
+            _arc_text(img, "EMERGENCY", (cx, cy), 22.6 * k, top=True, size=round(3.3 * k))
+            _arc_text(img, "STOP", (cx, cy), 22.6 * k, top=False, size=round(3.3 * k))
+        elif kind == "timer":
+            outer, inner = 26 * k, 19.5 * k
+            d.ellipse([cx - outer, cy - outer, cx + outer, cy + outer], fill=(28, 30, 34, 255))
+            d.ellipse([cx - inner, cy - inner, cx + inner, cy + inner], fill=(18, 19, 22, 255))
+            for minute in range(31):
+                ang = math.radians(-135 + minute * 9)
+                long_tick = minute % 5 == 0
+                r0, r1 = (outer - 1.2 * k, outer - (3.4 if long_tick else 2.2) * k)
+                d.line(
+                    [(cx + r0 * math.sin(ang), cy - r0 * math.cos(ang)), (cx + r1 * math.sin(ang), cy - r1 * math.cos(ang))],
+                    fill=(236, 238, 240, 255),
+                    width=max(2, k // (3 if long_tick else 5)),
+                )
+                if long_tick:
+                    rt = outer - 5.6 * k
+                    d.text(
+                        (cx + rt * math.sin(ang), cy - rt * math.cos(ang)),
+                        str(minute),
+                        fill=(236, 238, 240, 255),
+                        font=_font(round(2.4 * k), bold=True),
+                        anchor="mm",
+                    )
+        elif kind == "start":
+            d.text((cx, cy + 22.5 * k), "START", fill=(28, 22, 16, 255), font=_font(round(4 * k), bold=True), anchor="mm")
+    return _to_png(img.convert("RGB"))

@@ -272,7 +272,7 @@ def test_concurrent_placements_leave_one_active(kind):
         ({"layout_x_mm": 1}, "equipment_placement_layout_complete"),
         ({"layout_rotation_deg": 12}, "equipment_placement_layout_complete"),
         ({"layout_x_mm": -1, "layout_y_mm": 0, "layout_level": 0}, "equipment_placement_layout_range"),
-        ({"layout_x_mm": 2, "layout_y_mm": 3, "layout_level": 5}, "equipment_placement_layout_range"),
+        ({"layout_x_mm": 2, "layout_y_mm": 3, "layout_level": 32}, "equipment_placement_layout_range"),
         (
             {"layout_x_mm": 2, "layout_y_mm": 3, "layout_level": 0, "layout_rotation_deg": 360},
             "equipment_placement_layout_range",

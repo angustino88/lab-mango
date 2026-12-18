@@ -212,7 +212,8 @@ class EquipmentAssignment(TimeStampedModel, UserStampedModel):
                 condition=(
                     (Q(layout_x_mm__isnull=True) | Q(layout_x_mm__range=(0, 10000)))
                     & (Q(layout_y_mm__isnull=True) | Q(layout_y_mm__range=(0, 10000)))
-                    & (Q(layout_level__isnull=True) | Q(layout_level__range=(0, 4)))
+                    # A tier level: up to 4 shelves on a bench, or one of a rack model's (at most 32) compartments.
+                    & (Q(layout_level__isnull=True) | Q(layout_level__range=(0, 31)))
                     & Q(layout_rotation_deg__range=(0, 359))
                 ),
                 name="equipment_placement_layout_range",

@@ -171,6 +171,19 @@ def visual_render_assets(ids: set[int]) -> list[VisualRenderAsset]:
         .only("file", "detail_file", "sha256", "rotation", "surface", "storage_spec")
         .order_by("pk")
     )
+    # A model whose carriages name the model a device there is drawn as (a monitor hung with no stand) sends it too.
+    mount_keys = {
+        compartment["mount_model"]
+        for asset in assets
+        for compartment in (asset.storage_spec or {}).get("compartments", [])
+        if isinstance(compartment, dict) and compartment.get("mount_model")
+    }
+    if mount_keys:
+        extra = set(VisualModelAsset.objects.filter(reference_key__in=mount_keys).values_list("pk", flat=True)) - ids
+        if extra:
+            assets = VisualModelAsset.objects.filter(pk__in=ids | extra).only(
+                "file", "detail_file", "sha256", "rotation", "surface", "storage_spec"
+            ).order_by("pk")
     result: list[VisualRenderAsset] = []
     for asset in assets:
         url = get_media_url(asset.file)

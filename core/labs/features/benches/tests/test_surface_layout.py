@@ -39,7 +39,8 @@ def bench():
 
 
 def assign(bench, dimensions=None):
-    equipment = ComputingEquipmentFactory(dimensions=dimensions or {})
+    # Record a small footprint so the geometry under test does not depend on the category's typical size.
+    equipment = ComputingEquipmentFactory(dimensions=dimensions or {"width_mm": 160, "length_mm": 100})
     return EquipmentAssignment.objects.create(equipment=equipment, bench=bench, assigned_at=timezone.now())
 
 
