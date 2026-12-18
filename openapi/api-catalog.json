@@ -93515,6 +93515,24 @@
           }
         },
         {
+          "name": "received_at_after",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "received_at_before",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_after=2026-12-02 and received_at_before=2026-12-09.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "name": "state",
           "in": "query",
           "required": false,
@@ -121795,6 +121813,24 @@
       ],
       "parameters": [
         {
+          "name": "needed_by_date_after",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound, YYYY-MM-DD: only lines whose requisition is needed on or after this day.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "needed_by_date_before",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound, YYYY-MM-DD: only lines whose requisition is needed before this day. Lines of requisitions without a needed-by date are left out when either bound is set.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "name": "overdue",
           "in": "query",
           "required": false,
@@ -122283,6 +122319,24 @@
       ],
       "parameters": [
         {
+          "name": "needed_by_date_after",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "needed_by_date_before",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "name": "ordering",
           "in": "query",
           "required": false,
@@ -122342,6 +122396,24 @@
           "schema": {
             "type": "string",
             "maxLength": 100
+          }
+        },
+        {
+          "name": "request_date_after",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "request_date_before",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_after=2026-12-02 and request_date_before=2026-12-09.",
+          "schema": {
+            "type": "string"
           }
         },
         {

@@ -14,6 +14,7 @@ from core.common.api.summary_serializers import (
     to_choice,
     user_reference,
 )
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.labs.features.currencies.public import get_default_currency
 from core.labs.features.procurement import public
 from core.labs.models import (
@@ -1168,11 +1169,33 @@ class GoodsReceiptRegisterSerializer(GoodsReceiptSerializer):
         read_only_fields = fields
 
 
-class GoodsReceiptRegisterQuerySerializer(serializers.Serializer):
+def _day_bound(what: str, *, upper: bool = False, note: str = "") -> TemporalBoundField:
+    """A calendar-day bound (QRY-5): ``_after`` is the first day kept, ``_before`` the first day left out."""
+    if upper:
+        text = f"Exclusive upper bound, YYYY-MM-DD: only {what} before this day. {note}".strip()
+    else:
+        text = f"Inclusive lower bound, YYYY-MM-DD: only {what} on or after this day."
+    return TemporalBoundField(mode="date", required=False, help_text=text)
+
+
+class GoodsReceiptRegisterQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    temporal_range_fields = ("received_at_after", "received_at_before")
+
     state = serializers.ChoiceField(choices=public.RECEIPT_STATES, required=False)
     q = serializers.CharField(required=False, allow_blank=True, max_length=100)
     receivable = serializers.ChoiceField(
         choices=["true", "false"], required=False, help_text="`true`: only receipts the caller may receive on."
+    )
+    received_at_after = TemporalBoundField(
+        required=False,
+        help_text="Inclusive lower bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an "
+        "offset-aware RFC 3339 datetime.",
+    )
+    received_at_before = TemporalBoundField(
+        required=False,
+        help_text="Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an "
+        "offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_after=2026-12-02 and "
+        "received_at_before=2026-12-09.",
     )
 
 
@@ -1262,7 +1285,13 @@ class RequisitionRegisterScopeQuerySerializer(serializers.Serializer):
     )
 
 
-class RequisitionListQuerySerializer(PageNumberQuerySerializer, RequisitionRegisterScopeQuerySerializer):
+class RequisitionListQuerySerializer(
+    TemporalRangeQueryMixin, PageNumberQuerySerializer, RequisitionRegisterScopeQuerySerializer
+):
+    # The mixin checks one declared pair; the needed-by pair is checked the same way below.
+    temporal_range_fields = ("request_date_after", "request_date_before")
+    needed_by_range_fields = ("needed_by_date_after", "needed_by_date_before")
+
     status = serializers.ChoiceField(choices=Requisition._meta.get_field("status").choices, required=False)
     overdue = serializers.ChoiceField(
         choices=["true", "false"],
@@ -1270,6 +1299,47 @@ class RequisitionListQuerySerializer(PageNumberQuerySerializer, RequisitionRegis
         help_text="true: only late requisitions (past needed-by while awaiting goods, or a loan past its return).",
     )
     ordering = serializers.ChoiceField(choices=tuple(public.REQUISITION_ORDERINGS), required=False)
+    request_date_after = _day_bound("requisitions requested")
+    request_date_before = _day_bound(
+        "requisitions requested",
+        upper=True,
+        note="To include 2–8 Dec, send request_date_after=2026-12-02 and request_date_before=2026-12-09.",
+    )
+    needed_by_date_after = _day_bound("requisitions needed")
+    needed_by_date_before = _day_bound(
+        "requisitions needed",
+        upper=True,
+        note="Requisitions without a needed-by date are left out when either bound is set.",
+    )
+
+    def to_internal_value(self, data):
+        # DRF skips a blank optional query value; QRY-4 makes it a 400, as the mixin does for its own pair.
+        blank = {}
+        if hasattr(data, "getlist"):
+            blank = {
+                key: [serializers.ErrorDetail("This field may not be blank.", code="blank")]
+                for key in self.needed_by_range_fields
+                if data.getlist(key) == [""]
+            }
+        try:
+            attrs = super().to_internal_value(data)
+        except serializers.ValidationError as exc:
+            if blank and isinstance(exc.detail, dict):
+                raise serializers.ValidationError({**exc.detail, **blank}) from exc
+            raise
+        if blank:
+            raise serializers.ValidationError(blank)
+        return attrs
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        lower_name, upper_name = self.needed_by_range_fields
+        lower, upper = attrs.get(lower_name), attrs.get(upper_name)
+        if lower is not None and upper is not None and lower >= upper:
+            raise serializers.ValidationError(
+                {upper_name: [serializers.ErrorDetail(f"Must be later than {lower_name}.", code="invalid_range")]}
+            )
+        return attrs
 
 
 class RequisitionCollaboratorSerializer(serializers.Serializer):
@@ -1462,12 +1532,20 @@ def register_summary_payload(summary) -> dict[str, object]:
     }
 
 
-class OutstandingLineQuerySerializer(serializers.Serializer):
+class OutstandingLineQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    temporal_range_fields = ("needed_by_date_after", "needed_by_date_before")
+
     q = serializers.CharField(required=False, allow_blank=True, max_length=100)
     overdue = serializers.ChoiceField(choices=["true", "false"], required=False)
     requisition_id = serializers.IntegerField(required=False, min_value=1)
     receivable = serializers.ChoiceField(
         choices=["true", "false"], required=False, help_text="`true`: only lines the caller may receive."
+    )
+    needed_by_date_after = _day_bound("lines whose requisition is needed")
+    needed_by_date_before = _day_bound(
+        "lines whose requisition is needed",
+        upper=True,
+        note="Lines of requisitions without a needed-by date are left out when either bound is set.",
     )
 
 

@@ -2,6 +2,7 @@
 
 import hashlib
 from dataclasses import dataclass
+from datetime import datetime
 from typing import IO, Any
 
 from django.contrib.postgres.expressions import ArraySubquery
@@ -11,6 +12,7 @@ from django.db.models.functions import Coalesce
 from core.common.queries.text_search import text_search_q
 from core.labs.features.procurement.exceptions import RequisitionDocumentIntegrityFailed, RequisitionNotFound
 from core.labs.features.procurement.queries.audit import canonical_json
+from core.labs.features.procurement.queries.date_ranges import window_q
 from core.labs.features.procurement.queries.visibility import visible_requisitions, with_receive_access
 from core.labs.models import (
     GoodsReceipt,
@@ -133,14 +135,21 @@ RECEIPT_STATES = ("active", "voided", "awaiting_signature")
 
 
 def list_all_goods_receipts(
-    *, actor, state: str | None = None, search: str = "", receivable: bool = False
+    *,
+    actor,
+    state: str | None = None,
+    search: str = "",
+    receivable: bool = False,
+    received_at_after: datetime | None = None,
+    received_at_before: datetime | None = None,
 ) -> QuerySet[GoodsReceipt]:
     """Goods receipts across the requisitions ``actor`` may see, newest delivery first (Receiving Management).
 
     ``state``: ``active``, ``voided`` or ``awaiting_signature`` (active, no signed record uploaded yet).
     ``search`` matches the requisition or receipt number digits, the supplier, delivery note and carrier.
     Each row says whether ``actor`` may receive on its requisition (``can_receive``: upload the signed copy,
-    void); ``receivable`` keeps only those.
+    void); ``receivable`` keeps only those. ``received_at_after`` / ``received_at_before`` keep receipts delivered in
+    ``[after, before)`` (aware instants).
     """
     receipts = with_receive_access(
         visible_requisitions(GoodsReceipt.objects.all(), actor, prefix="requisition__"),
@@ -164,6 +173,7 @@ def list_all_goods_receipts(
             uploaded_at__gt=OuterRef("recorded_at"),
         )
         receipts = receipts.exclude(Exists(signed))
+    receipts = receipts.filter(window_q("received_at", received_at_after, received_at_before))
     term = search.strip()
     if term:
         matches = text_search_q(term, ("requisition__supplier", "delivery_note_number", "carrier"))

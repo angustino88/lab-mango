@@ -109,6 +109,56 @@ def test_search_matches_requisition_and_receipt_numbers_and_supplier(client):
     assert _numbers(client.get(REGISTER, {"q": "no such supplier"})) == []
 
 
+def _received_at(client, at):
+    requisition_id, item_id, document_id = _ordered_with_evidence(client, quantity=1)
+    response = client.post(
+        f"{BASE}/{requisition_id}/receipts",
+        {"received_at": at, "lines": [{"item_id": item_id, "quantity_accepted": 1}], "document_ids": [document_id]},
+        format="json",
+        HTTP_IF_MATCH=_etag(client, requisition_id)[0],
+    )
+    assert response.status_code == 201, response.content
+    return response.json()["data"]
+
+
+def test_register_filters_by_received_day_in_the_server_time_zone(client, settings):
+    settings.TIME_ZONE = "Asia/Ho_Chi_Minh"
+    late_evening = _received_at(client, "2026-12-10T23:30:00+07:00")  # 16:30 UTC, 10 Dec in Ho Chi Minh City
+    next_morning = _received_at(client, "2026-12-10T17:30:00Z")  # 00:30 on 11 Dec in Ho Chi Minh City
+    week_later = _received_at(client, "2026-12-17T09:00:00+07:00")
+
+    def numbers(**params):
+        return set(_numbers(client.get(REGISTER, params)))
+
+    # Half-open window (QRY-5): before is the first day left out. Dates are midnight in the server time zone.
+    assert numbers(received_at_after="2026-12-10", received_at_before="2026-12-11") == {late_evening["receipt_number"]}
+    assert numbers(received_at_after="2026-12-11") == {next_morning["receipt_number"], week_later["receipt_number"]}
+    assert numbers(received_at_before="2026-12-12") == {late_evening["receipt_number"], next_morning["receipt_number"]}
+    assert numbers(received_at_after="2026-12-12", received_at_before="2026-12-17") == set()
+    # An offset-aware datetime is an instant: 17:00Z on 10 Dec keeps only the receipt at 17:30Z.
+    assert numbers(received_at_after="2026-12-10T17:00:00Z", received_at_before="2026-12-11T00:00:00Z") == {
+        next_morning["receipt_number"]
+    }
+    counted = client.get(REGISTER, {"received_at_after": "2026-12-11", "page_size": 1})
+    assert counted.json()["meta"]["pagination"]["count"] == 2
+
+
+@pytest.mark.parametrize(
+    "params, field",
+    [
+        ({"received_at_after": "2026-12-11", "received_at_before": "2026-12-10"}, "received_at_before"),
+        ({"received_at_after": "2026-12-11", "received_at_before": "2026-12-11"}, "received_at_before"),
+        ({"received_at_after": "11/12/2026"}, "received_at_after"),
+        ({"received_at_before": "2026-12-11T09:00:00"}, "received_at_before"),  # no offset
+        ({"received_at_after": ""}, "received_at_after"),
+    ],
+)
+def test_received_window_rejects_bad_bounds(client, params, field):
+    response = client.get(REGISTER, params)
+    assert response.status_code == 400, response.content
+    assert field in response.content.decode()
+
+
 def test_unknown_state_and_unknown_filters_are_rejected(client):
     assert client.get(REGISTER, {"state": "lost"}).status_code == 400
     assert client.get(REGISTER, {"colour": "red"}).status_code == 400
