@@ -69,7 +69,9 @@ def test_active_method_query_contracts_match_generated_openapi_exactly_once():
 
         parameters = _query_parameters(operation)
         counts = Counter(parameter["name"] for parameter in parameters)
-        expected = set(query.fields)
+        # Deprecated aliases are declared on the contract as extra query parameters (CMP-3).
+        declared = {parameter.name for parameter in contract.parameters if parameter.location == "query"}
+        expected = set(query.fields) | declared
         missing = sorted(expected - counts.keys())
         unexpected = sorted(counts.keys() - expected)
         duplicated = {name: count for name, count in counts.items() if count != 1}

@@ -14241,7 +14241,7 @@
     "/api/labs/departments": {
       "get": {
         "operationId": "labs_departments_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -14310,7 +14310,7 @@
     "/api/labs/departments/{department_id}": {
       "get": {
         "operationId": "labs_departments_retrieve_by_department_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -14344,6 +14344,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -15669,7 +15679,7 @@
     "/api/labs/equipment-categories": {
       "get": {
         "operationId": "labs_equipment_categories_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -15738,7 +15748,7 @@
     "/api/labs/equipment-categories/{category_id}": {
       "get": {
         "operationId": "labs_equipment_categories_retrieve_by_category_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -15772,6 +15782,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -16008,7 +16028,7 @@
     "/api/labs/equipment-kinds": {
       "get": {
         "operationId": "labs_equipment_kinds_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -16111,7 +16131,7 @@
     "/api/labs/equipment-kinds/{kind_id}": {
       "get": {
         "operationId": "labs_equipment_kinds_retrieve_by_kind_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -16145,6 +16165,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -16285,6 +16315,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -16639,7 +16679,7 @@
     "/api/labs/equipment-manufacturers": {
       "get": {
         "operationId": "labs_equipment_manufacturers_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -16742,7 +16782,7 @@
     "/api/labs/equipment-manufacturers/{manufacturer_id}": {
       "get": {
         "operationId": "labs_equipment_manufacturers_retrieve_by_manufacturer_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -16776,6 +16816,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -16882,7 +16932,7 @@
     "/api/labs/equipment-product-models": {
       "get": {
         "operationId": "labs_equipment_product_models_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -16993,7 +17043,7 @@
     "/api/labs/equipment-product-models/{model_id}": {
       "get": {
         "operationId": "labs_equipment_product_models_retrieve_by_model_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -17027,6 +17077,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -17528,6 +17588,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Equipment Reservations by Batch ID"
@@ -17802,7 +17872,7 @@
     "/api/labs/equipment-types": {
       "get": {
         "operationId": "labs_equipment_types_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -17913,7 +17983,7 @@
     "/api/labs/equipment-types/{type_id}": {
       "get": {
         "operationId": "labs_equipment_types_retrieve_by_type_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -17947,6 +18017,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -18859,6 +18939,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Delete Equipment Hardware Ids by Equipment ID Hardware ID ID"
@@ -19098,6 +19188,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Equipment Loan by Equipment ID"
@@ -19140,6 +19240,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -19276,6 +19386,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Delete Equipment Placement by Equipment ID"
@@ -19395,6 +19515,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -19533,6 +19663,16 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -25293,7 +25433,7 @@
     "/api/labs/groups": {
       "get": {
         "operationId": "labs_groups_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -25396,7 +25536,7 @@
     "/api/labs/groups/{group_id}": {
       "get": {
         "operationId": "labs_groups_retrieve_by_group_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -25430,6 +25570,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {

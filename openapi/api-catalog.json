@@ -51828,7 +51828,7 @@
       "method": "GET",
       "operation_id": "labs_departments_retrieve",
       "summary": "Get Departments",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -52259,7 +52259,7 @@
       "method": "GET",
       "operation_id": "labs_departments_retrieve_by_department_id",
       "summary": "Get Departments by Department ID",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -52332,6 +52332,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -57827,7 +57880,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_categories_retrieve",
       "summary": "Get Equipment Categories",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -58273,7 +58326,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_categories_retrieve_by_category_id",
       "summary": "Get Equipment Categories by Category ID",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -58362,6 +58415,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -58888,7 +58994,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_kinds_retrieve",
       "summary": "Get Equipment Kinds",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -59354,7 +59460,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_kinds_retrieve_by_kind_id",
       "summary": "Get Equipment Kinds by Kind ID",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -59416,6 +59522,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -59603,6 +59762,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -61178,7 +61390,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_manufacturers_retrieve",
       "summary": "Get Equipment Manufacturers",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -61638,7 +61850,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_manufacturers_retrieve_by_manufacturer_id",
       "summary": "Get Equipment Manufacturers by Manufacturer ID",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -61745,6 +61957,59 @@
               "request_id": "string"
             }
           }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
         }
       }
     },
@@ -61753,7 +62018,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_product_models_retrieve",
       "summary": "Get Equipment Product Models",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -62765,7 +63030,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_product_models_retrieve_by_model_id",
       "summary": "Get Equipment Product Models by Model ID",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -62886,6 +63151,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -63786,6 +64104,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -65021,7 +65392,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_types_retrieve",
       "summary": "Get Equipment Types",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -65507,7 +65878,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_types_retrieve_by_type_id",
       "summary": "Get Equipment Types by Type ID",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -65569,6 +65940,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -82395,6 +82819,59 @@
               "request_id": "string"
             }
           }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
         }
       }
     },
@@ -83146,6 +83623,59 @@
               "request_id": "string"
             }
           }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
         }
       }
     },
@@ -83351,6 +83881,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -84000,6 +84583,59 @@
           "example_payload": null
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -84844,6 +85480,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -85925,6 +86614,59 @@
           }
         },
         "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -90674,7 +91416,7 @@
       "method": "GET",
       "operation_id": "labs_groups_retrieve",
       "summary": "Get Groups",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -91168,7 +91910,7 @@
       "method": "GET",
       "operation_id": "labs_groups_retrieve_by_group_id",
       "summary": "Get Groups by Group ID",
-      "description": "Equipment specialization of the shared feature API foundation.",
+      "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
       "tags": [
         "Equipment"
       ],
@@ -91258,6 +92000,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
