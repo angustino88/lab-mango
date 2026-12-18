@@ -52,6 +52,8 @@ def test_public_module_is_the_room_station_command_and_query_facade():
         "Footprint", "overlaps", "station_footprint",
         # Rack station audit, used by the audit_rack_stations command.
         "RackAuditRow", "audit_rack_stations",
+        # Station type kind repair, run once by the startup provisioning.
+        "STATION_TYPE_KINDS_KEY", "provision_station_type_kinds",
     }
     imports = {
         ("." * node.level + (node.module or "")): {alias.name for alias in node.names}

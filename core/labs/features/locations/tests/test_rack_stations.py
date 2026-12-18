@@ -21,6 +21,7 @@ from core.labs.features.locations.public import (
     audit_rack_stations,
     create_station,
     create_station_type,
+    provision_station_type_kinds,
     update_station,
     update_station_type,
 )
@@ -337,6 +338,58 @@ def test_bench_api_writes_a_shelf_position_all_or_nothing(actor, station):
         format="json",
     )
     assert half.status_code in (400, 422)
+
+
+def test_a_type_created_by_name_alone_reads_its_kind_from_the_name(actor):
+    """The reference-data API and the workbook import send only a name: "42U Test Rack" is still a 42 U rack."""
+    user: Any = UserFactory(is_superuser=True)
+    client = APIClient()
+    client.force_authenticate(user=user)
+    response = client.post(
+        "/api/labs/locations/reference-data/station-types",
+        {"name": RACK_TYPE_NAME},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY="type-kind-1",
+    )
+    assert response.status_code == 201, response.content
+    created = StationType.objects.get(name=RACK_TYPE_NAME)
+    assert (created.kind, created.default_rack_units) == (StationKind.RACK, 42)
+    station = create_station(actor=actor, sku="TS-010", name="From reference data", type_id=created.pk)
+    assert station.rack_units == 42
+    # A kind someone chose is kept: only a new, name-only generic type is read from its name.
+    explicit = create_station_type(actor=actor, name="Spare rack shelf", kind="generic")
+    assert explicit.kind == StationKind.GENERIC
+
+
+def test_choosing_rack_for_a_type_gives_its_stations_the_rack_height(actor):
+    """The kind is chosen in the station form (it saves the type): a 42 U rack makes its stations 42 U racks."""
+    cabinet_type = create_station_type(actor=actor, name="Embedded test station", kind="cabinet")
+    station = create_station(actor=actor, sku="TS-011", name="Test Station 001", type_id=cabinet_type.pk)
+    own = create_station(actor=actor, sku="TS-012", name="Own height", type_id=cabinet_type.pk)
+    Station.objects.filter(pk=own.pk).update(rack_units=24)
+    assert station.rack_units is None
+
+    update_station_type(type_id=cabinet_type.pk, actor=actor, kind="rack", default_rack_units=42)
+    station.refresh_from_db()
+    own.refresh_from_db()
+    assert station.rack_units == 42
+    assert own.rack_units == 24  # a set height is never replaced
+
+
+def test_startup_provisioning_repairs_stored_types_once(actor):
+    """No command to run: provisioning repairs the stored types, and only once, so a later hand-set kind stays."""
+    rack_type = StationType.objects.bulk_create([StationType(name=RACK_TYPE_NAME)])[0]
+    station = Station.objects.create(sku="TS-013", name="Test Station 001", type=rack_type)
+
+    call_command("provision_reference_data", stdout=StringIO())
+    rack_type.refresh_from_db()
+    station.refresh_from_db()
+    assert (rack_type.kind, rack_type.default_rack_units, station.rack_units) == (StationKind.RACK, 42, 42)
+
+    update_station_type(type_id=rack_type.pk, actor=actor, kind="generic")
+    provision_station_type_kinds(using="default")
+    rack_type.refresh_from_db()
+    assert rack_type.kind == StationKind.GENERIC  # chosen after the repair: kept
 
 
 # --- Audit and repair ------------------------------------------------------------------------------------------
