@@ -89,7 +89,8 @@ compose() {
   [ -f "$state/.backend" ] || die "$state/.backend not found; run: scripts/deploy/backend.sh deploy $name"
   local declared; declared=$(env_value "$state/.backend" BACKEND_NAME)
   [ "$declared" = "$name" ] || die "$name/.backend has BACKEND_NAME=$declared; it must be $name"
-  BACKEND_NAME=$name LABMANGO_STATE_DIR=$state docker compose \
+  local release; release=$(git -C "$repo_root" rev-parse --short HEAD 2>/dev/null || true)
+  BACKEND_NAME=$name LABMANGO_STATE_DIR=$state LABMANGO_RELEASE=$release docker compose \
     --project-name "labmango-$name" \
     --file "$compose_file" \
     --env-file "$state/.backend" \

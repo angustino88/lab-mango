@@ -7,7 +7,7 @@ from core.common.api.filtering import CSVField, PositiveIDField, QueryDateTimeFi
 from core.common.api.options import OptionsQueryMixin
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.search import SearchQueryMixin
-from core.common.api.summary_serializers import UserReferenceSerializer
+from core.common.api.summary_serializers import UserReferenceSerializer, embedded_resource
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.labs.features.base.serializers import (
     AppModelSerializer,
@@ -27,6 +27,7 @@ from core.labs.models import (
     LabProject,
     SlotWatchStatus,
 )
+from core.labs.models.booking import MAX_INTERVAL_WEEKS, MAX_SERIES_OCCURRENCES
 from core.users.public import LabsPermission, has_permission
 
 _ORDERING_HELP = (
@@ -88,10 +89,12 @@ class BenchBookingSerializer(AppModelSerializer):
             "approval_status",
             "project",
             "reason",
+            "series",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+        extra_kwargs = {"series": {"help_text": "Id of the recurring series this booking belongs to, or null."}}
 
     def to_representation(self, instance):
         """The booking code is a login credential for the agent: only its creator and coordinators see it.
@@ -302,6 +305,15 @@ class BenchBookingPolicySerializer(serializers.Serializer):
     start_grace_minutes = serializers.IntegerField(read_only=True)
     approval_required_above_minutes = serializers.IntegerField(read_only=True)
     max_horizon_days = serializers.IntegerField(read_only=True, allow_null=True)
+    max_active_bookings = serializers.IntegerField(
+        read_only=True, allow_null=True, help_text="Upcoming or running bookings you may hold; null means no limit."
+    )
+    max_hours_per_week = serializers.IntegerField(
+        read_only=True, allow_null=True, help_text="Booked hours per calendar week; null means no limit."
+    )
+    has_bench_type_limits = serializers.BooleanField(
+        read_only=True, help_text="Some bench types have their own limits; the check action reports them per bench."
+    )
     is_computing_required = serializers.BooleanField(read_only=True)
     can_book_during_operator_downtime = serializers.BooleanField(read_only=True)
     can_manage_others_bookings = serializers.BooleanField(read_only=True)
@@ -462,3 +474,101 @@ class BenchSlotWatchSerializer(AppModelSerializer):
     def get_availability(self, obj: BenchSlotWatch) -> dict | None:
         availability = slot_availability(obj)
         return SlotAvailabilitySerializer(availability).data if availability else None
+
+
+class BenchBookingSeriesRuleSerializer(serializers.Serializer):
+    """A weekly rule in the server time zone (see ``/bench-bookings/policy`` ``time_zone``)."""
+
+    bench_id = serializers.IntegerField(min_value=1)
+    project_id = serializers.IntegerField(min_value=1)
+    reason = serializers.CharField(allow_blank=False, trim_whitespace=True)
+    weekdays = serializers.ListField(
+        child=serializers.IntegerField(min_value=1, max_value=7),
+        min_length=1,
+        max_length=7,
+        help_text="ISO weekdays: 1 = Monday ... 7 = Sunday.",
+    )
+    interval_weeks = serializers.IntegerField(
+        min_value=1, max_value=MAX_INTERVAL_WEEKS, default=1, help_text="1 = every week, 2 = every other week."
+    )
+    start_date = serializers.DateField(source="starts_on", help_text="First date the series may start on.")
+    start_time = serializers.TimeField(help_text="Local start time of every occurrence.")
+    end_time = serializers.TimeField(help_text="Local end time, the same day.")
+    end_date = serializers.DateField(
+        source="ends_on", required=False, help_text="Last date (inclusive). Give this or count."
+    )
+    count = serializers.IntegerField(
+        min_value=1, max_value=MAX_SERIES_OCCURRENCES, required=False, help_text="Number of occurrences."
+    )
+
+    def validate(self, attrs):
+        if attrs.get("ends_on") is None and attrs.get("count") is None:
+            raise serializers.ValidationError({"end_date": "Give an end date or a number of occurrences."})
+        return attrs
+
+
+class BenchBookingSeriesCreateSerializer(BenchBookingSeriesRuleSerializer):
+    skip_unavailable = serializers.BooleanField(
+        default=False,
+        help_text="Book only the free occurrences. Without it, any occurrence that cannot be booked refuses the "
+        "whole series (409 series_not_bookable) and nothing is stored.",
+    )
+
+
+class BenchBookingSeriesCheckSerializer(serializers.Serializer):
+    """Advice for now: create checks again under the bench lock."""
+
+    results = BenchBookingCheckResultSerializer(many=True, read_only=True, source="check.results")
+    can_book_all = serializers.BooleanField(read_only=True)
+
+
+class BenchBookingSeriesSkipSerializer(serializers.Serializer):
+    starts_at = serializers.DateTimeField(read_only=True)
+    ends_at = serializers.DateTimeField(read_only=True)
+    problems = BenchBookingProblemSerializer(many=True, read_only=True)
+
+
+@embedded_resource
+class BenchBookingSeriesOccurrenceSerializer(BenchBookingSerializer):
+    """A booking owned by the series (REL-15): the same fields as a bench booking."""
+
+
+class BenchBookingSeriesSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True, source="series.pk")
+    creator = UserReferenceSerializer(read_only=True, allow_null=True, source="series.creator")
+    bench = UIDNamedReferenceSerializer(read_only=True, source="series.bench")
+    project = NamedReferenceSerializer(read_only=True, allow_null=True, source="series.project")
+    reason = serializers.CharField(read_only=True, source="series.reason")
+    weekdays = serializers.ListField(child=serializers.IntegerField(), read_only=True, source="series.weekdays")
+    interval_weeks = serializers.IntegerField(read_only=True, source="series.interval_weeks")
+    start_date = serializers.DateField(read_only=True, source="series.starts_on")
+    end_date = serializers.DateField(read_only=True, source="series.ends_on")
+    start_time = serializers.TimeField(read_only=True, source="series.start_time")
+    end_time = serializers.TimeField(read_only=True, source="series.end_time")
+    time_zone = serializers.CharField(read_only=True, source="series.time_zone")
+    created_at = serializers.DateTimeField(read_only=True, source="series.created")
+    occurrences = BenchBookingSeriesOccurrenceSerializer(many=True, read_only=True, source="bookings")
+    skipped = BenchBookingSeriesSkipSerializer(
+        many=True, read_only=True, help_text="Occurrences left out by skip_unavailable; empty on later reads."
+    )
+
+
+class BenchBookingSeriesCancelSerializer(serializers.Serializer):
+    from_booking_id = serializers.IntegerField(
+        min_value=1, required=False, help_text="Cancel this occurrence and all later ones. Omit to cancel all."
+    )
+    reason = serializers.CharField(required=False, allow_blank=True, default="Series cancelled by user")
+
+
+class BenchBookingSeriesCancelResultSerializer(serializers.Serializer):
+    cancelled = BenchBookingSeriesOccurrenceSerializer(many=True, read_only=True)
+
+
+class BenchBookingCalendarFeedSerializer(serializers.Serializer):
+    is_enabled = serializers.BooleanField(read_only=True)
+    created_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    url = serializers.URLField(
+        read_only=True,
+        allow_null=True,
+        help_text="The secret feed URL; returned only by the reset action. Anyone with it can read your bookings.",
+    )

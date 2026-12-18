@@ -28,6 +28,7 @@ from core.labs.features.equipment.api.capabilities import category_capabilities
 from core.labs.models import (
     Equipment,
     EquipmentBooking,
+    EquipmentCalibrationStatus,
     EquipmentCategory,
     EquipmentCondition,
     EquipmentDisplayStatus,
@@ -430,6 +431,13 @@ class EquipmentSerializer(AppModelSerializer):
     next_calibration_due_at = serializers.DateTimeField(read_only=True, allow_null=True)
     is_calibration_overdue = serializers.BooleanField(source="calibration_overdue", read_only=True)
     is_calibration_required = serializers.BooleanField(source="calibration_required", read_only=True)
+    calibration_status = serializers.SerializerMethodField(
+        read_only=True,
+        help_text=(
+            "not_required, needed (no calibration on record, or the latest failed), overdue (next due date passed), "
+            "due_soon (due within 30 days) or ok. Only overdue limits lending and bench readiness; the rest warn."
+        ),
+    )
     warranty_end_date = serializers.DateField(source="warranty_until", read_only=True, allow_null=True)
     display_status = serializers.SerializerMethodField(read_only=True)
     lifecycle_state = serializers.SerializerMethodField(read_only=True)
@@ -469,6 +477,7 @@ class EquipmentSerializer(AppModelSerializer):
             "last_calibrated_at",
             "next_calibration_due_at",
             "is_calibration_overdue",
+            "calibration_status",
             "metadata",
             "replacement_date",
             "display_status",
@@ -530,6 +539,10 @@ class EquipmentSerializer(AppModelSerializer):
     @extend_schema_field(ChoiceReferenceSerializer())
     def get_lifecycle_state(self, obj) -> dict[str, str] | None:
         return to_choice_reference(obj.lifecycle_state, EquipmentLifecycleState.choices)
+
+    @extend_schema_field(ChoiceReferenceSerializer())
+    def get_calibration_status(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.calibration_status, EquipmentCalibrationStatus.choices)
 
     @extend_schema_field(ChoiceReferenceSerializer())
     def get_condition(self, obj) -> dict[str, str] | None:

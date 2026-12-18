@@ -16,6 +16,8 @@
 x-backend-env: &backend-env
   # Topology values come from .backend so ports and identity always match the compose setup.
   BACKEND_ID: ${BACKEND_ID:-${BACKEND_NAME}}
+  # Release reported to GlitchTip with each error: the deployed commit, set by scripts/deploy/backend.sh.
+  SENTRY_RELEASE: ${LABMANGO_RELEASE:-}
   UVICORN_PORT: ${UVICORN_PORT}
   CELERY_BROKER_URL: redis://127.0.0.1:${REDIS_PORT}/0
   REDIS_URL: redis://127.0.0.1:${REDIS_PORT}/1

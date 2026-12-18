@@ -22,6 +22,7 @@ from core.labs.models import BenchBooking, BookingApprovalStatus, BookingStatus,
 from core.users.public import LabsPermission, has_permission
 
 from . import policies
+from .limits import ensure_within_limits
 from .locks import lock_benches
 from .notification_intents import material_values, record_notification
 
@@ -104,9 +105,7 @@ def update_bench_booking(*, actor, data: UpdateBenchBookingInput) -> BenchBookin
             )
         if booking.status in TERMINAL_STATUSES:
             # History is immutable: a finished, cancelled or expired booking keeps its schedule.
-            raise BenchBookingConflict(
-                f"A {BookingStatus(booking.status).label.lower()} booking cannot be changed."
-            )
+            raise BenchBookingConflict(f"A {BookingStatus(booking.status).label.lower()} booking cannot be changed.")
         if bench_changed:
             target = benches[target_bench_id]
             policies.ensure_bench_accepts_bookings(target, parent_blocker=bench_parent_blocker(bench=target))
@@ -153,6 +152,15 @@ def update_bench_booking(*, actor, data: UpdateBenchBookingInput) -> BenchBookin
                     # booking into a window that is open to lab operators only.
                     lab_operator=may_book_during_downtime(booking.creator),
                 )
+            )
+            # Fair-use limits are the holder's, like downtime access: a coordinator's edit does not lift them.
+            ensure_within_limits(
+                holder=booking.creator,
+                bench=benches[booking.bench_id],
+                starts_at=booking.starts_at,
+                ends_at=booking.ends_at,
+                now=timezone.now(),
+                exclude_id=booking.pk,
             )
         booking.save(actor=actor)
         if before != material_values(booking):

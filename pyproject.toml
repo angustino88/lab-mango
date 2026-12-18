@@ -51,6 +51,10 @@ dependencies = [
     # PDF (procurement goods-receipt record for signature). Pure Python, no system libraries, unlike
     # WeasyPrint (Cairo/Pango); fonts are bundled for Vietnamese text. Owner: Labs / Procurement.
     "reportlab>=4.2,<5",
+    # Error tracking: reports unhandled Django and Celery errors to a self-hosted GlitchTip (Sentry-compatible
+    # API). MIT. Off unless SENTRY_DSN is set. Alternative considered: Loki/Grafana only (no issue grouping).
+    # Design: docs/proposals/error-tracking-glitchtip.md. Owner: Platform / Operations.
+    "sentry-sdk[celery,django]>=2.40,<3",
 ]
 
 [tool.uv.sources]

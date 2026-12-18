@@ -31,7 +31,7 @@ When several facts hold, the label is the first match in this order:
 | 3 | `condition = in_maintenance` | `maintenance` |
 | 4 | open `loan` | `borrowed` |
 | 5 | `placement.target_type = "bench"` | `in_use` |
-| 6 | calibration required and overdue | `calibration_overdue` |
+| 6 | calibration required and the latest calibration's next due date has passed | `calibration_overdue` |
 | 7 | otherwise | `available` |
 
 A unit in a room, at a station or at a noted place is `available`; show where it is from `placement`.

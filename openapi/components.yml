@@ -3067,6 +3067,11 @@ components:
         reason:
           type: string
           readOnly: true
+        series:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Id of the recurring series this booking belongs to, or null.
         created_at:
           type: string
           format: date-time
@@ -3086,6 +3091,7 @@ components:
       - id
       - project
       - reason
+      - series
       - starts_at
       - status
       - updated_at
@@ -3114,6 +3120,52 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/BenchBooking'
+      required:
+      - data
+    BenchBookingCalendarFeed:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+          description: The secret feed URL; returned only by the reset action. Anyone
+            with it can read your bookings.
+      required:
+      - created_at
+      - is_enabled
+      - url
+    BenchBookingCalendarFeedDisableSerializersBenchBookingCalendarFeedDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchBookingCalendarFeed'
+      required:
+      - data
+    BenchBookingCalendarFeedResetSerializersBenchBookingCalendarFeedDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchBookingCalendarFeed'
+      required:
+      - data
+    BenchBookingCalendarFeedSerializersBenchBookingCalendarFeedDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchBookingCalendarFeed'
       required:
       - data
     BenchBookingCancelAction:
@@ -3381,6 +3433,21 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        max_active_bookings:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Upcoming or running bookings you may hold; null means no limit.
+        max_hours_per_week:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Booked hours per calendar week; null means no limit.
+        has_bench_type_limits:
+          type: boolean
+          readOnly: true
+          description: Some bench types have their own limits; the check action reports
+            them per bench.
         is_computing_required:
           type: boolean
           readOnly: true
@@ -3402,8 +3469,11 @@ components:
       - can_approve
       - can_book_during_operator_downtime
       - can_manage_others_bookings
+      - has_bench_type_limits
       - is_computing_required
+      - max_active_bookings
       - max_horizon_days
+      - max_hours_per_week
       - min_duration_minutes
       - slot_watch
       - start_grace_minutes
@@ -3450,6 +3520,375 @@ components:
           $ref: '#/components/schemas/BenchBooking'
       required:
       - data
+    BenchBookingSeries:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        creator:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        bench:
+          allOf:
+          - $ref: '#/components/schemas/LabsUIDNamedReference'
+          readOnly: true
+        project:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        reason:
+          type: string
+          readOnly: true
+        weekdays:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+        interval_weeks:
+          type: integer
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+        start_time:
+          type: string
+          format: time
+          readOnly: true
+        end_time:
+          type: string
+          format: time
+          readOnly: true
+        time_zone:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        occurrences:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchBookingSeriesOccurrence'
+          readOnly: true
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchBookingSeriesSkip'
+          readOnly: true
+          description: Occurrences left out by skip_unavailable; empty on later reads.
+      required:
+      - bench
+      - created_at
+      - creator
+      - end_date
+      - end_time
+      - id
+      - interval_weeks
+      - occurrences
+      - project
+      - reason
+      - skipped
+      - start_date
+      - start_time
+      - time_zone
+      - weekdays
+    BenchBookingSeriesCancel:
+      type: object
+      properties:
+        from_booking_id:
+          type: integer
+          minimum: 1
+          description: Cancel this occurrence and all later ones. Omit to cancel all.
+        reason:
+          type: string
+          default: Series cancelled by user
+    BenchBookingSeriesCancelActionSerializersBenchBookingSeriesCancelResultDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchBookingSeriesCancelResult'
+      required:
+      - data
+    BenchBookingSeriesCancelResult:
+      type: object
+      properties:
+        cancelled:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchBookingSeriesOccurrence'
+          readOnly: true
+      required:
+      - cancelled
+    BenchBookingSeriesCheck:
+      type: object
+      description: 'Advice for now: create checks again under the bench lock.'
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchBookingCheckResult'
+          readOnly: true
+        can_book_all:
+          type: boolean
+          readOnly: true
+      required:
+      - can_book_all
+      - results
+    BenchBookingSeriesCheckActionSerializersBenchBookingSeriesCheckDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchBookingSeriesCheck'
+      required:
+      - data
+    BenchBookingSeriesCreate:
+      type: object
+      description: A weekly rule in the server time zone (see ``/bench-bookings/policy``
+        ``time_zone``).
+      properties:
+        bench_id:
+          type: integer
+          minimum: 1
+        project_id:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+        weekdays:
+          type: array
+          items:
+            type: integer
+            maximum: 7
+            minimum: 1
+          description: 'ISO weekdays: 1 = Monday ... 7 = Sunday.'
+          maxItems: 7
+          minItems: 1
+        interval_weeks:
+          type: integer
+          maximum: 4
+          minimum: 1
+          default: 1
+          description: 1 = every week, 2 = every other week.
+        start_date:
+          type: string
+          format: date
+          description: First date the series may start on.
+        start_time:
+          type: string
+          format: time
+          description: Local start time of every occurrence.
+        end_time:
+          type: string
+          format: time
+          description: Local end time, the same day.
+        end_date:
+          type: string
+          format: date
+          description: Last date (inclusive). Give this or count.
+        count:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Number of occurrences.
+        skip_unavailable:
+          type: boolean
+          default: false
+          description: Book only the free occurrences. Without it, any occurrence
+            that cannot be booked refuses the whole series (409 series_not_bookable)
+            and nothing is stored.
+      required:
+      - bench_id
+      - end_time
+      - project_id
+      - reason
+      - start_date
+      - start_time
+      - weekdays
+    BenchBookingSeriesCreateSerializersBenchBookingSeriesDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchBookingSeries'
+      required:
+      - data
+    BenchBookingSeriesDetailSerializersBenchBookingSeriesDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchBookingSeries'
+      required:
+      - data
+    BenchBookingSeriesOccurrence:
+      type: object
+      description: 'A booking owned by the series (REL-15): the same fields as a bench
+        booking.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        booking_code:
+          type: string
+          readOnly: true
+        creator:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        bench:
+          allOf:
+          - $ref: '#/components/schemas/LabsUIDNamedReference'
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: 'When the booking was completed: when the user ended it, or
+            its end time when the scheduled job completed it. Set exactly when the
+            status is completed. ends_at keeps the booked end.'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        approval_status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        project:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        reason:
+          type: string
+          readOnly: true
+        series:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Id of the recurring series this booking belongs to, or null.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - approval_status
+      - bench
+      - booking_code
+      - completed_at
+      - created_at
+      - creator
+      - ends_at
+      - id
+      - project
+      - reason
+      - series
+      - starts_at
+      - status
+      - updated_at
+      x-embedded-resource: true
+    BenchBookingSeriesRule:
+      type: object
+      description: A weekly rule in the server time zone (see ``/bench-bookings/policy``
+        ``time_zone``).
+      properties:
+        bench_id:
+          type: integer
+          minimum: 1
+        project_id:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+        weekdays:
+          type: array
+          items:
+            type: integer
+            maximum: 7
+            minimum: 1
+          description: 'ISO weekdays: 1 = Monday ... 7 = Sunday.'
+          maxItems: 7
+          minItems: 1
+        interval_weeks:
+          type: integer
+          maximum: 4
+          minimum: 1
+          default: 1
+          description: 1 = every week, 2 = every other week.
+        start_date:
+          type: string
+          format: date
+          description: First date the series may start on.
+        start_time:
+          type: string
+          format: time
+          description: Local start time of every occurrence.
+        end_time:
+          type: string
+          format: time
+          description: Local end time, the same day.
+        end_date:
+          type: string
+          format: date
+          description: Last date (inclusive). Give this or count.
+        count:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Number of occurrences.
+      required:
+      - bench_id
+      - end_time
+      - project_id
+      - reason
+      - start_date
+      - start_time
+      - weekdays
+    BenchBookingSeriesSkip:
+      type: object
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchBookingProblem'
+          readOnly: true
+      required:
+      - ends_at
+      - problems
+      - starts_at
     BenchBookingUpdateByCodeSerializersBenchBookingDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -11096,6 +11535,13 @@ components:
         is_calibration_overdue:
           type: boolean
           readOnly: true
+        calibration_status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: not_required, needed (no calibration on record, or the latest
+            failed), overdue (next due date passed), due_soon (due within 30 days)
+            or ok. Only overdue limits lending and bench readiness; the rest warn.
         metadata:
           readOnly: true
         replacement_date:
@@ -11197,6 +11643,7 @@ components:
       required:
       - acquisition_price
       - activity
+      - calibration_status
       - category
       - channels
       - characteristics
@@ -11833,6 +12280,13 @@ components:
         is_calibration_overdue:
           type: boolean
           readOnly: true
+        calibration_status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: not_required, needed (no calibration on record, or the latest
+            failed), overdue (next due date passed), due_soon (due within 30 days)
+            or ok. Only overdue limits lending and bench readiness; the rest warn.
         metadata:
           readOnly: true
         replacement_date:
@@ -11925,6 +12379,7 @@ components:
           nullable: true
       required:
       - acquisition_price
+      - calibration_status
       - category
       - channels
       - characteristics
@@ -17826,6 +18281,108 @@ components:
       required:
       - id
       - name
+    LabsServiceRecord:
+      type: object
+      description: Base model serializer that automatically exposes created_at and
+        updated_at from TimeStampedModel.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        resource:
+          allOf:
+          - $ref: '#/components/schemas/LabsServiceRecordResource'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        performed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        next_due_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        due_state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+          description: overdue when next_due_at has passed, due_soon when it is still
+            ahead, null without a due date.
+        result:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        vendor:
+          type: string
+          readOnly: true
+        certificate_no:
+          type: string
+          readOnly: true
+        has_certificate:
+          type: boolean
+          readOnly: true
+        certificate_download_url:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Authenticated download of the certificate; null when none is
+            attached.
+        notes:
+          type: string
+          readOnly: true
+        performed_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - certificate_download_url
+      - certificate_no
+      - created_at
+      - due_state
+      - has_certificate
+      - id
+      - kind
+      - next_due_at
+      - notes
+      - performed_at
+      - performed_by
+      - resource
+      - result
+      - updated_at
+      - vendor
+    LabsServiceRecordResource:
+      type: object
+      description: REL-13 polymorphic relation to the room, station, bench or equipment
+        unit that was serviced.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/DowntimeResourceTypeEnum'
+          readOnly: true
+      required:
+      - id
+      - name
+      - type
     LabsStationRoomReference:
       type: object
       description: A room item of the station reference-data bundle (REL-15).
@@ -21530,6 +22087,63 @@ components:
           $ref: '#/components/schemas/NetworkingProtocolReferenceListSerializersNetworkingProtocolCatalogRecordPagination'
       required:
       - pagination
+    NoShowReport:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/ReportPeriod'
+        group_by:
+          type: string
+        total_bookings:
+          type: integer
+        total_no_shows:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoShowRow'
+      required:
+      - group_by
+      - period
+      - rows
+      - total_bookings
+      - total_no_shows
+    NoShowReportSerializersNoShowReportDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/NoShowReport'
+      required:
+      - data
+    NoShowRow:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          nullable: true
+          description: Set when group_by=user.
+        bench:
+          allOf:
+          - $ref: '#/components/schemas/LabsUIDNamedReference'
+          nullable: true
+          description: Set when group_by=bench.
+        bookings:
+          type: integer
+          description: Approved bookings that started in the window, not cancelled.
+        no_shows:
+          type: integer
+          description: Of those, the ones nobody checked in to (expired).
+        no_show_rate:
+          type: number
+          format: double
+      required:
+      - bench
+      - bookings
+      - no_show_rate
+      - no_shows
+      - user
     Notification:
       type: object
       description: Read shape (RW-1, ENU-1, NAM-3, REL-3).
@@ -28540,6 +29154,198 @@ components:
       - is_csat_enabled
       - is_sla_enabled
       - updated_at
+    ServiceRecordCertificateAttachSerializersServiceRecordDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+    ServiceRecordCertificateUpload:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+          description: 'Certificate or report: PDF, PNG or JPEG; at most 10 MB.'
+      required:
+      - file
+    ServiceRecordCreate:
+      type: object
+      description: Reject unsupported keys and return a stable error when SKU is supplied
+        on update.
+      properties:
+        resource_type:
+          $ref: '#/components/schemas/DowntimeResourceTypeEnum'
+        resource_id:
+          type: integer
+          minimum: 1
+        kind:
+          $ref: '#/components/schemas/ServiceRecordCreateKindEnum'
+        performed_at:
+          type: string
+          format: date-time
+          description: When the work was done; not in the future.
+        result:
+          allOf:
+          - $ref: '#/components/schemas/ServiceRecordCreateResultEnum'
+          default: pass
+        next_due_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When it is due again. Leave empty for equipment calibrated
+            only when needed.
+        vendor:
+          type: string
+          default: ''
+          maxLength: 255
+        certificate_no:
+          type: string
+          default: ''
+          maxLength: 100
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - kind
+      - performed_at
+      - resource_id
+      - resource_type
+    ServiceRecordCreateKindEnum:
+      enum:
+      - calibration
+      - inspection
+      - maintenance
+      - safety_test
+      type: string
+      description: '* `calibration` - Calibration
+
+        * `inspection` - Inspection
+
+        * `maintenance` - Maintenance
+
+        * `safety_test` - Safety test'
+    ServiceRecordCreateResultEnum:
+      enum:
+      - pass
+      - fail
+      - adjusted
+      - unknown
+      type: string
+      description: '* `pass` - Pass
+
+        * `fail` - Fail
+
+        * `adjusted` - Adjusted
+
+        * `unknown` - Not recorded'
+    ServiceRecordCreateSerializersServiceRecordDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+    ServiceRecordDetailSerializersServiceRecordDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+    ServiceRecordDueListSerializersServiceRecordPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/ServiceRecordDueListSerializersServiceRecordPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+      - meta
+    ServiceRecordDueListSerializersServiceRecordPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    ServiceRecordDueListSerializersServiceRecordPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/ServiceRecordDueListSerializersServiceRecordPagination'
+      required:
+      - pagination
+    ServiceRecordListSerializersServiceRecordPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/ServiceRecordListSerializersServiceRecordPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsServiceRecord'
+      required:
+      - data
+      - meta
+    ServiceRecordListSerializersServiceRecordPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    ServiceRecordListSerializersServiceRecordPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/ServiceRecordListSerializersServiceRecordPagination'
+      required:
+      - pagination
     SessionLogBooking:
       type: object
       description: 'The verified booking a session ran under: its schedule and project,

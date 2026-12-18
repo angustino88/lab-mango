@@ -11,6 +11,18 @@ class BenchBookingConflict(Conflict):
     code = "bench_booking_conflict"
 
 
+class BenchBookingSeriesNotBookable(Conflict):
+    """Some occurrences of a series cannot be booked. ``details.occurrences``: local date -> problem."""
+
+    code = "series_not_bookable"
+
+
+class BenchBookingLimitExceeded(Conflict):
+    """A fair-use limit (P2.4) refuses the booking. ``details.limits``: the rule name and its message."""
+
+    code = "booking_limit_exceeded"
+
+
 class BenchBookingPermissionDenied(Forbidden):
     """Raised when the actor neither owns the booking nor holds a lab manager role."""
 

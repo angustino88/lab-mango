@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 
 from django.conf import settings
 from django.core.mail import EmailMessage
@@ -14,8 +15,12 @@ def send_email(
     receivers: list[str],
     *,
     log_failure_details: bool = True,
+    attachments: Sequence[tuple[str, bytes, str]] = (),
 ) -> bool:
-    """Send an HTML email. Returns True on success, False on failure."""
+    """Send an HTML email. Returns True on success, False on failure.
+
+    ``attachments``: (file name, content, MIME type) triples, for example a calendar invite.
+    """
     try:
         html_content = render_to_string(template, context)
         email = EmailMessage(
@@ -25,6 +30,8 @@ def send_email(
             to=receivers,
         )
         email.content_subtype = "html"
+        for filename, content, mimetype in attachments:
+            email.attach(filename, content, mimetype)
         return bool(email.send(fail_silently=False))
     except Exception:
         if log_failure_details:

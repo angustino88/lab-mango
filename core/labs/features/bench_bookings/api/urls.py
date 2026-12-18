@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import calendar_views, series_views, views
 from .reference_data import urlpatterns as reference_urlpatterns
 
 urlpatterns = [
@@ -11,6 +11,21 @@ urlpatterns = [
         name="bench-booking-action-check",
     ),
     path("bench-bookings/policy", views.BenchBookingPolicyAPIView.as_view(), name="bench-booking-policy"),
+    path(
+        "bench-bookings/calendar-feed",
+        calendar_views.BenchBookingCalendarFeedDetailAPIView.as_view(),
+        name="bench-booking-calendar-feed",
+    ),
+    path(
+        "bench-bookings/calendar-feed/actions/reset",
+        calendar_views.BenchBookingCalendarFeedResetActionAPIView.as_view(),
+        name="bench-booking-calendar-feed-action-reset",
+    ),
+    path(
+        "bench-bookings/calendar-feed/actions/disable",
+        calendar_views.BenchBookingCalendarFeedDisableActionAPIView.as_view(),
+        name="bench-booking-calendar-feed-action-disable",
+    ),
     path(
         "bench-bookings/<int:booking_id>",
         views.BenchBookingDetailAPIView.as_view(),
@@ -50,6 +65,26 @@ urlpatterns = [
         "bench-bookings/<int:booking_id>/actions/follow",
         views.BenchBookingFollowActionAPIView.as_view(),
         name="bench-booking-action-follow",
+    ),
+    path(
+        "bench-booking-series",
+        series_views.BenchBookingSeriesCreateAPIView.as_view(),
+        name="bench-booking-series-create",
+    ),
+    path(
+        "bench-booking-series/actions/check",
+        series_views.BenchBookingSeriesCheckActionAPIView.as_view(),
+        name="bench-booking-series-action-check",
+    ),
+    path(
+        "bench-booking-series/<int:series_id>",
+        series_views.BenchBookingSeriesDetailAPIView.as_view(),
+        name="bench-booking-series-detail",
+    ),
+    path(
+        "bench-booking-series/<int:series_id>/actions/cancel",
+        series_views.BenchBookingSeriesCancelActionAPIView.as_view(),
+        name="bench-booking-series-action-cancel",
     ),
     path("benches/availability", views.BenchAvailabilityAPIView.as_view(), name="bench-availability"),
     path("bench-slot-watches", views.BenchSlotWatchListCreateAPIView.as_view(), name="bench-slot-watch-list"),

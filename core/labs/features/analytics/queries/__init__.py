@@ -16,6 +16,7 @@ from .insights import (
     get_booked_vs_used,
     get_equipment_availability,
 )
+from .no_shows import get_no_show_report
 from .observations import (
     get_active_bench_metrics,
     get_active_user_metrics,
@@ -50,6 +51,7 @@ __all__ = [
     "get_bench_efficiency_rankings",
     "get_bench_group_distribution",
     "get_booked_vs_used",
+    "get_no_show_report",
     "get_booking_volume_metrics",
     "get_equipment_availability",
     "get_equipment_status_distribution",

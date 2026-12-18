@@ -206,6 +206,17 @@ Details: `core/labs/features/bench_bookings/docs/notifications.md`.
 | `LABS_EXCHANGE_RATE_TIMEOUT_SECONDS` | `10` | Exchange-rate request timeout |
 | `KEY_DEVICE_WEBHOOK_SECRETS` | `{}` | JSON object of key-locker webhook secrets, keyed `"<vendor>:<external_id>"` |
 
+## Error tracking (GlitchTip)
+
+Off unless `SENTRY_DSN` is set (`config/settings/error_tracking.py`). Deploy steps: the GlitchTip deployment guide.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SENTRY_DSN` | empty | GlitchTip project DSN. Empty turns error tracking off |
+| `SENTRY_ENVIRONMENT` | `production` | Environment name shown on each event |
+| `SENTRY_RELEASE` | empty | Release tag on each event, for example the deployed commit |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0.0` | Share of requests traced. Keep `0.0`: metrics come from Grafana |
+
 ## File storage (MinIO)
 
 | Variable | Default | Meaning |

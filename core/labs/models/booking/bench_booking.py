@@ -11,6 +11,14 @@ class BenchBooking(Booking):
         related_name="bookings",
         on_delete=models.PROTECT,
     )
+    series = models.ForeignKey(
+        "labs.BenchBookingSeries",
+        related_name="bookings",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        help_text="The recurring series this booking was created from, if any.",
+    )
 
     def __str__(self) -> str:
         return f"{self.booking_code}: {self.bench}"

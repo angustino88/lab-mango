@@ -18,6 +18,7 @@ from core.labs.models import BenchBooking
 
 from . import policies
 from .booking_codes import generate_booking_code
+from .limits import ensure_within_limits
 from .locks import lock_benches
 from .notification_intents import record_notification
 
@@ -29,6 +30,7 @@ class CreateBenchBookingInput:
     ends_at: datetime
     reason: str = ""
     project_id: int | None = None
+    series_id: int | None = None
 
 
 def create_bench_booking(*, actor, data: CreateBenchBookingInput) -> BenchBooking:
@@ -55,6 +57,9 @@ def create_bench_booking(*, actor, data: CreateBenchBookingInput) -> BenchBookin
                 lab_operator=may_book_during_downtime(actor),
             )
         )
+        ensure_within_limits(
+            holder=actor, bench=bench, starts_at=data.starts_at, ends_at=data.ends_at, now=timezone.now()
+        )
         for _ in range(3):
             booking = BenchBooking(
                 bench_id=data.bench_id,
@@ -62,6 +67,7 @@ def create_bench_booking(*, actor, data: CreateBenchBookingInput) -> BenchBookin
                 ends_at=data.ends_at,
                 reason=data.reason,
                 project_id=data.project_id,
+                series_id=data.series_id,
                 booking_code=generate_booking_code(
                     bench_id=data.bench_id,
                     starts_at=data.starts_at,

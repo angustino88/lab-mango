@@ -14,6 +14,7 @@ from core.infrastructure.teams.service import TeamsPostCode, TeamsProxyPolicy, p
 from core.users.public import VerifiedTeamsRecipient
 
 from ..contracts import BookingNotificationSnapshot
+from .calendar import booking_invite
 
 __all__ = [
     "DeliveryOutcome",
@@ -228,12 +229,15 @@ def deliver(
             proxy_policy=TeamsProxyPolicy.DISABLED,
         )
         return _teams_delivery_outcome(result)
+    invite = booking_invite(kind=kind, snapshot=snapshot, recipient=recipient)
     sent = send_email(
         subject=email_subject(kind=kind, snapshot=snapshot),
         context=notification_email_context(kind=kind, snapshot=snapshot, event_id=event_id),
         template=EMAIL_TEMPLATE,
         receivers=[recipient],
         log_failure_details=False,
+        # P2.2: created and changed bookings carry a calendar invite with a stable UID per booking.
+        attachments=[("booking.ics", invite, "text/calendar")] if invite else (),
     )
     return DeliveryOutcome("sent", "accepted") if sent else DeliveryOutcome("retry", "email_not_sent")
 

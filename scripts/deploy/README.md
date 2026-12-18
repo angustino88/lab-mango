@@ -139,7 +139,8 @@ departments, or without a code change, use **Actions → deploy → Run workflow
 (e.g. `dept-a,dept-b`); unset means all departments.
 
 Each deploy decrypts the configuration, builds the image from the pushed commit, starts the stack,
-and fails the job unless `/healthz` answers 200 within about 2.5 minutes.
+and fails the job unless `/health/ready` answers 200 (the app and its database are up) within about 2.5
+minutes.
 
 On a server, for diagnosis:
 

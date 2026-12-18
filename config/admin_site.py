@@ -111,7 +111,13 @@ ADMIN_SECTIONS: tuple[AdminSection, ...] = (
     AdminSection(
         "bookings",
         "Bookings",
-        ("labs.BenchBooking", "labs.EquipmentBooking", "labs.BenchFavorite"),
+        (
+            "labs.BenchBooking",
+            "labs.BenchBookingSeries",
+            "labs.BenchBookingLimit",
+            "labs.EquipmentBooking",
+            "labs.BenchFavorite",
+        ),
     ),
     AdminSection(
         "monitoring",

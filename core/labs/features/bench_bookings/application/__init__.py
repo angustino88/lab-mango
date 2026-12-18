@@ -22,6 +22,18 @@ from .decide_booking_approval import (
 )
 from .extend_agent_booking import ExtendAgentBookingInput, extend_agent_booking
 from .idempotent_writes import IdempotentWriteResult, run_idempotent_booking_write
+from .series import (
+    BenchBookingSeriesCheck,
+    BenchBookingSeriesResult,
+    BenchBookingSeriesRule,
+    CancelBenchBookingSeriesInput,
+    SeriesSkip,
+    cancel_bench_booking_series,
+    check_bench_booking_series,
+    create_bench_booking_series,
+    ensure_can_manage_series,
+    expand_series,
+)
 from .state_transitions import (
     activate_bench_booking_for_computing_activity,
     activate_bench_bookings,
@@ -31,6 +43,16 @@ from .update_agent_booking_end_time import AgentBookingEndTimeInput, update_agen
 from .update_booking import UpdateBenchBookingInput, update_bench_booking
 
 __all__ = [
+    "BenchBookingSeriesCheck",
+    "BenchBookingSeriesResult",
+    "BenchBookingSeriesRule",
+    "CancelBenchBookingSeriesInput",
+    "SeriesSkip",
+    "cancel_bench_booking_series",
+    "check_bench_booking_series",
+    "create_bench_booking_series",
+    "ensure_can_manage_series",
+    "expand_series",
     "BenchBookingCheck",
     "BookingAlternative",
     "BenchBookingPolicy",

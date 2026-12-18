@@ -65,6 +65,7 @@ def test_update_hook_noop_and_material_inside_transaction():
             patch.object(update_module, "conflicting_bench_bookings"),
             patch.object(update_module, "bench_parent_blocker", return_value=None),
             patch.object(update_module, "bench_downtime_blocker", return_value=None),
+            patch.object(update_module, "ensure_within_limits"),
             patch.object(update_module.BenchBooking.objects, "values_list") as ids,
             patch.object(update_module.BenchBooking.objects, "select_for_update") as locked,
             patch.object(update_module.transaction, "atomic") as atomic,

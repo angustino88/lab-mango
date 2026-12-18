@@ -6,6 +6,7 @@ from urllib3.exceptions import InsecureRequestWarning
 from .base import *  # noqa
 from .base import env
 from .database import postgres_database
+from .error_tracking import init_error_tracking
 
 # No LDAP, local password, allauth signup or password-reset authentication in production.
 ENTRA_SSO_ONLY = True
@@ -108,9 +109,9 @@ DEFAULT_FROM_EMAIL = env("DJANGO_DEFAULT_FROM_EMAIL", default="Lab Mango <norepl
 SERVER_EMAIL = env("DJANGO_SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
 EMAIL_SUBJECT_PREFIX = env("DJANGO_EMAIL_SUBJECT_PREFIX", default="[Lab Mango]")
 
-# SENTRY  (enabled in module phase)
+# ERROR TRACKING (self-hosted GlitchTip through the Sentry SDK; off unless SENTRY_DSN is set)
 # ------------------------------------------------------------------------------
-# TODO (infra-sentry): Configure Sentry SDK integration here
+init_error_tracking(env)
 
 # LOGGING
 # ------------------------------------------------------------------------------

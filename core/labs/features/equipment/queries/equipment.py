@@ -1,5 +1,6 @@
 """Read-only selectors for equipment resources."""
 
+from datetime import timedelta
 from typing import Any
 
 from django.contrib.auth import get_user_model
@@ -10,9 +11,11 @@ from core.common.queries.text_search import text_search_q
 from core.labs.features.base.last_audit import with_last_audit
 from core.labs.features.equipment.contracts import ActiveEquipmentBenchAssignment
 from core.labs.models import (
+    CALIBRATION_DUE_SOON_DAYS,
     BookingStatus,
     Equipment,
     EquipmentBooking,
+    EquipmentCalibrationStatus,
     EquipmentCategory,
     EquipmentCondition,
     EquipmentDisplayStatus,
@@ -38,9 +41,8 @@ def display_status_expression() -> Case:
     """
     on_loan = Exists(EquipmentLoan.objects.filter(equipment_id=OuterRef("pk"), returned_at__isnull=True))
     on_bench = Exists(EquipmentAssignment.objects.filter(equipment_id=OuterRef("pk"), unassigned_at__isnull=True))
-    calibration_overdue = Q(calibration_required=True) & (
-        Q(latest_calibration_due_at__isnull=True) | Q(latest_calibration_due_at__lt=Now())
-    )
+    # A passed due date only: no record, or a record without a due date, is a warning (calibration_status).
+    calibration_overdue = Q(calibration_required=True, latest_calibration_due_at__lt=Now())
     status = EquipmentDisplayStatus
     # Q() wraps `condition` lookups: When() has its own `condition` parameter.
     return Case(
@@ -54,6 +56,24 @@ def display_status_expression() -> Case:
         When(on_bench, then=Value(status.IN_USE)),
         When(calibration_overdue, then=Value(status.CALIBRATION_OVERDUE)),
         default=Value(status.AVAILABLE),
+        output_field=CharField(),
+    )
+
+
+def calibration_status_expression() -> Case:
+    """``calibration_status`` (``EquipmentCalibrationStatus``); mirrors ``Equipment.calibration_status``.
+
+    Needs ``latest_calibration_at``, ``latest_calibration_due_at`` and ``latest_calibration_result``.
+    """
+    status = EquipmentCalibrationStatus
+    due_soon_until = Now() + timedelta(days=CALIBRATION_DUE_SOON_DAYS)
+    return Case(
+        When(calibration_required=False, then=Value(status.NOT_REQUIRED)),
+        When(latest_calibration_at__isnull=True, then=Value(status.NEEDED)),
+        When(latest_calibration_due_at__lt=Now(), then=Value(status.OVERDUE)),
+        When(latest_calibration_result=ResourceServiceRecord.Result.FAIL, then=Value(status.NEEDED)),
+        When(latest_calibration_due_at__lt=due_soon_until, then=Value(status.DUE_SOON)),
+        default=Value(status.OK),
         output_field=CharField(),
     )
 
@@ -97,6 +117,7 @@ def with_equipment_info(queryset):
     queryset = queryset.annotate(
         latest_calibration_at=Subquery(calibration.values("performed_at")[:1]),
         latest_calibration_due_at=Subquery(calibration.values("next_due_at")[:1]),
+        latest_calibration_result=Subquery(calibration.values("result")[:1]),
         acquisition_price=Subquery(acquisition.values("acquisition_price")[:1]),
         acquisition_currency=Subquery(acquisition.values("requisition_item__requisition__currency")[:1]),
         has_active_assignment=Exists(
@@ -110,6 +131,8 @@ def with_equipment_info(queryset):
             EquipmentLoan.objects.filter(equipment_id=OuterRef("pk"), returned_at__isnull=True, due_at__lt=Now())
         ),
     )
+    # Read by Equipment.calibration_status and the ``calibration_status`` list filter.
+    queryset = queryset.annotate(calibration_status_value=calibration_status_expression())
     return with_display_status(queryset)
 
 

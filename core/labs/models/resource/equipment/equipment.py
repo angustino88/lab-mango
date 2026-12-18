@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
@@ -41,6 +43,23 @@ class EquipmentDisplayStatus(models.TextChoices):
     TRANSFERRED = "transferred", _("Transferred")
     RETIRED = "retired", _("Retired")
     LOST = "lost", _("Lost")
+
+
+class EquipmentCalibrationStatus(models.TextChoices):
+    """Read-only calibration state; the first matching rule wins (``docs/proposals/maintenance-service-records.md``).
+
+    Only ``overdue`` changes what a unit can do (``calibration_overdue``); the others are warnings.
+    """
+
+    NOT_REQUIRED = "not_required", _("Not required")
+    NEEDED = "needed", _("Calibration needed")
+    OVERDUE = "overdue", _("Overdue")
+    DUE_SOON = "due_soon", _("Due soon")
+    OK = "ok", _("Calibrated")
+
+
+# A calibration due within this many days is ``due_soon``.
+CALIBRATION_DUE_SOON_DAYS = 30
 
 
 LIFECYCLE_TRANSITIONS: dict[str, frozenset[str]] = {
@@ -225,9 +244,35 @@ class Equipment(ResourceModel):
         return record.next_due_at if record else None
 
     @property
+    def last_calibration_result(self) -> str | None:
+        if "latest_calibration_result" in self.__dict__:
+            return self.__dict__["latest_calibration_result"]
+        record = self.latest_service_record("calibration")
+        return record.result if record else None
+
+    @property
     def calibration_overdue(self) -> bool:
+        """The latest calibration's next due date has passed. No record or no due date is not overdue."""
         due = self.next_calibration_due_at
-        return bool(self.calibration_required and (due is None or due < timezone.now()))
+        return bool(self.calibration_required and due is not None and due < timezone.now())
+
+    @property
+    def calibration_status(self) -> str:
+        if "calibration_status_value" in self.__dict__:
+            return self.__dict__["calibration_status_value"]
+        if not self.calibration_required:
+            return EquipmentCalibrationStatus.NOT_REQUIRED
+        if self.last_calibrated_at is None:
+            return EquipmentCalibrationStatus.NEEDED
+        now = timezone.now()
+        due = self.next_calibration_due_at
+        if due is not None and due < now:
+            return EquipmentCalibrationStatus.OVERDUE
+        if self.last_calibration_result == "fail":
+            return EquipmentCalibrationStatus.NEEDED
+        if due is not None and due < now + timedelta(days=CALIBRATION_DUE_SOON_DAYS):
+            return EquipmentCalibrationStatus.DUE_SOON
+        return EquipmentCalibrationStatus.OK
 
     def hard_delete(self, using: str | None = None, keep_parents: bool = False) -> tuple[int, dict[str, int]]:
         """Permanently delete the row; the computing profile cascades, so remove its .rdp file first."""
