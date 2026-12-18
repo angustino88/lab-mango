@@ -103,7 +103,7 @@ DESK_PROFILES = (
     ),
     CategoryProfile("usb-c-dock", (200, 80, 28), ("usb c dock", "usb c docks", "docking station", "docking stations")),
     CategoryProfile("multiport-gan-charger", (72, 72, 32), ("gan charger", "multiport charger", "multiport chargers")),
-    CategoryProfile("monitor-webcam", (95, 25, 30), ("webcam", "webcams", "web camera")),
+    CategoryProfile("monitor-webcam", (95, 26, 44), ("webcam", "webcams", "web camera")),
     CategoryProfile("barcode-scanner-stand", (70, 95, 160), ("barcode scanner", "barcode scanners")),
     CategoryProfile("desktop-rfid-reader", (100, 70, 20), ("rfid reader", "rfid badge reader", "rfid readers")),
     CategoryProfile("desktop-kvm-switch", (220, 110, 45), ("kvm switch", "kvm switches")),
