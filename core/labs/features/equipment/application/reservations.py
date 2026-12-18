@@ -428,7 +428,7 @@ def _find_replay(key: str, request_hash: str, actor) -> EquipmentLoanBatch | Non
     if existing.request_hash != request_hash:
         raise LoanIdempotencyKeyReuse()
     # Tells the API to answer the replay with Idempotency-Replayed: true (RW-6).
-    existing.idempotent_replay = True
+    existing.idempotent_replay = True  # type: ignore[attr-defined]
     return existing
 
 
