@@ -3689,6 +3689,17 @@ def tex_rack_perforated_door() -> bytes:
 
 
 @_decal
+def rack_vent_strip(holes: int) -> bytes:
+    """Punched 3 mm apertures on 6 mm centres in a 4 mm door crossbar."""
+    img = _canvas("RGB", (holes * 12, 8), "#384550")
+    draw = _draw(img)
+    for x in range(6, holes * 12, 12):
+        draw.ellipse((x - 3, 1, x + 3, 7), fill="#93a1aa")
+        draw.ellipse((x - 3, 0.5, x + 3, 6.5), fill="#060a10")
+    return _to_png(img)
+
+
+@_decal
 def rack_scale(units: int) -> bytes:
     """Three cage nut holes and a pitch mark per numbered rack unit."""
     img = _canvas("RGB", (22, 42 * units), "#788896")

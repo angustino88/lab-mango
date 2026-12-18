@@ -114,7 +114,7 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("perforated-cleanroom-table", 0.900),
         ("mobile-tool-drawer-cabinet", 0.839),
         ("hil-operator-workstation", 0.743),
-        ("mobile-hil-rack-cart-16u", 0.907),
+        ("mobile-hil-rack-cart-16u", 0.935),
     ],
 )
 def test_work_surface_models_align_with_their_deck_height(key, expected_surface_m):
@@ -929,3 +929,37 @@ def test_it_and_facility_close_ups_add_hardware(key):
     room = _triangles(_gltf(build_glb(model)))
     detail = _triangles(_gltf(build_reference_asset(model, detail="detail")[0]))
     assert detail >= room + 300
+
+
+@pytest.mark.parametrize("level", ["room", "detail"])
+def test_kvm_console_folds_into_one_unit_with_screen_attached_to_drawer(level):
+    model = next(item for item in REFERENCE_MODELS if item.key == "rack-kvm-console")
+    content, spec = build_reference_asset(model, detail=level)
+    data, low, high = _bounds(content)
+    assert high[0] - low[0] == pytest.approx(0.4826, abs=1e-6)
+    assert high[1] - low[1] == pytest.approx(0.04365, abs=1e-6)
+    nodes = {node["name"]: index for index, node in enumerate(data["nodes"])}
+    drawer = data["nodes"][nodes["drawer"]]
+    screen = data["nodes"][nodes["drawer_screen"]]
+    assert nodes["drawer_screen"] in drawer["children"]
+    assert screen["rotation"] == pytest.approx([2**-0.5, 0, 0, 2**-0.5])
+    actuators = {actuator["node"]: actuator for actuator in spec["actuators"]}
+    assert actuators["drawer"]["axis"] == "z"
+    assert actuators["drawer"]["travel_m"] == pytest.approx(0.48)
+    assert actuators["drawer_screen"]["axis"] == "x"
+    assert actuators["drawer_screen"]["open_angle_deg"] == -105
+    assert actuators["drawer_screen"]["requires"] == ["drawer"]
+    assert actuators["drawer_screen"]["linked"] is True
+    assert "legends" in _decal_sizes(content, data)
+
+
+def test_detached_rack_side_panels_carry_their_service_decals():
+    model = next(item for item in REFERENCE_MODELS if item.key == "server-rack-42u-600x1200")
+    content, spec = build_reference_asset(model, detail="detail")
+    data = _gltf(content)
+    nodes = {node["name"]: node for node in data["nodes"]}
+    for name in ("panel_left", "panel_right"):
+        panel = data["meshes"][nodes[name]["mesh"]]
+        materials = {data["materials"][p["material"]]["name"] for p in panel["primitives"]}
+        assert "tex_service" in materials
+        assert any(a["kind"] == "detach" and a["node"] == name for a in spec["actuators"])
