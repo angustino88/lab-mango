@@ -4244,3 +4244,60 @@ def relay_rack_scale(units: int, holes_left: bool) -> bytes:
             x = 8 if holes_left else 26
             draw.ellipse((x - 3, y + offset - 3, x + 3, y + offset + 3), fill="#080b0f")
     return _to_png(img)
+
+
+# Batch 4 — desk peripherals and power.
+
+
+@_decal
+def keycap_legends(labels: tuple[str, ...]) -> bytes:
+    """One 16-column texture atlas for every key, sampled independently on its raised cap."""
+    img = _canvas("RGB", (1024, 448), "#343840")
+    d = _draw(img)
+    for i, label in enumerate(labels):
+        x, y = 64 * (i % 16) + 32, 64 * (i // 16) + 32
+        if label in {"Esc", "Enter"}:
+            d.rectangle((x - 31, y - 31, x + 31, y + 31), fill="#943648")
+        d.text((x, y), label, anchor="mm", fill="#f6f7f9", font=_font(min(32, 77 // len(label)), bold=True))
+    return _to_png(img)
+
+
+@_decal
+def peripheral_strip(labels: tuple[str, ...]) -> bytes:
+    """One legend above each of the equally spaced jacks or selector keys."""
+    img = _canvas("RGB", (1024, 64), "#222831")
+    d = _draw(img)
+    for i, label in enumerate(labels):
+        x = (i + 0.5) * 1024 / len(labels)
+        d.text((x, 30), label, anchor="mm", fill="#f7f8fa", font=_font(29, bold=True))
+        d.line((x - 10, 55, x + 10, 55), fill="#e39752", width=4)
+    return _to_png(img)
+
+
+@_decal
+def badge_reader_target() -> bytes:
+    img = _canvas("RGB", (768, 512), "#222832")
+    d = _draw(img)
+    d.rounded_rectangle((16, 16, 752, 496), radius=40, outline="#596675", width=4)
+    for r in (60, 100, 140, 180):
+        d.arc((320 - r, 205 - r, 320 + r, 205 + r), start=-45, end=45, fill="#b3e1cd", width=16)
+    d.text((384, 382), "TAP BADGE", font=_font(44, bold=True), anchor="mm", fill="#ecf2f6")
+    d.text((384, 443), "13.56 MHz", font=_font(26), anchor="mm", fill="#a1b6cd")
+    return _to_png(img)
+
+
+@_decal
+def power_rating(title: str, output: str, note: str) -> bytes:
+    """High contrast data plate and serial stripe."""
+    img = _canvas("RGB", (768, 330), "#222831")
+    d = _draw(img)
+    d.rectangle((20, 22, 29, 76), fill="#e9a35d")
+    d.text((52, 25), title, font=_font(42, bold=True), fill="#f3f6f8")
+    d.line((24, 98, 744, 98), fill="#939ca8", width=3)
+    d.text((25, 115), output, font=_font(35, bold=True), fill="#f3f6f8")
+    d.text((25, 176), note, font=_font(29), fill="#b6c8dc")
+    for i in range(50):
+        x = 25 + i * 6
+        d.rectangle((x, 255, x + 1 + (i * 7 % 4), 303), fill="#ced8e1")
+    d.text((740, 278), "INDOOR USE", font=_font(26, bold=True), fill="#e9a35d", anchor="rm")
+    return _to_png(img)
