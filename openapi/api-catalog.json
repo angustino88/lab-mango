@@ -93515,23 +93515,21 @@
           }
         },
         {
-          "name": "received_from",
+          "name": "received_at_after",
           "in": "query",
           "required": false,
-          "description": "Only receipts delivered on or after this day (YYYY-MM-DD, server time zone).",
+          "description": "Inclusive lower bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime.",
           "schema": {
-            "type": "string",
-            "format": "date"
+            "type": "string"
           }
         },
         {
-          "name": "received_to",
+          "name": "received_at_before",
           "in": "query",
           "required": false,
-          "description": "Only receipts delivered on or before this day (YYYY-MM-DD, server time zone).",
+          "description": "Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_after=2026-12-02 and received_at_before=2026-12-09.",
           "schema": {
-            "type": "string",
-            "format": "date"
+            "type": "string"
           }
         },
         {
@@ -121815,23 +121813,21 @@
       ],
       "parameters": [
         {
-          "name": "needed_by_from",
+          "name": "needed_by_date_after",
           "in": "query",
           "required": false,
-          "description": "Only lines whose requisition is needed by this day or later (YYYY-MM-DD).",
+          "description": "Inclusive lower bound, YYYY-MM-DD: only lines whose requisition is needed on or after this day.",
           "schema": {
-            "type": "string",
-            "format": "date"
+            "type": "string"
           }
         },
         {
-          "name": "needed_by_to",
+          "name": "needed_by_date_before",
           "in": "query",
           "required": false,
-          "description": "Only lines whose requisition is needed by this day or earlier (YYYY-MM-DD).",
+          "description": "Exclusive upper bound, YYYY-MM-DD: only lines whose requisition is needed before this day. Lines of requisitions without a needed-by date are left out when either bound is set.",
           "schema": {
-            "type": "string",
-            "format": "date"
+            "type": "string"
           }
         },
         {
@@ -122323,23 +122319,21 @@
       ],
       "parameters": [
         {
-          "name": "needed_by_from",
+          "name": "needed_by_date_after",
           "in": "query",
           "required": false,
-          "description": "Only requisitions needed by this day or later (YYYY-MM-DD); none without a date.",
+          "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day.",
           "schema": {
-            "type": "string",
-            "format": "date"
+            "type": "string"
           }
         },
         {
-          "name": "needed_by_to",
+          "name": "needed_by_date_before",
           "in": "query",
           "required": false,
-          "description": "Only requisitions needed by this day or earlier (YYYY-MM-DD); none without a date.",
+          "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set.",
           "schema": {
-            "type": "string",
-            "format": "date"
+            "type": "string"
           }
         },
         {
@@ -122405,23 +122399,21 @@
           }
         },
         {
-          "name": "request_date_from",
+          "name": "request_date_after",
           "in": "query",
           "required": false,
-          "description": "Only requisitions requested on or after this day (YYYY-MM-DD).",
+          "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day.",
           "schema": {
-            "type": "string",
-            "format": "date"
+            "type": "string"
           }
         },
         {
-          "name": "request_date_to",
+          "name": "request_date_before",
           "in": "query",
           "required": false,
-          "description": "Only requisitions requested on or before this day (YYYY-MM-DD).",
+          "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_after=2026-12-02 and request_date_before=2026-12-09.",
           "schema": {
-            "type": "string",
-            "format": "date"
+            "type": "string"
           }
         },
         {

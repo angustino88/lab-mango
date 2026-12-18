@@ -6,7 +6,7 @@ from django.db.models import F, IntegerField, Q, QuerySet
 from django.db.models.expressions import ExpressionWrapper
 from django.utils import timezone
 
-from core.labs.features.procurement.queries.date_ranges import day_range_q
+from core.labs.features.procurement.queries.date_ranges import window_q
 from core.labs.features.procurement.queries.receiving import with_receiving_progress
 from core.labs.features.procurement.queries.selectors import AWAITING_STATUSES
 from core.labs.features.procurement.queries.visibility import visible_requisitions, with_receive_access
@@ -20,15 +20,15 @@ def list_outstanding_lines(
     overdue: bool = False,
     requisition_id: int | None = None,
     receivable: bool = False,
-    needed_by_from: date | None = None,
-    needed_by_to: date | None = None,
+    needed_by_date_after: date | None = None,
+    needed_by_date_before: date | None = None,
 ) -> QuerySet[RequisitionItem]:
     """Lines of sent or ordered requisitions with units still expected, earliest needed-by date first.
 
     ``quantity_outstanding`` = ordered - accepted - closed. ``search`` matches the requisition number, supplier,
     company references or the line description; ``overdue`` keeps lines whose requisition is past its needed-by
-    date; ``needed_by_from`` / ``needed_by_to`` keep lines whose requisition's needed-by date falls in that day range,
-    ends included (a requisition with no needed-by date is outside any range). Only lines of requisitions ``actor`` may see; each row says whether ``actor`` may receive it
+    date; ``needed_by_date_after`` / ``needed_by_date_before`` keep lines whose requisition's needed-by date lies in
+    ``[after, before)`` (a requisition with no needed-by date is outside any window). Only lines of requisitions ``actor`` may see; each row says whether ``actor`` may receive it
     (``can_receive``), and ``receivable`` keeps only those.
     """
     lines = with_receiving_progress(
@@ -47,7 +47,7 @@ def list_outstanding_lines(
         lines = lines.filter(requisition_id=requisition_id)
     if overdue:
         lines = lines.filter(requisition__needed_by_date__lt=timezone.localdate())
-    lines = lines.filter(day_range_q("requisition__needed_by_date", needed_by_from, needed_by_to))
+    lines = lines.filter(window_q("requisition__needed_by_date", needed_by_date_after, needed_by_date_before))
     term = search.strip()
     if term:
         matches = (

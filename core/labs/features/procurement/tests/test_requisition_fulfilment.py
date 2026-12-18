@@ -19,6 +19,7 @@ from tests.factories import grant_labs_role
 pytestmark = pytest.mark.django_db
 
 BASE = "/api/labs/requisitions"
+OUTSTANDING = "/api/labs/requisition-lines/outstanding"
 PDF = b"%PDF-1.7\n% evidence\n"
 
 
@@ -194,29 +195,41 @@ def test_register_filters_by_request_and_needed_by_day_ranges(client):
         assert response.status_code == 200, response.content
         return {row["id"] for row in response.json()["data"]}
 
-    assert ids(request_date_from="2026-11-01") == {mid, undated}
-    assert ids(request_date_to="2026-11-01") == {early, mid}
-    assert ids(request_date_from="2026-11-01", request_date_to="2026-11-01") == {mid}
-    # A requisition without a needed-by date is outside any needed-by range.
-    assert ids(needed_by_from="2026-11-30") == {early, mid}
-    assert ids(needed_by_to="2026-12-14") == {early}
-    assert ids(request_date_from="2026-11-01", needed_by_from="2026-12-01") == {mid}
-    # The range combines with the other filters, and the count covers every page.
-    paged = client.get(BASE, {"request_date_from": "2026-10-01", "q": "mid", "page_size": 1})
+    # Half-open windows (QRY-5): _after is the first day kept, _before the first day left out.
+    assert ids(request_date_after="2026-11-01") == {mid, undated}
+    assert ids(request_date_before="2026-11-02") == {early, mid}
+    assert ids(request_date_after="2026-11-01", request_date_before="2026-11-02") == {mid}
+    # A requisition without a needed-by date is outside any needed-by window.
+    assert ids(needed_by_date_after="2026-11-30") == {early, mid}
+    assert ids(needed_by_date_before="2026-12-15") == {early}
+    assert ids(request_date_after="2026-11-01", needed_by_date_after="2026-12-01") == {mid}
+    # The window combines with the other filters, and the count covers every page.
+    paged = client.get(BASE, {"request_date_after": "2026-10-01", "q": "mid", "page_size": 1})
     assert paged.json()["meta"]["pagination"]["count"] == 1
 
 
-def test_register_rejects_a_backwards_or_malformed_day_range(client):
-    backwards = client.get(BASE, {"needed_by_from": "2026-12-02", "needed_by_to": "2026-12-01"})
-    assert backwards.status_code == 400, backwards.content
-    assert "needed_by_to" in backwards.content.decode()
-    assert client.get(BASE, {"request_date_from": "yesterday"}).status_code == 400
-    assert (
-        client.get(
-            "/api/labs/requisition-lines/outstanding", {"needed_by_from": "2026-12-02", "needed_by_to": "2026-12-01"}
-        ).status_code
-        == 400
-    )
+@pytest.mark.parametrize(
+    "url, params, field",
+    [
+        (BASE, {"needed_by_date_after": "2026-12-02", "needed_by_date_before": "2026-12-01"}, "needed_by_date_before"),
+        (BASE, {"needed_by_date_after": "2026-12-02", "needed_by_date_before": "2026-12-02"}, "needed_by_date_before"),
+        (BASE, {"request_date_after": "2026-12-02", "request_date_before": "2026-12-02"}, "request_date_before"),
+        (BASE, {"request_date_after": "yesterday"}, "request_date_after"),
+        (BASE, {"request_date_after": "2026-12-01T00:00:00Z"}, "request_date_after"),  # a date column takes days
+        (BASE, {"needed_by_date_before": ""}, "needed_by_date_before"),
+        (BASE, {"request_date_after": ""}, "request_date_after"),
+        (
+            OUTSTANDING,
+            {"needed_by_date_after": "2026-12-02", "needed_by_date_before": "2026-12-01"},
+            "needed_by_date_before",
+        ),
+        (OUTSTANDING, {"needed_by_date_after": ""}, "needed_by_date_after"),
+    ],
+)
+def test_registers_reject_bad_day_windows(client, url, params, field):
+    response = client.get(url, params)
+    assert response.status_code == 400, response.content
+    assert field in response.content.decode()
 
 
 def test_outstanding_lines_filter_by_needed_by_day_range(client):
@@ -231,9 +244,9 @@ def test_outstanding_lines_filter_by_needed_by_day_range(client):
         assert response.status_code == 200, response.content
         return [row["requisition"]["id"] for row in response.json()["data"]]
 
-    assert requisitions(needed_by_from="2026-12-01", needed_by_to="2026-12-01") == [soon]
-    assert requisitions(needed_by_from="2026-12-02") == [later]
-    assert requisitions(needed_by_to="2026-12-31") == [soon, later]
+    assert requisitions(needed_by_date_after="2026-12-01", needed_by_date_before="2026-12-02") == [soon]
+    assert requisitions(needed_by_date_after="2026-12-02") == [later]
+    assert requisitions(needed_by_date_before="2027-01-01") == [soon, later]
 
 
 def test_outstanding_lines_list_what_is_still_expected(client):

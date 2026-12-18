@@ -130,19 +130,33 @@ def test_register_filters_by_received_day_in_the_server_time_zone(client, settin
     def numbers(**params):
         return set(_numbers(client.get(REGISTER, params)))
 
-    assert numbers(received_from="2026-12-10", received_to="2026-12-10") == {late_evening["receipt_number"]}
-    assert numbers(received_from="2026-12-11") == {next_morning["receipt_number"], week_later["receipt_number"]}
-    assert numbers(received_to="2026-12-11") == {late_evening["receipt_number"], next_morning["receipt_number"]}
-    assert numbers(received_from="2026-12-12", received_to="2026-12-16") == set()
-    counted = client.get(REGISTER, {"received_from": "2026-12-11", "page_size": 1})
+    # Half-open window (QRY-5): before is the first day left out. Dates are midnight in the server time zone.
+    assert numbers(received_at_after="2026-12-10", received_at_before="2026-12-11") == {late_evening["receipt_number"]}
+    assert numbers(received_at_after="2026-12-11") == {next_morning["receipt_number"], week_later["receipt_number"]}
+    assert numbers(received_at_before="2026-12-12") == {late_evening["receipt_number"], next_morning["receipt_number"]}
+    assert numbers(received_at_after="2026-12-12", received_at_before="2026-12-17") == set()
+    # An offset-aware datetime is an instant: 17:00Z on 10 Dec keeps only the receipt at 17:30Z.
+    assert numbers(received_at_after="2026-12-10T17:00:00Z", received_at_before="2026-12-11T00:00:00Z") == {
+        next_morning["receipt_number"]
+    }
+    counted = client.get(REGISTER, {"received_at_after": "2026-12-11", "page_size": 1})
     assert counted.json()["meta"]["pagination"]["count"] == 2
 
 
-def test_received_range_must_run_forwards_and_take_days(client):
-    backwards = client.get(REGISTER, {"received_from": "2026-12-11", "received_to": "2026-12-10"})
-    assert backwards.status_code == 400, backwards.content
-    assert "received_to" in backwards.content.decode()
-    assert client.get(REGISTER, {"received_from": "11/12/2026"}).status_code == 400
+@pytest.mark.parametrize(
+    "params, field",
+    [
+        ({"received_at_after": "2026-12-11", "received_at_before": "2026-12-10"}, "received_at_before"),
+        ({"received_at_after": "2026-12-11", "received_at_before": "2026-12-11"}, "received_at_before"),
+        ({"received_at_after": "11/12/2026"}, "received_at_after"),
+        ({"received_at_before": "2026-12-11T09:00:00"}, "received_at_before"),  # no offset
+        ({"received_at_after": ""}, "received_at_after"),
+    ],
+)
+def test_received_window_rejects_bad_bounds(client, params, field):
+    response = client.get(REGISTER, params)
+    assert response.status_code == 400, response.content
+    assert field in response.content.decode()
 
 
 def test_unknown_state_and_unknown_filters_are_rejected(client):
