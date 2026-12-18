@@ -86,8 +86,9 @@ from core.labs.features.equipment.queries.reference_data import (
     list_group_options,
     list_groups,
 )
-from core.labs.features.equipment.queries.reservations import list_reservations
+from core.labs.features.equipment.queries.reservations import list_reservation_slips
 from core.labs.features.equipment.queries.status_history import equipment_status_history
+from core.labs.models import BookingStatus
 
 from ..queries.summaries import (
     get_computing_activity_summary,
@@ -95,6 +96,7 @@ from ..queries.summaries import (
     get_equipment_status_summary,
 )
 from .common import EQUIPMENT_PERMISSIONS, ORGANIZATION_PERMISSIONS, EquipmentAPIView
+from .deprecated_query import CATEGORY_ALIAS, DeprecatedQueryAliasMixin, with_deprecated_query_parameters
 from .resource_filters import EQUIPMENT_FILTERS
 from .serializers import (
     ComputingActivitySummarySerializer,
@@ -119,7 +121,6 @@ from .serializers import (
     EquipmentReservationCancelSerializer,
     EquipmentReservationHandOverSerializer,
     EquipmentReservationListQuerySerializer,
-    EquipmentReservationSerializer,
     EquipmentReservationUpdateSerializer,
     EquipmentReserveSerializer,
     EquipmentReturnBatchSerializer,
@@ -169,23 +170,28 @@ def _replay_aware(response: Response, batch: Any) -> Response:
 
 
 class EquipmentStatusSummaryQuerySerializer(serializers.Serializer):
-    category = serializers.IntegerField(required=False, min_value=1, help_text="Count one category only.")
+    category_id = serializers.IntegerField(required=False, min_value=1, help_text="Count one category only.")
 
 
-class EquipmentStatusSummaryAPIView(EquipmentAPIView):
+class EquipmentStatusSummaryAPIView(DeprecatedQueryAliasMixin, EquipmentAPIView):
     """Non-deleted equipment by computed display status, optionally for one category."""
 
-    get_contract = OperationContract(
-        query=EquipmentStatusSummaryQuerySerializer,
-        success=ResponseContract.success("EquipmentStatusSummaryData", EquipmentStatusSummarySerializer),
-        bad_request=ResponseContract.bad_request(),
+    deprecated_query_aliases = CATEGORY_ALIAS
+    get_contract = with_deprecated_query_parameters(
+        OperationContract(
+            query=EquipmentStatusSummaryQuerySerializer,
+            success=ResponseContract.success("EquipmentStatusSummaryData", EquipmentStatusSummarySerializer),
+            bad_request=ResponseContract.bad_request(),
+        ),
+        CATEGORY_ALIAS,
+        OpenApiTypes.INT,
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
         filters, error = self.validate_query()
         if error is not None:
             return error
-        category_id = (filters or {}).get("category")
+        category_id = (filters or {}).get("category_id")
         if category_id is None:
             return self.respond(get_equipment_status_summary())
         return self.respond(get_equipment_category_status_summary(category_id=category_id))
@@ -480,12 +486,16 @@ class EquipmentLoanExtendBatchAPIView(EquipmentAPIView):
 
 
 class EquipmentReservationListCreateAPIView(AppListAPIView, EquipmentAPIView):
-    """List reservation lines, or reserve several items for one borrower and window (all or nothing)."""
+    """List reservation slips, or reserve several items for one borrower and window (all or nothing).
+
+    A list item is the slip that ``/equipment-reservations/{batch_id}`` returns (PTH-1): the filters pick
+    slips with at least one matching line, and each slip lists all of its lines.
+    """
 
     pagination_class = ResultsSetPagination
     get_contract = OperationContract(
         query=EquipmentReservationListQuerySerializer,
-        success=ResponseContract.paginated("EquipmentReservationList", EquipmentReservationSerializer),
+        success=ResponseContract.paginated("EquipmentReservationList", EquipmentLoanBatchSerializer),
         bad_request=ResponseContract.bad_request(),
     )
     post_contract = OperationContract(
@@ -502,7 +512,7 @@ class EquipmentReservationListCreateAPIView(AppListAPIView, EquipmentAPIView):
         if error is not None:
             return error
         filters = {key: value for key, value in (filters or {}).items() if key not in {"page", "page_size"}}
-        return self.list_response_sync(list_reservations(**filters))
+        return self.list_response_sync(list_reservation_slips(**filters))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
         key = _required_idempotency_key(request)
@@ -554,13 +564,19 @@ class EquipmentReservationDetailAPIView(EquipmentAPIView):
         if serializer is None:
             raise TypeError("Request validation returned no serializer.")
         data = serializer.validated_data
+        reserved = {
+            line.equipment_id
+            for line in get_loan_batch(batch_id=batch_id).reservations.all()
+            if line.status == BookingStatus.RESERVED
+        }
+        wanted = set(data.get("equipment_ids", reserved))
         update_reservation(
             UpdateReservationInput(
                 batch_id=batch_id,
-                starts_at=data["starts_at"],
-                ends_at=data["ends_at"],
-                add_equipment_ids=tuple(data["add_equipment_ids"]),
-                remove_equipment_ids=tuple(data["remove_equipment_ids"]),
+                starts_at=data.get("starts_at"),
+                ends_at=data.get("ends_at"),
+                add_equipment_ids=tuple(sorted(wanted - reserved)),
+                remove_equipment_ids=tuple(sorted(reserved - wanted)),
             ),
             actor=self.acting_user,
         )

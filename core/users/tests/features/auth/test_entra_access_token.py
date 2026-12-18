@@ -151,17 +151,11 @@ class TestEntraAccessToken:
 
         assert _client(str(token)).get(CATALOG).status_code == 200
 
-    def test_equipment_uid_detail_is_read_only_for_entra_tokens(self, jwks, signing_key, coordinator):
+    def test_equipment_detail_does_not_accept_entra_tokens(self, jwks, signing_key, coordinator):
         equipment = create_computing_equipment(sku="SCAN-EQ-1", name="Scanner equipment")
         client = _client(_token(signing_key, coordinator))
 
-        assert client.get(f"/api/labs/equipment/uid/{equipment.uid}").status_code == 200
-        assert (
-            client.patch(f"/api/labs/equipment/uid/{equipment.uid}", {"name": "Changed"}, format="json").status_code
-            == 401
-        )
-        equipment.refresh_from_db()
-        assert equipment.name == "Scanner equipment"
+        assert client.get(f"/api/labs/equipment/{equipment.pk}").status_code == 401
 
     def test_other_endpoints_do_not_accept_entra_tokens(self, jwks, signing_key, coordinator):
         assert _client(_token(signing_key, coordinator)).get("/api/labs/audits").status_code == 401

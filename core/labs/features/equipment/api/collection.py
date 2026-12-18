@@ -10,6 +10,7 @@ from typing import Any, ClassVar
 
 from asgiref.sync import markcoroutinefunction
 from drf_api_contracts import OperationContract, ResponseContract
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_view
 from rest_framework import serializers
 from rest_framework.request import Request
@@ -22,7 +23,6 @@ from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.features.equipment.categories.computing.api import ComputingActivitySerializer
 from core.labs.features.equipment.queries import equipment_form_reference_data, equipment_queryset
 from core.labs.models import ComputingProfile, Equipment, TechnicalUser
-from core.users.public import with_entra_access_token
 
 from .category_serializers import (
     EQUIPMENT_CREATE_ONLY_FIELDS,
@@ -31,9 +31,15 @@ from .category_serializers import (
     EquipmentWriteSerializer,
 )
 from .common import EquipmentAPIView
+from .deprecated_query import (
+    CATEGORY_ALIAS,
+    DIMENSION_ALIASES,
+    RELATION_FILTER_ALIASES,
+    DeprecatedQueryAliasMixin,
+    with_deprecated_query_parameters,
+)
 from .facets import EquipmentFacetsAPIView, EquipmentFacetSerializer, facet_filter_spec, facet_query_serializer
 from .list_create import EquipmentListCreateAPIView
-from .retrieve_update_by_key import EquipmentByKeyRetrieveUpdateAPIView
 from .retrieve_update_delete import EquipmentRetrieveUpdateDeleteAPIView
 from .serializers import EquipmentCategorySerializer, EquipmentSerializer
 from .views import EquipmentStateActionAPIView, state_action_contract
@@ -180,6 +186,17 @@ class EquipmentUpdateSerializer(EquipmentWriteSerializer):
     class Meta:
         model = Equipment
         fields = EQUIPMENT_WRITE_FIELDS + TYPED_FIELDS + ("computing",)
+        # The SKU is set at creation and never changes (audit A-15). Like benches, rooms and stations, an
+        # update may repeat the current value; any other value is 409 resource_field_immutable.
+        extra_kwargs = {
+            "sku": {
+                "required": False,
+                "help_text": (
+                    "Immutable after creation. Leave it out or send the current value; "
+                    "another value returns 409 resource_field_immutable."
+                ),
+            }
+        }
 
 
 def _lookup_serializer(name: str, model: type, label: str) -> type[serializers.ModelSerializer]:
@@ -239,12 +256,13 @@ EquipmentReferenceDataSerializer = type(
 
 
 class EquipmentReferenceDataQuerySerializer(serializers.Serializer):
-    category = serializers.IntegerField(required=False, min_value=1, help_text="Narrow kinds, types and makers.")
+    category_id = serializers.IntegerField(required=False, min_value=1, help_text="Narrow kinds, types and makers.")
 
 
-class EquipmentReferenceDataAPIView(EquipmentAPIView):
+class EquipmentReferenceDataAPIView(DeprecatedQueryAliasMixin, EquipmentAPIView):
     """Everything the equipment form needs, optionally for one category."""
 
+    deprecated_query_aliases = CATEGORY_ALIAS
     read_cache_namespace = "labs:equipment:refdata"
     read_cache_ttl = 60
     get_contract = OperationContract(
@@ -258,7 +276,7 @@ class EquipmentReferenceDataAPIView(EquipmentAPIView):
         filters, error = self.validate_query()
         if error is not None:
             return error
-        return self.respond(equipment_form_reference_data(category_id=(filters or {}).get("category")))
+        return self.respond(equipment_form_reference_data(category_id=(filters or {}).get("category_id")))
 
 
 _COMMON: dict[str, Any] = {
@@ -269,8 +287,8 @@ _COMMON: dict[str, Any] = {
 }
 
 
-class EquipmentCollectionAPIView(EquipmentListCreateAPIView):
-    """List every equipment unit (filter by ``category``), or create one."""
+class EquipmentCollectionAPIView(DeprecatedQueryAliasMixin, EquipmentListCreateAPIView):
+    """List every equipment unit (filter by ``category_id``), or create one."""
 
     model = Equipment  # type: ignore[assignment]
     queryset_provider = staticmethod(equipment_queryset)  # type: ignore[assignment]
@@ -280,6 +298,7 @@ class EquipmentCollectionAPIView(EquipmentListCreateAPIView):
     create_serializer_class = EquipmentCreateSerializer  # type: ignore[assignment]
     text_search_fields: ClassVar[list[str]] = list(SEARCH_FIELDS)
     list_filters: ClassVar[tuple] = TYPED_FILTERS
+    deprecated_query_aliases = RELATION_FILTER_ALIASES
     read_cache_namespace = "labs:equipment:inventory"
     read_cache_ttl = 15
 
@@ -302,8 +321,10 @@ class EquipmentFiltersAPIView(FilterMetadataMixin, EquipmentAPIView):
 _FACET_SPEC = facet_filter_spec(EquipmentCollectionAPIView.filter_spec)
 
 
-class EquipmentCollectionFacetsAPIView(EquipmentFacetsAPIView):
+class EquipmentCollectionFacetsAPIView(DeprecatedQueryAliasMixin, EquipmentFacetsAPIView):
     queryset_provider = staticmethod(equipment_queryset)
+    deprecated_query_aliases = RELATION_FILTER_ALIASES
+    deprecated_dimension_aliases = DIMENSION_ALIASES
     filter_spec = _FACET_SPEC
     read_cache_namespace = "labs:equipment:inventory"
     read_cache_ttl = 30
@@ -325,34 +346,6 @@ class EquipmentDetailAPIView(EquipmentRetrieveUpdateDeleteAPIView):
     schema_tags = ("Equipment",)
 
 
-def _by_key_view(label: str, lookup_field: str, **extra: Any):
-    response = ResponseContract.success(f"EquipmentBy{label}", EquipmentDetailSerializer)
-    return type(
-        f"EquipmentBy{label}APIView",
-        (EquipmentByKeyRetrieveUpdateAPIView,),
-        {
-            **_COMMON,
-            "lookup_field": lookup_field,
-            "lookup_kwarg": lookup_field,
-            "get_contract": OperationContract(success=response, not_found=ResponseContract.not_found()),
-            "patch_contract": OperationContract(
-                request=EquipmentUpdateSerializer,
-                success=response,
-                bad_request=ResponseContract.bad_request(),
-                validation_error=ResponseContract.problem(422),
-                not_found=ResponseContract.not_found(),
-                conflict=ResponseContract.conflict(),
-            ),
-            **extra,
-        },
-    )
-
-
-EquipmentBySKUAPIView = _by_key_view("SKU", "sku")
-# The desktop audit tool reads detail by uid with an Entra access token; PATCH still needs a Lab Mango JWT.
-EquipmentByUIDAPIView = _by_key_view("UID", "uid", authentication_classes=with_entra_access_token(read_only=True))
-
-
 def _state_view(action: str, label: str):
     contract = state_action_contract(action, f"EquipmentDetailAfter{label}Change", EquipmentDetailSerializer)
     view = type(
@@ -371,9 +364,6 @@ EquipmentChangeLifecycleAPIView = _state_view("lifecycle", "Lifecycle")
 
 __all__ = (
     "ComputingProfileSerializer",
-    "EquipmentByKeyRetrieveUpdateAPIView",
-    "EquipmentBySKUAPIView",
-    "EquipmentByUIDAPIView",
     "EquipmentChangeConditionAPIView",
     "EquipmentChangeLifecycleAPIView",
     "EquipmentCollectionAPIView",
@@ -385,4 +375,16 @@ __all__ = (
     "EquipmentItemSerializer",
     "EquipmentReferenceDataAPIView",
     "EquipmentUpdateSerializer",
+)
+
+
+# A-11 renamed the relation filters; the old names stay documented as deprecated until the sunset.
+EquipmentCollectionAPIView.get_contract = with_deprecated_query_parameters(
+    EquipmentCollectionAPIView.get_contract, RELATION_FILTER_ALIASES
+)
+EquipmentCollectionFacetsAPIView.get_contract = with_deprecated_query_parameters(
+    EquipmentCollectionFacetsAPIView.get_contract, RELATION_FILTER_ALIASES
+)
+EquipmentReferenceDataAPIView.get_contract = with_deprecated_query_parameters(
+    EquipmentReferenceDataAPIView.get_contract, CATEGORY_ALIAS, OpenApiTypes.INT
 )

@@ -12,6 +12,7 @@ from core.common.api.summary_serializers import (
     embedded_resource,
     to_choice,
 )
+from core.common.notifications.contracts import DeliveryState
 from core.labs.features.base.last_audit import LastAuditField
 from core.labs.features.base.resource_images import ResourceImageURLField
 from core.labs.features.base.serializers import (
@@ -26,6 +27,7 @@ from core.labs.features.base.serializers import (
 )
 from core.labs.features.equipment.api.capabilities import category_capabilities
 from core.labs.models import (
+    BookingStatus,
     DowntimeReason,
     Equipment,
     EquipmentBooking,
@@ -39,6 +41,7 @@ from core.labs.models import (
     EquipmentManufacturer,
     EquipmentProductModel,
     EquipmentType,
+    LoanCloseReason,
     ProductModelSpecification,
     SpecificationDefinition,
 )
@@ -47,7 +50,12 @@ from core.labs.models.resource.equipment.assignment import (
     LOCATION_NOTE_MAX_LENGTH,
     STORAGE_COMPARTMENT_MAX_LENGTH,
     EquipmentAssignment,
+    RackFace,
+    RackMountType,
+    RackSide,
 )
+
+REMINDER_STATE_CHOICES = [(state.value, state.value.capitalize()) for state in DeliveryState]
 
 
 @extend_schema_serializer(component_name="EquipmentInventoryStatusSummary")
@@ -83,14 +91,9 @@ class EquipmentPlacementSerializer(serializers.Serializer):
     )
     rack_unit = serializers.IntegerField(read_only=True, allow_null=True, help_text="Lowest rack unit (1 = bottom).")
     rack_unit_height = serializers.IntegerField(read_only=True, allow_null=True)
-    rack_face = serializers.CharField(read_only=True, allow_blank=True)
-    mount_type = serializers.CharField(
-        source="rack_mount_type", read_only=True, allow_blank=True,
-        help_text="rails, shelf, ears or zero_u; blank when not rack-mounted.",
-    )
-    zero_u_side = serializers.CharField(
-        source="rack_zero_u_side", read_only=True, allow_blank=True, help_text="left or right, for a 0U unit."
-    )
+    rack_face = choice_field(RackFace.choices, allow_null=True)
+    mount_type = choice_field(RackMountType.choices, source="rack_mount_type", allow_null=True)
+    zero_u_side = choice_field(RackSide.choices, source="rack_zero_u_side", allow_null=True)
     depth_mm = serializers.IntegerField(
         source="rack_depth_mm", read_only=True, allow_null=True, help_text="Depth from the mounting face."
     )
@@ -127,7 +130,7 @@ class EquipmentLoanSerializer(serializers.Serializer):
     condition_out = serializers.CharField(read_only=True)
     returned_at = serializers.DateTimeField(read_only=True, allow_null=True)
     condition_in = serializers.CharField(read_only=True)
-    close_reason = serializers.CharField(read_only=True, allow_null=True)
+    close_reason = choice_field(LoanCloseReason.choices, allow_null=True)
 
     class Meta:
         ref_name = "EquipmentLoan"
@@ -174,7 +177,7 @@ class EquipmentReservationSerializer(serializers.Serializer):
     borrower_name = serializers.SerializerMethodField()
     starts_at = serializers.DateTimeField(read_only=True)
     ends_at = serializers.DateTimeField(read_only=True)
-    status = serializers.CharField(read_only=True)
+    status = choice_field(BookingStatus.choices)
     cancellation_reason = serializers.CharField(read_only=True)
 
     class Meta:
@@ -188,7 +191,7 @@ class EquipmentLoanReminderSerializer(serializers.Serializer):
     """One overdue reminder email of a slip: slot 0 at the due time, then daily up to slot 7."""
 
     slot = serializers.IntegerField(read_only=True)
-    state = serializers.CharField(read_only=True)
+    state = choice_field(REMINDER_STATE_CHOICES)
     recipient_email = serializers.EmailField(read_only=True)
     created_at = serializers.DateTimeField(read_only=True)
     finished_at = serializers.DateTimeField(read_only=True, allow_null=True)
@@ -333,15 +336,21 @@ class EquipmentReserveSerializer(ResourceWriteSerializerMixin, BorrowerInputMixi
 
 
 class EquipmentReservationUpdateSerializer(ResourceWriteSerializerMixin, serializers.Serializer):
-    """Move the window of the reserved lines, add items, or drop items."""
+    """JSON Merge Patch of a reservation slip (NUL-5): a field left out stays as it is.
 
-    starts_at = serializers.DateTimeField(required=False, allow_null=True, default=None)
-    ends_at = serializers.DateTimeField(required=False, allow_null=True, default=None)
-    add_equipment_ids = serializers.ListField(
-        child=serializers.IntegerField(min_value=1), required=False, max_length=50, default=list
-    )
-    remove_equipment_ids = serializers.ListField(
-        child=serializers.IntegerField(min_value=1), required=False, max_length=50, default=list
+    ``starts_at`` and ``ends_at`` move the window of the reserved lines and cannot be cleared.
+    ``equipment_ids`` is the full set of reserved items afterwards: items not in it are dropped, new ones
+    are added (equipment audit A-13).
+    """
+
+    starts_at = serializers.DateTimeField(required=False)
+    ends_at = serializers.DateTimeField(required=False)
+    equipment_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        min_length=1,
+        max_length=50,
+        help_text="Every item the slip keeps reserved after the change; to drop all, cancel the slip.",
     )
 
 

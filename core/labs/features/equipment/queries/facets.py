@@ -22,11 +22,13 @@ class RelationshipDimension:
 
 EQUIPMENT_DIMENSIONS = MappingProxyType(
     {
-        "category": RelationshipDimension("kind__category_id", "kind__category__name"),
-        "kind": RelationshipDimension("kind_id", "kind__name", ("category",)),
-        "type": RelationshipDimension("type_id", "type__name", ("kind",)),
-        "manufacturer": RelationshipDimension("manufacturer_id", "manufacturer__name", ("category",)),
-        "product_model_id": RelationshipDimension("product_model_id", "product_model__name", ("type", "manufacturer")),
+        "category_id": RelationshipDimension("kind__category_id", "kind__category__name"),
+        "kind_id": RelationshipDimension("kind_id", "kind__name", ("category_id",)),
+        "type_id": RelationshipDimension("type_id", "type__name", ("kind_id",)),
+        "manufacturer_id": RelationshipDimension("manufacturer_id", "manufacturer__name", ("category_id",)),
+        "product_model_id": RelationshipDimension(
+            "product_model_id", "product_model__name", ("type_id", "manufacturer_id")
+        ),
         "department_id": RelationshipDimension("department_id", "department__name"),
         "group_id": RelationshipDimension("group_id", "group__name", ("department_id",)),
     }

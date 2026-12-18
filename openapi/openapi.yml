@@ -578,12 +578,8 @@ paths:
     $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1types
   /api/labs/equipment/reference-data/types/{reference_id}:
     $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1types~1{reference_id}
-  /api/labs/equipment/sku/{sku}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1sku~1{sku}
   /api/labs/equipment/status-summary:
     $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1status-summary
-  /api/labs/equipment/uid/{uid}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1uid~1{uid}
   /api/labs/groups:
     $ref: ./labs-equipment.yml#/paths/~1api~1labs~1groups
   /api/labs/groups/{group_id}:

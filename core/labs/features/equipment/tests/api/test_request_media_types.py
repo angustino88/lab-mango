@@ -117,13 +117,13 @@ def test_json_create_with_charset_still_works(coord, unit):
 
 
 @pytest.mark.django_db
-def test_sku_and_uid_routes_keep_their_parsers_for_the_desktop_audit_tool(coord, unit):
-    # Not verified what the desktop audit tool sends, so these routes still accept form bodies.
-    by_sku = coord.patch(ROOT + f"equipment/sku/{unit.sku}", {"name": "By SKU"}, format="multipart")
-    by_uid = coord.patch(ROOT + f"equipment/uid/{unit.uid}", {"name": "By UID"}, format="multipart")
-
-    assert by_sku.status_code == 200, by_sku.data
-    assert by_uid.status_code == 200, by_uid.data
+def test_equipment_is_addressed_by_id_only_and_updated_by_patch_only(coord, unit):
+    """Audit A-16 (PTH-1) and A-14: the sku and uid routes are gone, and PUT is 405."""
+    assert coord.get(ROOT + f"equipment/sku/{unit.sku}").status_code == 404
+    assert coord.get(ROOT + f"equipment/uid/{unit.uid}").status_code == 404
+    put = coord.put(ROOT + f"equipment/{unit.pk}", {"name": "Put"}, format="json")
+    assert put.status_code == 405
+    assert put["Allow"] == "GET, PATCH, DELETE, OPTIONS"
 
 
 @pytest.mark.django_db
@@ -156,3 +156,23 @@ def test_equipment_detail_returns_a_strong_etag_and_304_when_unchanged(coord, un
     changed = coord.get(url, HTTP_IF_NONE_MATCH=etag)
     assert changed.status_code == 200
     assert changed["ETag"] != etag
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("method", ["get", "patch", "delete"])
+def test_unknown_query_parameter_is_refused_on_detail_and_writes(coord, unit, method):
+    """A-19 (QRY-1): an operation without a query serializer refuses every parameter, writes included."""
+    response = getattr(coord, method)(f"{ROOT}equipment/{unit.pk}?expand=everything", {}, format="json")
+    assert response.status_code == 400, response.content
+    body = json.loads(response.content)
+    assert body["error"]["code"] == "invalid_query"
+    assert [detail["field"] for detail in body["error"]["details"]] == ["expand"]
+    unit.refresh_from_db()
+    assert unit.deleted_at is None
+
+
+@pytest.mark.django_db
+def test_unknown_query_parameter_is_refused_on_a_sub_resource(coord, unit):
+    response = coord.get(f"{ROOT}equipment/{unit.pk}/placement?debug=1")
+    assert response.status_code == 400
+    assert json.loads(response.content)["error"]["details"][0]["field"] == "debug"

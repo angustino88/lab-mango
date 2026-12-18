@@ -91,7 +91,7 @@ def test_lend_list_slip_return_extend(coord, items):
         format="json",
     )
     assert returned.status_code == 200, returned.data
-    assert returned.data["data"][0]["close_reason"] == "returned"
+    assert returned.data["data"][0]["close_reason"]["value"] == "returned"
     assert coord.get(ROOT + f"equipment-loan-batches/{slip['id']}").data["data"]["open_count"] == 2
 
 

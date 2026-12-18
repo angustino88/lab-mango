@@ -2,9 +2,9 @@
 
 from datetime import datetime
 
-from django.db.models import Q, QuerySet
+from django.db.models import Exists, Min, OuterRef, Q, QuerySet
 
-from core.labs.models import BookingStatus, EquipmentBooking
+from core.labs.models import BookingStatus, EquipmentBooking, EquipmentLoanBatch
 
 
 def list_reservations(
@@ -41,4 +41,20 @@ def list_reservations(
     return queryset
 
 
-__all__ = ("list_reservations",)
+def list_reservation_slips(**filters) -> QuerySet[EquipmentLoanBatch]:
+    """Reservation slips with at least one line that matches ``list_reservations`` filters.
+
+    Each slip carries all of its lines, so a list item has the same shape and ``id`` as
+    ``/equipment-reservations/{batch_id}``. Ordered by the slip's earliest line start. Page + count + 3 prefetches.
+    """
+    lines = list_reservations(**filters).filter(batch_id=OuterRef("pk"))
+    return (
+        EquipmentLoanBatch.objects.filter(Exists(lines))
+        .annotate(first_starts_at=Min("reservations__starts_at"))
+        .select_related("borrower", "created_by")
+        .prefetch_related("loans__equipment", "reservations__equipment", "reminders")
+        .order_by("first_starts_at", "pk")
+    )
+
+
+__all__ = ("list_reservation_slips", "list_reservations")

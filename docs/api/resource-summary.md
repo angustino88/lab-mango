@@ -35,7 +35,7 @@ No query parameters are accepted, except `category` on the equipment summary. In
 
 Equipment has one summary route for every category (redesign step 6):
 `/api/labs/equipment/status-summary` counts display-status buckets and accepts one
-optional query parameter, `category=<id>`, to count a single category. The former
+optional query parameter, `category_id=<id>`, to count a single category. The former
 per-category routes (`/api/labs/equipment/<category>/summary`) are removed. The generic
 `equipment/categories/summary` route is not provided. License category counts
 remain a separate paginated collection at `/api/labs/licenses/categories/summary`.
