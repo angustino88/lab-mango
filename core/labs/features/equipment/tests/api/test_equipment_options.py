@@ -332,6 +332,10 @@ def test_category_reference_data_follows_category_kind_type_manufacturer_model_h
         "name",
         "default_power_draw_w",
         "default_weight_kg",
+        "width_mm",
+        "depth_mm",
+        "height_mm",
+        "size_reference",
         "specifications",
     }
     assert display_legacy_model.pk not in {row["id"] for row in data["product_models"]}

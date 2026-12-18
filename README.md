@@ -25,6 +25,8 @@ After activating the environment, run the automated suite with:
 pytest
 ```
 
+To run the backend on your machine (outside Docker), copy `.env.example` to `.env`. Every environment variable, its default and meaning: [docs/architecture/environment-variables.md](docs/architecture/environment-variables.md).
+
 For API response envelopes and OpenAPI contracts, see [the API response contract guide](docs/api/contracts.md).
 
 ## Docker

@@ -1,4 +1,5 @@
 # Local Docker PostgreSQL (docker-compose.dev.yml). Copy to .envs/.local/.postgres.
+# Every variable, its default and meaning: docs/architecture/environment-variables.md
 POSTGRES_DB=labmango_local
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=debug

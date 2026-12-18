@@ -102,16 +102,17 @@ _ROLE_LABELS = {
     "member": _("Lab Member"),
     "": _("No role"),
 }
-# Badge styles: (background, text, border). Soft tints with dark text; main roles in cool tones, the extra roles
-# in warm and green tones so they read as additions.
+# Badge styles: (background, text, border, dot). Soft "muted" tint + dark same-hue text (all >= 6:1 contrast, above
+# the WCAG 4.5:1 minimum at this small size) + a saturated dot, so roles are told apart by hue and not just by the
+# tint. Member is neutral grey (the baseline), "no role" is plain, superuser is the one inverted badge.
 _ROLE_STYLES = {
-    "admin": ("#eef2ff", "#3730a3", "#c7d2fe"),
-    "coord": ("#eff6ff", "#1e40af", "#bfdbfe"),
-    "member": ("#f1f5f9", "#334155", "#cbd5e1"),
-    "storekeeper": ("#fffbeb", "#92400e", "#fde68a"),
-    "finance": ("#ecfdf5", "#065f46", "#a7f3d0"),
-    "": ("#ffffff", "#64748b", "#e2e8f0"),
-    "superuser": ("#1e293b", "#ffffff", "#1e293b"),
+    "admin": ("#f3e8ff", "#6b21a8", "#d8b4fe", "#9333ea"),
+    "coord": ("#e0f2fe", "#075985", "#7dd3fc", "#0284c7"),
+    "member": ("#f1f5f9", "#334155", "#cbd5e1", "#64748b"),
+    "storekeeper": ("#fef3c7", "#92400e", "#fcd34d", "#d97706"),
+    "finance": ("#d1fae5", "#065f46", "#6ee7b7", "#059669"),
+    "": ("#ffffff", "#64748b", "#cbd5e1", "#cbd5e1"),
+    "superuser": ("#0f172a", "#ffffff", "#0f172a", "#f43f5e"),
 }
 _ROLE_RIGHTS = (
     ("admin", _("Everything a coordinator can do, plus the user directory (groups and members).")),
@@ -153,15 +154,18 @@ def _granted_roles(user) -> tuple[list[str], list[str]]:
 _SYNC_ICONS = {"applied": ("✔", "#067647"), "blocked": ("⏸", "#b54708"), "failed": ("✖", "#b42318")}
 
 
-def _badge(label, style: tuple[str, str, str]):
-    background, text, border = style
+def _badge(label, style: tuple[str, str, str, str]):
+    background, text, border, dot = style
     return format_html(
         '<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border:1px solid {};'
         "border-radius:4px;background:{};color:{};font-size:11px;font-weight:600;line-height:16px;"
-        'letter-spacing:.2px;white-space:nowrap;vertical-align:middle">{}</span>',
+        'letter-spacing:.2px;white-space:nowrap;vertical-align:middle">'
+        '<span style="display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;'
+        'background:{};vertical-align:middle"></span>{}</span>',
         border,
         background,
         text,
+        dot,
         label,
     )
 

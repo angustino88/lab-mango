@@ -679,6 +679,9 @@ class EquipmentProductModelSerializer(AppModelSerializer):
     """Bundle item; ``manufacturer_id`` points to a manufacturer of the same bundle (REL-16)."""
 
     specifications = ProductModelSpecificationSerializer(many=True, read_only=True)
+    size_reference = serializers.CharField(
+        read_only=True, help_text="Datasheet or manufacturer page the published size comes from; empty when unknown."
+    )
 
     class Meta:
         model = EquipmentProductModel
@@ -688,6 +691,10 @@ class EquipmentProductModelSerializer(AppModelSerializer):
             "name",
             "default_power_draw_w",
             "default_weight_kg",
+            "width_mm",
+            "depth_mm",
+            "height_mm",
+            "size_reference",
             "specifications",
         )
 

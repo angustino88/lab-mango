@@ -21,7 +21,7 @@ from ..queries.station_storage_layout import (
     latest_storage_layout_change,
     load_station_storage_state,
 )
-from ..surface_geometry import fits_surface
+from ..surface_geometry import compartment_accepts, fits_surface
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +67,12 @@ def _validate_items(
                     "Unknown compartment for this storage station.",
                     code="invalid_compartment",
                     details={f"{path}.compartment_id": f"Unknown compartment '{compartment_id}'."},
+                )
+            if not compartment_accepts(compartment, current["category"]):
+                raise ValidationFailed(
+                    f"{compartment['label']} holds only {compartment['holds']} equipment.",
+                    code="wrong_compartment",
+                    details={f"{path}.compartment_id": f"Only {compartment['holds']} equipment can go here."},
                 )
             if position is not None and not fits_surface(compartment, current["footprint_mm"], position):
                 raise ValidationFailed(

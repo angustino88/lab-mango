@@ -18,7 +18,15 @@ from core.labs.features.visual_models.public import (
 )
 from core.labs.models import EquipmentAssignment, ResourceChangeLog, Station
 
-from ..surface_geometry import equipment_footprint, equipment_height_mm, fits_surface, storage_layout_warnings
+from ..surface_geometry import (
+    dimensions_source,
+    equipment_footprint,
+    equipment_height_mm,
+    fits_surface,
+    model_dimensions,
+    shown_compartments,
+    storage_layout_warnings,
+)
 
 MAX_STORAGE_LAYOUT_ITEMS = 200
 STORAGE_POSITION_FIELDS = ("x_mm", "y_mm", "rotation_deg")
@@ -115,6 +123,7 @@ def load_station_storage_state(station_id: int, *, for_update: bool = False) -> 
     assignments = EquipmentAssignment.all_placements.select_related(
         "equipment",
         "equipment__kind__category",
+        "equipment__product_model",
     ).filter(
         station_id=station_id,
         unassigned_at__isnull=True,
@@ -150,8 +159,10 @@ def load_station_storage_state(station_id: int, *, for_update: bool = False) -> 
     items: list[dict[str, Any]] = []
     for row in rows:
         equipment = row.equipment
-        footprint = equipment_footprint(equipment.dimensions)
-        height_mm = equipment_height_mm(equipment.dimensions)
+        category = equipment.kind.category.name if equipment.kind_id and equipment.kind.category_id else None
+        model = model_dimensions(equipment.product_model)
+        footprint = equipment_footprint(equipment.dimensions, category, model)
+        height_mm = equipment_height_mm(equipment.dimensions, category, model)
         compartment_id = row.storage_compartment or None
         position = (
             {
@@ -179,10 +190,13 @@ def load_station_storage_state(station_id: int, *, for_update: bool = False) -> 
                 "compartment_id": compartment_id,
                 "footprint_mm": footprint,
                 "height_mm": height_mm,
+                "dimensions_source": dimensions_source(equipment.dimensions, category, model),
                 "position": position,
                 "is_out_of_bounds": out_of_bounds,
             }
         )
+    # A compartment that holds one category (a monitor carriage) is listed once a device of that category is here.
+    compartments = shown_compartments(compartments, (item["category"] for item in items))
     return StationStorageLayoutState(
         station, visual_model_id, spec_source, compartments, actuators, rows, items, visual_models
     )

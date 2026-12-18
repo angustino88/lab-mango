@@ -18,8 +18,9 @@ from ..queries.bench_layout import (
     LayoutState,
     latest_layout_change,
     load_layout_state,
+    surface_at,
 )
-from ..surface_geometry import fits_surface
+from ..surface_geometry import compartment_accepts, fits_surface
 
 logger = logging.getLogger(__name__)
 
@@ -45,12 +46,14 @@ def _positions(command: SaveBenchLayoutInput, state: LayoutState) -> dict:
             raise VersionConflict()
         position = requested["position"]
         if position is not None:
-            level = position["level"]
-            if not 0 <= level < len(state.surfaces) or not fits_surface(
-                state.surfaces[level],
-                current["footprint_mm"],
-                position,
-            ):
+            surface = surface_at(state.surfaces, position["level"])
+            if surface is not None and not compartment_accepts(surface, current["category"]):
+                raise ValidationFailed(
+                    f"{surface['name']} holds only {surface['holds']} equipment.",
+                    code="wrong_tier",
+                    details={f"{path}.position": f"Only {surface['holds']} equipment can go on this tier."},
+                )
+            if surface is None or not fits_surface(surface, current["footprint_mm"], position):
                 raise ValidationFailed(
                     "Device is outside the surface.",
                     code="out_of_bounds",

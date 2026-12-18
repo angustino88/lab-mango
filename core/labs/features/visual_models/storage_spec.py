@@ -7,7 +7,16 @@ Version 2 adds, and version 1 refuses:
 - ``detach`` actuators: a part that lifts away along an axis (a rack side panel), with ``travel_m``;
 - ``snap_deg`` on hinges: angles the part may rest at besides closed and ``open_angle_deg``;
 - ``requires`` on any actuator: actuators that must be open first (a KVM screen needs its drawer out);
+- ``linked`` on an actuator with ``requires``: it also opens as soon as they are all open (a monitor that stands
+  up as its carriage slides out, and folds flat when it slides back in);
+- ``group`` on an actuator: actuators with the same group open and close together (both monitor carriages);
+- ``exclusive: false`` on a slide: it may stay out while other drawers open, and opening it closes none (a
+  keyboard tray or monitor carriage; by default one drawer is out at a time, as a tip-over interlock);
 - models with moving parts and no compartments (a laptop lid), and hinges that cover no compartment.
+Any version may give a compartment ``holds``: the one equipment category it carries (a monitor carriage holds
+"Display"). Such a compartment is listed only once a device of that category is there, and takes nothing else.
+Any version may also give a compartment ``mount_model``: the built-in model key a device there is drawn as (a
+monitor on a carriage hangs with no stand, drawn as "vesa-monitor").
 Kept free of Django/DRF imports so models, visual_models, and equipment geometry share one source.
 """
 
@@ -23,6 +32,7 @@ from typing import Any, TypeGuard
 STORAGE_SPEC_SCHEMA_VERSION = 1
 STORAGE_SPEC_SCHEMA_VERSIONS = frozenset({1, 2})
 COMPARTMENT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+REFERENCE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 COMPARTMENT_KINDS = frozenset({"drawer", "shelf", "locker", "tray"})
 ACTUATOR_KINDS = frozenset({"slide", "hinge"})
 ACTUATOR_KINDS_V2 = ACTUATOR_KINDS | {"detach"}
@@ -109,6 +119,13 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
         if not (isinstance(origin, (list, tuple)) and len(origin) == 3 and all(_is_finite_number(v) for v in origin)):
             raise InvalidStorageSpec(f"compartments[{index}].surface_origin_m must be 3 finite numbers.")
 
+        holds = raw.get("holds")
+        if holds is not None and not (isinstance(holds, str) and holds.strip() and len(holds.strip()) <= 80):
+            raise InvalidStorageSpec(f"compartments[{index}].holds must be a category name of 1..80 characters.")
+        mount_model = raw.get("mount_model")
+        if mount_model is not None and not (isinstance(mount_model, str) and REFERENCE_KEY_RE.match(mount_model)):
+            raise InvalidStorageSpec(f"compartments[{index}].mount_model must be a built-in model key.")
+
         raw_doors = raw.get("door_nodes", [])
         if not isinstance(raw_doors, list) or not all(isinstance(n, str) and n.strip() for n in raw_doors):
             raise InvalidStorageSpec(f"compartments[{index}].door_nodes must be a list of node names.")
@@ -124,6 +141,8 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
                 "attach_to_node": attach_to_node,
                 "surface_origin_m": [round(float(v), 6) for v in origin],
                 "door_nodes": list(raw_doors),
+                **({"holds": holds.strip()} if holds is not None else {}),
+                **({"mount_model": mount_model} if mount_model is not None else {}),
             }
         )
 
@@ -155,8 +174,25 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
             if node in requires:
                 raise InvalidStorageSpec(f"actuators[{index}] cannot require itself.")
             extra["requires"] = list(requires)
-        elif "requires" in raw or "snap_deg" in raw:
-            raise InvalidStorageSpec(f"actuators[{index}]: requires and snap_deg need schema_version 2.")
+            if "linked" in raw:
+                if not isinstance(raw["linked"], bool) or (raw["linked"] and not requires):
+                    raise InvalidStorageSpec(f"actuators[{index}].linked must be a boolean, true only with requires.")
+                if raw["linked"]:
+                    extra["linked"] = True
+            if "group" in raw:
+                group = raw["group"]
+                if not isinstance(group, str) or not COMPARTMENT_ID_RE.match(group):
+                    raise InvalidStorageSpec(f"actuators[{index}].group must be a short lowercase name.")
+                extra["group"] = group
+            if "exclusive" in raw:
+                if not isinstance(raw["exclusive"], bool) or kind != "slide":
+                    raise InvalidStorageSpec(f"actuators[{index}].exclusive must be a boolean, on a slide.")
+                if not raw["exclusive"]:
+                    extra["exclusive"] = False
+        elif any(key in raw for key in ("requires", "snap_deg", "linked", "group", "exclusive")):
+            raise InvalidStorageSpec(
+                f"actuators[{index}]: requires, linked, group, exclusive and snap_deg need schema_version 2."
+            )
 
         actuator_nodes[node] = kind
         if kind == "detach":

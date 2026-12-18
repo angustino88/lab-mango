@@ -4597,14 +4597,28 @@ components:
           allOf:
           - $ref: '#/components/schemas/BenchLayoutPosition'
           nullable: true
+        category:
+          type: string
+          nullable: true
         footprint_mm:
           $ref: '#/components/schemas/BenchLayoutFootprint'
+        height_mm:
+          type: number
+          format: double
+          nullable: true
+        dimensions_source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         is_out_of_bounds:
           type: boolean
       required:
       - assignment_id
+      - category
+      - dimensions_source
       - equipment_id
       - footprint_mm
+      - height_mm
       - is_out_of_bounds
       - position
     BenchLayoutPlacement:
@@ -4637,7 +4651,7 @@ components:
           minimum: 0
         level:
           type: integer
-          maximum: 4
+          maximum: 31
           minimum: 0
         rotation_deg:
           type: integer
@@ -4683,10 +4697,22 @@ components:
           type: integer
         source:
           type: string
+        compartment_id:
+          type: string
+          nullable: true
+        holds:
+          type: string
+          nullable: true
+        mount_visual_model_id:
+          type: integer
+          nullable: true
       required:
+      - compartment_id
       - depth_mm
       - height_mm
+      - holds
       - level
+      - mount_visual_model_id
       - name
       - origin_x_mm
       - origin_y_mm
@@ -13437,6 +13463,29 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
           description: Copied to new assets of this model when empty.
+        width_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published width, side to side (mm).
+        depth_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published depth, front to back (mm).
+        height_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published height (mm).
+        size_reference:
+          type: string
+          readOnly: true
+          description: Datasheet or manufacturer page the published size comes from;
+            empty when unknown.
         specifications:
           type: array
           items:
@@ -13446,6 +13495,7 @@ components:
       - id
       - manufacturer_id
       - name
+      - size_reference
       - specifications
       x-embedded-resource: true
     EquipmentProductModelCatalogCreate:
@@ -13472,6 +13522,32 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
           description: Copied to new assets of this model when empty.
+        width_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published width, side to side (mm).
+        depth_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published depth, front to back (mm).
+        height_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published height (mm).
+        size_reference:
+          description: Datasheet or manufacturer page the size comes from.
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
         is_active:
           type: boolean
       required:
@@ -13560,17 +13636,48 @@ components:
           readOnly: true
           nullable: true
           description: Copied to new assets of this model when empty.
+        width_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          readOnly: true
+          nullable: true
+          description: Published width, side to side (mm).
+        depth_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          readOnly: true
+          nullable: true
+          description: Published depth, front to back (mm).
+        height_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          readOnly: true
+          nullable: true
+          description: Published height (mm).
+        size_reference:
+          type: string
+          format: uri
+          readOnly: true
+          description: Datasheet or manufacturer page the size comes from.
+          maxLength: 500
         is_active:
           type: boolean
           readOnly: true
       required:
       - default_power_draw_w
       - default_weight_kg
+      - depth_mm
       - equipment_type_id
+      - height_mm
       - id
       - is_active
       - manufacturer_id
       - name
+      - size_reference
+      - width_mm
     EquipmentProductModelReferenceCreateSerializersEquipmentProductModelCatalogRecordDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -28397,6 +28504,59 @@ components:
           $ref: '#/components/schemas/RoomSlotListSerializersRoomSlotPagination'
       required:
       - pagination
+    RoomSlotPlace:
+      type: object
+      properties:
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomSlotPlacement'
+      required:
+      - slots
+    RoomSlotPlaceSerializersRoomSlotListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomSlot'
+      required:
+      - data
+    RoomSlotPlacement:
+      type: object
+      properties:
+        slot_id:
+          type: integer
+          description: A slot of this room.
+        x_mm:
+          type: integer
+          maximum: 200000
+          minimum: 0
+          description: Slot centre across the room's width (mm).
+        y_mm:
+          type: integer
+          maximum: 200000
+          minimum: 0
+          description: Slot centre along the room's length (mm).
+        width_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        depth_mm:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          nullable: true
+        orientation_degrees:
+          type: integer
+          maximum: 359
+          minimum: 0
+      required:
+      - slot_id
+      - x_mm
+      - y_mm
     RoomSlotReleaseSerializersRoomSlotDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -31378,6 +31538,10 @@ components:
           type: array
           items:
             type: string
+        holds:
+          type: string
+        mount_model:
+          type: string
         label:
           type: string
       required:
@@ -31446,12 +31610,17 @@ components:
           type: number
           format: double
           nullable: true
+        dimensions_source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         is_out_of_bounds:
           type: boolean
       required:
       - assignment_id
       - category
       - compartment_id
+      - dimensions_source
       - equipment_id
       - footprint_mm
       - height_mm
@@ -31694,10 +31863,22 @@ components:
           type: integer
         source:
           type: string
+        compartment_id:
+          type: string
+          nullable: true
+        holds:
+          type: string
+          nullable: true
+        mount_visual_model_id:
+          type: integer
+          nullable: true
       required:
+      - compartment_id
       - depth_mm
       - height_mm
+      - holds
       - level
+      - mount_visual_model_id
       - name
       - origin_x_mm
       - origin_y_mm

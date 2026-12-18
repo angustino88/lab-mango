@@ -5,19 +5,21 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from core.common.api.permissions import HasAPIKeyAccess, api_key_writes_enabled
+from core.common.api.summary_serializers import choice_field
 from core.common.cache import compute_strong_etag, etag_matches
 from core.common.domain.errors import InvalidQuery, ValidationFailed
 from core.labs.features.base import CommandAPIView, operation
 from core.labs.features.base.access import BENCH_LAYOUT_ACCESS
 from core.labs.features.equipment.contracts import SaveBenchLayoutInput
-from core.labs.features.equipment.public import get_bench_layout, save_bench_layout
+from core.labs.features.equipment.public import DIMENSIONS_SOURCE_CHOICES, get_bench_layout, save_bench_layout
 from core.users.public import LabsPermission, has_permission
 
 
 class BenchLayoutPositionSerializer(serializers.Serializer):
     x_mm = serializers.IntegerField(min_value=0, max_value=10000)
     y_mm = serializers.IntegerField(min_value=0, max_value=10000)
-    level = serializers.IntegerField(min_value=0, max_value=4)
+    # A bench has up to 5 tiers; a rack bench has one per compartment of the rack's model (at most 32).
+    level = serializers.IntegerField(min_value=0, max_value=31)
     rotation_deg = serializers.IntegerField(min_value=0, max_value=359)
 
 
@@ -41,7 +43,11 @@ class BenchLayoutFootprintSerializer(serializers.Serializer):
 
 
 class BenchLayoutItemSerializer(BenchLayoutPlacementSerializer):
+    category = serializers.CharField(allow_null=True)
     footprint_mm = BenchLayoutFootprintSerializer()
+    height_mm = serializers.FloatField(allow_null=True)
+    # Recorded: the equipment's own width/length; typical for category; or the generic 160 x 100 mm fallback.
+    dimensions_source = choice_field(DIMENSIONS_SOURCE_CHOICES)
     is_out_of_bounds = serializers.BooleanField()
 
 
@@ -57,6 +63,13 @@ class BenchLayoutSurfaceSerializer(serializers.Serializer):
     def get_fields(self):
         fields = super().get_fields()
         fields["source"] = serializers.CharField()
+        # Set when the tier is a storage compartment of the bench's rack (source "storage_compartment").
+        fields["compartment_id"] = serializers.CharField(allow_null=True)
+        # The one equipment category the tier takes (a monitor carriage holds "Display"); null takes anything.
+        fields["holds"] = serializers.CharField(allow_null=True)
+        # The 3D model a device on this tier is drawn as (a monitor hung on a carriage, with no stand); null when
+        # devices show their own model.
+        fields["mount_visual_model_id"] = serializers.IntegerField(allow_null=True)
         return fields
 
 

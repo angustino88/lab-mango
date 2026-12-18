@@ -3310,14 +3310,28 @@ components:
           allOf:
           - $ref: '#/components/schemas/BenchLayoutPosition'
           nullable: true
+        category:
+          type: string
+          nullable: true
         footprint_mm:
           $ref: '#/components/schemas/BenchLayoutFootprint'
+        height_mm:
+          type: number
+          format: double
+          nullable: true
+        dimensions_source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         is_out_of_bounds:
           type: boolean
       required:
       - assignment_id
+      - category
+      - dimensions_source
       - equipment_id
       - footprint_mm
+      - height_mm
       - is_out_of_bounds
       - position
     BenchLayoutPlacement:
@@ -3350,7 +3364,7 @@ components:
           minimum: 0
         level:
           type: integer
-          maximum: 4
+          maximum: 31
           minimum: 0
         rotation_deg:
           type: integer
@@ -3396,10 +3410,22 @@ components:
           type: integer
         source:
           type: string
+        compartment_id:
+          type: string
+          nullable: true
+        holds:
+          type: string
+          nullable: true
+        mount_visual_model_id:
+          type: integer
+          nullable: true
       required:
+      - compartment_id
       - depth_mm
       - height_mm
+      - holds
       - level
+      - mount_visual_model_id
       - name
       - origin_x_mm
       - origin_y_mm

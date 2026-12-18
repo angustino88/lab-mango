@@ -12,6 +12,7 @@ TOOLS = {
     "agent": "tools.stubs.agent",
     "router": "tools.stubs.router",
     "scenario": "tools.stubs.scenario",
+    "dev": "tools.stubs.dev",
 }
 
 USAGE = """usage: python -m tools.stubs <tool> [args]
@@ -23,6 +24,7 @@ tools:
   agent       signed device API, booking actions, operator API, provisioning
   router      routing sync consumer
   scenario    end-to-end scenarios with PASS/FAIL per step
+  dev         one command for multi-user browser testing: configure, start everything, print persona URLs
 
 Run 'python -m tools.stubs <tool> --help' for details; setup steps are in tools/stubs/README.md."""
 

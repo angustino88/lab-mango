@@ -9080,6 +9080,29 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
           description: Copied to new assets of this model when empty.
+        width_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published width, side to side (mm).
+        depth_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published depth, front to back (mm).
+        height_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published height (mm).
+        size_reference:
+          type: string
+          readOnly: true
+          description: Datasheet or manufacturer page the published size comes from;
+            empty when unknown.
         specifications:
           type: array
           items:
@@ -9089,6 +9112,7 @@ components:
       - id
       - manufacturer_id
       - name
+      - size_reference
       - specifications
       x-embedded-resource: true
     EquipmentProductModelCatalogCreate:
@@ -9115,6 +9139,32 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
           description: Copied to new assets of this model when empty.
+        width_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published width, side to side (mm).
+        depth_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published depth, front to back (mm).
+        height_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: Published height (mm).
+        size_reference:
+          description: Datasheet or manufacturer page the size comes from.
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
         is_active:
           type: boolean
       required:
@@ -9203,17 +9253,48 @@ components:
           readOnly: true
           nullable: true
           description: Copied to new assets of this model when empty.
+        width_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          readOnly: true
+          nullable: true
+          description: Published width, side to side (mm).
+        depth_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          readOnly: true
+          nullable: true
+          description: Published depth, front to back (mm).
+        height_mm:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          readOnly: true
+          nullable: true
+          description: Published height (mm).
+        size_reference:
+          type: string
+          format: uri
+          readOnly: true
+          description: Datasheet or manufacturer page the size comes from.
+          maxLength: 500
         is_active:
           type: boolean
           readOnly: true
       required:
       - default_power_draw_w
       - default_weight_kg
+      - depth_mm
       - equipment_type_id
+      - height_mm
       - id
       - is_active
       - manufacturer_id
       - name
+      - size_reference
+      - width_mm
     EquipmentProductModelReferenceCreateSerializersEquipmentProductModelCatalogRecordDetailResponse:
       type: object
       description: Base serializer for successful API responses.
