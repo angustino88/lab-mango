@@ -76,9 +76,9 @@ Every write is `POST`/`PUT` with a JSON body; responses use `{"data": ...}`.
 
 | Menu item | Request | Form fields to show |
 |---|---|---|
-| **Maintenance** | `POST equipment/{id}/actions/change-condition` `{"condition": "in_maintenance", "reason": "..."}` | Reason (optional, max 500) |
-| **Broken** | `POST equipment/{id}/actions/change-condition` `{"condition": "out_of_service", "reason": "..."}` | Reason (optional, max 500) |
-| **In use** | `PUT equipment/{id}/placement` `{"bench_id": 12, "role": "default", "position": 0}` | Bench picker |
+| **Maintenance** | `POST equipment/{id}/actions/change-condition` `{"condition": "in_maintenance", "reason": "...", "downtime_reason": "maintenance", "ends_at": null}` | What is being done (**required**, max 500), reason (**required**: maintenance, calibration, ...), expected back (optional) |
+| **Broken** | `POST equipment/{id}/actions/change-condition` `{"condition": "out_of_service", "reason": "...", "downtime_reason": "fault", "ends_at": null}` | What is wrong (**required**), reason (**required**), expected back (optional) |
+| **In use** | `PUT equipment/{id}/placement` `{"bench_id": 12, "role": "default", "position": 0}`; on loan: `POST .../actions/return` `{"condition": "operational", "condition_in": "...", "bench_id": 12}` (one step: closes the loan and places it) | Bench picker; on loan also the return condition |
 | **Borrowed** | `POST equipment/{id}/actions/hand-over` `{"borrower_id": 7 \| null, "borrower_name": "", "borrower_contact": "", "purpose": "", "due_at": "<ISO, future>", "condition_out": ""}` | Borrower (user or name), contact, purpose, due date |
 | **Lost** | `POST equipment/{id}/actions/change-lifecycle` `{"lifecycle_state": "lost", "reason": "..."}` | Reason |
 | **Transferred** | `POST equipment/{id}/actions/change-lifecycle` `{"lifecycle_state": "transferred_out", "receiving_organisation": "...", "transfer_date": "YYYY-MM-DD", "reason": "..."}` | Receiving organisation (**required**), transfer date (default today), reason |
@@ -88,10 +88,10 @@ Every write is `POST`/`PUT` with a JSON body; responses use `{"data": ...}`.
 
 | Current fact | Request | Form |
 |---|---|---|
-| `life` is `planned` or `transferred_out` | `POST .../actions/change-lifecycle` `{"lifecycle_state": "in_service"}` | Reason |
-| `life` is `lost` (found) | `POST .../actions/change-lifecycle` `{"lifecycle_state": "in_service"}`; the unit comes back as **Maintenance**, not Available | Reason (where it was found); label the item "Found" |
-| `cond` is not `operational` | `POST .../actions/change-condition` `{"condition": "operational"}` | Reason |
-| `onLoan` | `POST .../actions/return` `{"condition_in": "", "condition": null, "room_id": 3}` (or `station_id`, `bench_id`, `location_note`) | Return condition, where it goes now |
+| `life` is `planned` or `transferred_out` | `POST .../actions/change-lifecycle` `{"lifecycle_state": "in_service", "reason": "..."}` | Reason (**required**) |
+| `life` is `lost` (found) | `POST .../actions/change-lifecycle` `{"lifecycle_state": "in_service", "reason": "..."}`; the unit comes back as **Maintenance**, not Available | Reason (where it was found, **required**); label the item "Found" |
+| `cond` is not `operational` | `POST .../actions/change-condition` `{"condition": "operational", "reason": "..."}` | What was done (**required**) |
+| `onLoan` | `POST .../actions/return` `{"condition": "operational", "condition_in": "", "room_id": 3}` (or `station_id`, `bench_id`, `location_note`) | Return condition (**required**; what is wrong when not operational), where it goes now |
 | `onBench` | `PUT .../placement` `{"room_id": 3}` (or `station_id`, or only `location_note`) | Where it goes now |
 | only `calibration_overdue` | not possible from this menu | Tell the user to record a calibration |
 

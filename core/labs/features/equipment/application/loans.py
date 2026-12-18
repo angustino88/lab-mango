@@ -31,6 +31,7 @@ from core.labs.features.equipment.exceptions import (
 from core.labs.models import (
     Booking,
     BookingStatus,
+    DowntimeReason,
     Equipment,
     EquipmentBooking,
     EquipmentCondition,
@@ -81,9 +82,14 @@ class LendEquipmentBatchInput:
 
 @dataclass(frozen=True, slots=True)
 class ReturnEquipmentInput:
+    """``condition`` is required: the condition it came back in. Not operational needs ``condition_in``
+    (what is wrong); it opens a downtime window, and overlapping reservations need
+    ``cancel_conflicting_bookings`` (``EquipmentDowntimeBookingConflict`` otherwise)."""
+
     equipment_id: int
     condition_in: str = ""
     condition: str | None = None
+    cancel_conflicting_bookings: bool = False
     bench_id: int | None = None
     station_id: int | None = None
     room_id: int | None = None
@@ -338,8 +344,10 @@ def _was_returned(equipment: Equipment) -> bool:
 
 def _return_one(equipment: Equipment, command: ReturnEquipmentInput, *, actor) -> EquipmentLoan:
     condition_in = _text(command.condition_in, "condition_in", CONDITION_NOTE_MAX_LENGTH)
-    if command.condition is not None and command.condition not in EquipmentCondition.values:
-        raise ValidationError({"condition": "Select a valid condition."})
+    if command.condition not in EquipmentCondition.values:
+        raise ValidationError({"condition": "Record the condition it came back in."})
+    if command.condition != EquipmentCondition.OPERATIONAL and not condition_in:
+        raise ValidationError({"condition_in": "Say what is wrong with it."})
     loan = lock_active_loan(equipment)
     if loan is None:
         latest = EquipmentLoan.objects.filter(equipment=equipment).order_by("-handed_over_at", "-id").first()
@@ -358,9 +366,19 @@ def _return_one(equipment: Equipment, command: ReturnEquipmentInput, *, actor) -
             booking.status = BookingStatus.COMPLETED
             booking.completed_at = timezone.now()  # returned: the release time
             booking.save(update_fields=("status", "completed_at", "modified"))
-    if command.condition is not None:
+    if command.condition != EquipmentCondition.OPERATIONAL:
         change_condition(
-            ChangeConditionInput(equipment_id=equipment.pk, condition=command.condition, reason="Recorded at return."),
+            ChangeConditionInput(
+                equipment_id=equipment.pk,
+                condition=command.condition,
+                reason=f"Returned: {condition_in}",
+                downtime_reason=(
+                    DowntimeReason.MAINTENANCE
+                    if command.condition == EquipmentCondition.IN_MAINTENANCE
+                    else DowntimeReason.FAULT
+                ),
+                cancel_conflicting_bookings=command.cancel_conflicting_bookings,
+            ),
             actor=actor,
         )
     if (

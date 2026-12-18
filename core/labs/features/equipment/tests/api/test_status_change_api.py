@@ -65,6 +65,17 @@ def _labels(client, unit_id):
     ]
 
 
+_CONDITION_BODIES = {
+    "in_maintenance": {"condition": "in_maintenance", "reason": "Fan noise", "downtime_reason": "maintenance"},
+    "operational": {"condition": "operational", "reason": "Repaired"},
+    "out_of_service": {"condition": "out_of_service", "reason": "Will not boot", "downtime_reason": "fault"},
+}
+
+
+def _condition_body(condition):
+    return _CONDITION_BODIES[condition]
+
+
 @pytest.mark.django_db
 def test_history_follows_display_status_through_bench_loan_condition_and_lifecycle(client, frozen, unit):
     bench = Bench.objects.create(sku="SC-B-1", name="Bench 1")
@@ -83,7 +94,13 @@ def test_history_follows_display_status_through_bench_loan_condition_and_lifecyc
     _act(
         client, frozen, "post", f"{unit.pk}/actions/return", {"condition": "out_of_service", "condition_in": "Cracked"}
     )
-    _act(client, frozen, "post", f"{unit.pk}/actions/change-condition", {"condition": "operational"})
+    _act(
+        client,
+        frozen,
+        "post",
+        f"{unit.pk}/actions/change-condition",
+        {"condition": "operational", "reason": "Repaired"},
+    )
     _act(
         client,
         frozen,
@@ -126,7 +143,13 @@ def test_history_follows_display_status_through_bench_loan_condition_and_lifecyc
 
 @pytest.mark.django_db
 def test_leaving_service_from_maintenance_is_one_step(client, frozen, unit):
-    _act(client, frozen, "post", f"{unit.pk}/actions/change-condition", {"condition": "in_maintenance"})
+    _act(
+        client,
+        frozen,
+        "post",
+        f"{unit.pk}/actions/change-condition",
+        {"condition": "in_maintenance", "reason": "Fan noise", "downtime_reason": "maintenance"},
+    )
     _act(
         client,
         frozen,
@@ -135,6 +158,7 @@ def test_leaving_service_from_maintenance_is_one_step(client, frozen, unit):
         {
             "lifecycle_state": "transferred_out",
             "receiving_organisation": "Partner lab",
+            "reason": "Sent for long-term repair",
         },
     )
 
@@ -158,14 +182,26 @@ def test_lost_while_borrowed_is_one_step(client, frozen, unit):
             "due_at": (timezone.now() + timedelta(days=1)).isoformat(),
         },
     )
-    _act(client, frozen, "post", f"{unit.pk}/actions/change-lifecycle", {"lifecycle_state": "lost"})
+    _act(
+        client,
+        frozen,
+        "post",
+        f"{unit.pk}/actions/change-lifecycle",
+        {"lifecycle_state": "lost", "reason": "Not returned"},
+    )
 
     assert _labels(client, unit.pk) == [("borrowed", "lost"), ("available", "borrowed"), (None, "available")]
 
 
 @pytest.mark.django_db
 def test_changes_that_keep_the_label_are_not_rows(client, frozen, unit):
-    _act(client, frozen, "post", f"{unit.pk}/actions/change-condition", {"condition": "out_of_service"})
+    _act(
+        client,
+        frozen,
+        "post",
+        f"{unit.pk}/actions/change-condition",
+        {"condition": "out_of_service", "reason": "Will not boot", "downtime_reason": "fault"},
+    )
     # Placing a unit at a noted place changes a fact but not the label.
     _act(client, frozen, "put", f"{unit.pk}/placement", {"location_note": "Shelf 3"})
 
@@ -175,7 +211,7 @@ def test_changes_that_keep_the_label_are_not_rows(client, frozen, unit):
 @pytest.mark.django_db
 def test_truncated_history_has_no_creation_row(client, frozen, unit, monkeypatch):
     for condition in ("in_maintenance", "operational", "out_of_service"):
-        _act(client, frozen, "post", f"{unit.pk}/actions/change-condition", {"condition": condition})
+        _act(client, frozen, "post", f"{unit.pk}/actions/change-condition", _condition_body(condition))
     monkeypatch.setattr(status_history, "SOURCE_LIMIT", 2)
 
     labels = _labels(client, unit.pk)
@@ -194,7 +230,7 @@ def test_unknown_and_deleted_units_are_404(client, unit):
 @pytest.mark.django_db
 def test_paginated_and_rejects_unknown_query(client, frozen, unit):
     for condition in ("in_maintenance", "operational", "out_of_service"):
-        _act(client, frozen, "post", f"{unit.pk}/actions/change-condition", {"condition": condition})
+        _act(client, frozen, "post", f"{unit.pk}/actions/change-condition", _condition_body(condition))
 
     page = client.get(_url(unit.pk), {"page_size": 2})
 
@@ -232,7 +268,7 @@ def test_query_budget_does_not_grow_with_history(client, frozen, unit, django_as
                 "due_at": (timezone.now() + timedelta(days=1)).isoformat(),
             },
         )
-        _act(client, frozen, "post", f"{unit.pk}/actions/return", {})
+        _act(client, frozen, "post", f"{unit.pk}/actions/return", {"condition": "operational"})
     client.get(_url(unit.pk))  # warm the per-user Labs role cache
 
     # 5: unit, downtime windows (condition history, RS2), lifecycle events, loans, bench placements.

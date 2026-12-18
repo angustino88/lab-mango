@@ -37,7 +37,7 @@ def client(db):
 def test_change_condition_returns_updated_equipment(client, unit, prefix):
     response = client.post(
         f"{ROOT}{prefix}/{unit.pk}/actions/change-condition",
-        {"condition": "in_maintenance", "reason": "Fan noise"},
+        {"condition": "in_maintenance", "reason": "Fan noise", "downtime_reason": "maintenance"},
         format="json",
     )
     assert response.status_code == 200, response.data
@@ -51,21 +51,23 @@ def test_change_condition_returns_updated_equipment(client, unit, prefix):
 @pytest.mark.django_db
 def test_change_lifecycle_transfer_and_invalid_transition(client, unit):
     url = f"{ROOT}/{unit.pk}/actions/change-lifecycle"
-    missing = client.post(url, {"lifecycle_state": "transferred_out"}, format="json")
+    missing = client.post(url, {"lifecycle_state": "transferred_out", "reason": "Lent long-term"}, format="json")
     assert missing.status_code == 422
     done = client.post(
-        url, {"lifecycle_state": "transferred_out", "receiving_organisation": "Partner lab"}, format="json"
+        url,
+        {"lifecycle_state": "transferred_out", "receiving_organisation": "Partner lab", "reason": "Lent long-term"},
+        format="json",
     )
     assert done.status_code == 200, done.data
     assert done.data["data"]["display_status"]["value"] == "transferred"
-    invalid = client.post(url, {"lifecycle_state": "lost"}, format="json")
+    invalid = client.post(url, {"lifecycle_state": "lost", "reason": "Missing"}, format="json")
     assert invalid.status_code == 409
     assert invalid.data["error"]["code"] == "invalid_state_transition"
 
 
 @pytest.mark.django_db
 def test_state_actions_hide_unknown_and_deleted_units(client, unit):
-    body = {"condition": "out_of_service"}
+    body = {"condition": "out_of_service", "reason": "Will not boot", "downtime_reason": "fault"}
     assert client.post(f"{ROOT}/999999/actions/change-condition", body, format="json").status_code == 404
     Equipment.objects.filter(pk=unit.pk).update(deleted_at=timezone.now())
     assert client.post(f"{ROOT}/{unit.pk}/actions/change-condition", body, format="json").status_code == 404
@@ -84,16 +86,27 @@ def test_state_actions_need_coordinator(unit):
     plain = APIClient()
     plain.force_authenticate(User.objects.create_user(username="st-plain"))
     url = f"{ROOT}/{unit.pk}/actions/change-condition"
-    assert anonymous.post(url, {"condition": "in_maintenance"}, format="json").status_code in (401, 403)
-    assert plain.post(url, {"condition": "in_maintenance"}, format="json").status_code == 403
+    assert anonymous.post(
+        url, {"condition": "in_maintenance", "reason": "Fan noise", "downtime_reason": "maintenance"}, format="json"
+    ).status_code in (401, 403)
+    assert (
+        plain.post(
+            url,
+            {"condition": "in_maintenance", "reason": "Fan noise", "downtime_reason": "maintenance"},
+            format="json",
+        ).status_code
+        == 403
+    )
 
 
 @pytest.mark.django_db
 def test_list_filters_on_display_status_lifecycle_and_condition(client, unit):
-    planned = create_computing_equipment(
-        sku="ST-API-2", name="Planned", kind=unit.kind, lifecycle_state="planned"
+    planned = create_computing_equipment(sku="ST-API-2", name="Planned", kind=unit.kind, lifecycle_state="planned")
+    client.post(
+        f"{ROOT}/{unit.pk}/actions/change-condition",
+        {"condition": "in_maintenance", "reason": "Fan noise", "downtime_reason": "maintenance"},
+        format="json",
     )
-    client.post(f"{ROOT}/{unit.pk}/actions/change-condition", {"condition": "in_maintenance"}, format="json")
 
     def ids(**query):
         response = client.get(ROOT, query)
@@ -105,3 +118,35 @@ def test_list_filters_on_display_status_lifecycle_and_condition(client, unit):
     assert ids(lifecycle_state="planned") == {planned.pk}
     assert ids(condition="in_maintenance") == {unit.pk}
     assert client.get(ROOT, {"status": "in_storage"}).status_code == 400
+
+
+@pytest.mark.django_db
+def test_change_condition_requires_the_record_and_reports_bookings_in_the_way(client, unit):
+    from datetime import timedelta
+
+    from core.labs.features.equipment.application import ReserveEquipmentBatchInput, reserve_equipment_batch
+
+    url = f"{ROOT}/{unit.pk}/actions/change-condition"
+    bare = client.post(url, {"condition": "out_of_service"}, format="json")
+    assert bare.status_code == 422
+    assert {detail["field"] for detail in bare.data["error"]["details"]} == {"reason"}
+    no_kind = client.post(url, {"condition": "out_of_service", "reason": "Dropped"}, format="json")
+    assert no_kind.status_code == 422
+    assert {detail["field"] for detail in no_kind.data["error"]["details"]} == {"downtime_reason"}
+
+    starts_at = timezone.now() + timedelta(hours=2)
+    reserve_equipment_batch(
+        ReserveEquipmentBatchInput(
+            equipment_ids=(unit.pk,), starts_at=starts_at, ends_at=starts_at + timedelta(hours=2), borrower_name="Bao"
+        ),
+        actor=None,
+    )
+    body = {"condition": "out_of_service", "reason": "Dropped", "downtime_reason": "fault"}
+    conflict = client.post(url, body, format="json")
+    assert conflict.status_code == 409
+    assert conflict.data["error"]["code"] == "downtime_booking_conflict"
+    assert conflict.data["error"]["details"]
+
+    done = client.post(url, {**body, "cancel_conflicting_bookings": True}, format="json")
+    assert done.status_code == 200, done.data
+    assert done.data["data"]["condition"]["value"] == "out_of_service"

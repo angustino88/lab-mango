@@ -26,6 +26,7 @@ from core.labs.features.base.serializers import (
 )
 from core.labs.features.equipment.api.capabilities import category_capabilities
 from core.labs.models import (
+    DowntimeReason,
     Equipment,
     EquipmentBooking,
     EquipmentCalibrationStatus,
@@ -275,11 +276,23 @@ class EquipmentLendBatchSerializer(ResourceWriteSerializerMixin, BorrowerInputMi
 
 
 class EquipmentReturnSerializer(ResourceWriteSerializerMixin, serializers.Serializer):
-    """Close the loan; optionally record the condition and where the equipment now is."""
+    """Close the loan, recording the condition it came back in; optionally where the equipment now is."""
 
-    condition_in = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    condition_in = serializers.CharField(
+        max_length=255,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="What is wrong with it; required when condition is in_maintenance or out_of_service.",
+    )
     condition = serializers.ChoiceField(
-        choices=EquipmentCondition.choices, required=False, allow_null=True, default=None
+        choices=EquipmentCondition.choices,
+        help_text="The condition it came back in. in_maintenance or out_of_service takes it out of use now.",
+    )
+    cancel_conflicting_bookings = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Returned not working: cancel the reservations the downtime overlaps (409 lists them otherwise).",
     )
     bench_id = serializers.IntegerField(min_value=1, required=False, allow_null=True, default=None)
     station_id = serializers.IntegerField(min_value=1, required=False, allow_null=True, default=None)
@@ -287,6 +300,12 @@ class EquipmentReturnSerializer(ResourceWriteSerializerMixin, serializers.Serial
     location_note = serializers.CharField(
         max_length=LOCATION_NOTE_MAX_LENGTH, required=False, allow_blank=True, default=""
     )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if attrs["condition"] != EquipmentCondition.OPERATIONAL and not attrs.get("condition_in", "").strip():
+            raise serializers.ValidationError({"condition_in": "Say what is wrong with it."})
+        return attrs
 
 
 class LoanItemInSerializer(EquipmentReturnSerializer):
@@ -593,12 +612,44 @@ class EquipmentAssignmentSerializer(ResourceWriteSerializerMixin, serializers.Se
 
 class EquipmentChangeConditionSerializer(ResourceWriteSerializerMixin, serializers.Serializer):
     condition = serializers.ChoiceField(choices=EquipmentCondition.choices)
-    reason = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    reason = serializers.CharField(
+        max_length=500,
+        help_text="What is wrong or being serviced; back to operational, what was done. Kept in the downtime record.",
+    )
+    downtime_reason = serializers.ChoiceField(
+        choices=DowntimeReason.choices,
+        required=False,
+        allow_null=True,
+        default=None,
+        help_text="Required for in_maintenance and out_of_service.",
+    )
+    ends_at = serializers.DateTimeField(
+        required=False,
+        allow_null=True,
+        default=None,
+        help_text="When the unit is expected back in use; empty while not known.",
+    )
+    cancel_conflicting_bookings = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Cancel the reservations the downtime overlaps (409 downtime_booking_conflict lists them otherwise).",
+    )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if attrs["condition"] != EquipmentCondition.OPERATIONAL and not attrs.get("downtime_reason"):
+            raise serializers.ValidationError(
+                {"downtime_reason": "Select why it is out of use (maintenance, fault, calibration, ...)."}
+            )
+        return attrs
 
 
 class EquipmentChangeLifecycleSerializer(ResourceWriteSerializerMixin, serializers.Serializer):
     lifecycle_state = serializers.ChoiceField(choices=EquipmentLifecycleState.choices)
-    reason = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    reason = serializers.CharField(
+        max_length=500,
+        help_text="Why: last seen (lost), how it was found, why it is retired or transferred. Kept in the history.",
+    )
     receiving_organisation = serializers.CharField(
         max_length=255,
         required=False,

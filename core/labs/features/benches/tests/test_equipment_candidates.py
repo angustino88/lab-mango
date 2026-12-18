@@ -110,7 +110,8 @@ def test_hard_rules_match_assign_equipment(coordinator, kind, site):
         actor=None,
     )
     change_lifecycle(
-        ChangeLifecycleInput(equipment_id=unit(kind, "Retired").pk, lifecycle_state="retired"), actor=None
+        ChangeLifecycleInput(equipment_id=unit(kind, "Retired").pk, lifecycle_state="retired", reason="Worn out."),
+        actor=None,
     )
     fixed = EquipmentCategory.objects.create(
         key="furniture-fixed", name="Fixed", definition="Not on benches", placeable_on_bench=False
@@ -124,10 +125,19 @@ def test_hard_rules_match_assign_equipment(coordinator, kind, site):
 def test_ready_hides_soft_problems_and_all_shows_them_with_warnings(coordinator, kind, site):
     unit(kind, "Fine")
     change_condition(
-        ChangeConditionInput(equipment_id=unit(kind, "Broken").pk, condition="out_of_service"), actor=None
+        ChangeConditionInput(
+            equipment_id=unit(kind, "Broken").pk, condition="out_of_service", reason="Test.", downtime_reason="fault"
+        ),
+        actor=None,
     )
     change_condition(
-        ChangeConditionInput(equipment_id=unit(kind, "Repair").pk, condition="in_maintenance"), actor=None
+        ChangeConditionInput(
+            equipment_id=unit(kind, "Repair").pk,
+            condition="in_maintenance",
+            reason="Test.",
+            downtime_reason="maintenance",
+        ),
+        actor=None,
     )
     reserved = unit(kind, "Reserved")
     starts = timezone.now() + timedelta(days=2)

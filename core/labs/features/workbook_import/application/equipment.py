@@ -20,7 +20,9 @@ from core.labs.features.equipment.public import (
 )
 from core.labs.models import (
     Bench,
+    DowntimeReason,
     Equipment,
+    EquipmentCondition,
     EquipmentInterface,
     EquipmentKind,
     EquipmentManufacturer,
@@ -315,7 +317,17 @@ def import_equipment(run: ImportRun) -> None:
             _remember_rdp_file(run, unit.pk)
         if condition is not None and condition != current_condition(unit):
             change_condition(
-                ChangeConditionInput(equipment_id=unit.pk, condition=condition, reason=IMPORT_NOTE), actor=run.actor
+                ChangeConditionInput(
+                    equipment_id=unit.pk,
+                    condition=condition,
+                    reason=IMPORT_NOTE,
+                    downtime_reason=(
+                        DowntimeReason.MAINTENANCE
+                        if condition == EquipmentCondition.IN_MAINTENANCE
+                        else DowntimeReason.FAULT
+                    ),
+                ),
+                actor=run.actor,
             )
             changed = True
         if lifecycle is not None and lifecycle != unit.lifecycle_state:

@@ -18612,7 +18612,8 @@
                 "$ref": "#/components/schemas/EquipmentReturn"
               }
             }
-          }
+          },
+          "required": true
         },
         "security": [
           {
@@ -71306,6 +71307,18 @@
           "pagination"
         ]
       },
+      "DowntimeReasonEnum": {
+        "enum": [
+          "maintenance",
+          "fault",
+          "calibration",
+          "safety_hold",
+          "renovation",
+          "other"
+        ],
+        "type": "string",
+        "description": "* `maintenance` - Maintenance\n* `fault` - Fault\n* `calibration` - Calibration\n* `safety_hold` - Safety hold\n* `renovation` - Renovation\n* `other` - Other"
+      },
       "DowntimeResourceTypeEnum": {
         "enum": [
           "room",
@@ -72127,12 +72140,36 @@
           },
           "reason": {
             "type": "string",
-            "default": "",
+            "description": "What is wrong or being serviced; back to operational, what was done. Kept in the downtime record.",
             "maxLength": 500
+          },
+          "downtime_reason": {
+            "nullable": true,
+            "description": "Required for in_maintenance and out_of_service.\n\n* `maintenance` - Maintenance\n* `fault` - Fault\n* `calibration` - Calibration\n* `safety_hold` - Safety hold\n* `renovation` - Renovation\n* `other` - Other",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DowntimeReasonEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the unit is expected back in use; empty while not known."
+          },
+          "cancel_conflicting_bookings": {
+            "type": "boolean",
+            "default": false,
+            "description": "Cancel the reservations the downtime overlaps (409 downtime_booking_conflict lists them otherwise)."
           }
         },
         "required": [
-          "condition"
+          "condition",
+          "reason"
         ]
       },
       "EquipmentChangeLifecycle": {
@@ -72144,7 +72181,7 @@
           },
           "reason": {
             "type": "string",
-            "default": "",
+            "description": "Why: last seen (lost), how it was found, why it is retired or transferred. Kept in the history.",
             "maxLength": 500
           },
           "receiving_organisation": {
@@ -72161,7 +72198,8 @@
           }
         },
         "required": [
-          "lifecycle_state"
+          "lifecycle_state",
+          "reason"
         ]
       },
       "EquipmentCollectionAPIViewCollectionEquipmentDetailDetailResponse": {
@@ -76077,23 +76115,26 @@
       },
       "EquipmentReturn": {
         "type": "object",
-        "description": "Close the loan; optionally record the condition and where the equipment now is.",
+        "description": "Close the loan, recording the condition it came back in; optionally where the equipment now is.",
         "properties": {
           "condition_in": {
             "type": "string",
             "default": "",
+            "description": "What is wrong with it; required when condition is in_maintenance or out_of_service.",
             "maxLength": 255
           },
           "condition": {
-            "nullable": true,
-            "oneOf": [
+            "allOf": [
               {
                 "$ref": "#/components/schemas/EquipmentConditionEnum"
-              },
-              {
-                "$ref": "#/components/schemas/NullEnum"
               }
-            ]
+            ],
+            "description": "The condition it came back in. in_maintenance or out_of_service takes it out of use now.\n\n* `operational` - Operational\n* `in_maintenance` - In maintenance\n* `out_of_service` - Out of service"
+          },
+          "cancel_conflicting_bookings": {
+            "type": "boolean",
+            "default": false,
+            "description": "Returned not working: cancel the reservations the downtime overlaps (409 lists them otherwise)."
           },
           "bench_id": {
             "type": "integer",
@@ -76115,7 +76156,10 @@
             "default": "",
             "maxLength": 255
           }
-        }
+        },
+        "required": [
+          "condition"
+        ]
       },
       "EquipmentReturnBatch": {
         "type": "object",
@@ -85450,23 +85494,26 @@
       },
       "LoanItemIn": {
         "type": "object",
-        "description": "Close the loan; optionally record the condition and where the equipment now is.",
+        "description": "Close the loan, recording the condition it came back in; optionally where the equipment now is.",
         "properties": {
           "condition_in": {
             "type": "string",
             "default": "",
+            "description": "What is wrong with it; required when condition is in_maintenance or out_of_service.",
             "maxLength": 255
           },
           "condition": {
-            "nullable": true,
-            "oneOf": [
+            "allOf": [
               {
                 "$ref": "#/components/schemas/EquipmentConditionEnum"
-              },
-              {
-                "$ref": "#/components/schemas/NullEnum"
               }
-            ]
+            ],
+            "description": "The condition it came back in. in_maintenance or out_of_service takes it out of use now.\n\n* `operational` - Operational\n* `in_maintenance` - In maintenance\n* `out_of_service` - Out of service"
+          },
+          "cancel_conflicting_bookings": {
+            "type": "boolean",
+            "default": false,
+            "description": "Returned not working: cancel the reservations the downtime overlaps (409 lists them otherwise)."
           },
           "bench_id": {
             "type": "integer",
@@ -85494,6 +85541,7 @@
           }
         },
         "required": [
+          "condition",
           "equipment_id"
         ]
       },

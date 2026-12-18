@@ -131,6 +131,12 @@ def create_equipment(command: CreateEquipmentInput, *, actor):
     if command.condition is not None and command.condition not in EquipmentCondition.values:
         raise ValidationError({"condition": "Select a valid condition."})
     condition_reason = _clean(command.condition_reason, field="reason", limit=REASON_MAX_LENGTH)
+    out_of_use_condition = command.condition if command.condition != EquipmentCondition.OPERATIONAL else None
+    starts_out_of_use = out_of_use_condition is not None
+    if starts_out_of_use and lifecycle_state != EquipmentLifecycleState.IN_SERVICE:
+        raise InvalidEquipmentStatus("The condition can change only while the equipment is in service.")
+    if starts_out_of_use and not condition_reason:
+        raise ValidationError({"condition_reason": "Say why a new unit starts out of use."})
     many_to_many = {name: values.pop(name) for name in list(values) if Equipment._meta.get_field(name).many_to_many}
     equipment = Equipment(**values, creator=actor, last_modified_by=actor)
     equipment.kind = kind
@@ -149,10 +155,8 @@ def create_equipment(command: CreateEquipmentInput, *, actor):
         start_computing_activity(equipment)
     # A new unit is operational and has no windows, placement or loan; it is not visible to other
     # transactions yet, so it needs no row lock. Lock order as in ``place_equipment``: unit, then room.
-    if command.condition is not None and command.condition != EquipmentCondition.OPERATIONAL:
-        if equipment.lifecycle_state != EquipmentLifecycleState.IN_SERVICE:
-            raise InvalidEquipmentStatus("The condition can change only while the equipment is in service.")
-        set_condition_now(equipment, command.condition, notes=condition_reason, actor=actor)
+    if out_of_use_condition is not None:
+        set_condition_now(equipment, out_of_use_condition, notes=condition_reason, actor=actor)
     if command.room_id is not None:
         rest_equipment(equipment, room=lock_room(command.room_id), actor=actor)
     return equipment

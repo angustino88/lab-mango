@@ -81,6 +81,7 @@ def _hand_over(unit, borrower, **extra):
 
 
 def _return(unit, **extra):
+    extra.setdefault("condition", "operational")
     return return_equipment(ReturnEquipmentInput(equipment_id=unit.pk, **extra), actor=None)
 
 
@@ -122,7 +123,12 @@ def test_hand_over_for_the_same_booking_is_idempotent(unit, borrower):
 @pytest.mark.parametrize("setup", ["maintenance", "bench", "planned", "calibration"])
 def test_hand_over_needs_an_available_unit(unit, borrower, setup):
     if setup == "maintenance":
-        change_condition(ChangeConditionInput(equipment_id=unit.pk, condition="in_maintenance"), actor=None)
+        change_condition(
+            ChangeConditionInput(
+                equipment_id=unit.pk, condition="in_maintenance", reason="Test.", downtime_reason="maintenance"
+            ),
+            actor=None,
+        )
     elif setup == "bench":
         bench = Bench.objects.create(sku="LN-B1", name="Bench")
         place_equipment(PlaceEquipmentInput(equipment_id=unit.pk, bench_id=bench.pk), actor=None)
@@ -177,7 +183,12 @@ def test_placement_is_refused_but_condition_may_change_while_on_loan(unit, borro
     _hand_over(unit, borrower)
     with pytest.raises(EquipmentOnLoan):
         place_equipment(PlaceEquipmentInput(equipment_id=unit.pk, location_note="Desk"), actor=None)
-    change_condition(ChangeConditionInput(equipment_id=unit.pk, condition="out_of_service"), actor=None)
+    change_condition(
+        ChangeConditionInput(
+            equipment_id=unit.pk, condition="out_of_service", reason="Test.", downtime_reason="fault"
+        ),
+        actor=None,
+    )
     assert _row(unit).display_status == "broken"  # broken outranks borrowed; the loan stays open
     assert EquipmentLoan.objects.filter(equipment=unit, returned_at__isnull=True).exists()
 
@@ -186,7 +197,9 @@ def test_placement_is_refused_but_condition_may_change_while_on_loan(unit, borro
 def test_lifecycle_rules_while_on_loan(unit, borrower):
     loan = _hand_over(unit, borrower)
     with pytest.raises(EquipmentOnLoan):
-        change_lifecycle(ChangeLifecycleInput(equipment_id=unit.pk, lifecycle_state="retired"), actor=None)
+        change_lifecycle(
+            ChangeLifecycleInput(equipment_id=unit.pk, lifecycle_state="retired", reason="Worn out."), actor=None
+        )
     change_lifecycle(
         ChangeLifecycleInput(equipment_id=unit.pk, lifecycle_state="lost", reason="Not returned"), actor=None
     )

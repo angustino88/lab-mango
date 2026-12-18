@@ -53,6 +53,17 @@ class EquipmentNotOnLoan(Conflict):
     default_message = "The equipment is not on loan."
 
 
+class EquipmentDowntimeBookingConflict(Conflict):
+    """Reserving bookings overlap the window a condition change would open; ``details`` names each one
+    (field ``equipment_bookings.<id>``, code ``booking_overlaps_downtime``), as the downtime API does.
+
+    Resend with ``cancel_conflicting_bookings: true`` to cancel them in the same transaction.
+    """
+
+    code = "downtime_booking_conflict"
+    default_message = "Bookings overlap this downtime. Cancel them or set an earlier expected end."
+
+
 class ReservationConflict(Conflict):
     """Raised when items cannot be reserved for a window; ``details`` names each item and why."""
 
@@ -89,6 +100,7 @@ class SkuAlreadyExists(Conflict):
 __all__ = [
     "EquipmentAlreadyAssigned",
     "EquipmentAlreadyPlaced",
+    "EquipmentDowntimeBookingConflict",
     "EquipmentInUse",
     "EquipmentNotAvailable",
     "EquipmentNotOnLoan",

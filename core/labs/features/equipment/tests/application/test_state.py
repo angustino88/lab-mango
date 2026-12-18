@@ -63,11 +63,18 @@ def unit(kind):
 
 
 def _lifecycle(unit, state, **extra):
+    extra.setdefault("reason", "Test.")
     return change_lifecycle(ChangeLifecycleInput(equipment_id=unit.pk, lifecycle_state=state, **extra), actor=None)
 
 
-def _condition(unit, condition, reason=""):
-    return change_condition(ChangeConditionInput(equipment_id=unit.pk, condition=condition, reason=reason), actor=None)
+_DOWNTIME_REASON = {"in_maintenance": "maintenance", "out_of_service": "fault"}
+
+
+def _condition(unit, condition, reason="Test.", **extra):
+    extra.setdefault("downtime_reason", _DOWNTIME_REASON.get(condition))
+    return change_condition(
+        ChangeConditionInput(equipment_id=unit.pk, condition=condition, reason=reason, **extra), actor=None
+    )
 
 
 def _condition_of(unit):
@@ -168,9 +175,7 @@ def test_downtime_windows_of_one_unit_cannot_overlap_in_the_database(unit):
 @pytest.mark.parametrize("source", LIFECYCLES)
 @pytest.mark.parametrize("target", LIFECYCLES)
 def test_lifecycle_transition_table(kind, source, target):
-    unit = create_computing_equipment(
-        sku=f"ST-T-{source}-{target}", name="t", kind=kind, lifecycle_state=source
-    )
+    unit = create_computing_equipment(sku=f"ST-T-{source}-{target}", name="t", kind=kind, lifecycle_state=source)
     extra = {"receiving_organisation": "Partner lab"} if target == "transferred_out" else {}
     if source == target or (source, target) in ALLOWED:
         _lifecycle(unit, target, **extra)

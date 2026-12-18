@@ -10523,6 +10523,26 @@ components:
           $ref: '#/components/schemas/DowntimeListSerializersDowntimePagination'
       required:
       - pagination
+    DowntimeReasonEnum:
+      enum:
+      - maintenance
+      - fault
+      - calibration
+      - safety_hold
+      - renovation
+      - other
+      type: string
+      description: '* `maintenance` - Maintenance
+
+        * `fault` - Fault
+
+        * `calibration` - Calibration
+
+        * `safety_hold` - Safety hold
+
+        * `renovation` - Renovation
+
+        * `other` - Other'
     DowntimeResourceTypeEnum:
       enum:
       - room
@@ -11134,10 +11154,41 @@ components:
           $ref: '#/components/schemas/EquipmentConditionEnum'
         reason:
           type: string
-          default: ''
+          description: What is wrong or being serviced; back to operational, what
+            was done. Kept in the downtime record.
           maxLength: 500
+        downtime_reason:
+          nullable: true
+          description: 'Required for in_maintenance and out_of_service.
+
+
+            * `maintenance` - Maintenance
+
+            * `fault` - Fault
+
+            * `calibration` - Calibration
+
+            * `safety_hold` - Safety hold
+
+            * `renovation` - Renovation
+
+            * `other` - Other'
+          oneOf:
+          - $ref: '#/components/schemas/DowntimeReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the unit is expected back in use; empty while not known.
+        cancel_conflicting_bookings:
+          type: boolean
+          default: false
+          description: Cancel the reservations the downtime overlaps (409 downtime_booking_conflict
+            lists them otherwise).
       required:
       - condition
+      - reason
     EquipmentChangeLifecycle:
       type: object
       description: Reject unsupported keys and return a stable error when SKU is supplied
@@ -11147,7 +11198,8 @@ components:
           $ref: '#/components/schemas/EquipmentLifecycleStateEnum'
         reason:
           type: string
-          default: ''
+          description: 'Why: last seen (lost), how it was found, why it is retired
+            or transferred. Kept in the history.'
           maxLength: 500
         receiving_organisation:
           type: string
@@ -11161,6 +11213,7 @@ components:
           description: Defaults to today for transferred_out.
       required:
       - lifecycle_state
+      - reason
     EquipmentCollectionAPIViewCollectionEquipmentDetailDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -14045,18 +14098,32 @@ components:
       - starts_at
     EquipmentReturn:
       type: object
-      description: Close the loan; optionally record the condition and where the equipment
-        now is.
+      description: Close the loan, recording the condition it came back in; optionally
+        where the equipment now is.
       properties:
         condition_in:
           type: string
           default: ''
+          description: What is wrong with it; required when condition is in_maintenance
+            or out_of_service.
           maxLength: 255
         condition:
-          nullable: true
-          oneOf:
+          allOf:
           - $ref: '#/components/schemas/EquipmentConditionEnum'
-          - $ref: '#/components/schemas/NullEnum'
+          description: 'The condition it came back in. in_maintenance or out_of_service
+            takes it out of use now.
+
+
+            * `operational` - Operational
+
+            * `in_maintenance` - In maintenance
+
+            * `out_of_service` - Out of service'
+        cancel_conflicting_bookings:
+          type: boolean
+          default: false
+          description: 'Returned not working: cancel the reservations the downtime
+            overlaps (409 lists them otherwise).'
         bench_id:
           type: integer
           minimum: 1
@@ -14073,6 +14140,8 @@ components:
           type: string
           default: ''
           maxLength: 255
+      required:
+      - condition
     EquipmentReturnBatch:
       type: object
       description: Take several items back; any subset of what is out. All or nothing.
@@ -20849,18 +20918,32 @@ components:
       - resource_type
     LoanItemIn:
       type: object
-      description: Close the loan; optionally record the condition and where the equipment
-        now is.
+      description: Close the loan, recording the condition it came back in; optionally
+        where the equipment now is.
       properties:
         condition_in:
           type: string
           default: ''
+          description: What is wrong with it; required when condition is in_maintenance
+            or out_of_service.
           maxLength: 255
         condition:
-          nullable: true
-          oneOf:
+          allOf:
           - $ref: '#/components/schemas/EquipmentConditionEnum'
-          - $ref: '#/components/schemas/NullEnum'
+          description: 'The condition it came back in. in_maintenance or out_of_service
+            takes it out of use now.
+
+
+            * `operational` - Operational
+
+            * `in_maintenance` - In maintenance
+
+            * `out_of_service` - Out of service'
+        cancel_conflicting_bookings:
+          type: boolean
+          default: false
+          description: 'Returned not working: cancel the reservations the downtime
+            overlaps (409 lists them otherwise).'
         bench_id:
           type: integer
           minimum: 1
@@ -20881,6 +20964,7 @@ components:
           type: integer
           minimum: 1
       required:
+      - condition
       - equipment_id
     LoanItemOut:
       type: object

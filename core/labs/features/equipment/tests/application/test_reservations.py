@@ -31,13 +31,18 @@ from core.labs.features.equipment.application import (
     return_equipment,
     update_reservation,
 )
-from core.labs.features.equipment.exceptions import EquipmentNotAvailable, ReservationConflict
+from core.labs.features.equipment.exceptions import (
+    EquipmentDowntimeBookingConflict,
+    EquipmentNotAvailable,
+    ReservationConflict,
+)
 from core.labs.models import (
     Bench,
     EquipmentBooking,
     EquipmentCategory,
     EquipmentKind,
     EquipmentLoan,
+    ResourceDowntime,
 )
 from tests.factories import create_computing_equipment
 
@@ -52,8 +57,7 @@ def kind(db):
 
 def _items(kind, count, prefix="RS"):
     return [
-        create_computing_equipment(sku=f"{prefix}-{index}", name=f"Scope {index}", kind=kind)
-        for index in range(count)
+        create_computing_equipment(sku=f"{prefix}-{index}", name=f"Scope {index}", kind=kind) for index in range(count)
     ]
 
 
@@ -122,8 +126,15 @@ def test_reservation_gating(kind):
         PlaceEquipmentInput(equipment_id=benched.pk, bench_id=Bench.objects.create(sku="RS-B", name="B").pk),
         actor=None,
     )
-    change_lifecycle(ChangeLifecycleInput(equipment_id=retired.pk, lifecycle_state="retired"), actor=None)
-    change_condition(ChangeConditionInput(equipment_id=repairing.pk, condition="in_maintenance"), actor=None)
+    change_lifecycle(
+        ChangeLifecycleInput(equipment_id=retired.pk, lifecycle_state="retired", reason="Worn out."), actor=None
+    )
+    change_condition(
+        ChangeConditionInput(
+            equipment_id=repairing.pk, condition="in_maintenance", reason="Test.", downtime_reason="maintenance"
+        ),
+        actor=None,
+    )
     with pytest.raises(ReservationConflict) as error:
         _reserve([benched, retired])
     assert "placed on a bench" in error.value.details["equipment_ids[0]"]
@@ -209,7 +220,7 @@ def test_hand_over_partially_then_the_rest_and_return_completes(kind):
     assert loan.batch_id == batch.pk and loan.condition_out == "Scratch"
     hand_over_reservation(HandOverReservationInput(batch_id=batch.pk), actor=None)  # the rest; first is left as is
     assert EquipmentLoan.objects.filter(batch=batch, returned_at__isnull=True).count() == 2
-    return_equipment(ReturnEquipmentInput(equipment_id=first.pk), actor=None)
+    return_equipment(ReturnEquipmentInput(equipment_id=first.pk, condition="operational"), actor=None)
     line.refresh_from_db()
     assert line.status == "completed"
 
@@ -218,7 +229,15 @@ def test_hand_over_partially_then_the_rest_and_return_completes(kind):
 def test_hand_over_is_all_or_nothing(kind):
     first, second = _items(kind, 2)
     batch = _reserve([first, second], _window(start_hours=0.01))
-    change_condition(ChangeConditionInput(equipment_id=second.pk, condition="out_of_service"), actor=None)
+    # A unit that broke after it was reserved: the operator kept the booking, so hand-over finds it broken.
+    with pytest.raises(EquipmentDowntimeBookingConflict):
+        change_condition(
+            ChangeConditionInput(
+                equipment_id=second.pk, condition="out_of_service", reason="Dropped.", downtime_reason="fault"
+            ),
+            actor=None,
+        )
+    ResourceDowntime.objects.start_now(second, condition="out_of_service", reason="fault", notes="Dropped.")
     with pytest.raises(EquipmentNotAvailable) as error:
         hand_over_reservation(HandOverReservationInput(batch_id=batch.pk), actor=None)
     assert list(error.value.details) == ["equipment_ids[1]"]

@@ -53,8 +53,7 @@ def kind(db):
 
 def _items(kind, count, prefix="LB"):
     return [
-        create_computing_equipment(sku=f"{prefix}-{index}", name=f"Item {index}", kind=kind)
-        for index in range(count)
+        create_computing_equipment(sku=f"{prefix}-{index}", name=f"Item {index}", kind=kind) for index in range(count)
     ]
 
 
@@ -206,8 +205,12 @@ def test_partial_return_then_rest_and_repeat_is_noop(kind):
     returned = return_equipment_batch(
         ReturnEquipmentBatchInput(
             items=(
-                ReturnEquipmentInput(equipment_id=items[0].pk, condition_in="ok", room_id=room.pk),
-                ReturnEquipmentInput(equipment_id=items[1].pk, condition="out_of_service", room_id=room.pk),
+                ReturnEquipmentInput(
+                    equipment_id=items[0].pk, condition="operational", condition_in="ok", room_id=room.pk
+                ),
+                ReturnEquipmentInput(
+                    equipment_id=items[1].pk, condition="out_of_service", condition_in="Cracked case", room_id=room.pk
+                ),
             )
         ),
         actor=None,
@@ -215,12 +218,15 @@ def test_partial_return_then_rest_and_repeat_is_noop(kind):
     assert {loan.equipment_id for loan in returned} == {items[0].pk, items[1].pk}
     assert _open(items[2]) is not None and batch.loans.filter(returned_at__isnull=True).count() == 1
     again = return_equipment_batch(
-        ReturnEquipmentBatchInput(items=(ReturnEquipmentInput(equipment_id=items[0].pk),)), actor=None
+        ReturnEquipmentBatchInput(items=(ReturnEquipmentInput(equipment_id=items[0].pk, condition="operational"),)),
+        actor=None,
     )
     assert again[0].pk == returned[0].pk
     with pytest.raises(EquipmentNotOnLoan):
         return_equipment_batch(
-            ReturnEquipmentBatchInput(items=(ReturnEquipmentInput(equipment_id=_items(kind, 1, "LB-X")[0].pk),)),
+            ReturnEquipmentBatchInput(
+                items=(ReturnEquipmentInput(equipment_id=_items(kind, 1, "LB-X")[0].pk, condition="operational"),)
+            ),
             actor=None,
         )
 

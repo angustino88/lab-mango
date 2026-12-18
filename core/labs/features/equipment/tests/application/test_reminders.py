@@ -38,8 +38,7 @@ def kind(db):
 
 def _lend(kind, count=1, prefix="RM", **borrower):
     items = [
-        create_computing_equipment(sku=f"{prefix}-{index}", name=f"Scope {index}", kind=kind)
-        for index in range(count)
+        create_computing_equipment(sku=f"{prefix}-{index}", name=f"Scope {index}", kind=kind) for index in range(count)
     ]
     borrower.setdefault("borrower_name", "Anna Tran")
     batch = lend_equipment_batch(
@@ -123,7 +122,7 @@ def test_returned_before_delivery_is_skipped(kind):
     batch, items = _lend(kind, borrower_contact="anna@example.com")
     _overdue_by(batch, timedelta(minutes=5))
     collect_overdue_reminders()
-    return_equipment(ReturnEquipmentInput(equipment_id=items[0].pk), actor=None)
+    return_equipment(ReturnEquipmentInput(equipment_id=items[0].pk, condition="operational"), actor=None)
     assert deliver_overdue_reminders()["skipped"] == 1
     assert mail.outbox == [] and batch.reminders.get().outcome == "returned"
 

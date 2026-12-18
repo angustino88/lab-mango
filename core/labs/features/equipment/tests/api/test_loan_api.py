@@ -67,7 +67,11 @@ def test_hand_over_get_extend_return(client, unit, borrower):
     on_loan = client.get(ROOT, {"on_loan": "true"}).data["data"]
     assert [row["id"] for row in on_loan] == [unit.pk]
 
-    closed = client.post(f"{ROOT}/{unit.pk}/actions/return", {"condition_in": "ok", "room_id": room.pk}, format="json")
+    closed = client.post(
+        f"{ROOT}/{unit.pk}/actions/return",
+        {"condition": "operational", "condition_in": "ok", "room_id": room.pk},
+        format="json",
+    )
     assert closed.status_code == 200, closed.data
     assert closed.data["data"]["close_reason"] == "returned"
     after = client.get(f"{ROOT}/{unit.pk}").data["data"]
@@ -78,12 +82,16 @@ def test_hand_over_get_extend_return(client, unit, borrower):
 @pytest.mark.django_db
 def test_conflicts_and_validation(client, unit, borrower):
     url = f"{ROOT}/{unit.pk}/actions/"
-    assert client.post(url + "return", {}, format="json").status_code == 409
+    assert client.post(url + "return", {"condition": "operational"}, format="json").status_code == 409
     assert (
         client.post(url + "hand-over", {"borrower_id": borrower.pk, "due_at": _due(-1)}, format="json").status_code
         == 422
     )
-    client.post(url + "change-condition", {"condition": "in_maintenance"}, format="json")
+    client.post(
+        url + "change-condition",
+        {"condition": "in_maintenance", "reason": "Fan noise", "downtime_reason": "maintenance"},
+        format="json",
+    )
     refused = client.post(url + "hand-over", {"borrower_id": borrower.pk, "due_at": _due()}, format="json")
     assert refused.status_code == 409 and refused.data["error"]["code"] == "equipment_not_available"
 

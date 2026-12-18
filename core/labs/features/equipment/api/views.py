@@ -649,7 +649,14 @@ class EquipmentStateActionAPIView(EquipmentAPIView):
         data = serializer.validated_data
         if self.action == "condition":
             change_condition(
-                ChangeConditionInput(equipment_id=target_id, condition=data["condition"], reason=data["reason"]),
+                ChangeConditionInput(
+                    equipment_id=target_id,
+                    condition=data["condition"],
+                    reason=data["reason"],
+                    downtime_reason=data["downtime_reason"],
+                    ends_at=data["ends_at"],
+                    cancel_conflicting_bookings=data["cancel_conflicting_bookings"],
+                ),
                 actor=self.acting_user,
             )
         elif self.action == "lifecycle":
