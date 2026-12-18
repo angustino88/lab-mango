@@ -9,6 +9,19 @@ The inspection in this brief was made on `main` at `60f77e87`, using the kit in
 [Appendix A](#appendix-a-inspection-kit). The baseline renders are in
 [reference-model-inspection-baseline.webp](reference-model-inspection-baseline.webp).
 
+The brief covers three kinds of work:
+
+| Sections | Work | Packages |
+|---|---|---|
+| 1–6 | How the models look and move | WP0–WP7 |
+| [7](#7-consistency-across-the-library) | Consistency across the whole library | in every package |
+| [8](#8-dcim-data-and-integrations-design-first) | The data and links that make the 3D views a professional DCIM system | D1–D7, each a design note first |
+
+Read the earlier hand-off before you start:
+- [`docs/dcim/HANDOFF.md`](../../../../../docs/dcim/HANDOFF.md): decisions that still hold;
+- https://github.com/angustino88/lab-mango/issues/113: open hi-res phases;
+- https://github.com/angustino88/lab-mango/issues/114: open DCIM API fields.
+
 ## 0. Before you start
 
 ### Base branch
@@ -58,6 +71,10 @@ They are:
 - No binary GLB files in the repository. Models are built in code.
 - `reference_models.py` and `storage_spec.py` contain a few `\r` characters that were already there, and some serializers are CRLF. Keep each file's line endings. Never run `ruff format` on a whole file: it rewraps unrelated lines. Format only the lines you changed.
 - Don't regenerate `beauty/src/shared/api/generated/api.ts`. Edit it by hand to match the OpenAPI change.
+- **Schema changes are T2.**
+  - The database is blank, so a schema change goes into `core/labs/migrations/0001_initial.py`, not a new migration (decision in `docs/dcim/HANDOFF.md`).
+  - Any schema change, API contract change, new `asset.extras` key or new storage-spec field needs a design note and the user's approval before merge (`AGENTS.md`, risk tiers).
+  - Model-only work (WP0–WP6) needs none of these. Keep it that way: if a model seems to need a new field, stop and raise it as a D-package (section 8).
 
 ## 1. What a model must meet
 
@@ -81,6 +98,11 @@ on `detail_level`.
 | The legacy `server-rack` room file never changes: its sha256 is hard-coded | `test_room_level_is_the_default_and_keeps_the_legacy_rack_file` |
 | Rack models record `asset.extras.labmango_rack`; the rail material spans exactly that zone | `test_small_racks_record_a_rack_zone_that_matches_their_rails` |
 | Every material declared is used | `used_materials == materials` |
+| Close-up files pass the Khronos glTF validator with **no errors and no warnings** | not in pytest: export with `uv run python scripts/visual_models/export_reference_models.py --output-dir <dir> --only <keys>`, then `npm install --no-save gltf-validator@2` and `node scripts/visual_models/validate_gltf.mjs <dir>` |
+
+Room files **fail** that validator today, because accessor bounds are rounded to 6 decimals.
+Fixing it changes every room file's bytes, including the frozen legacy `server-rack`. Leave it
+alone unless the user decides otherwise (D7).
 
 ### "High resolution": the bar for this pass
 
@@ -96,7 +118,9 @@ The tests are only a floor. A model counts as finished when it also meets all of
    - hand-sized items (mouse, adapter): 2 000–10 000.
    - Room file: as light as reads well at 3–6 m. Racks and cabinets ≤ 6 000. Small items ≥ 1 000 (the batch-3 floor) and ≤ 3 000.
 3. **Textures.**
-   - At least one procedural decal at **2048 px on its long edge**: labels, legends, screens, keycaps, vents.
+   - At least one procedural decal at **2048 px on its long edge** in the **close-up file**: labels, legends, screens, keycaps, vents.
+   - The room file keeps its current decal sizes, normally 512–1024 px, so it stays under 512 KiB and its pinned bytes don't move without reason.
+   - Today a decal is drawn at one size for both levels. Making decals level-aware is WP0's job; until it lands, raise a decal's resolution only in a model you are re-pinning anyway.
    - The largest texture stays at most 2048 px.
    - Plain materials get the tiling surface finish that `detail_level("detail")` adds; check it shows.
 4. **Edges and fit.**
@@ -107,7 +131,7 @@ The tests are only a floor. A model counts as finished when it also meets all of
    - hinges with knuckles and pins;
    - lock cylinders and latches;
    - screws and rivets, cage-nut holes, vent perforations;
-   - feet, levellers and casters with axles;
+   - feet, levellers and casters with axles, **inside the room outline**. The close-up must not change the outline by more than 0.5 mm. On rack shells, casters and levellers would sit below the plinth and change the room file, so they wait for the user's decision (D7). Models that already stand on casters (carts, tool cabinets) get axle and brake detail within their current outline;
    - cable glands and brush strips, label holders, earthing studs.
 6. **Mechanisms like the real product.**
    - Every door, drawer, lid, tray and fold that the real product has is a named part with an actuator in its storage spec.
@@ -170,8 +194,8 @@ storage and rack models with the most to gain:
 | `fume-hood` | 286 | 462 | 420 | 0 / 0 | Very low detail. The sash should be a vertical slide actuator. |
 | `cable-tray-overhead` | 360 | 360 | 128 | 0 / 0 | No detail pass. |
 | `server-rack` (legacy) | 1 000 | 2 216 | 128 | 0 / 0 | Room file is frozen by test. Improve only the detail file: add rails, cage nuts and door hardware, keeping the outline. |
-| `server-/network-rack-*` (18 shells) | 1 152–1 576 | 15 800–19 032 | 2048 | 1 / 4–5 | Good base. Missing: 0U PDU channels, cable-management fingers, brush entries, earthing bar, leveling feet and casters at close-up. The doors' perforation should read as perforation at 30 cm. |
-| `open-frame-rack-12u` | 3 744 | 5 248 | 504 | 0 / 0 | Add rack-zone hardware close-up (cage nuts, numbering decal at 2048), feet and casters option. |
+| `server-/network-rack-*` (18 shells) | 1 152–1 576 | 15 800–19 032 | 2048 | 1 / 4–5 | Good base. Missing: 0U PDU channels, cable-management fingers, brush entries, earthing bar at close-up (no casters or levellers: see section 1, item 5). The doors' perforation should read as perforation at 30 cm. |
+| `open-frame-rack-12u` | 3 744 | 5 248 | 504 | 0 / 0 | Add rack-zone hardware close-up (cage nuts, numbering decal at 2048). Feet within the current outline only. |
 | `tabletop-rack-6u` | 1 182 | 1 758 | 2048 | 0 / 0 | Low detail; no U numbering; no handles. |
 | `mobile-hil-rack-cart-16u` | 4 380 | 7 068 | 2048 | 0 / 0 | No compartments: the top work surface and lower shelf should be compartments. |
 | `hil-test-rack` | 3 620 | 7 596 | 768 | 0 / 0 | No compartments or actuators: the pull-out keyboard/DUT shelf and doors should move. Texture under 2048. |
@@ -206,6 +230,24 @@ list with the stats script in Appendix A, step 4.
 Each package is one session and one branch: create the branch from `main`, named as your session
 instructions say. Each package ends with the hand-off in [section 6](#6-hand-off).
 
+### WP0: Clean-up before the passes (run first)
+
+- **Vendor names in decals.**
+  - `textures.py` prints vendor names on decals: Vector, Lauterbach, Segger, Keysight, Saleae. Search for them, and for every other brand.
+  - Replace them with generic legends.
+  - The library *names* of the older models (for example "Reference · Vector VN1630A") are existing data the seed matches on: leave them, and list them for the user to decide.
+  - This changes room files: re-pin them.
+- **Level-aware decals.** Let each decal function take its size from `detail_level`:
+  - room: today's size, so room bytes stay identical;
+  - detail: up to 2048 px.
+  The test is that every room sha256 stays unchanged and the close-up decals grow.
+- **Material standard.** Add the palette from section 7 to `MATERIALS`, as new names only. Don't change existing values, which would move room bytes.
+
+**Acceptance:**
+- No vendor word in any decal: add a test that scans the text strings in `textures.py` for a list of brand names.
+- Room files unchanged, except the re-pinned vendor clean-up.
+- The detail decals are at 2048 px.
+
 ### WP1: Racks (improve)
 
 **Models:**
@@ -216,7 +258,7 @@ instructions say. Each package ends with the hand-off in [section 6](#6-hand-off
 - `embedded-test-rack` (texture only).
 
 **Do:**
-- Close-up rack hardware: square-hole rails with cage nuts and U numbering on a 2048 decal; 0U PDU channels; vertical cable-management fingers; brush cable entries in the roof; earthing bar; leveling feet plus optional casters; lock on the door handle.
+- Close-up rack hardware: square-hole rails with cage nuts and U numbering on a 2048 decal; 0U PDU channels; vertical cable-management fingers; brush cable entries in the roof; earthing bar; lock on the door handle. No casters or levellers below the plinth (D7).
 - Doors and side panels keep their actuators. Check the hinge axes and the swing direction against the reference.
 - `rack-kvm-console`: rebuild as a true 1U drawer (*needs branch features*):
   - 43.65 mm high, closed;
@@ -345,7 +387,7 @@ source in the docstring. Keys are final: use them as written. Names are "Referen
 
 | # | Key | Name | Size W × H × D mm | Must show | Actuators / compartments |
 |---|---|---|---|---|---|
-| B1 | `smart-key-cabinet-20` | Smart key cabinet, 20 keys (GYC20 class) | 550 × 510 × 170, wall-mounted (published 20-key cabinets: 450 × 380 × 160 to 555 × 510 × 170) | Steel body, door with a viewing window, 7-inch touchscreen (2048 UI decal: key grid and login), card reader, keypad or fingerprint pad, 4 × 5 key-slot grid with lock slots and per-slot red/green LEDs, RFID key fobs with tags in each slot, wall bracket, cable entry | Door hinge (vertical axis, about 110°) covering all slots; **20 compartments** `key_01`…`key_20` (`kind: "locker"`, about 25 × 90 × 40 mm each). Fobs are separate parts so they can be lifted out (v2 `detach`, y, 0.06 m) |
+| B1 | `smart-key-cabinet-20` | Smart key cabinet, 20 keys (GYC20 class) | **673 × 622 × 230** (W × H × D), wall-mounted, from the published CK-GYC20 spec sheet: 1.2 mm carbon-steel shell, single door, 20 key positions with 20 key bolts, 7-inch capacitive touchscreen, 13.56 MHz RFID reader. Re-check the spec download before you build | Steel body, single door with a viewing window, 7-inch touchscreen (2048 UI decal: key grid and login), card reader zone, 4 × 5 key-bolt grid with numbered slots (1–20, as the Keys feature numbers `KeySlot.number`) and per-slot status LEDs, RFID key fobs on bolts, wall bracket, cable entry | Door hinge (vertical axis, about 110°) covering all slots. **20 compartments** `key_01`…`key_20` (`kind: "locker"`, about 25 × 90 × 40 mm each), numbered like the slots so D3 can map them. Each fob is a separate part that lifts out (v2 `detach`, y, 0.06 m): 21 actuators, within the 32 limit |
 | B2 | `smart-key-cabinet-50` | Smart key cabinet, 50 keys | 700 × 850 × 190 | Same family as B1: a 5 × 10 grid, touchscreen | Door hinge; 32 compartments at most, so group the slots into 10 rows (`row_01`…`row_10`). Do **not** raise `MAX_COMPARTMENTS`: that's an API contract change (T2) |
 | B3 | `mechanical-key-cabinet-48` | Key cabinet with hook board, 48 hooks | 300 × 400 × 80 | Hook rows with numbered tags decal, cam lock | Door hinge; one compartment |
 | B4 | `smart-asset-locker-12` | Smart asset locker, 12 doors | 900 × 1850 × 500 | Touch terminal, RFID reader, per-door status LEDs, number plates | 12 door hinges; 12 compartments |
@@ -406,6 +448,8 @@ uv run python manage.py spectacular_modules --output-dir openapi --check
 uv run python manage.py makemigrations --check --dry-run
 ```
 
+The glTF validator on the close-up files of every model you touched (section 1, hard limits): no errors and no warnings.
+
 **Frontend** (beauty), only when the package changes the app:
 
 ```bash
@@ -423,14 +467,93 @@ npm test
 Finally, commit and push to the session's branch. Open a pull request only if the user asks for
 one.
 
+## 7. Consistency across the library
+
+Models built by different sessions must look like one library. Every package follows these.
+
+**Material standard.** Use these finishes, added in WP0 as named `MATERIALS` entries, instead of
+inventing a colour per model. The values are a starting point: calibrate them once in the app, under
+the room lighting.
+
+| Finish | Use for | Base colour (sRGB) | Metallic | Roughness |
+|---|---|---|---|---|
+| Powder coat, graphite | rack frames, instrument cases | #2b2f36 | 0.3 | 0.55 |
+| Powder coat, light grey | cabinets, lockers, shelving | #c9ccd0 | 0.2 | 0.6 |
+| Powder coat, white | cleanroom and lab furniture | #e6e8ea | 0.15 | 0.6 |
+| Safety colours | yellow (flammables), red (fire), green (start) | existing `yellow_safety`, `red_safety`, `start_green` | — | — |
+| Brushed steel and aluminium | handles, hinges, rails | existing `stainless_brushed`, `aluminum_brushed` | 0.9 | 0.25–0.3 |
+| Matte plastic, black or grey | peripherals, bezels | #1b1d21 or #5a5f66 | 0.0 | 0.6–0.7 |
+| Glazing | doors, windows | existing `cabinet_glazing`, `smoked_glass` | — | — |
+| Status LEDs | green ok, amber warning, red fault, blue identify, white power | existing `led_*` | — | — |
+
+**Edge definition.**
+- Light-coloured models get 2–3 mm shadow gaps between doors and frames, dark gaskets, and dark hinges and handles, so their edges read in the room view.
+- Every visible edge is bevelled.
+
+**Part naming.** Name parts so the inspector, tests and later sessions can rely on them:
+
+| Part | Name |
+|---|---|
+| Doors | `door_front`, `door_rear`, `door_left`, `door_right`; `door_<nn>` for a grid of doors |
+| Drawers and trays | `drawer_<nn>`, `tray_<name>` |
+| Lids | `lid`; split lids `lid_left`, `lid_right` |
+| Panels | `panel_left`, `panel_right` |
+| Folding parts | `<parent>_screen`, `<parent>_flap` |
+| Compartments | the same `<nn>`, counted from 01 top-left, row by row |
+
+Pivots sit on the real hinge line, or at the slide's closed position.
+
+**Kept images.** For each batch or package, add one before-and-after contact sheet to
+`docs/screenshots/visual-models/`, as a JPEG of 300 KiB or less. Name it after the package, for
+example `wp2-containers-before-after.jpg`. It joins the sheets already there, so a later change can't
+make a model worse unnoticed.
+
+**Room performance budget.**
+- Measure a 40-rack room with typical devices in the app.
+- The target is 60 fps on a mid-range laptop GPU.
+- Record the triangle count, draw calls and texture memory in the hand-off.
+- Any package that adds more than 10 % to the room's triangle count must report this measurement.
+- Instancing, merging and LOD switching belong to D7.
+
+**Thumbnails.** Check whether the model picker shows a preview. If not, that is a D-package (D6),
+not part of model work.
+
+## 8. DCIM data and integrations (design first)
+
+These turn the 3D models from pictures into a DCIM system. Each one changes a schema, an API or a
+GLB extras contract, so each is **T2**:
+1. Write a design note in the owning feature's `docs/` folder.
+2. Wait for the user's approval.
+3. Then build it.
+
+Each package names the files it touches. Don't start code from this brief alone.
+
+| Package | What | Why | Touches | Notes |
+|---|---|---|---|---|
+| **D1: device data** | Per product model: weight (kg), nameplate and typical power (W), heat output (BTU/h, or derive it from watts), airflow direction (front-to-back, back-to-front, side), mounting (rails, shelf, ears, 0U), power inlets (C14 or C20 count) | DCIM capacity planning (space, power, cooling, weight) needs these; today a model carries only shape | `EquipmentProductModel` fields (with `size_reference`, the datasheet), reference-data API, workbook import; defaults per category | Equipment items already have `power_draw_w` and `weight_kg` (`core/labs/models/resource/equipment/equipment.py`), summed in `equipment/queries/placements.py`; DCIM nodes have `watts` and `airflow_cfm`. D1 adds product-model defaults that an item falls back to, as sizes do. Don't duplicate the item fields |
+| **D2: port and outlet anchors** | Each device GLB records named port positions; each PDU records outlet positions: `asset.extras.labmango_ports` = `{"schema_version": 1, "ports": [{"id": "eth1", "kind": "rj45", "face": "rear", "position_m": [x, y, z]}]}` | The cable-tracing layer can end cables on real ports, and power can be traced from PDU outlet to device inlet on A and B feeds | `reference_models.py` (written by the Builder), GLB validation on upload, `visual_models` API, beauty `CableTracingLayer.tsx` | The 0U PDU (C6) and the switches need it first. Ports must be identical in room and detail files |
+| **D3: key cabinet ↔ Keys** | Link a `KeyLocker` to its 3D cabinet: a station or room position and a `visual_model`. Map `KeySlot.number` *n* to compartment `key_<nn>`. The room and station views light each slot from key state: present, out, reserved, lost, disabled | The real cabinet (`keys/docs/locker-integration.md`: CK-GYC20 adapter) already reports custody. The 3D view should show it | `core/labs/models/keys/locker.py`, `keys` public API, the room mapping, beauty Keys page and scene | **Privacy:** a member may see only their own reservations (`keys/docs/spec.md`). The 3D view shows a slot's state, never who holds the key, unless the viewer may see it |
+| **D4: capacity totals** | Per rack: used and free U, power against the PDU or feed rating, heat against cooling, weight against the rack rating. Per room: weight against `Room.floor_load_kn_m2` | The core DCIM planning numbers | `dcim_topology` or `locations` queries, room API, beauty RackInspector and room overlays | Needs D1. Check `equipment/tests/test_rack_mounting.py` and `dcim_topology` for what is already summed |
+| **D5: open #114 items** | Sensors at three heights and measured power per feed (`mount_point` on `ChannelTargetBinding`); perimeter cooling (supply plenum, return path) for the airflow overlay | Professional thermal and power views | `telemetry`, `monitoring`, the rollup job | The proposal is already in `docs/dcim/HANDOFF.md`. It touches the partitioned reading table |
+| **D6: asset labels and thumbnails** | A QR or barcode decal on each placed device, showing its asset tag (drawn by the app, not baked into the shared GLB); preview thumbnails in the model picker | Matches the physical labels scanned with the barcode scanner (A10); a faster model picker | beauty scene and picker; maybe a thumbnail field on `VisualModelAsset` | The label must be per item, not per model, because many items share one GLB |
+| **D7: room-file decisions** | Decide: fix the room-file validator bounds (re-pins all, including legacy `server-rack`); casters and levellers on rack shells (outline change); instancing, merging and LOD switching for big rooms | Open in #113; blocks parts of WP1 | `reference_models.py`, all pins, beauty loaders | A decision note listing the options, cost and risk; then the user's choice |
+
 ## Running packages in parallel
 
+- **WP0** goes first. It touches `textures.py` and many room files, so the others would conflict with it.
 - **WP1, WP2 and WP3** touch different builders. They can run in parallel. All of them edit `room_level_sha256.json`, so on merge, regenerate that file instead of hand-merging it.
 - **WP4, WP5 and WP6** each add their own section and their own batch tuple at the end of `reference_models.py`, and one registry line each. Merge conflicts are then limited to the registry, `CATEGORY_WORDS` and the sha file.
 - Don't start WP4 before the branch features are on `main`, if you need `dual-monitor-arm`. Otherwise, leave A14 for later.
 - WP7 isn't a session of its own: each build package wires its own models.
+- **D-packages** (section 8) start with a design note for the user's approval. Write the notes in parallel with WP1–WP6. Code waits for approval.
 
 ## Appendix A: inspection kit
+
+The repository already has `scripts/visual_models/export_reference_models.py`. It exports both
+levels with a size report and a side-by-side viewer: use it for room-vs-detail comparisons and for
+the validator. Its default three.js URL (unpkg) may be blocked in a cloud session, so pass
+`--three-url` pointing at beauty's `node_modules/three`. The kit below adds what that viewer lacks:
+fixed views, parts opened from the storage spec, close-ups and contact sheets.
 
 The kit is three small files kept outside the repository, in the session's scratchpad:
 
