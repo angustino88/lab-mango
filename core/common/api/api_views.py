@@ -400,9 +400,17 @@ class AppAPIView(APIView):
             and isinstance(payload, Mapping)
             and payload.get("id") is not None
         ):
-            location_path = f"{request_path.rstrip('/')}/{quote(str(payload['id']), safe='')}"
+            location_path = self.created_location_path(payload)
             response["Location"] = self.request.build_absolute_uri(location_path)
         return response
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        """Path of the created resource for ``Location`` (HTTP-4): by default the collection path plus ``id``.
+
+        Override when the created resource lives at another route, so ``Location`` always resolves.
+        """
+        request_path = getattr(self.request, "path", "")
+        return f"{request_path.rstrip('/')}/{quote(str(payload['id']), safe='')}"
 
     async def respond_async(self, operation: Callable[[], Response]) -> Response:
         """Build a DRF response from synchronous request work."""

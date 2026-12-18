@@ -31,6 +31,12 @@ urlpatterns = [
     ),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
+# Unknown routes and errors outside DRF views: JSON envelope on API paths (ERR-8), Django pages elsewhere.
+handler400 = "core.common.api.error_views.bad_request"
+handler403 = "core.common.api.error_views.permission_denied"
+handler404 = "core.common.api.error_views.page_not_found"
+handler500 = "core.common.api.error_views.server_error"
+
 if not settings.ENTRA_SSO_ONLY:
     urlpatterns += [path("accounts/", include("allauth.urls"))]
 

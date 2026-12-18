@@ -12,6 +12,9 @@ from core.labs.models import EquipmentCategory, EquipmentKind
 from tests.factories import create_computing_equipment
 
 ROOT = "/api/labs/"
+RS_KEY_1 = "0b6d8f4a-2c1e-4f3a-8d5b-7e9a1c3f5b01"
+RS_KEY_2 = "0b6d8f4a-2c1e-4f3a-8d5b-7e9a1c3f5b02"
+RS_KEY_3 = "0b6d8f4a-2c1e-4f3a-8d5b-7e9a1c3f5b03"
 User = get_user_model()
 
 
@@ -52,7 +55,7 @@ def test_reserve_list_change_hand_over(coord, items):
     assert (
         coord.post(ROOT + "equipment-reservations", body, format="json").status_code == 400
     )  # Idempotency-Key required
-    created = coord.post(ROOT + "equipment-reservations", body, format="json", HTTP_IDEMPOTENCY_KEY="rs-1")
+    created = coord.post(ROOT + "equipment-reservations", body, format="json", HTTP_IDEMPOTENCY_KEY=RS_KEY_1)
     assert created.status_code == 201, created.data
     slip = created.data["data"]
     assert len(slip["reservations"]) == 2 and slip["loans"] == []
@@ -82,9 +85,9 @@ def test_reserve_list_change_hand_over(coord, items):
 def test_conflict_and_cancel(coord, items):
     starts_at, ends_at = _window()
     body = {"equipment_ids": [items[0].pk], "starts_at": starts_at, "ends_at": ends_at, "borrower_name": "Anna"}
-    slip = coord.post(ROOT + "equipment-reservations", body, format="json", HTTP_IDEMPOTENCY_KEY="rs-2").data["data"]
+    slip = coord.post(ROOT + "equipment-reservations", body, format="json", HTTP_IDEMPOTENCY_KEY=RS_KEY_2).data["data"]
     clash = coord.post(
-        ROOT + "equipment-reservations", {**body, "borrower_name": "Ben"}, format="json", HTTP_IDEMPOTENCY_KEY="rs-3"
+        ROOT + "equipment-reservations", {**body, "borrower_name": "Ben"}, format="json", HTTP_IDEMPOTENCY_KEY=RS_KEY_3
     )
     assert clash.status_code == 409 and clash.data["error"]["code"] == "booking_conflict"
     assert (

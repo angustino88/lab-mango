@@ -90,6 +90,13 @@ class LoanIdempotencyKeyRequired(BadRequest):
     default_message = "Send an Idempotency-Key header with this request."
 
 
+class InvalidIdempotencyKey(BadRequest):
+    """Raised when the Idempotency-Key header is not a UUID (request standard WRT-8)."""
+
+    code = "invalid_idempotency_key"
+    default_message = "Idempotency-Key must be a UUID."
+
+
 class SkuAlreadyExists(Conflict):
     """Raised when an active equipment record already uses the requested SKU."""
 
@@ -106,6 +113,7 @@ __all__ = [
     "EquipmentNotOnLoan",
     "EquipmentOnLoan",
     "InvalidEquipmentStatus",
+    "InvalidIdempotencyKey",
     "LoanIdempotencyKeyRequired",
     "LoanIdempotencyKeyReuse",
     "ReservationConflict",

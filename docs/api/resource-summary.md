@@ -64,10 +64,9 @@ the experimental combined dashboard/resource-summary path is removed before rele
 
 ## Known integration gap
 
-Default test settings do not enable the existing request-correlation middleware
-or shared exception handler. Contract tests explicitly enable both. Runtime
-settings wiring must be verified separately; this change does not alter global
-middleware, permissions, or exception handling.
+The request-correlation middleware is now in the base `MIDDLEWARE` (first entry), so every
+response carries `X-Request-ID`, and `config/urls.py` routes unknown API paths and errors outside
+DRF views to the JSON error envelope (`core/common/api/error_views.py`).
 
 ## Review and handoff
 
