@@ -1,87 +1,25 @@
-"""Initial Labs schema (ADR 010, regenerated 2026-12-03 as one file per app; no deployed database).
+"""Initial Labs schema (ADR 005: one initial migration per app; ADR 010).
 
-Hand-written: the pg_trgm and btree_gist extensions (first; reverse is a no-op because extensions are
-database-wide).
-Hand-written (last): append-only and immutability triggers for requisition audit events, documents and goods
-receipts; the four default requisition priorities; the v1 telemetry metrics.
-Hand-written (end): the seeded currency list with its default (core/labs/features/currencies/docs/architecture.md).
-Hand-written (after those): the range-partitioned `labs_telemetryreading` table (the model is `managed = False`;
-partitions for the last 2 days and the next 7, a default partition, no foreign keys: an append-only snapshot
-written only by ingest), the default telemetry thresholds and the `energy_wh` metric
-(docs/proposals/environment-telemetry.md). The DCIM topology tables follow
-(core/labs/features/dcim_topology/docs/architecture.md).
+Regenerated 2026-12-18 with `makemigrations labs` on a blank database (none is deployed), replacing the folded
+history of earlier 0001/0002/0003 files. Everything below is generated except these hand-written parts, kept
+unchanged from the previous file:
 
-Written plan (AGENTS.md rule 6), 2026-12-06: `0002_telemetry_history` and `0003_dcim_topology` are folded in
-here, operations unchanged and in their original order, under ADR 005 (one initial migration per app; no
-deployed database). Verified by migrating two fresh databases, before and after the fold, and comparing
-`pg_dump --schema-only` and the seeded metrics and thresholds: identical. A local database that already applied
-0002/0003 needs `migrate labs zero` and a fresh migrate (or deleting those two `django_migrations` rows, since
-the schema is the same). The two telemetry un-seed steps now run deferred FK checks immediately, as
-`remove_metrics` does: without it the reverse failed ("pending trigger events"), before the fold as well.
-Rollback: `migrate labs zero` (checked), or restore the two files from git history.
+- First: the pg_trgm and btree_gist extensions (reverse is a no-op because extensions are database-wide). The
+  trigram indexes and the exclusion constraints (bookings, key bookings, rack positions) need them.
+- Last, in this order: append-only and immutability triggers for requisition audit events, documents and goods
+  receipts; the four default requisition priorities; the v1 telemetry metrics; the range-partitioned
+  `labs_telemetryreading` table (the model is `managed = False`; partitions for the last 2 days and the next 7, a
+  default partition, no foreign keys: an append-only snapshot written only by ingest,
+  docs/proposals/environment-telemetry.md); the default telemetry thresholds and the `energy_wh` metric; the
+  seeded currency list with its default (core/labs/features/currencies/docs/architecture.md).
 
-Written plan (AGENTS.md rule 6), 2026-12-14: `0002_requisition_collaborators` is folded in the same way (no
-deployed database): the `access` audit action is added to `RequisitionAuditEvent.action`'s choices, and the
-`RequisitionCollaborator` table is created last, as 0002 did. Verified by migrating two fresh databases, before
-and after the fold, and comparing `pg_dump --schema-only`: identical. A local database that already applied
-0002 only needs its `django_migrations` row deleted (the schema is the same). Rollback: restore 0002 from git
-history.
+The un-seed steps run deferred FK checks immediately so `migrate labs zero` can alter the tables afterwards.
 
-Written plan (AGENTS.md rule 6), 2026-12-14 (second fold): the receiving follow-ups are folded in the same way.
-New choices are added in place (requisition status `returned`, five audit actions, two document types); the
-`RequisitionApproval` table, `Requisition.amendment_number` and `returned_at`, `RequisitionItem.quantity_closed`
-and their constraints are appended last, in the order `makemigrations` produced them. Verified by migrating two
-fresh databases, before and after the fold, and comparing `pg_dump --schema-only`: identical.
-2026-12-15 (order changes): `RequisitionItem.close_reason` and `replaces` (a replacement line points at the line it
-replaces) with two check constraints, the `replace` audit action and the `supplier_notice` document type are
-folded in the same way (choices in place, fields and constraints after `quantity_closed`); `makemigrations --check`
-is clean afterwards. Rollback: restore this file from git history and recreate the database (none is deployed).
-2026-12-15: `RequisitionApproval.approvers` (the chosen approvers, a many-to-many table) is added after the
-approval's foreign keys, as `makemigrations` produced it; `makemigrations --check` is clean afterwards.
-2026-12-15 (source unit): `Requisition.source_department` and `source_group` (foreign keys to the labs Department
-and Group an internal transfer comes from, PROTECT) with two check constraints (only transfers name a source; a
-group needs its department) are appended last, as `makemigrations` produced them; `makemigrations --check` is
-clean afterwards. Rollback: restore this file from git history and recreate the database (none is deployed).
-2026-12-15 (flexible source): `Requisition.source_user` (FK to the user, PROTECT) and `source_name` (typed-in team or
-person outside Lab Mango) follow `source_group`; `requisition_source_only_for_transfers` covers them and
-`requisition_source_single_kind` (one kind of source at most) is appended last; `makemigrations --check` is clean.
-
-Written plan (AGENTS.md rule 6), 2026-12-15: `0002_audit_sessions_and_scoped_reconciliation` and
-`0002_interactive_3d_storage` (two parallel 0002 leaves from separate branches) are folded in at the end, in
-that order, operations unchanged, under ADR 005 (one initial migration per app; no deployed database; the
-database is fresh). Verified by migrating two fresh databases, before and after the fold, and comparing
-`pg_dump --schema-only`: identical. Rollback: restore the two files from git history.
-2026-12-15 (merge of main into the requisitions branch): the requisition operations above and the audit-session
-and 3D-storage operations from main touch separate tables, so both are kept, main's appended after this branch's;
-`makemigrations --check` is clean and a fresh database migrates.
-
-Written plan (AGENTS.md rule 6), 2026-12-15: `0003_bench_setup_templates` (additive: the BenchSetupTemplate and
-BenchSetupTemplateItem tables, core/labs/features/benches/docs/bench-setup-templates.md) is folded in at the
-end, operations unchanged, under ADR 005. Verified by migrating two fresh databases, before and after the fold,
-and comparing `pg_dump --schema-only`: identical. Rollback: restore the file from git history.
-
-Written plan (AGENTS.md rule 6), 2026-12-16: the key locker branch's `0002_key_management` (KeyLocker, KeySlot,
-LabKey, KeyBooking with the `key_booking_no_overlap` exclusion constraint, KeyLoan with `key_loan_one_open`,
-KeyEvent, KeyWriteReceipt) and `0003_key_locker_devices` (KeyLockerDevice, slot, tag and person bindings,
-KeyDeviceObservation; core/labs/features/keys/docs/locker-integration.md) are folded in at the end, in that
-order, operations unchanged, under ADR 005 (additive tables only; no deployed database). The exclusion
-constraint uses the btree_gist extension created first in this file. Verified by migrating two fresh databases,
-before and after the fold, and comparing `pg_dump --schema-only`: identical; `makemigrations --check` is clean.
-A local database that applied those two files only needs their `django_migrations` rows deleted (the schema is
-the same). Rollback: restore the two files from git history.
-
-Written plan (AGENTS.md rule 6), 2026-12-16: `0002_station_kind_rack_shelves` (StationType `kind` and
-`default_rack_units`, Bench `rack_unit`, `rack_unit_height` and `rack_face`, and their four constraints) is folded in
-at the end under ADR 005, operations unchanged, without its data step: the database is blank, so there are no station
-types to classify (new types are classified by `create_station_type`). Verified by migrating two fresh databases,
-before and after the fold, and comparing `pg_dump --schema-only`: identical. Rollback: restore 0002 from git history.
-
-Written plan (AGENTS.md rule 6), 2026-12-18: `0002_service_record_unique_event` (the
-`service_record_unique_event` unique constraint), `0003_bench_booking_series` (BenchBookingSeries, BenchBooking.series
-and the six series constraints), `0004_bench_booking_limit` (BenchBookingLimit) and `0005_booking_calendar_feed`
-(BookingCalendarFeed) are folded in at the end, in that order, operations unchanged, under ADR 005 (one initial
-migration per app; the database is blank). A local database that applied those four files only needs their
-`django_migrations` rows deleted (the schema is the same). Rollback: restore the four files from git history.
+Written plan (AGENTS.md rule 6), 2026-12-18: verified by migrating two blank databases, one with the previous
+file and one with this one, and comparing `pg_dump --schema-only` (columns compared per table, since generated
+order differs) and the seeded rows; `makemigrations --check` is clean; `migrate labs zero` and back succeeds.
+A local database that applied the previous 0001 has the same schema and needs nothing. Rollback: restore the
+previous file from git history and recreate the database.
 """
 
 import datetime
@@ -395,6 +333,43 @@ class Migration(migrations.Migration):
     operations = [
         migrations.RunSQL("CREATE EXTENSION IF NOT EXISTS pg_trgm;", reverse_sql=migrations.RunSQL.noop),
         migrations.RunSQL("CREATE EXTENSION IF NOT EXISTS btree_gist;", reverse_sql=migrations.RunSQL.noop),
+        migrations.CreateModel(
+            name="TelemetryReading",
+            fields=[
+                (
+                    "pk",
+                    models.CompositePrimaryKey(
+                        "observed_at",
+                        "id",
+                        blank=True,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("id", models.BigIntegerField()),
+                ("observed_at", models.DateTimeField()),
+                ("received_at", models.DateTimeField()),
+                ("value", models.DecimalField(decimal_places=4, max_digits=14)),
+                ("sample_id", models.UUIDField()),
+                (
+                    "profile_version",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "quality",
+                    models.CharField(
+                        choices=[("ok", "OK"), ("suspect", "Suspect")],
+                        default="ok",
+                        max_length=16,
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "labs_telemetryreading",
+                "managed": False,
+            },
+        ),
         migrations.CreateModel(
             name="Equipment",
             fields=[
@@ -797,6 +772,41 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
+            name="KeyLocker",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100, unique=True)),
+                ("location", models.CharField(blank=True, default="", max_length=120)),
+            ],
+            options={
+                "ordering": ("name", "id"),
+            },
+        ),
+        migrations.CreateModel(
             name="TelemetryChannel",
             fields=[
                 (
@@ -938,6 +948,55 @@ class Migration(migrations.Migration):
                 ),
                 ("first_seen_at", models.DateTimeField(blank=True, null=True)),
                 ("last_seen_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "poll_interval_s",
+                    models.PositiveIntegerField(
+                        default=10,
+                        help_text="Gateways: how often it polls its sources (seconds); sent in its configuration.",
+                    ),
+                ),
+                (
+                    "push_interval_s",
+                    models.PositiveIntegerField(
+                        default=10,
+                        help_text="Gateways: how often it sends readings (seconds); sent in its configuration.",
+                    ),
+                ),
+                (
+                    "connectivity",
+                    models.CharField(
+                        choices=[
+                            ("online", "Online"),
+                            ("stale", "Stale"),
+                            ("offline", "Offline"),
+                            ("unknown", "Unknown"),
+                        ],
+                        default="unknown",
+                        help_text="Last connectivity published (health sweep); the live value is derived on read.",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "connectivity_changed_at",
+                    models.DateTimeField(blank=True, null=True),
+                ),
+                (
+                    "scan_requested_at",
+                    models.DateTimeField(
+                        blank=True,
+                        help_text="Sources: staff asked its gateway to probe it; cleared when a probe arrives.",
+                        null=True,
+                    ),
+                ),
+                (
+                    "last_probe",
+                    models.JSONField(
+                        blank=True,
+                        default=dict,
+                        help_text="Sources: kind-specific probe findings (Modbus: unit IDs that answered).",
+                    ),
+                ),
+                ("last_probe_at", models.DateTimeField(blank=True, null=True)),
                 (
                     "creator",
                     models.ForeignKey(
@@ -1202,6 +1261,71 @@ class Migration(migrations.Migration):
                 ("required_utilities", models.JSONField(blank=True, default=dict)),
                 ("commissioning_date", models.DateField(blank=True, null=True)),
                 (
+                    "surface_width_mm",
+                    models.IntegerField(
+                        blank=True,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(100),
+                            django.core.validators.MaxValueValidator(10000),
+                        ],
+                    ),
+                ),
+                (
+                    "surface_depth_mm",
+                    models.IntegerField(
+                        blank=True,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(100),
+                            django.core.validators.MaxValueValidator(10000),
+                        ],
+                    ),
+                ),
+                (
+                    "shelf_count",
+                    models.PositiveSmallIntegerField(
+                        db_default=0,
+                        default=0,
+                        validators=[django.core.validators.MaxValueValidator(4)],
+                    ),
+                ),
+                (
+                    "layout_version",
+                    models.PositiveIntegerField(db_default=0, default=0, editable=False),
+                ),
+                (
+                    "rack_unit",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(1),
+                            django.core.validators.MaxValueValidator(60),
+                        ],
+                    ),
+                ),
+                (
+                    "rack_unit_height",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(1),
+                            django.core.validators.MaxValueValidator(60),
+                        ],
+                    ),
+                ),
+                (
+                    "rack_face",
+                    models.CharField(
+                        blank=True,
+                        choices=[("front", "Front"), ("rear", "Rear")],
+                        default="",
+                        max_length=8,
+                    ),
+                ),
+                (
                     "creator",
                     models.ForeignKey(
                         blank=True,
@@ -1235,39 +1359,104 @@ class Migration(migrations.Migration):
                         to=settings.AUTH_USER_MODEL,
                     ),
                 ),
-                ("layout_version", models.PositiveIntegerField(db_default=0, default=0, editable=False)),
-                (
-                    "shelf_count",
-                    models.PositiveSmallIntegerField(
-                        db_default=0, default=0, validators=[django.core.validators.MaxValueValidator(4)]
-                    ),
-                ),
-                (
-                    "surface_depth_mm",
-                    models.IntegerField(
-                        blank=True,
-                        null=True,
-                        validators=[
-                            django.core.validators.MinValueValidator(100),
-                            django.core.validators.MaxValueValidator(10000),
-                        ],
-                    ),
-                ),
-                (
-                    "surface_width_mm",
-                    models.IntegerField(
-                        blank=True,
-                        null=True,
-                        validators=[
-                            django.core.validators.MinValueValidator(100),
-                            django.core.validators.MaxValueValidator(10000),
-                        ],
-                    ),
-                ),
             ],
             options={
                 "verbose_name_plural": "benches",
                 "ordering": ("sku",),
+            },
+        ),
+        migrations.CreateModel(
+            name="BenchBookingSeries",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("reason", models.TextField(blank=True, default="")),
+                (
+                    "weekdays",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.PositiveSmallIntegerField(),
+                        help_text="ISO weekdays the series repeats on: 1 = Monday ... 7 = Sunday.",
+                        size=None,
+                    ),
+                ),
+                (
+                    "interval_weeks",
+                    models.PositiveSmallIntegerField(default=1, help_text="1 = every week, 2 = every other week."),
+                ),
+                (
+                    "starts_on",
+                    models.DateField(help_text="First date the rule may produce, in time_zone."),
+                ),
+                (
+                    "ends_on",
+                    models.DateField(help_text="Last date the rule may produce, in time_zone (inclusive)."),
+                ),
+                ("start_time", models.TimeField()),
+                ("end_time", models.TimeField()),
+                ("time_zone", models.CharField(max_length=64)),
+                ("idempotency_key", models.UUIDField(blank=True, null=True)),
+                (
+                    "request_hash",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "bench",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="booking_series",
+                        to="labs.bench",
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-created",),
             },
         ),
         migrations.CreateModel(
@@ -1395,6 +1584,17 @@ class Migration(migrations.Migration):
                         on_delete=django.db.models.deletion.SET_NULL,
                         related_name="requested_%(class)ss",
                         to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "series",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="The recurring series this booking was created from, if any.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="bookings",
+                        to="labs.benchbookingseries",
                     ),
                 ),
             ],
@@ -1664,6 +1864,169 @@ class Migration(migrations.Migration):
                 "ordering": ("name",),
             },
         ),
+        migrations.CreateModel(
+            name="BenchSetupTemplate",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("name", models.CharField(max_length=255, unique=True)),
+                ("description", models.TextField(blank=True, default="")),
+                ("is_active", models.BooleanField(db_index=True, default=True)),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "bench_type",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="The kind of bench this set-up is for; optional.",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="setup_templates",
+                        to="labs.benchtype",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("name", "pk"),
+            },
+        ),
+        migrations.CreateModel(
+            name="BenchBookingLimit",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "max_horizon_days",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="How many days ahead a booking may start.",
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(1)],
+                    ),
+                ),
+                (
+                    "max_active_bookings",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="Upcoming or running bookings one person may hold on benches this rule covers.",
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(1)],
+                    ),
+                ),
+                (
+                    "max_hours_per_week",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="Booked hours one person may hold per calendar week (Monday to Sunday, local time).",
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(1)],
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "bench_type",
+                    models.OneToOneField(
+                        blank=True,
+                        help_text="Empty: the default for benches whose type has no row of its own.",
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="booking_limit",
+                        to="labs.benchtype",
+                    ),
+                ),
+            ],
+        ),
         migrations.AddField(
             model_name="bench",
             name="type",
@@ -1674,6 +2037,30 @@ class Migration(migrations.Migration):
                 related_name="benches",
                 to="labs.benchtype",
             ),
+        ),
+        migrations.CreateModel(
+            name="BookingCalendarFeed",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("token_hash", models.CharField(max_length=64, unique=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "user",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="booking_calendar_feed",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
         ),
         migrations.CreateModel(
             name="BookingOutcomeObservation",
@@ -2202,6 +2589,136 @@ class Migration(migrations.Migration):
                 to="labs.country",
             ),
         ),
+        migrations.CreateModel(
+            name="Currency",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "code",
+                    models.CharField(
+                        help_text="ISO 4217 code, e.g. EUR, USD, VND.",
+                        max_length=3,
+                        unique=True,
+                        validators=[
+                            django.core.validators.RegexValidator(
+                                "^[A-Z]{3}$",
+                                "Use a three-letter upper-case ISO 4217 code, e.g. EUR.",
+                            )
+                        ],
+                    ),
+                ),
+                (
+                    "name",
+                    models.CharField(help_text="Display name, e.g. Euro.", max_length=64),
+                ),
+                (
+                    "symbol",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Display symbol, e.g. €.",
+                        max_length=8,
+                    ),
+                ),
+                (
+                    "minor_units",
+                    models.PositiveSmallIntegerField(
+                        default=2,
+                        help_text="Decimal places shown for amounts (ISO 4217 minor units): 2 for EUR, 0 for JPY and VND.",
+                        validators=[django.core.validators.MaxValueValidator(2)],
+                    ),
+                ),
+                (
+                    "exchange_rate",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=8,
+                        help_text="Units of this currency per 1 unit of the default currency (e.g. 27500 for VND when EUR is default). Display conversion only; leave empty to never convert this currency.",
+                        max_digits=20,
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(Decimal("1E-8"))],
+                    ),
+                ),
+                (
+                    "rate_source",
+                    models.CharField(
+                        choices=[
+                            ("feed", "Daily feed"),
+                            (
+                                "manual",
+                                "Entered by an administrator (the feed leaves it alone)",
+                            ),
+                        ],
+                        default="feed",
+                        help_text="Daily feed: updated from the exchange-rate API each day. Manual: keeps the rate typed here.",
+                        max_length=8,
+                    ),
+                ),
+                (
+                    "rate_updated_at",
+                    models.DateTimeField(blank=True, editable=False, null=True),
+                ),
+                (
+                    "is_active",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Offered for new requisitions and expenses.",
+                    ),
+                ),
+                (
+                    "is_default",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Used when a record is created without a currency.",
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+            ],
+            options={
+                "verbose_name_plural": "currencies",
+                "ordering": ("-is_default", "code"),
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(("code__regex", "^[A-Z]{3}$")),
+                        name="currency_code_iso_format",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("minor_units__lte", 2)),
+                        name="currency_minor_units_lte_2",
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("is_default", True)),
+                        fields=("is_default",),
+                        name="currency_single_default",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("is_default", False), ("is_active", True), _connector="OR"),
+                        name="currency_default_is_active",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("exchange_rate__isnull", True),
+                            ("exchange_rate__gt", 0),
+                            _connector="OR",
+                        ),
+                        name="currency_exchange_rate_positive",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("is_default", False), ("exchange_rate", 1), _connector="OR"),
+                        name="currency_default_rate_is_one",
+                    ),
+                ],
+            },
+        ),
         migrations.AddField(
             model_name="equipment",
             name="department",
@@ -2449,6 +2966,22 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("monitor", models.BooleanField(default=False)),
+                (
+                    "storage_compartment",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Compartment ID (drawer, shelf, locker, tray) within a storage station.",
+                        max_length=64,
+                    ),
+                ),
+                ("layout_x_mm", models.IntegerField(blank=True, null=True)),
+                ("layout_y_mm", models.IntegerField(blank=True, null=True)),
+                ("layout_level", models.SmallIntegerField(blank=True, null=True)),
+                (
+                    "layout_rotation_deg",
+                    models.SmallIntegerField(db_default=0, default=0),
+                ),
                 ("rack_unit", models.PositiveSmallIntegerField(blank=True, null=True)),
                 (
                     "rack_unit_height",
@@ -2462,6 +2995,37 @@ class Migration(migrations.Migration):
                         default="",
                         max_length=8,
                     ),
+                ),
+                (
+                    "rack_mount_type",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("rails", "Rails"),
+                            ("shelf", "Shelf"),
+                            ("ears", "Ears"),
+                            ("zero_u", "0U side channel"),
+                        ],
+                        default="",
+                        max_length=8,
+                    ),
+                ),
+                (
+                    "rack_zero_u_side",
+                    models.CharField(
+                        blank=True,
+                        choices=[("left", "Left"), ("right", "Right")],
+                        default="",
+                        max_length=8,
+                    ),
+                ),
+                (
+                    "rack_depth_mm",
+                    models.PositiveSmallIntegerField(blank=True, null=True),
+                ),
+                (
+                    "rack_shelf_offset_mm",
+                    models.PositiveSmallIntegerField(blank=True, null=True),
                 ),
                 ("assigned_at", models.DateTimeField()),
                 ("unassigned_at", models.DateTimeField(blank=True, null=True)),
@@ -2507,10 +3071,6 @@ class Migration(migrations.Migration):
                         verbose_name="Last modified by",
                     ),
                 ),
-                ("layout_level", models.SmallIntegerField(blank=True, null=True)),
-                ("layout_rotation_deg", models.SmallIntegerField(db_default=0, default=0)),
-                ("layout_x_mm", models.IntegerField(blank=True, null=True)),
-                ("layout_y_mm", models.IntegerField(blank=True, null=True)),
             ],
             options={
                 "base_manager_name": "all_placements",
@@ -3561,6 +4121,35 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
+                    "width_mm",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        help_text="Published width, side to side (mm).",
+                        null=True,
+                    ),
+                ),
+                (
+                    "depth_mm",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        help_text="Published depth, front to back (mm).",
+                        null=True,
+                    ),
+                ),
+                (
+                    "height_mm",
+                    models.PositiveIntegerField(blank=True, help_text="Published height (mm).", null=True),
+                ),
+                (
+                    "size_reference",
+                    models.URLField(
+                        blank=True,
+                        default="",
+                        help_text="Datasheet or manufacturer page the size comes from.",
+                        max_length=500,
+                    ),
+                ),
+                (
                     "creator",
                     models.ForeignKey(
                         blank=True,
@@ -3694,6 +4283,109 @@ class Migration(migrations.Migration):
                 related_name="%(app_label)s_%(class)s_equipment",
                 to="labs.equipmenttype",
             ),
+        ),
+        migrations.CreateModel(
+            name="BenchSetupTemplateItem",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("position", models.PositiveSmallIntegerField(default=0)),
+                (
+                    "label",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Shown instead of the criteria.",
+                        max_length=255,
+                    ),
+                ),
+                ("quantity", models.PositiveSmallIntegerField(default=1)),
+                ("is_optional", models.BooleanField(default=False)),
+                (
+                    "template",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="items",
+                        to="labs.benchsetuptemplate",
+                    ),
+                ),
+                (
+                    "category",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmentcategory",
+                    ),
+                ),
+                (
+                    "kind",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmentkind",
+                    ),
+                ),
+                (
+                    "manufacturer",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmentmanufacturer",
+                    ),
+                ),
+                (
+                    "product_model",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmentproductmodel",
+                    ),
+                ),
+                (
+                    "equipment_type",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.equipmenttype",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("template_id", "position", "pk"),
+            },
         ),
         migrations.CreateModel(
             name="ExpectedDevice",
@@ -4073,6 +4765,584 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.CreateModel(
+            name="KeyBooking",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("starts_at", models.DateTimeField()),
+                ("ends_at", models.DateTimeField()),
+                ("cancelled_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "owner",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="key_bookings",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("starts_at", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyLoan",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("holder_name", models.CharField(max_length=150)),
+                ("checked_out_at", models.DateTimeField()),
+                ("due_at", models.DateTimeField()),
+                ("closed_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "close_reason",
+                    models.CharField(
+                        blank=True,
+                        choices=[("returned", "Returned"), ("lost", "Lost")],
+                        default="",
+                        max_length=8,
+                    ),
+                ),
+                (
+                    "booking",
+                    models.OneToOneField(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="loan",
+                        to="labs.keybooking",
+                    ),
+                ),
+                (
+                    "holder",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="key_loans",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-checked_out_at", "-id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyLockerDevice",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "vendor",
+                    models.CharField(
+                        choices=[("simulator", "Simulator"), ("cykeo", "Cykeo")],
+                        max_length=20,
+                    ),
+                ),
+                ("external_id", models.CharField(max_length=100)),
+                (
+                    "mode",
+                    models.CharField(
+                        choices=[
+                            ("disabled", "Disabled: reports are refused"),
+                            (
+                                "observe",
+                                "Observe: reports are stored and evaluated, custody is not changed",
+                            ),
+                            (
+                                "apply",
+                                "Apply: matching reports open and close checkouts",
+                            ),
+                        ],
+                        default="observe",
+                        max_length=10,
+                    ),
+                ),
+                (
+                    "poll_cursor",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Vendor cursor after the last stored event (polling).",
+                        max_length=200,
+                    ),
+                ),
+                ("last_sequence", models.BigIntegerField(blank=True, null=True)),
+                (
+                    "last_event_at",
+                    models.DateTimeField(
+                        blank=True,
+                        help_text="Device time of the latest report.",
+                        null=True,
+                    ),
+                ),
+                (
+                    "last_received_at",
+                    models.DateTimeField(
+                        blank=True,
+                        help_text="Server time of the latest report.",
+                        null=True,
+                    ),
+                ),
+                (
+                    "locker",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="device",
+                        to="labs.keylocker",
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="KeyDeviceObservation",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("external_event_id", models.CharField(max_length=100)),
+                ("sequence", models.BigIntegerField(blank=True, null=True)),
+                (
+                    "kind",
+                    models.CharField(
+                        choices=[
+                            ("key_removed", "Key removed"),
+                            ("key_returned", "Key returned"),
+                            ("door_opened", "Door opened"),
+                            ("door_closed", "Door closed"),
+                            ("access_denied", "Access denied"),
+                            ("online", "Device online"),
+                            ("offline", "Device offline"),
+                            ("other", "Other"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "external_slot",
+                    models.CharField(blank=True, default="", max_length=50),
+                ),
+                ("tag", models.CharField(blank=True, default="", max_length=100)),
+                (
+                    "external_person",
+                    models.CharField(blank=True, default="", max_length=100),
+                ),
+                ("occurred_at", models.DateTimeField(help_text="Device clock.")),
+                (
+                    "received_at",
+                    models.DateTimeField(help_text="Server clock when stored."),
+                ),
+                ("payload_hash", models.CharField(max_length=64)),
+                (
+                    "payload",
+                    models.JSONField(
+                        blank=True,
+                        default=dict,
+                        encoder=django.core.serializers.json.DjangoJSONEncoder,
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("applied", "Applied"),
+                            ("observed", "Observed only"),
+                            ("ignored", "No custody change"),
+                            ("needs_review", "Needs review"),
+                            ("resolved", "Resolved by an operator"),
+                        ],
+                        default="pending",
+                        max_length=15,
+                    ),
+                ),
+                ("outcome", models.CharField(blank=True, default="", max_length=40)),
+                ("processed_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "resolution_note",
+                    models.CharField(blank=True, default="", max_length=500),
+                ),
+                (
+                    "resolved_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="resolved_key_observations",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "loan",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="observations",
+                        to="labs.keyloan",
+                    ),
+                ),
+                (
+                    "device",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="observations",
+                        to="labs.keylockerdevice",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("occurred_at", "sequence", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyPersonBinding",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "vendor",
+                    models.CharField(
+                        choices=[("simulator", "Simulator"), ("cykeo", "Cykeo")],
+                        max_length=20,
+                    ),
+                ),
+                ("external_person", models.CharField(max_length=100)),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="key_person_bindings",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="KeySlot",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "number",
+                    models.PositiveSmallIntegerField(help_text="Position printed on the locker, starting at 1."),
+                ),
+                (
+                    "locker",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="slots",
+                        to="labs.keylocker",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("locker", "number"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyEvent",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("actor_name", models.CharField(max_length=150)),
+                (
+                    "action",
+                    models.CharField(
+                        choices=[
+                            ("locker_created", "Locker created"),
+                            ("key_assigned", "Key assigned"),
+                            ("key_updated", "Key updated"),
+                            ("booked", "Booked"),
+                            ("cancelled", "Booking cancelled"),
+                            ("checked_out", "Checked out"),
+                            ("returned", "Returned"),
+                            ("lost", "Reported lost"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "holder_name",
+                    models.CharField(blank=True, default="", max_length=150),
+                ),
+                (
+                    "details",
+                    models.JSONField(
+                        blank=True,
+                        default=dict,
+                        encoder=django.core.serializers.json.DjangoJSONEncoder,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="key_events",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "locker",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="events",
+                        to="labs.keylocker",
+                    ),
+                ),
+                (
+                    "slot",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="events",
+                        to="labs.keyslot",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-created_at", "-id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeySlotBinding",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("external_slot", models.CharField(max_length=50)),
+                (
+                    "device",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="slot_bindings",
+                        to="labs.keylockerdevice",
+                    ),
+                ),
+                (
+                    "slot",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="device_binding",
+                        to="labs.keyslot",
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="KeyWriteReceipt",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("key", models.CharField(max_length=36)),
+                ("operation", models.CharField(max_length=40)),
+                ("request_hash", models.CharField(max_length=64)),
+                ("status_code", models.PositiveSmallIntegerField()),
+                ("response_body", models.JSONField()),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("expires_at", models.DateTimeField()),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="key_write_receipts",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="LabKey",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("code", models.CharField(max_length=50, unique=True)),
+                ("name", models.CharField(max_length=100)),
+                ("category", models.CharField(blank=True, default="", max_length=40)),
+                ("is_enabled", models.BooleanField(default=True)),
+                (
+                    "slot",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="key",
+                        to="labs.keyslot",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("code",),
+            },
+        ),
+        migrations.CreateModel(
+            name="KeyTagBinding",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "vendor",
+                    models.CharField(
+                        choices=[("simulator", "Simulator"), ("cykeo", "Cykeo")],
+                        max_length=20,
+                    ),
+                ),
+                ("tag", models.CharField(max_length=100)),
+                (
+                    "key",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="tag_binding",
+                        to="labs.labkey",
+                    ),
+                ),
+            ],
+        ),
+        migrations.AddField(
+            model_name="keyloan",
+            name="key",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="loans",
+                to="labs.labkey",
+            ),
+        ),
+        migrations.AddField(
+            model_name="keybooking",
+            name="key",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="bookings",
+                to="labs.labkey",
+            ),
+        ),
+        migrations.CreateModel(
             name="LaboratoryAvailabilityObservation",
             fields=[
                 (
@@ -4348,6 +5618,17 @@ class Migration(migrations.Migration):
                 null=True,
                 on_delete=django.db.models.deletion.SET_NULL,
                 related_name="%(class)ss",
+                to="labs.labproject",
+            ),
+        ),
+        migrations.AddField(
+            model_name="benchbookingseries",
+            name="project",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="bench_booking_series",
                 to="labs.labproject",
             ),
         ),
@@ -4832,6 +6113,262 @@ class Migration(migrations.Migration):
                 related_name="licenses",
                 to="labs.licensecategory",
             ),
+        ),
+        migrations.CreateModel(
+            name="AuditSession",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
+                ),
+                ("title", models.CharField(max_length=160)),
+                ("notes", models.TextField(blank=True, default="")),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("in_progress", "In progress"),
+                            ("completed", "Completed"),
+                            ("cancelled", "Cancelled"),
+                        ],
+                        db_index=True,
+                        default="in_progress",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "scope_kind",
+                    models.CharField(
+                        choices=[
+                            ("container", "Space / setup"),
+                            ("filter", "Category / group"),
+                            ("custom", "Selected resources"),
+                            ("all", "All inventory"),
+                        ],
+                        db_index=True,
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "include_descendants",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Expand container roots (or selected container resources) to include nested children.",
+                    ),
+                ),
+                (
+                    "include_licenses",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Include licenses actively assigned to equipment in the audited subtree.",
+                    ),
+                ),
+                (
+                    "resource_types",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.CharField(
+                            choices=[
+                                ("equipment", "Equipment"),
+                                ("bench", "Bench"),
+                                ("station", "Station"),
+                                ("room", "Room"),
+                                ("license", "License"),
+                            ],
+                            max_length=16,
+                        ),
+                        blank=True,
+                        default=list,
+                        size=None,
+                    ),
+                ),
+                (
+                    "include_inactive",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Include retired, lost, planned, or transferred-out resources in expected scope.",
+                    ),
+                ),
+                ("started_at", models.DateTimeField(default=django.utils.timezone.now)),
+                ("completed_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "idempotency_key",
+                    models.CharField(blank=True, editable=False, max_length=128, null=True),
+                ),
+                (
+                    "request_hash",
+                    models.CharField(blank=True, default="", editable=False, max_length=64),
+                ),
+                (
+                    "completed_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="completed_audit_sessions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "owner",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="owned_audit_sessions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "source_session",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="followup_sessions",
+                        to="labs.auditsession",
+                    ),
+                ),
+                (
+                    "started_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="started_audit_sessions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "root_bench",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.bench",
+                    ),
+                ),
+                (
+                    "bench_group",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.benchgroup",
+                    ),
+                ),
+                (
+                    "root_building",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.building",
+                    ),
+                ),
+                (
+                    "department",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.department",
+                    ),
+                ),
+                (
+                    "equipment_category",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.equipmentcategory",
+                    ),
+                ),
+                (
+                    "equipment_kind",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.equipmentkind",
+                    ),
+                ),
+                (
+                    "group",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.group",
+                    ),
+                ),
+                (
+                    "license_category",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_sessions",
+                        to="labs.licensecategory",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-started_at", "-id"),
+            },
         ),
         migrations.CreateModel(
             name="LicenseCheck",
@@ -6203,6 +7740,15 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
+                    "source_name",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Internal transfer: a team or person outside Lab Mango the goods come from (typed in).",
+                        max_length=255,
+                    ),
+                ),
+                (
                     "needed_by_date",
                     models.DateField(blank=True, help_text="Date the lab needs the goods.", null=True),
                 ),
@@ -6251,6 +7797,21 @@ class Migration(migrations.Migration):
                 ("notes", models.TextField(blank=True, default="")),
                 ("version", models.PositiveIntegerField(default=1)),
                 (
+                    "amendment_number",
+                    models.PositiveIntegerField(
+                        default=0,
+                        help_text="How many times the order was amended after it was committed (0: never).",
+                    ),
+                ),
+                (
+                    "returned_at",
+                    models.DateTimeField(
+                        blank=True,
+                        help_text="Loan channel: when the equipment was handed back to the lender.",
+                        null=True,
+                    ),
+                ),
+                (
                     "creator",
                     models.ForeignKey(
                         blank=True,
@@ -6272,6 +7833,39 @@ class Migration(migrations.Migration):
                         related_name="%(app_label)s_%(class)s_last_modified_by",
                         to=settings.AUTH_USER_MODEL,
                         verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "source_department",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="Internal transfer: the department the goods come from (required before the transfer is approved).",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.department",
+                    ),
+                ),
+                (
+                    "source_group",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="Internal transfer: the group of the source department the goods come from (optional).",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to="labs.group",
+                    ),
+                ),
+                (
+                    "source_user",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="Internal transfer: the Lab Mango user the goods come from.",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
                     ),
                 ),
             ],
@@ -6347,6 +7941,80 @@ class Migration(migrations.Migration):
             ],
             options={
                 "ordering": ("requisition", "sequence"),
+            },
+        ),
+        migrations.CreateModel(
+            name="RequisitionApproval",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "version",
+                    models.PositiveIntegerField(help_text="Requisition version the request was made for."),
+                ),
+                ("requested_at", models.DateTimeField(auto_now_add=True)),
+                ("note", models.TextField(blank=True, default="")),
+                (
+                    "decision",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("approved", "Approved"),
+                            ("rejected", "Rejected"),
+                            ("withdrawn", "Withdrawn"),
+                        ],
+                        default="",
+                        max_length=10,
+                    ),
+                ),
+                ("decided_at", models.DateTimeField(blank=True, null=True)),
+                ("reason", models.TextField(blank=True, default="")),
+                (
+                    "approvers",
+                    models.ManyToManyField(
+                        blank=True,
+                        help_text="People the requester asked; only they may decide.",
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "decided_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "requested_by",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "requisition",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="approvals",
+                        to="labs.requisition",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("id",),
             },
         ),
         migrations.CreateModel(
@@ -6439,6 +8107,58 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
+            name="RequisitionCollaborator",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "role",
+                    models.CharField(
+                        choices=[("editor", "Editor"), ("viewer", "Viewer")],
+                        max_length=8,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "invited_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "requisition",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="collaborators",
+                        to="labs.requisition",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("id",),
+            },
+        ),
+        migrations.CreateModel(
             name="RequisitionDocument",
             fields=[
                 (
@@ -6473,7 +8193,10 @@ class Migration(migrations.Migration):
                             ("loan_agreement", "Loan / rental agreement"),
                             ("correction", "Correction / cancellation record"),
                             ("order_amendment", "Order amendment / change order"),
-                            ("supplier_notice", "Supplier / company notice (out of stock, discontinued, no vendor)"),
+                            (
+                                "supplier_notice",
+                                "Supplier / company notice (out of stock, discontinued, no vendor)",
+                            ),
                             ("return_record", "Return / handback record"),
                             ("other", "Other"),
                         ],
@@ -6657,6 +8380,34 @@ class Migration(migrations.Migration):
                 ("unit", models.CharField(blank=True, max_length=32, null=True)),
                 ("version", models.PositiveIntegerField(default=1)),
                 (
+                    "quantity_closed",
+                    models.PositiveIntegerField(
+                        default=0,
+                        help_text="Units that will not be delivered (closed short with a reason); they no longer count as outstanding.",
+                    ),
+                ),
+                (
+                    "close_reason",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("out_of_stock", "Out of stock"),
+                            ("no_vendor", "No vendor can supply it"),
+                            ("discontinued", "Discontinued"),
+                            ("short_delivery", "Short delivery accepted"),
+                            (
+                                "supplier_cancelled",
+                                "Cancelled by the supplier or company",
+                            ),
+                            ("not_needed", "No longer needed"),
+                            ("other", "Other"),
+                        ],
+                        default="",
+                        help_text="Why the closed units will not arrive (the latest closure); empty while nothing is closed.",
+                        max_length=32,
+                    ),
+                ),
+                (
                     "creator",
                     models.ForeignKey(
                         blank=True,
@@ -6678,6 +8429,17 @@ class Migration(migrations.Migration):
                         related_name="%(app_label)s_%(class)s_last_modified_by",
                         to=settings.AUTH_USER_MODEL,
                         verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "replaces",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text="The line of the same requisition this line replaces (out of stock, no vendor, discontinued).",
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="replacements",
+                        to="labs.requisitionitem",
                     ),
                 ),
                 (
@@ -7001,7 +8763,8 @@ class Migration(migrations.Migration):
                         verbose_name="modified",
                     ),
                 ),
-                ("resource_object_id", models.CharField(max_length=64)),
+                ("resource_object_id", models.PositiveBigIntegerField()),
+                ("resource_uid", models.UUIDField(db_index=True)),
                 ("audited_at", models.DateTimeField()),
                 (
                     "result",
@@ -7009,9 +8772,10 @@ class Migration(migrations.Migration):
                         choices=[
                             ("PASS", "Pass"),
                             ("FAIL", "Fail"),
+                            ("MISSING", "Missing"),
                             ("NOT_ASSESSED", "Not assessed"),
                         ],
-                        max_length=12,
+                        max_length=16,
                     ),
                 ),
                 ("remarks", models.CharField(blank=True, default="", max_length=255)),
@@ -7063,9 +8827,159 @@ class Migration(migrations.Migration):
                         to="contenttypes.contenttype",
                     ),
                 ),
+                (
+                    "session",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="audits",
+                        to="labs.auditsession",
+                    ),
+                ),
             ],
             options={
                 "ordering": ("-audited_at", "-id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="AuditSessionItem",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("resource_object_id", models.PositiveBigIntegerField()),
+                ("resource_uid", models.UUIDField(db_index=True)),
+                (
+                    "resource_type",
+                    models.CharField(
+                        choices=[
+                            ("equipment", "Equipment"),
+                            ("bench", "Bench"),
+                            ("station", "Station"),
+                            ("room", "Room"),
+                            ("license", "License"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "membership",
+                    models.CharField(
+                        choices=[
+                            ("expected", "Expected"),
+                            ("unexpected", "Unexpected"),
+                        ],
+                        default="expected",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("pass", "Pass"),
+                            ("fail", "Fail"),
+                            ("missing", "Missing"),
+                            ("not_assessed", "Not assessed"),
+                        ],
+                        default="pending",
+                        max_length=16,
+                    ),
+                ),
+                ("expected_parent_uid", models.UUIDField(blank=True, null=True)),
+                (
+                    "expected_sku",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "expected_name",
+                    models.CharField(blank=True, default="", max_length=255),
+                ),
+                (
+                    "expected_serial_number",
+                    models.CharField(blank=True, default="", max_length=128),
+                ),
+                (
+                    "expected_location_path",
+                    models.CharField(blank=True, default="", max_length=255),
+                ),
+                (
+                    "expected_category",
+                    models.CharField(blank=True, default="", max_length=120),
+                ),
+                (
+                    "expected_department",
+                    models.CharField(blank=True, default="", max_length=120),
+                ),
+                (
+                    "expected_group",
+                    models.CharField(blank=True, default="", max_length=120),
+                ),
+                ("scanned_at", models.DateTimeField(blank=True, null=True)),
+                ("remarks", models.CharField(blank=True, default="", max_length=255)),
+                (
+                    "resource_content_type",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="audit_session_items",
+                        to="contenttypes.contenttype",
+                    ),
+                ),
+                (
+                    "scanned_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="scanned_audit_session_items",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "session",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="items",
+                        to="labs.auditsession",
+                    ),
+                ),
+                (
+                    "latest_audit",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="session_items",
+                        to="labs.resourceaudit",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("id",),
             },
         ),
         migrations.CreateModel(
@@ -7628,6 +9542,35 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
+                    "floor_load_kn_m2",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=2,
+                        help_text="Rated distributed floor load in kN/m².",
+                        max_digits=6,
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.01"))],
+                    ),
+                ),
+                (
+                    "geometry",
+                    models.JSONField(
+                        blank=True,
+                        default=dict,
+                        help_text="Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded.",
+                        validators=[core.labs.models.resource.location.room._validate_geometry],
+                    ),
+                ),
+                (
+                    "floor_tiles",
+                    models.JSONField(
+                        blank=True,
+                        default=dict,
+                        help_text="Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded.",
+                        validators=[core.labs.models.resource.location.room._validate_floor_tiles],
+                    ),
+                ),
+                (
                     "coordinate_unit",
                     models.CharField(default="mm", editable=False, max_length=8),
                 ),
@@ -7771,6 +9714,18 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.AddField(
+            model_name="keylocker",
+            name="room",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="Lab room the locker is installed in. Unset when the room is removed.",
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="key_lockers",
+                to="labs.room",
+            ),
+        ),
+        migrations.AddField(
             model_name="equipmentassignment",
             name="room",
             field=models.ForeignKey(
@@ -7778,6 +9733,408 @@ class Migration(migrations.Migration):
                 null=True,
                 on_delete=django.db.models.deletion.PROTECT,
                 related_name="equipment_placements",
+                to="labs.room",
+            ),
+        ),
+        migrations.CreateModel(
+            name="DcimInfrastructureNode",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "code",
+                    models.CharField(
+                        help_text="Short unique facility identifier inside the room, e.g. PDU-A1 or CRAC-01.",
+                        max_length=32,
+                    ),
+                ),
+                ("name", models.CharField(max_length=120)),
+                (
+                    "kind",
+                    models.CharField(
+                        choices=[
+                            ("ups", "UPS"),
+                            ("pdu", "Floor PDU"),
+                            ("busway", "Overhead busway"),
+                            ("crac", "CRAC cooling unit"),
+                            ("crah", "CRAH cooling unit"),
+                            ("cable_tray", "Overhead cable tray"),
+                            ("patch_panel", "Core switch / patch panel"),
+                            ("in_row_cooler", "In-row cooler"),
+                            ("rear_door_hx", "Rear-door heat exchanger"),
+                            ("fire_panel", "Fire alarm / suppression panel"),
+                            ("leak_sensor", "Leak detection sensor"),
+                        ],
+                        max_length=24,
+                    ),
+                ),
+                (
+                    "power_feed",
+                    models.CharField(
+                        choices=[
+                            ("none", "Unassigned"),
+                            ("feed_a", "Feed A"),
+                            ("feed_b", "Feed B"),
+                            ("dual", "Dual (A + B)"),
+                        ],
+                        default="none",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "position_x_mm",
+                    models.IntegerField(
+                        help_text="Node centre from the room back-left corner across room width (mm).",
+                        validators=[
+                            django.core.validators.MinValueValidator(-100000),
+                            django.core.validators.MaxValueValidator(100000),
+                        ],
+                    ),
+                ),
+                (
+                    "position_y_mm",
+                    models.IntegerField(
+                        help_text="Node centre from the room back-left corner along room length (mm).",
+                        validators=[
+                            django.core.validators.MinValueValidator(-100000),
+                            django.core.validators.MaxValueValidator(100000),
+                        ],
+                    ),
+                ),
+                (
+                    "elevation_mm",
+                    models.IntegerField(
+                        default=0,
+                        help_text="Vertical base elevation from finished floor (mm). Negative = underfloor plenum; >2000 = overhead.",
+                        validators=[
+                            django.core.validators.MinValueValidator(-2000),
+                            django.core.validators.MaxValueValidator(10000),
+                        ],
+                    ),
+                ),
+                (
+                    "width_mm",
+                    models.PositiveIntegerField(
+                        default=800,
+                        validators=[
+                            django.core.validators.MinValueValidator(100),
+                            django.core.validators.MaxValueValidator(20000),
+                        ],
+                    ),
+                ),
+                (
+                    "depth_mm",
+                    models.PositiveIntegerField(
+                        default=800,
+                        validators=[
+                            django.core.validators.MinValueValidator(100),
+                            django.core.validators.MaxValueValidator(20000),
+                        ],
+                    ),
+                ),
+                (
+                    "height_mm",
+                    models.PositiveIntegerField(
+                        default=2000,
+                        validators=[
+                            django.core.validators.MinValueValidator(50),
+                            django.core.validators.MaxValueValidator(6000),
+                        ],
+                    ),
+                ),
+                (
+                    "orientation_degrees",
+                    models.PositiveSmallIntegerField(
+                        default=0,
+                        validators=[django.core.validators.MaxValueValidator(359)],
+                    ),
+                ),
+                (
+                    "rated_power_w",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        help_text="Rated electrical distribution capacity in watts (UPS, PDU, busway).",
+                        null=True,
+                    ),
+                ),
+                (
+                    "rated_cooling_w",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        help_text="Rated sensible cooling capacity in watts (CRAC, CRAH).",
+                        null=True,
+                    ),
+                ),
+                (
+                    "supply_air_temp_c",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=2,
+                        help_text="Supply air temperature setpoint in degrees Celsius (CRAC, CRAH).",
+                        max_digits=5,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("5.00")),
+                            django.core.validators.MaxValueValidator(Decimal("40.00")),
+                        ],
+                    ),
+                ),
+                (
+                    "airflow_cfm",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        help_text="Design airflow volume in cubic feet per minute (CRAC, CRAH).",
+                        null=True,
+                    ),
+                ),
+                (
+                    "is_redundant",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Whether this unit participates in N+1 or 2N redundancy.",
+                    ),
+                ),
+                ("metadata", models.JSONField(blank=True, default=dict)),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "room",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="dcim_nodes",
+                        to="labs.room",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("room", "kind", "code", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="DcimContainmentZone",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("code", models.CharField(max_length=32)),
+                ("name", models.CharField(max_length=120)),
+                (
+                    "zone_type",
+                    models.CharField(
+                        choices=[
+                            ("cold_aisle", "Cold aisle containment"),
+                            ("hot_aisle", "Hot aisle containment"),
+                            ("ambient", "Ambient room zone"),
+                        ],
+                        max_length=24,
+                    ),
+                ),
+                (
+                    "ashrae_class",
+                    models.CharField(
+                        choices=[
+                            ("recommended", "ASHRAE Recommended (18–27 °C)"),
+                            ("a1", "Class A1 (15–32 °C)"),
+                            ("a2", "Class A2 (10–35 °C)"),
+                            ("a3", "Class A3 (5–40 °C)"),
+                            ("a4", "Class A4 (5–45 °C)"),
+                            ("h1", "Class H1 High-Density (18–22 °C)"),
+                        ],
+                        default="recommended",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "x_mm",
+                    models.IntegerField(
+                        help_text="Zone centre from the room back-left corner across room width (mm).",
+                        validators=[
+                            django.core.validators.MinValueValidator(-100000),
+                            django.core.validators.MaxValueValidator(100000),
+                        ],
+                    ),
+                ),
+                (
+                    "y_mm",
+                    models.IntegerField(
+                        help_text="Zone centre from the room back-left corner along room length (mm).",
+                        validators=[
+                            django.core.validators.MinValueValidator(-100000),
+                            django.core.validators.MaxValueValidator(100000),
+                        ],
+                    ),
+                ),
+                (
+                    "width_mm",
+                    models.PositiveIntegerField(
+                        validators=[
+                            django.core.validators.MinValueValidator(200),
+                            django.core.validators.MaxValueValidator(50000),
+                        ]
+                    ),
+                ),
+                (
+                    "depth_mm",
+                    models.PositiveIntegerField(
+                        validators=[
+                            django.core.validators.MinValueValidator(200),
+                            django.core.validators.MaxValueValidator(50000),
+                        ]
+                    ),
+                ),
+                (
+                    "height_mm",
+                    models.PositiveIntegerField(
+                        default=2400,
+                        validators=[
+                            django.core.validators.MinValueValidator(500),
+                            django.core.validators.MaxValueValidator(6000),
+                        ],
+                    ),
+                ),
+                (
+                    "target_temp_min_c",
+                    models.DecimalField(
+                        decimal_places=2,
+                        default=Decimal("18.00"),
+                        max_digits=5,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.00")),
+                            django.core.validators.MaxValueValidator(Decimal("60.00")),
+                        ],
+                    ),
+                ),
+                (
+                    "target_temp_max_c",
+                    models.DecimalField(
+                        decimal_places=2,
+                        default=Decimal("27.00"),
+                        max_digits=5,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.00")),
+                            django.core.validators.MaxValueValidator(Decimal("65.00")),
+                        ],
+                    ),
+                ),
+                (
+                    "is_enclosed",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Whether physical containment doors and roof panels enclose this aisle.",
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "room",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="dcim_containment_zones",
+                        to="labs.room",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("room", "zone_type", "code", "id"),
+            },
+        ),
+        migrations.AddField(
+            model_name="auditsession",
+            name="root_room",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="audit_sessions",
                 to="labs.room",
             ),
         ),
@@ -7942,6 +10299,11 @@ class Migration(migrations.Migration):
                     "clearance_width_mm",
                     models.PositiveIntegerField(blank=True, null=True),
                 ),
+                (
+                    "reserved_for",
+                    models.CharField(blank=True, default="", max_length=120),
+                ),
+                ("reserved_until_date", models.DateField(blank=True, null=True)),
                 (
                     "creator",
                     models.ForeignKey(
@@ -8524,6 +10886,10 @@ class Migration(migrations.Migration):
                     models.CharField(blank=True, default="", max_length=64),
                 ),
                 (
+                    "storage_layout_version",
+                    models.PositiveIntegerField(db_default=0, default=0, editable=False),
+                ),
+                (
                     "creator",
                     models.ForeignKey(
                         blank=True,
@@ -8684,6 +11050,184 @@ class Migration(migrations.Migration):
                 to="labs.station",
             ),
         ),
+        migrations.CreateModel(
+            name="DcimTopologyLink",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("label", models.CharField(blank=True, default="", max_length=64)),
+                (
+                    "link_type",
+                    models.CharField(
+                        choices=[
+                            ("power", "Power circuit"),
+                            ("fiber", "Fiber optic trunk"),
+                            ("copper", "Copper patch"),
+                            ("cooling", "Chilled water / airflow loop"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "power_feed",
+                    models.CharField(
+                        choices=[
+                            ("none", "Unassigned"),
+                            ("feed_a", "Feed A"),
+                            ("feed_b", "Feed B"),
+                            ("dual", "Dual (A + B)"),
+                        ],
+                        default="none",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "pathway",
+                    models.CharField(
+                        choices=[
+                            ("overhead", "Overhead ladder tray"),
+                            ("underfloor", "Raised-floor plenum"),
+                            ("direct", "Direct run"),
+                        ],
+                        default="overhead",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "rated_capacity_w",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        help_text="Circuit breaker or whip rating in watts for power links.",
+                        null=True,
+                    ),
+                ),
+                (
+                    "bandwidth_gbps",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=2,
+                        help_text="Nominal link speed in Gbps for fiber or copper trunks.",
+                        max_digits=8,
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(Decimal("0.01"))],
+                    ),
+                ),
+                (
+                    "source_port",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "target_port",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "waypoints_mm",
+                    models.JSONField(
+                        blank=True,
+                        default=list,
+                        help_text="Optional list of intermediate [x_mm, y_mm, elevation_mm] routing waypoints.",
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "source_node",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="outgoing_links",
+                        to="labs.dciminfrastructurenode",
+                    ),
+                ),
+                (
+                    "target_node",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="incoming_links",
+                        to="labs.dciminfrastructurenode",
+                    ),
+                ),
+                (
+                    "room",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="dcim_links",
+                        to="labs.room",
+                    ),
+                ),
+                (
+                    "source_station",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="dcim_outgoing_links",
+                        to="labs.station",
+                    ),
+                ),
+                (
+                    "target_station",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="dcim_incoming_links",
+                        to="labs.station",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("room", "link_type", "id"),
+            },
+        ),
         migrations.AddField(
             model_name="bench",
             name="setup_location",
@@ -8692,6 +11236,17 @@ class Migration(migrations.Migration):
                 null=True,
                 on_delete=django.db.models.deletion.PROTECT,
                 related_name="configured_benches",
+                to="labs.station",
+            ),
+        ),
+        migrations.AddField(
+            model_name="auditsession",
+            name="root_station",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="audit_sessions",
                 to="labs.station",
             ),
         ),
@@ -8913,6 +11468,34 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("name", models.CharField(max_length=255, unique=True)),
+                (
+                    "kind",
+                    models.CharField(
+                        choices=[
+                            ("rack", "Rack"),
+                            ("table", "Table / workbench"),
+                            ("cabinet", "Cabinet"),
+                            ("shelf", "Shelving"),
+                            ("generic", "Other / unspecified"),
+                        ],
+                        db_default="generic",
+                        default="generic",
+                        help_text="Physical kind of stations of this type. Only rack-kind stations get rack units.",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "default_rack_units",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="Rack height in units (U) copied to a new station of this type when it has none.",
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(1),
+                            django.core.validators.MaxValueValidator(60),
+                        ],
+                    ),
+                ),
                 (
                     "creator",
                     models.ForeignKey(
@@ -9204,6 +11787,58 @@ class Migration(migrations.Migration):
             ],
         ),
         migrations.CreateModel(
+            name="TelemetryRollup",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "resolution",
+                    models.CharField(choices=[("1m", "1 minute"), ("1h", "1 hour")], max_length=4),
+                ),
+                ("bucket_start", models.DateTimeField()),
+                ("min", models.DecimalField(decimal_places=4, max_digits=14)),
+                ("max", models.DecimalField(decimal_places=4, max_digits=14)),
+                ("avg", models.DecimalField(decimal_places=4, max_digits=14)),
+                ("last", models.DecimalField(decimal_places=4, max_digits=14)),
+                (
+                    "delta",
+                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
+                ),
+                ("count", models.PositiveIntegerField()),
+                (
+                    "channel",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="rollups",
+                        to="labs.telemetrychannel",
+                    ),
+                ),
+                (
+                    "metric",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="rollups",
+                        to="labs.metricdefinition",
+                    ),
+                ),
+                (
+                    "target",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="rollups",
+                        to="labs.telemetrytarget",
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
             name="TelemetryLatest",
             fields=[
                 (
@@ -9438,6 +12073,146 @@ class Migration(migrations.Migration):
             ],
         ),
         migrations.CreateModel(
+            name="TelemetryTargetLevel",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "level",
+                    models.CharField(
+                        choices=[
+                            ("ok", "OK"),
+                            ("warning", "Warning"),
+                            ("critical", "Critical"),
+                            ("unknown", "Unknown"),
+                        ],
+                        default="unknown",
+                        max_length=16,
+                    ),
+                ),
+                ("changed_at", models.DateTimeField()),
+                ("evaluated_at", models.DateTimeField()),
+                (
+                    "target",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="level_state",
+                        to="labs.telemetrytarget",
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="TelemetryThreshold",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "relative_to",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("", "Absolute (metric unit)"),
+                            (
+                                "power_capacity",
+                                "Percent of the target's power capacity",
+                            ),
+                        ],
+                        default="",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "critical_low",
+                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
+                ),
+                (
+                    "warning_low",
+                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
+                ),
+                (
+                    "warning_high",
+                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
+                ),
+                (
+                    "critical_high",
+                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "metric",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="thresholds",
+                        to="labs.metricdefinition",
+                    ),
+                ),
+                (
+                    "target",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="thresholds",
+                        to="labs.telemetrytarget",
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
             name="VisitorVolumeObservation",
             fields=[
                 (
@@ -9534,14 +12309,37 @@ class Migration(migrations.Migration):
                 ("name", models.CharField(max_length=160)),
                 ("file", models.FileField(upload_to="visual_models")),
                 ("sha256", models.CharField(max_length=64, unique=True)),
+                (
+                    "reference_key",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Stable key for built-in reference models so re-seeding upgrades assets in place.",
+                        max_length=80,
+                    ),
+                ),
                 ("size", models.PositiveIntegerField()),
-                ("detail_file", models.FileField(blank=True, upload_to="visual_models")),
-                ("detail_sha256", models.CharField(blank=True, default="", max_length=64)),
+                (
+                    "detail_file",
+                    models.FileField(blank=True, upload_to="visual_models"),
+                ),
+                (
+                    "detail_sha256",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
                 ("detail_size", models.PositiveIntegerField(default=0)),
                 ("source_url", models.URLField(blank=True)),
                 ("license", models.CharField(blank=True, max_length=255)),
                 ("rotation", models.FloatField(default=0)),
                 ("surface", models.FloatField(default=1)),
+                (
+                    "storage_spec",
+                    models.JSONField(
+                        blank=True,
+                        default=dict,
+                        help_text="Interactive compartment and actuator metadata for 3D cabinets and shelves (v1 schema).",
+                    ),
+                ),
                 ("version", models.PositiveIntegerField(default=1)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
@@ -9569,6 +12367,11 @@ class Migration(migrations.Migration):
                     models.CheckConstraint(
                         condition=models.Q(("version__gte", 1)),
                         name="visual_model_asset_version_positive",
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("reference_key", ""), _negated=True),
+                        fields=("reference_key",),
+                        name="visual_model_asset_reference_key_uniq",
                     ),
                 ],
             },
@@ -9630,6 +12433,18 @@ class Migration(migrations.Migration):
                 null=True,
                 on_delete=django.db.models.deletion.PROTECT,
                 related_name="equipment_items",
+                to="labs.visualmodelasset",
+            ),
+        ),
+        migrations.AddField(
+            model_name="dciminfrastructurenode",
+            name="visual_model",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="3D model drawn for this node; without one the room draws a box in the kind's colour.",
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="dcim_nodes",
                 to="labs.visualmodelasset",
             ),
         ),
@@ -9936,6 +12751,44 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("name", ""), _negated=True),
                 name="bench_type_name_not_empty",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchsetuptemplate",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("name", ""), _negated=True),
+                name="bench_setup_tpl_name_not_empty",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookinglimit",
+            constraint=models.UniqueConstraint(
+                fields=("bench_type",),
+                name="bench_booking_limit_one_default",
+                nulls_distinct=False,
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookinglimit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("max_horizon_days__isnull", True),
+                        ("max_horizon_days__gte", 1),
+                        _connector="OR",
+                    ),
+                    models.Q(
+                        ("max_active_bookings__isnull", True),
+                        ("max_active_bookings__gte", 1),
+                        _connector="OR",
+                    ),
+                    models.Q(
+                        ("max_hours_per_week__isnull", True),
+                        ("max_hours_per_week__gte", 1),
+                        _connector="OR",
+                    ),
+                ),
+                name="bench_booking_limit_positive",
             ),
         ),
         migrations.AddIndex(
@@ -10465,6 +13318,27 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddConstraint(
+            model_name="benchsetuptemplateitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("quantity__gte", 1), ("quantity__lte", 50)),
+                name="bench_setup_item_quantity_range",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchsetuptemplateitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("category__isnull", False),
+                    ("kind__isnull", False),
+                    ("equipment_type__isnull", False),
+                    ("manufacturer__isnull", False),
+                    ("product_model__isnull", False),
+                    _connector="OR",
+                ),
+                name="bench_setup_item_has_criterion",
+            ),
+        ),
+        migrations.AddConstraint(
             model_name="expecteddevice",
             constraint=models.UniqueConstraint(fields=("computing", "equipment"), name="expected_device_unique"),
         ),
@@ -10518,6 +13392,227 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("amount__gt", 0)),
                 name="expense_payment_amount_positive",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keylockerdevice",
+            constraint=models.UniqueConstraint(
+                fields=("vendor", "external_id"), name="key_device_vendor_external_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keylockerdevice",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("vendor__in", ["simulator", "cykeo"])),
+                name="key_device_valid_vendor",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keylockerdevice",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("mode__in", ["disabled", "observe", "apply"])),
+                name="key_device_valid_mode",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="keydeviceobservation",
+            index=models.Index(
+                fields=["device", "status", "occurred_at"],
+                name="key_observation_queue_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keydeviceobservation",
+            constraint=models.UniqueConstraint(
+                fields=("device", "external_event_id"),
+                name="key_observation_event_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keydeviceobservation",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "kind__in",
+                        [
+                            "key_removed",
+                            "key_returned",
+                            "door_opened",
+                            "door_closed",
+                            "access_denied",
+                            "online",
+                            "offline",
+                            "other",
+                        ],
+                    )
+                ),
+                name="key_observation_valid_kind",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keydeviceobservation",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "status__in",
+                        [
+                            "pending",
+                            "applied",
+                            "observed",
+                            "ignored",
+                            "needs_review",
+                            "resolved",
+                        ],
+                    )
+                ),
+                name="key_observation_valid_status",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keypersonbinding",
+            constraint=models.UniqueConstraint(fields=("vendor", "external_person"), name="key_person_binding_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="keyslot",
+            constraint=models.UniqueConstraint(fields=("locker", "number"), name="key_slot_locker_number_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="keyslot",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("number__gte", 1), ("number__lte", 500)),
+                name="key_slot_number_range",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="keyevent",
+            index=models.Index(fields=["-created_at", "-id"], name="key_event_recent_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="keyevent",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "action__in",
+                        [
+                            "locker_created",
+                            "key_assigned",
+                            "key_updated",
+                            "booked",
+                            "cancelled",
+                            "checked_out",
+                            "returned",
+                            "lost",
+                        ],
+                    )
+                ),
+                name="key_event_valid_action",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyslotbinding",
+            constraint=models.UniqueConstraint(fields=("device", "external_slot"), name="key_slot_binding_uniq"),
+        ),
+        migrations.AddIndex(
+            model_name="keywritereceipt",
+            index=models.Index(fields=["expires_at"], name="key_write_receipt_exp_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="keywritereceipt",
+            constraint=models.UniqueConstraint(fields=("actor", "key"), name="key_write_receipt_actor_key_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="keywritereceipt",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("status_code__gte", 200), ("status_code__lt", 300)),
+                name="key_write_receipt_success_only",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keywritereceipt",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("expires_at__gt", models.F("created_at"))),
+                name="key_write_receipt_expiry",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="labkey",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("code", ""), _negated=True),
+                name="lab_key_code_not_blank",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keytagbinding",
+            constraint=models.UniqueConstraint(fields=("vendor", "tag"), name="key_tag_binding_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="keyloan",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("closed_at__isnull", True)),
+                fields=("key",),
+                name="key_loan_one_open",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyloan",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("due_at__gt", models.F("checked_out_at"))),
+                name="key_loan_due_after_checkout",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyloan",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("holder_name", ""), _negated=True),
+                name="key_loan_has_holder",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keyloan",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("closed_at__isnull", True), ("close_reason", "")),
+                    models.Q(
+                        ("closed_at__isnull", False),
+                        ("close_reason__in", ["returned", "lost"]),
+                    ),
+                    _connector="OR",
+                ),
+                name="key_loan_close_consistent",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="keybooking",
+            index=models.Index(
+                condition=models.Q(("cancelled_at__isnull", True)),
+                fields=["owner", "ends_at"],
+                name="key_booking_owner_end_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keybooking",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("ends_at__gt", models.F("starts_at"))),
+                name="key_booking_positive_interval",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="keybooking",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(("cancelled_at__isnull", True)),
+                expressions=[
+                    ("key", "="),
+                    (
+                        models.Func(
+                            "starts_at",
+                            "ends_at",
+                            function="TSTZRANGE",
+                            output_field=django.contrib.postgres.fields.ranges.DateTimeRangeField(),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="key_booking_no_overlap",
             ),
         ),
         migrations.AddIndex(
@@ -10654,6 +13749,58 @@ class Migration(migrations.Migration):
                     ),
                 ],
                 name="equipment_booking_no_overlap",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("end_time__gt", models.F("start_time"))),
+                name="bench_series_valid_times",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("ends_on__gte", models.F("starts_on"))),
+                name="bench_series_valid_dates",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "ends_on__lte",
+                        django.db.models.expressions.CombinedExpression(
+                            models.F("starts_on"),
+                            "+",
+                            models.Value(datetime.timedelta(days=183)),
+                        ),
+                    )
+                ),
+                name="bench_series_max_span",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("interval_weeks__gte", 1), ("interval_weeks__lte", 4)),
+                name="bench_series_valid_interval",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("weekdays", []), _negated=True),
+                name="bench_series_has_weekdays",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="benchbookingseries",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("idempotency_key__isnull", False)),
+                fields=("creator", "idempotency_key"),
+                name="bench_series_creator_key_uniq",
             ),
         ),
         migrations.AddIndex(
@@ -11190,6 +14337,48 @@ class Migration(migrations.Migration):
                 name="requisition_total_nonnegative",
             ),
         ),
+        migrations.AddConstraint(
+            model_name="requisition",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("sourcing_channel", "internal_transfer"),
+                    models.Q(
+                        ("source_department__isnull", True),
+                        ("source_group__isnull", True),
+                        ("source_user__isnull", True),
+                        ("source_name", ""),
+                    ),
+                    _connector="OR",
+                ),
+                name="requisition_source_only_for_transfers",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisition",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("source_department__isnull", True),
+                        ("source_user__isnull", True),
+                    ),
+                    models.Q(("source_department__isnull", True), ("source_name", "")),
+                    models.Q(("source_user__isnull", True), ("source_name", "")),
+                    _connector="OR",
+                ),
+                name="requisition_source_single_kind",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisition",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("source_group__isnull", True),
+                    ("source_department__isnull", False),
+                    _connector="OR",
+                ),
+                name="requisition_source_group_has_department",
+            ),
+        ),
         migrations.AddIndex(
             model_name="goodsreceipt",
             index=models.Index(fields=["requisition", "received_at"], name="goods_receipt_time_idx"),
@@ -11223,6 +14412,28 @@ class Migration(migrations.Migration):
                 name="goods_receipt_void_consistent",
             ),
         ),
+        migrations.AddConstraint(
+            model_name="requisitionapproval",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("decision", "")),
+                fields=("requisition",),
+                name="rqn_approval_one_pending",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionapproval",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("decided_at__isnull", True), ("decision", "")),
+                    models.Q(
+                        ("decision__in", ["approved", "rejected", "withdrawn"]),
+                        ("decided_at__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="rqn_approval_decision_consistent",
+            ),
+        ),
         migrations.AddIndex(
             model_name="requisitionauditevent",
             index=models.Index(fields=["requisition", "occurred_at"], name="requisition_audit_time_idx"),
@@ -11232,6 +14443,21 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("event_hash__regex", "^[0-9a-f]{64}$")),
                 name="rqn_audit_event_hashed",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="requisitioncollaborator",
+            index=models.Index(fields=["user", "-updated_at"], name="rqn_collaborator_user_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitioncollaborator",
+            constraint=models.UniqueConstraint(fields=("requisition", "user"), name="rqn_collaborator_unique"),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitioncollaborator",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("role__in", ["editor", "viewer"])),
+                name="rqn_collaborator_role_valid",
             ),
         ),
         migrations.AddIndex(
@@ -11372,6 +14598,31 @@ class Migration(migrations.Migration):
                 name="requisition_item_price_nonnegative",
             ),
         ),
+        migrations.AddConstraint(
+            model_name="requisitionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("quantity_closed__lte", models.F("quantity"))),
+                name="requisition_item_closed_within_quantity",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("quantity_closed", 0),
+                    models.Q(("close_reason", ""), _negated=True),
+                    _connector="OR",
+                ),
+                name="requisition_item_closed_has_reason",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="requisitionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("replaces", models.F("id")), _negated=True),
+                name="requisition_item_not_self_replacing",
+            ),
+        ),
         migrations.AddIndex(
             model_name="requisitiontransaction",
             index=models.Index(fields=["requisition", "settled_at"], name="rqn_txn_requisition_idx"),
@@ -11396,7 +14647,25 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="resourceaudit",
+            index=models.Index(
+                fields=["resource_uid", "-audited_at", "-id"],
+                name="resource_audit_uid_latest_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="resourceaudit",
+            index=models.Index(fields=["session", "-audited_at"], name="resource_audit_session_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="resourceaudit",
             index=models.Index(fields=["result", "-audited_at"], name="resource_audit_result_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="resourceaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("result__in", ["PASS", "FAIL", "MISSING", "NOT_ASSESSED"])),
+                name="resource_audit_result_valid",
+            ),
         ),
         migrations.AddConstraint(
             model_name="resourceaudit",
@@ -11404,6 +14673,74 @@ class Migration(migrations.Migration):
                 condition=models.Q(("idempotency_key__isnull", False)),
                 fields=("auditor", "idempotency_key"),
                 name="resource_audit_idempotency_uniq",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="auditsessionitem",
+            index=models.Index(
+                fields=["session", "membership", "status"],
+                name="audit_session_item_summary_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="auditsessionitem",
+            index=models.Index(
+                fields=[
+                    "session",
+                    "expected_parent_uid",
+                    "resource_type",
+                    "expected_sku",
+                ],
+                name="audit_session_item_tree_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.UniqueConstraint(
+                fields=("session", "resource_uid"),
+                name="audit_session_item_resource_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("membership__in", ["expected", "unexpected"])),
+                name="audit_session_item_membership_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "status__in",
+                        ["pending", "pass", "fail", "missing", "not_assessed"],
+                    )
+                ),
+                name="audit_session_item_status_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "resource_type__in",
+                        ["equipment", "bench", "station", "room", "license"],
+                    )
+                ),
+                name="audit_session_item_resource_type_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsessionitem",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("membership", "unexpected"), _negated=True),
+                    models.Q(("status__in", ("pending", "missing")), _negated=True),
+                    _connector="OR",
+                ),
+                name="audit_session_item_unexpected_not_pending",
             ),
         ),
         migrations.AddIndex(
@@ -11522,6 +14859,18 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddConstraint(
+            model_name="resourceservicerecord",
+            constraint=models.UniqueConstraint(
+                fields=(
+                    "resource_content_type",
+                    "resource_object_id",
+                    "kind",
+                    "performed_at",
+                ),
+                name="service_record_unique_event",
+            ),
+        ),
+        migrations.AddConstraint(
             model_name="room",
             constraint=models.UniqueConstraint(
                 condition=models.Q(("deleted_at__isnull", True)),
@@ -11571,6 +14920,46 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("width_m__isnull", True), ("width_m__gt", 0), _connector="OR"),
                 name="room_width_positive",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="dcimcontainmentzone",
+            index=models.Index(fields=["room", "zone_type"], name="dcim_zone_room_type_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimcontainmentzone",
+            constraint=models.UniqueConstraint(fields=("room", "code"), name="dcim_zone_room_code_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimcontainmentzone",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("zone_type__in", ["cold_aisle", "hot_aisle", "ambient"])),
+                name="dcim_zone_type_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimcontainmentzone",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("ashrae_class__in", ["recommended", "a1", "a2", "a3", "a4", "h1"])),
+                name="dcim_zone_ashrae_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimcontainmentzone",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("target_temp_max_c__gt", models.F("target_temp_min_c"))),
+                name="dcim_zone_temp_range_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimcontainmentzone",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("depth_mm__range", (200, 50000)),
+                    ("height_mm__range", (500, 6000)),
+                    ("width_mm__range", (200, 50000)),
+                ),
+                name="dcim_zone_dims_valid",
             ),
         ),
         migrations.AddIndex(
@@ -11719,6 +15108,14 @@ class Migration(migrations.Migration):
                 name="equipment_assign_bench_idx",
             ),
         ),
+        migrations.AddIndex(
+            model_name="equipmentassignment",
+            index=models.Index(
+                condition=models.Q(("station__isnull", False), ("unassigned_at__isnull", True)),
+                fields=["station", "storage_compartment"],
+                name="equipment_assign_station_idx",
+            ),
+        ),
         migrations.AddConstraint(
             model_name="equipmentassignment",
             constraint=models.UniqueConstraint(
@@ -11783,8 +15180,25 @@ class Migration(migrations.Migration):
             model_name="equipmentassignment",
             constraint=models.CheckConstraint(
                 condition=models.Q(
+                    ("storage_compartment", ""),
+                    models.Q(("rack_unit__isnull", True), ("station__isnull", False)),
+                    _connector="OR",
+                ),
+                name="equipment_placement_storage_not_rack",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
                     ("layout_x_mm__isnull", True),
                     models.Q(("bench__isnull", False), ("unassigned_at__isnull", True)),
+                    models.Q(
+                        ("rack_unit__isnull", True),
+                        ("station__isnull", False),
+                        ("unassigned_at__isnull", True),
+                        models.Q(("storage_compartment", ""), _negated=True),
+                    ),
                     _connector="OR",
                 ),
                 name="equipment_placement_layout_bench_only",
@@ -11801,7 +15215,16 @@ class Migration(migrations.Migration):
                         ("layout_y_mm__isnull", True),
                     ),
                     models.Q(
-                        ("layout_level__isnull", False), ("layout_x_mm__isnull", False), ("layout_y_mm__isnull", False)
+                        ("bench__isnull", False),
+                        ("layout_level__isnull", False),
+                        ("layout_x_mm__isnull", False),
+                        ("layout_y_mm__isnull", False),
+                    ),
+                    models.Q(
+                        ("layout_level__isnull", True),
+                        ("layout_x_mm__isnull", False),
+                        ("layout_y_mm__isnull", False),
+                        ("station__isnull", False),
                     ),
                     _connector="OR",
                 ),
@@ -11812,12 +15235,293 @@ class Migration(migrations.Migration):
             model_name="equipmentassignment",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    ("layout_level__range", (0, 4)),
-                    ("layout_x_mm__range", (0, 10000)),
-                    ("layout_y_mm__range", (0, 10000)),
+                    models.Q(
+                        ("layout_x_mm__isnull", True),
+                        ("layout_x_mm__range", (0, 10000)),
+                        _connector="OR",
+                    ),
+                    models.Q(
+                        ("layout_y_mm__isnull", True),
+                        ("layout_y_mm__range", (0, 10000)),
+                        _connector="OR",
+                    ),
+                    models.Q(
+                        ("layout_level__isnull", True),
+                        ("layout_level__range", (0, 31)),
+                        _connector="OR",
+                    ),
                     ("layout_rotation_deg__range", (0, 359)),
                 ),
                 name="equipment_placement_layout_range",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("rack_depth_mm__isnull", True),
+                        ("rack_face", ""),
+                        ("rack_mount_type", ""),
+                        ("rack_shelf_offset_mm__isnull", True),
+                        ("rack_unit__isnull", True),
+                        ("rack_unit_height__isnull", True),
+                        ("rack_zero_u_side", ""),
+                    ),
+                    models.Q(
+                        ("rack_face__in", ["front", "rear"]),
+                        ("rack_mount_type__in", ["rails", "shelf", "ears", "zero_u"]),
+                        ("rack_unit__gte", 1),
+                        ("rack_unit_height__gte", 1),
+                        ("rack_unit_height__lte", 60),
+                        ("station__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="equipment_placement_rack_position",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        models.Q(
+                            ("rack_mount_type", "zero_u"),
+                            ("rack_zero_u_side__in", ["left", "right"]),
+                        ),
+                        models.Q(
+                            models.Q(("rack_mount_type", "zero_u"), _negated=True),
+                            ("rack_zero_u_side", ""),
+                        ),
+                        _connector="OR",
+                    ),
+                    models.Q(
+                        ("rack_shelf_offset_mm__isnull", True),
+                        ("rack_mount_type", "shelf"),
+                        _connector="OR",
+                    ),
+                    models.Q(
+                        ("rack_shelf_offset_mm__isnull", True),
+                        ("rack_shelf_offset_mm__lte", 1500),
+                        _connector="OR",
+                    ),
+                    models.Q(
+                        ("rack_depth_mm__isnull", True),
+                        ("rack_depth_mm__range", (1, 1500)),
+                        _connector="OR",
+                    ),
+                ),
+                name="equipment_placement_rack_mount",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(
+                    ("rack_unit__isnull", False),
+                    ("unassigned_at__isnull", True),
+                    models.Q(("rack_mount_type", "zero_u"), _negated=True),
+                ),
+                expressions=[
+                    ("station", "="),
+                    ("rack_face", "="),
+                    (
+                        core.labs.models.resource.equipment.assignment.Int4Range(
+                            "rack_unit",
+                            django.db.models.expressions.CombinedExpression(
+                                models.F("rack_unit"), "+", models.F("rack_unit_height")
+                            ),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="equipment_placement_rack_no_overlap",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipmentassignment",
+            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
+                condition=models.Q(("rack_mount_type", "zero_u"), ("unassigned_at__isnull", True)),
+                expressions=[
+                    ("station", "="),
+                    ("rack_zero_u_side", "="),
+                    (
+                        core.labs.models.resource.equipment.assignment.Int4Range(
+                            "rack_unit",
+                            django.db.models.expressions.CombinedExpression(
+                                models.F("rack_unit"), "+", models.F("rack_unit_height")
+                            ),
+                        ),
+                        "&&",
+                    ),
+                ],
+                name="equipment_placement_zero_u_no_overlap",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="dcimtopologylink",
+            index=models.Index(fields=["room", "link_type"], name="dcim_link_room_type_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimtopologylink",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("source_node__isnull", False), ("source_station__isnull", True)),
+                    models.Q(("source_node__isnull", True), ("source_station__isnull", False)),
+                    _connector="OR",
+                ),
+                name="dcim_link_one_source",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimtopologylink",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("target_node__isnull", False), ("target_station__isnull", True)),
+                    models.Q(("target_node__isnull", True), ("target_station__isnull", False)),
+                    _connector="OR",
+                ),
+                name="dcim_link_one_target",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimtopologylink",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("source_node", models.F("target_node")),
+                        ("source_node__isnull", False),
+                    ),
+                    models.Q(
+                        ("source_station", models.F("target_station")),
+                        ("source_station__isnull", False),
+                    ),
+                    _connector="OR",
+                    _negated=True,
+                ),
+                name="dcim_link_no_self_loop",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimtopologylink",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("link_type__in", ["power", "fiber", "copper", "cooling"])),
+                name="dcim_link_type_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimtopologylink",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("power_feed__in", ["none", "feed_a", "feed_b", "dual"])),
+                name="dcim_link_feed_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="dcimtopologylink",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("pathway__in", ["overhead", "underfloor", "direct"])),
+                name="dcim_link_pathway_valid",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="auditsession",
+            index=models.Index(fields=["status", "-started_at"], name="audit_session_status_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="auditsession",
+            index=models.Index(
+                fields=["started_by", "-started_at"],
+                name="audit_session_started_by_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("status__in", ["in_progress", "completed", "cancelled"])),
+                name="audit_session_status_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("scope_kind__in", ["container", "filter", "custom", "all"])),
+                name="audit_session_scope_kind_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("root_bench__isnull", True),
+                        ("root_building__isnull", True),
+                        ("root_room__isnull", True),
+                        ("root_station__isnull", True),
+                    ),
+                    models.Q(
+                        ("root_bench__isnull", True),
+                        ("root_building__isnull", False),
+                        ("root_room__isnull", True),
+                        ("root_station__isnull", True),
+                    ),
+                    models.Q(
+                        ("root_bench__isnull", True),
+                        ("root_building__isnull", True),
+                        ("root_room__isnull", False),
+                        ("root_station__isnull", True),
+                    ),
+                    models.Q(
+                        ("root_bench__isnull", True),
+                        ("root_building__isnull", True),
+                        ("root_room__isnull", True),
+                        ("root_station__isnull", False),
+                    ),
+                    models.Q(
+                        ("root_bench__isnull", False),
+                        ("root_building__isnull", True),
+                        ("root_room__isnull", True),
+                        ("root_station__isnull", True),
+                    ),
+                    _connector="OR",
+                ),
+                name="audit_session_at_most_one_root",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("scope_kind", "container"), _negated=True),
+                    ("root_building__isnull", False),
+                    ("root_room__isnull", False),
+                    ("root_station__isnull", False),
+                    ("root_bench__isnull", False),
+                    _connector="OR",
+                ),
+                name="audit_session_container_requires_root",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("completed_at__isnull", True), ("status", "in_progress")),
+                    models.Q(
+                        models.Q(("status", "in_progress"), _negated=True),
+                        ("completed_at__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="audit_session_completed_at_consistency",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="auditsession",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("idempotency_key__isnull", False)),
+                fields=("started_by", "idempotency_key"),
+                name="audit_session_idempotency_uniq",
             ),
         ),
         migrations.AddConstraint(
@@ -11901,6 +15605,46 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="telemetrytarget",
             constraint=models.UniqueConstraint(fields=("equipment",), name="telemetry_target_equipment_uniq"),
+        ),
+        migrations.AddIndex(
+            model_name="telemetryrollup",
+            index=models.Index(
+                fields=["target", "metric", "resolution", "bucket_start"],
+                name="telemetry_rollup_target_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="telemetryrollup",
+            index=models.Index(
+                fields=["resolution", "bucket_start"],
+                name="telemetry_rollup_bucket_idx",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetryrollup",
+            constraint=models.UniqueConstraint(
+                fields=("channel", "resolution", "bucket_start"),
+                name="telemetry_rollup_channel_bucket_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetryrollup",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("min__lte", models.F("avg")),
+                    ("avg__lte", models.F("max")),
+                    ("min__lte", models.F("last")),
+                    ("last__lte", models.F("max")),
+                ),
+                name="telemetry_rollup_ordered",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetryrollup",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("count__gte", 1)),
+                name="telemetry_rollup_count_positive",
+            ),
         ),
         migrations.AddIndex(
             model_name="telemetrylatest",
@@ -12019,6 +15763,18 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddConstraint(
+            model_name="telemetrydevice",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("poll_interval_s__gte", 1),
+                    ("poll_interval_s__lte", 3600),
+                    ("push_interval_s__gte", 1),
+                    ("push_interval_s__lte", 3600),
+                ),
+                name="telemetry_device_intervals_range",
+            ),
+        ),
+        migrations.AddConstraint(
             model_name="gatewayscopebinding",
             constraint=models.CheckConstraint(
                 condition=models.Q(
@@ -12105,6 +15861,117 @@ class Migration(migrations.Migration):
                     ),
                 ],
                 name="telemetry_channel_one_target",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrythreshold",
+            constraint=models.UniqueConstraint(
+                fields=("metric", "target"),
+                name="telemetry_threshold_metric_target_uniq",
+                nulls_distinct=False,
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrythreshold",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("critical_low__isnull", True),
+                    ("warning_low__isnull", True),
+                    ("critical_low__lte", models.F("warning_low")),
+                    _connector="OR",
+                ),
+                name="telemetry_threshold_critical_low_le_warning_low",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrythreshold",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("critical_low__isnull", True),
+                    ("warning_high__isnull", True),
+                    ("critical_low__lte", models.F("warning_high")),
+                    _connector="OR",
+                ),
+                name="telemetry_threshold_critical_low_le_warning_high",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrythreshold",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("critical_low__isnull", True),
+                    ("critical_high__isnull", True),
+                    ("critical_low__lte", models.F("critical_high")),
+                    _connector="OR",
+                ),
+                name="telemetry_threshold_critical_low_le_critical_high",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrythreshold",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("warning_low__isnull", True),
+                    ("warning_high__isnull", True),
+                    ("warning_low__lte", models.F("warning_high")),
+                    _connector="OR",
+                ),
+                name="telemetry_threshold_warning_low_le_warning_high",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrythreshold",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("warning_low__isnull", True),
+                    ("critical_high__isnull", True),
+                    ("warning_low__lte", models.F("critical_high")),
+                    _connector="OR",
+                ),
+                name="telemetry_threshold_warning_low_le_critical_high",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrythreshold",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("warning_high__isnull", True),
+                    ("critical_high__isnull", True),
+                    ("warning_high__lte", models.F("critical_high")),
+                    _connector="OR",
+                ),
+                name="telemetry_threshold_warning_high_le_critical_high",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="telemetrythreshold",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("critical_low__isnull", False),
+                    ("warning_low__isnull", False),
+                    ("warning_high__isnull", False),
+                    ("critical_high__isnull", False),
+                    _connector="OR",
+                ),
+                name="telemetry_threshold_has_bound",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="stationtype",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("kind__in", ["rack", "table", "cabinet", "shelf", "generic"])),
+                name="station_type_kind_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="stationtype",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("default_rack_units__isnull", True),
+                    models.Q(("default_rack_units__range", (1, 60)), ("kind", "rack")),
+                    _connector="OR",
+                ),
+                name="station_type_rack_units_rack_only",
             ),
         ),
         migrations.AddConstraint(
@@ -12208,1123 +16075,6 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddIndex(
-            model_name="bench",
-            index=models.Index(
-                fields=["setup_location", "deleted_at"],
-                name="bench_location_deleted_idx",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="bench",
-            index=models.Index(fields=["bench_group", "deleted_at"], name="bench_group_deleted_idx"),
-        ),
-        migrations.AddIndex(
-            model_name="bench",
-            index=models.Index(fields=["type", "deleted_at"], name="bench_type_deleted_idx"),
-        ),
-        migrations.AddConstraint(
-            model_name="bench",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("deleted_at__isnull", True)),
-                fields=("sku",),
-                name="labs_bench_active_sku_uniq",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="bench",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("lifecycle_status__in", ["planned", "in_service", "retired"])),
-                name="bench_lifecycle_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="bench",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(("surface_depth_mm__isnull", True), ("surface_width_mm__isnull", True)),
-                    models.Q(
-                        ("surface_depth_mm__isnull", False),
-                        ("surface_depth_mm__range", (100, 10000)),
-                        ("surface_width_mm__isnull", False),
-                        ("surface_width_mm__range", (100, 10000)),
-                    ),
-                    _connector="OR",
-                ),
-                name="bench_surface_complete",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="bench",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("shelf_count__range", (0, 4))), name="bench_shelf_count_valid"
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="computingprofile",
-            index=django.contrib.postgres.indexes.GinIndex(
-                fields=["os_name"],
-                name="computing_os_name_idx",
-                opclasses=("gin_trgm_ops",),
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="modbuschannelsettings",
-            constraint=models.UniqueConstraint(
-                fields=("source", "unit_id", "metric"),
-                name="telemetry_modbus_channel_uniq",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="modbuschannelsettings",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("unit_id__gte", 1), ("unit_id__lte", 247)),
-                name="telemetry_modbus_unit_range",
-            ),
-        ),
-        migrations.RunSQL(APPEND_ONLY_SQL, reverse_sql=APPEND_ONLY_REVERSE_SQL),
-        migrations.RunPython(seed_requisition_priorities, unseed_requisition_priorities),
-        migrations.RunPython(seed_metrics, remove_metrics),
-        # Telemetry history (previously 0002_telemetry_history).
-        migrations.CreateModel(
-            name="TelemetryReading",
-            fields=[
-                (
-                    "pk",
-                    models.CompositePrimaryKey(
-                        "observed_at",
-                        "id",
-                        blank=True,
-                        editable=False,
-                        primary_key=True,
-                        serialize=False,
-                    ),
-                ),
-                ("id", models.BigIntegerField()),
-                ("observed_at", models.DateTimeField()),
-                ("received_at", models.DateTimeField()),
-                ("value", models.DecimalField(decimal_places=4, max_digits=14)),
-                ("sample_id", models.UUIDField()),
-                (
-                    "profile_version",
-                    models.CharField(blank=True, default="", max_length=64),
-                ),
-                (
-                    "quality",
-                    models.CharField(
-                        choices=[("ok", "OK"), ("suspect", "Suspect")],
-                        default="ok",
-                        max_length=16,
-                    ),
-                ),
-            ],
-            options={
-                "db_table": "labs_telemetryreading",
-                "managed": False,
-            },
-        ),
-        migrations.CreateModel(
-            name="TelemetryRollup",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "resolution",
-                    models.CharField(choices=[("1m", "1 minute"), ("1h", "1 hour")], max_length=4),
-                ),
-                ("bucket_start", models.DateTimeField()),
-                ("min", models.DecimalField(decimal_places=4, max_digits=14)),
-                ("max", models.DecimalField(decimal_places=4, max_digits=14)),
-                ("avg", models.DecimalField(decimal_places=4, max_digits=14)),
-                ("last", models.DecimalField(decimal_places=4, max_digits=14)),
-                (
-                    "delta",
-                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
-                ),
-                ("count", models.PositiveIntegerField()),
-            ],
-        ),
-        migrations.CreateModel(
-            name="TelemetryTargetLevel",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "level",
-                    models.CharField(
-                        choices=[
-                            ("ok", "OK"),
-                            ("warning", "Warning"),
-                            ("critical", "Critical"),
-                            ("unknown", "Unknown"),
-                        ],
-                        default="unknown",
-                        max_length=16,
-                    ),
-                ),
-                ("changed_at", models.DateTimeField()),
-                ("evaluated_at", models.DateTimeField()),
-            ],
-        ),
-        migrations.CreateModel(
-            name="TelemetryThreshold",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                (
-                    "relative_to",
-                    models.CharField(
-                        blank=True,
-                        choices=[
-                            ("", "Absolute (metric unit)"),
-                            (
-                                "power_capacity",
-                                "Percent of the target's power capacity",
-                            ),
-                        ],
-                        default="",
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "critical_low",
-                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
-                ),
-                (
-                    "warning_low",
-                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
-                ),
-                (
-                    "warning_high",
-                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
-                ),
-                (
-                    "critical_high",
-                    models.DecimalField(blank=True, decimal_places=4, max_digits=14, null=True),
-                ),
-            ],
-        ),
-        migrations.AddField(
-            model_name="telemetrydevice",
-            name="connectivity",
-            field=models.CharField(
-                choices=[
-                    ("online", "Online"),
-                    ("stale", "Stale"),
-                    ("offline", "Offline"),
-                    ("unknown", "Unknown"),
-                ],
-                default="unknown",
-                help_text="Last connectivity published (health sweep); the live value is derived on read.",
-                max_length=16,
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetrydevice",
-            name="connectivity_changed_at",
-            field=models.DateTimeField(blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name="telemetrydevice",
-            name="last_probe",
-            field=models.JSONField(
-                blank=True,
-                default=dict,
-                help_text="Sources: kind-specific probe findings (Modbus: unit IDs that answered).",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetrydevice",
-            name="last_probe_at",
-            field=models.DateTimeField(blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name="telemetrydevice",
-            name="poll_interval_s",
-            field=models.PositiveIntegerField(
-                default=10,
-                help_text="Gateways: how often it polls its sources (seconds); sent in its configuration.",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetrydevice",
-            name="push_interval_s",
-            field=models.PositiveIntegerField(
-                default=10,
-                help_text="Gateways: how often it sends readings (seconds); sent in its configuration.",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetrydevice",
-            name="scan_requested_at",
-            field=models.DateTimeField(
-                blank=True,
-                help_text="Sources: staff asked its gateway to probe it; cleared when a probe arrives.",
-                null=True,
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetrydevice",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("poll_interval_s__gte", 1),
-                    ("poll_interval_s__lte", 3600),
-                    ("push_interval_s__gte", 1),
-                    ("push_interval_s__lte", 3600),
-                ),
-                name="telemetry_device_intervals_range",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetryrollup",
-            name="channel",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE,
-                related_name="rollups",
-                to="labs.telemetrychannel",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetryrollup",
-            name="metric",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="rollups",
-                to="labs.metricdefinition",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetryrollup",
-            name="target",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="rollups",
-                to="labs.telemetrytarget",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetrytargetlevel",
-            name="target",
-            field=models.OneToOneField(
-                on_delete=django.db.models.deletion.CASCADE,
-                related_name="level_state",
-                to="labs.telemetrytarget",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetrythreshold",
-            name="creator",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.SET_NULL,
-                related_name="%(app_label)s_%(class)s_creator",
-                to=settings.AUTH_USER_MODEL,
-                verbose_name="Created by",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetrythreshold",
-            name="last_modified_by",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.SET_NULL,
-                related_name="%(app_label)s_%(class)s_last_modified_by",
-                to=settings.AUTH_USER_MODEL,
-                verbose_name="Last modified by",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetrythreshold",
-            name="metric",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="thresholds",
-                to="labs.metricdefinition",
-            ),
-        ),
-        migrations.AddField(
-            model_name="telemetrythreshold",
-            name="target",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.CASCADE,
-                related_name="thresholds",
-                to="labs.telemetrytarget",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="telemetryrollup",
-            index=models.Index(
-                fields=["target", "metric", "resolution", "bucket_start"],
-                name="telemetry_rollup_target_idx",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="telemetryrollup",
-            index=models.Index(
-                fields=["resolution", "bucket_start"],
-                name="telemetry_rollup_bucket_idx",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetryrollup",
-            constraint=models.UniqueConstraint(
-                fields=("channel", "resolution", "bucket_start"),
-                name="telemetry_rollup_channel_bucket_uniq",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetryrollup",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("min__lte", models.F("avg")),
-                    ("avg__lte", models.F("max")),
-                    ("min__lte", models.F("last")),
-                    ("last__lte", models.F("max")),
-                ),
-                name="telemetry_rollup_ordered",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetryrollup",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("count__gte", 1)),
-                name="telemetry_rollup_count_positive",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetrythreshold",
-            constraint=models.UniqueConstraint(
-                fields=("metric", "target"),
-                name="telemetry_threshold_metric_target_uniq",
-                nulls_distinct=False,
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetrythreshold",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("critical_low__isnull", True),
-                    ("warning_low__isnull", True),
-                    ("critical_low__lte", models.F("warning_low")),
-                    _connector="OR",
-                ),
-                name="telemetry_threshold_critical_low_le_warning_low",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetrythreshold",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("critical_low__isnull", True),
-                    ("warning_high__isnull", True),
-                    ("critical_low__lte", models.F("warning_high")),
-                    _connector="OR",
-                ),
-                name="telemetry_threshold_critical_low_le_warning_high",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetrythreshold",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("critical_low__isnull", True),
-                    ("critical_high__isnull", True),
-                    ("critical_low__lte", models.F("critical_high")),
-                    _connector="OR",
-                ),
-                name="telemetry_threshold_critical_low_le_critical_high",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetrythreshold",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("warning_low__isnull", True),
-                    ("warning_high__isnull", True),
-                    ("warning_low__lte", models.F("warning_high")),
-                    _connector="OR",
-                ),
-                name="telemetry_threshold_warning_low_le_warning_high",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetrythreshold",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("warning_low__isnull", True),
-                    ("critical_high__isnull", True),
-                    ("warning_low__lte", models.F("critical_high")),
-                    _connector="OR",
-                ),
-                name="telemetry_threshold_warning_low_le_critical_high",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetrythreshold",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("warning_high__isnull", True),
-                    ("critical_high__isnull", True),
-                    ("warning_high__lte", models.F("critical_high")),
-                    _connector="OR",
-                ),
-                name="telemetry_threshold_warning_high_le_critical_high",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="telemetrythreshold",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("critical_low__isnull", False),
-                    ("warning_low__isnull", False),
-                    ("warning_high__isnull", False),
-                    ("critical_high__isnull", False),
-                    _connector="OR",
-                ),
-                name="telemetry_threshold_has_bound",
-            ),
-        ),
-        migrations.RunSQL(READING_SQL, reverse_sql="DROP TABLE IF EXISTS labs_telemetryreading CASCADE;"),
-        migrations.RunPython(seed_thresholds, unseed_thresholds),
-        migrations.RunPython(seed_energy_metric, unseed_energy_metric),
-        # DCIM topology (previously 0003_dcim_topology).
-        migrations.CreateModel(
-            name="DcimInfrastructureNode",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                (
-                    "code",
-                    models.CharField(
-                        help_text="Short unique facility identifier inside the room, e.g. PDU-A1 or CRAC-01.",
-                        max_length=32,
-                    ),
-                ),
-                ("name", models.CharField(max_length=120)),
-                (
-                    "kind",
-                    models.CharField(
-                        choices=[
-                            ("ups", "UPS"),
-                            ("pdu", "Floor PDU"),
-                            ("busway", "Overhead busway"),
-                            ("crac", "CRAC cooling unit"),
-                            ("crah", "CRAH cooling unit"),
-                            ("cable_tray", "Overhead cable tray"),
-                            ("patch_panel", "Core switch / patch panel"),
-                        ],
-                        max_length=24,
-                    ),
-                ),
-                (
-                    "power_feed",
-                    models.CharField(
-                        choices=[
-                            ("none", "Unassigned"),
-                            ("feed_a", "Feed A"),
-                            ("feed_b", "Feed B"),
-                            ("dual", "Dual (A + B)"),
-                        ],
-                        default="none",
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "position_x_mm",
-                    models.IntegerField(
-                        help_text="Node centre from the room back-left corner across room width (mm).",
-                        validators=[
-                            django.core.validators.MinValueValidator(-100000),
-                            django.core.validators.MaxValueValidator(100000),
-                        ],
-                    ),
-                ),
-                (
-                    "position_y_mm",
-                    models.IntegerField(
-                        help_text="Node centre from the room back-left corner along room length (mm).",
-                        validators=[
-                            django.core.validators.MinValueValidator(-100000),
-                            django.core.validators.MaxValueValidator(100000),
-                        ],
-                    ),
-                ),
-                (
-                    "elevation_mm",
-                    models.IntegerField(
-                        default=0,
-                        help_text="Vertical base elevation from finished floor (mm). Negative = underfloor plenum; >2000 = overhead.",
-                        validators=[
-                            django.core.validators.MinValueValidator(-2000),
-                            django.core.validators.MaxValueValidator(10000),
-                        ],
-                    ),
-                ),
-                (
-                    "width_mm",
-                    models.PositiveIntegerField(
-                        default=800,
-                        validators=[
-                            django.core.validators.MinValueValidator(100),
-                            django.core.validators.MaxValueValidator(20000),
-                        ],
-                    ),
-                ),
-                (
-                    "depth_mm",
-                    models.PositiveIntegerField(
-                        default=800,
-                        validators=[
-                            django.core.validators.MinValueValidator(100),
-                            django.core.validators.MaxValueValidator(20000),
-                        ],
-                    ),
-                ),
-                (
-                    "height_mm",
-                    models.PositiveIntegerField(
-                        default=2000,
-                        validators=[
-                            django.core.validators.MinValueValidator(50),
-                            django.core.validators.MaxValueValidator(6000),
-                        ],
-                    ),
-                ),
-                (
-                    "orientation_degrees",
-                    models.PositiveSmallIntegerField(
-                        default=0,
-                        validators=[django.core.validators.MaxValueValidator(359)],
-                    ),
-                ),
-                (
-                    "rated_power_w",
-                    models.PositiveIntegerField(
-                        blank=True,
-                        help_text="Rated electrical distribution capacity in watts (UPS, PDU, busway).",
-                        null=True,
-                    ),
-                ),
-                (
-                    "rated_cooling_w",
-                    models.PositiveIntegerField(
-                        blank=True,
-                        help_text="Rated sensible cooling capacity in watts (CRAC, CRAH).",
-                        null=True,
-                    ),
-                ),
-                (
-                    "supply_air_temp_c",
-                    models.DecimalField(
-                        blank=True,
-                        decimal_places=2,
-                        help_text="Supply air temperature setpoint in degrees Celsius (CRAC, CRAH).",
-                        max_digits=5,
-                        null=True,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("5.00")),
-                            django.core.validators.MaxValueValidator(Decimal("40.00")),
-                        ],
-                    ),
-                ),
-                (
-                    "airflow_cfm",
-                    models.PositiveIntegerField(
-                        blank=True,
-                        help_text="Design airflow volume in cubic feet per minute (CRAC, CRAH).",
-                        null=True,
-                    ),
-                ),
-                (
-                    "is_redundant",
-                    models.BooleanField(
-                        default=False,
-                        help_text="Whether this unit participates in N+1 or 2N redundancy.",
-                    ),
-                ),
-                ("metadata", models.JSONField(blank=True, default=dict)),
-                (
-                    "creator",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_creator",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Created by",
-                    ),
-                ),
-                (
-                    "last_modified_by",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_last_modified_by",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Last modified by",
-                    ),
-                ),
-                (
-                    "room",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="dcim_nodes",
-                        to="labs.room",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("room", "kind", "code", "id"),
-            },
-        ),
-        migrations.CreateModel(
-            name="DcimTopologyLink",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                ("label", models.CharField(blank=True, default="", max_length=64)),
-                (
-                    "link_type",
-                    models.CharField(
-                        choices=[
-                            ("power", "Power circuit"),
-                            ("fiber", "Fiber optic trunk"),
-                            ("copper", "Copper patch"),
-                            ("cooling", "Chilled water / airflow loop"),
-                        ],
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "power_feed",
-                    models.CharField(
-                        choices=[
-                            ("none", "Unassigned"),
-                            ("feed_a", "Feed A"),
-                            ("feed_b", "Feed B"),
-                            ("dual", "Dual (A + B)"),
-                        ],
-                        default="none",
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "pathway",
-                    models.CharField(
-                        choices=[
-                            ("overhead", "Overhead ladder tray"),
-                            ("underfloor", "Raised-floor plenum"),
-                            ("direct", "Direct run"),
-                        ],
-                        default="overhead",
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "rated_capacity_w",
-                    models.PositiveIntegerField(
-                        blank=True,
-                        help_text="Circuit breaker or whip rating in watts for power links.",
-                        null=True,
-                    ),
-                ),
-                (
-                    "bandwidth_gbps",
-                    models.DecimalField(
-                        blank=True,
-                        decimal_places=2,
-                        help_text="Nominal link speed in Gbps for fiber or copper trunks.",
-                        max_digits=8,
-                        null=True,
-                        validators=[django.core.validators.MinValueValidator(Decimal("0.01"))],
-                    ),
-                ),
-                (
-                    "source_port",
-                    models.CharField(blank=True, default="", max_length=64),
-                ),
-                (
-                    "target_port",
-                    models.CharField(blank=True, default="", max_length=64),
-                ),
-                (
-                    "waypoints_mm",
-                    models.JSONField(
-                        blank=True,
-                        default=list,
-                        help_text="Optional list of intermediate [x_mm, y_mm, elevation_mm] routing waypoints.",
-                    ),
-                ),
-                (
-                    "creator",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_creator",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Created by",
-                    ),
-                ),
-                (
-                    "last_modified_by",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_last_modified_by",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Last modified by",
-                    ),
-                ),
-                (
-                    "room",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="dcim_links",
-                        to="labs.room",
-                    ),
-                ),
-                (
-                    "source_node",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="outgoing_links",
-                        to="labs.dciminfrastructurenode",
-                    ),
-                ),
-                (
-                    "source_station",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="dcim_outgoing_links",
-                        to="labs.station",
-                    ),
-                ),
-                (
-                    "target_node",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="incoming_links",
-                        to="labs.dciminfrastructurenode",
-                    ),
-                ),
-                (
-                    "target_station",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="dcim_incoming_links",
-                        to="labs.station",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("room", "link_type", "id"),
-            },
-        ),
-        migrations.CreateModel(
-            name="DcimContainmentZone",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                ("code", models.CharField(max_length=32)),
-                ("name", models.CharField(max_length=120)),
-                (
-                    "zone_type",
-                    models.CharField(
-                        choices=[
-                            ("cold_aisle", "Cold aisle containment"),
-                            ("hot_aisle", "Hot aisle containment"),
-                            ("ambient", "Ambient room zone"),
-                        ],
-                        max_length=24,
-                    ),
-                ),
-                (
-                    "ashrae_class",
-                    models.CharField(
-                        choices=[
-                            ("recommended", "ASHRAE Recommended (18–27 °C)"),
-                            ("a1", "Class A1 (15–32 °C)"),
-                            ("a2", "Class A2 (10–35 °C)"),
-                            ("a3", "Class A3 (5–40 °C)"),
-                            ("a4", "Class A4 (5–45 °C)"),
-                            ("h1", "Class H1 High-Density (18–22 °C)"),
-                        ],
-                        default="recommended",
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "x_mm",
-                    models.IntegerField(
-                        help_text="Zone centre from the room back-left corner across room width (mm).",
-                        validators=[
-                            django.core.validators.MinValueValidator(-100000),
-                            django.core.validators.MaxValueValidator(100000),
-                        ],
-                    ),
-                ),
-                (
-                    "y_mm",
-                    models.IntegerField(
-                        help_text="Zone centre from the room back-left corner along room length (mm).",
-                        validators=[
-                            django.core.validators.MinValueValidator(-100000),
-                            django.core.validators.MaxValueValidator(100000),
-                        ],
-                    ),
-                ),
-                (
-                    "width_mm",
-                    models.PositiveIntegerField(
-                        validators=[
-                            django.core.validators.MinValueValidator(200),
-                            django.core.validators.MaxValueValidator(50000),
-                        ]
-                    ),
-                ),
-                (
-                    "depth_mm",
-                    models.PositiveIntegerField(
-                        validators=[
-                            django.core.validators.MinValueValidator(200),
-                            django.core.validators.MaxValueValidator(50000),
-                        ]
-                    ),
-                ),
-                (
-                    "height_mm",
-                    models.PositiveIntegerField(
-                        default=2400,
-                        validators=[
-                            django.core.validators.MinValueValidator(500),
-                            django.core.validators.MaxValueValidator(6000),
-                        ],
-                    ),
-                ),
-                (
-                    "target_temp_min_c",
-                    models.DecimalField(
-                        decimal_places=2,
-                        default=Decimal("18.00"),
-                        max_digits=5,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.00")),
-                            django.core.validators.MaxValueValidator(Decimal("60.00")),
-                        ],
-                    ),
-                ),
-                (
-                    "target_temp_max_c",
-                    models.DecimalField(
-                        decimal_places=2,
-                        default=Decimal("27.00"),
-                        max_digits=5,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0.00")),
-                            django.core.validators.MaxValueValidator(Decimal("65.00")),
-                        ],
-                    ),
-                ),
-                (
-                    "is_enclosed",
-                    models.BooleanField(
-                        default=True,
-                        help_text="Whether physical containment doors and roof panels enclose this aisle.",
-                    ),
-                ),
-                (
-                    "creator",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_creator",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Created by",
-                    ),
-                ),
-                (
-                    "last_modified_by",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_last_modified_by",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Last modified by",
-                    ),
-                ),
-                (
-                    "room",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="dcim_containment_zones",
-                        to="labs.room",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("room", "zone_type", "code", "id"),
-                "indexes": [models.Index(fields=["room", "zone_type"], name="dcim_zone_room_type_idx")],
-                "constraints": [
-                    models.UniqueConstraint(fields=("room", "code"), name="dcim_zone_room_code_uniq"),
-                    models.CheckConstraint(
-                        condition=models.Q(("zone_type__in", ["cold_aisle", "hot_aisle", "ambient"])),
-                        name="dcim_zone_type_valid",
-                    ),
-                    models.CheckConstraint(
-                        condition=models.Q(
-                            (
-                                "ashrae_class__in",
-                                ["recommended", "a1", "a2", "a3", "a4", "h1"],
-                            )
-                        ),
-                        name="dcim_zone_ashrae_valid",
-                    ),
-                    models.CheckConstraint(
-                        condition=models.Q(("target_temp_max_c__gt", models.F("target_temp_min_c"))),
-                        name="dcim_zone_temp_range_valid",
-                    ),
-                    models.CheckConstraint(
-                        condition=models.Q(
-                            ("depth_mm__range", (200, 50000)),
-                            ("height_mm__range", (500, 6000)),
-                            ("width_mm__range", (200, 50000)),
-                        ),
-                        name="dcim_zone_dims_valid",
-                    ),
-                ],
-            },
-        ),
-        migrations.AddIndex(
             model_name="dciminfrastructurenode",
             index=models.Index(fields=["room", "kind"], name="dcim_node_room_kind_idx"),
         ),
@@ -13346,6 +16096,10 @@ class Migration(migrations.Migration):
                             "crah",
                             "cable_tray",
                             "patch_panel",
+                            "in_row_cooler",
+                            "rear_door_hx",
+                            "fire_panel",
+                            "leak_sensor",
                         ],
                     )
                 ),
@@ -13378,2290 +16132,59 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.AddIndex(
-            model_name="dcimtopologylink",
-            index=models.Index(fields=["room", "link_type"], name="dcim_link_room_type_idx"),
-        ),
-        migrations.AddConstraint(
-            model_name="dcimtopologylink",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(("source_node__isnull", False), ("source_station__isnull", True)),
-                    models.Q(("source_node__isnull", True), ("source_station__isnull", False)),
-                    _connector="OR",
-                ),
-                name="dcim_link_one_source",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="dcimtopologylink",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(("target_node__isnull", False), ("target_station__isnull", True)),
-                    models.Q(("target_node__isnull", True), ("target_station__isnull", False)),
-                    _connector="OR",
-                ),
-                name="dcim_link_one_target",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="dcimtopologylink",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(
-                        ("source_node", models.F("target_node")),
-                        ("source_node__isnull", False),
-                    ),
-                    models.Q(
-                        ("source_station", models.F("target_station")),
-                        ("source_station__isnull", False),
-                    ),
-                    _connector="OR",
-                    _negated=True,
-                ),
-                name="dcim_link_no_self_loop",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="dcimtopologylink",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("link_type__in", ["power", "fiber", "copper", "cooling"])),
-                name="dcim_link_type_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="dcimtopologylink",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("power_feed__in", ["none", "feed_a", "feed_b", "dual"])),
-                name="dcim_link_feed_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="dcimtopologylink",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("pathway__in", ["overhead", "underfloor", "direct"])),
-                name="dcim_link_pathway_valid",
-            ),
-        ),
-        migrations.CreateModel(
-            name="RequisitionCollaborator",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "role",
-                    models.CharField(
-                        choices=[("editor", "Editor"), ("viewer", "Viewer")],
-                        max_length=8,
-                    ),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-                (
-                    "invited_by",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="+",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-                (
-                    "requisition",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="collaborators",
-                        to="labs.requisition",
-                    ),
-                ),
-                (
-                    "user",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="+",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("id",),
-                "indexes": [models.Index(fields=["user", "-updated_at"], name="rqn_collaborator_user_idx")],
-                "constraints": [
-                    models.UniqueConstraint(fields=("requisition", "user"), name="rqn_collaborator_unique"),
-                    models.CheckConstraint(
-                        condition=models.Q(("role__in", ["editor", "viewer"])),
-                        name="rqn_collaborator_role_valid",
-                    ),
-                ],
-            },
-        ),
-        migrations.CreateModel(
-            name="RequisitionApproval",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "version",
-                    models.PositiveIntegerField(help_text="Requisition version the request was made for."),
-                ),
-                ("requested_at", models.DateTimeField(auto_now_add=True)),
-                ("note", models.TextField(blank=True, default="")),
-                (
-                    "decision",
-                    models.CharField(
-                        blank=True,
-                        choices=[("approved", "Approved"), ("rejected", "Rejected"), ("withdrawn", "Withdrawn")],
-                        default="",
-                        max_length=10,
-                    ),
-                ),
-                ("decided_at", models.DateTimeField(blank=True, null=True)),
-                ("reason", models.TextField(blank=True, default="")),
-            ],
-            options={
-                "ordering": ("id",),
-            },
-        ),
-        migrations.AddField(
-            model_name="requisition",
-            name="amendment_number",
-            field=models.PositiveIntegerField(
-                default=0,
-                help_text="How many times the order was amended after it was committed (0: never).",
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisition",
-            name="returned_at",
-            field=models.DateTimeField(
-                blank=True,
-                help_text="Loan channel: when the equipment was handed back to the lender.",
-                null=True,
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisitionitem",
-            name="quantity_closed",
-            field=models.PositiveIntegerField(
-                default=0,
-                help_text="Units that will not be delivered (closed short with a reason); they no longer count as outstanding.",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="requisitionitem",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("quantity_closed__lte", models.F("quantity"))),
-                name="requisition_item_closed_within_quantity",
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisitionitem",
-            name="close_reason",
-            field=models.CharField(
-                blank=True,
-                choices=[
-                    ("out_of_stock", "Out of stock"),
-                    ("no_vendor", "No vendor can supply it"),
-                    ("discontinued", "Discontinued"),
-                    ("short_delivery", "Short delivery accepted"),
-                    ("supplier_cancelled", "Cancelled by the supplier or company"),
-                    ("not_needed", "No longer needed"),
-                    ("other", "Other"),
-                ],
-                default="",
-                help_text="Why the closed units will not arrive (the latest closure); empty while nothing is closed.",
-                max_length=32,
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisitionitem",
-            name="replaces",
-            field=models.ForeignKey(
-                blank=True,
-                help_text="The line of the same requisition this line replaces (out of stock, no vendor, discontinued).",
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="replacements",
-                to="labs.requisitionitem",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="requisitionitem",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("quantity_closed", 0), models.Q(("close_reason", ""), _negated=True), _connector="OR"),
-                name="requisition_item_closed_has_reason",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="requisitionitem",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("replaces", models.F("id")), _negated=True),
-                name="requisition_item_not_self_replacing",
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisitionapproval",
-            name="decided_by",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.SET_NULL,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisitionapproval",
-            name="requested_by",
-            field=models.ForeignKey(
-                null=True,
-                on_delete=django.db.models.deletion.SET_NULL,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisitionapproval",
-            name="requisition",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="approvals",
-                to="labs.requisition",
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisitionapproval",
-            name="approvers",
-            field=models.ManyToManyField(
-                blank=True,
-                help_text="People the requester asked; only they may decide.",
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="requisitionapproval",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("decision", "")),
-                fields=("requisition",),
-                name="rqn_approval_one_pending",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="requisitionapproval",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(("decided_at__isnull", True), ("decision", "")),
-                    models.Q(
-                        ("decision__in", ["approved", "rejected", "withdrawn"]),
-                        ("decided_at__isnull", False),
-                    ),
-                    _connector="OR",
-                ),
-                name="rqn_approval_decision_consistent",
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisition",
-            name="source_department",
-            field=models.ForeignKey(
-                blank=True,
-                help_text="Internal transfer: the department the goods come from (required before the transfer is approved).",
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to="labs.department",
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisition",
-            name="source_group",
-            field=models.ForeignKey(
-                blank=True,
-                help_text="Internal transfer: the group of the source department the goods come from (optional).",
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to="labs.group",
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisition",
-            name="source_name",
-            field=models.CharField(
-                blank=True,
-                default="",
-                help_text="Internal transfer: a team or person outside Lab Mango the goods come from (typed in).",
-                max_length=255,
-            ),
-        ),
-        migrations.AddField(
-            model_name="requisition",
-            name="source_user",
-            field=models.ForeignKey(
-                blank=True,
-                help_text="Internal transfer: the Lab Mango user the goods come from.",
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="requisition",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("sourcing_channel", "internal_transfer"),
-                    models.Q(
-                        ("source_department__isnull", True),
-                        ("source_group__isnull", True),
-                        ("source_user__isnull", True),
-                        ("source_name", ""),
-                    ),
-                    _connector="OR",
-                ),
-                name="requisition_source_only_for_transfers",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="requisition",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("source_group__isnull", True),
-                    ("source_department__isnull", False),
-                    _connector="OR",
-                ),
-                name="requisition_source_group_has_department",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="requisition",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(
-                        ("source_department__isnull", True),
-                        ("source_user__isnull", True),
-                    ),
-                    models.Q(("source_department__isnull", True), ("source_name", "")),
-                    models.Q(("source_user__isnull", True), ("source_name", "")),
-                    _connector="OR",
-                ),
-                name="requisition_source_single_kind",
-            ),
-        ),
-        # Folded from 0002_audit_sessions_and_scoped_reconciliation, then 0002_interactive_3d_storage.
-        migrations.CreateModel(
-            name="AuditSessionItem",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                ("resource_object_id", models.PositiveBigIntegerField()),
-                ("resource_uid", models.UUIDField(db_index=True)),
-                (
-                    "resource_type",
-                    models.CharField(
-                        choices=[
-                            ("equipment", "Equipment"),
-                            ("bench", "Bench"),
-                            ("station", "Station"),
-                            ("room", "Room"),
-                            ("license", "License"),
-                        ],
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "membership",
-                    models.CharField(
-                        choices=[
-                            ("expected", "Expected"),
-                            ("unexpected", "Unexpected"),
-                        ],
-                        default="expected",
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "status",
-                    models.CharField(
-                        choices=[
-                            ("pending", "Pending"),
-                            ("pass", "Pass"),
-                            ("fail", "Fail"),
-                            ("missing", "Missing"),
-                            ("not_assessed", "Not assessed"),
-                        ],
-                        default="pending",
-                        max_length=16,
-                    ),
-                ),
-                ("expected_parent_uid", models.UUIDField(blank=True, null=True)),
-                (
-                    "expected_sku",
-                    models.CharField(blank=True, default="", max_length=64),
-                ),
-                (
-                    "expected_name",
-                    models.CharField(blank=True, default="", max_length=255),
-                ),
-                (
-                    "expected_serial_number",
-                    models.CharField(blank=True, default="", max_length=128),
-                ),
-                (
-                    "expected_location_path",
-                    models.CharField(blank=True, default="", max_length=255),
-                ),
-                (
-                    "expected_category",
-                    models.CharField(blank=True, default="", max_length=120),
-                ),
-                (
-                    "expected_department",
-                    models.CharField(blank=True, default="", max_length=120),
-                ),
-                (
-                    "expected_group",
-                    models.CharField(blank=True, default="", max_length=120),
-                ),
-                ("scanned_at", models.DateTimeField(blank=True, null=True)),
-                ("remarks", models.CharField(blank=True, default="", max_length=255)),
-            ],
-            options={
-                "ordering": ("id",),
-            },
-        ),
-        migrations.AddField(
-            model_name="resourceaudit",
-            name="resource_uid",
-            field=models.UUIDField(db_index=True, default="00000000-0000-0000-0000-000000000000"),
-            preserve_default=False,
-        ),
-        migrations.AlterField(
-            model_name="resourceaudit",
-            name="resource_object_id",
-            field=models.PositiveBigIntegerField(),
-        ),
-        migrations.AlterField(
-            model_name="resourceaudit",
-            name="result",
-            field=models.CharField(
-                choices=[
-                    ("PASS", "Pass"),
-                    ("FAIL", "Fail"),
-                    ("MISSING", "Missing"),
-                    ("NOT_ASSESSED", "Not assessed"),
-                ],
-                max_length=16,
-            ),
-        ),
-        migrations.CreateModel(
-            name="AuditSession",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                (
-                    "uid",
-                    models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
-                ),
-                ("title", models.CharField(max_length=160)),
-                ("notes", models.TextField(blank=True, default="")),
-                (
-                    "status",
-                    models.CharField(
-                        choices=[
-                            ("in_progress", "In progress"),
-                            ("completed", "Completed"),
-                            ("cancelled", "Cancelled"),
-                        ],
-                        db_index=True,
-                        default="in_progress",
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "scope_kind",
-                    models.CharField(
-                        choices=[
-                            ("container", "Space / setup"),
-                            ("filter", "Category / group"),
-                            ("custom", "Selected resources"),
-                            ("all", "All inventory"),
-                        ],
-                        db_index=True,
-                        max_length=16,
-                    ),
-                ),
-                (
-                    "include_descendants",
-                    models.BooleanField(
-                        default=True,
-                        help_text="Expand container roots (or selected container resources) to include nested children.",
-                    ),
-                ),
-                (
-                    "include_licenses",
-                    models.BooleanField(
-                        default=True,
-                        help_text="Include licenses actively assigned to equipment in the audited subtree.",
-                    ),
-                ),
-                (
-                    "resource_types",
-                    django.contrib.postgres.fields.ArrayField(
-                        base_field=models.CharField(
-                            choices=[
-                                ("equipment", "Equipment"),
-                                ("bench", "Bench"),
-                                ("station", "Station"),
-                                ("room", "Room"),
-                                ("license", "License"),
-                            ],
-                            max_length=16,
-                        ),
-                        blank=True,
-                        default=list,
-                        size=None,
-                    ),
-                ),
-                (
-                    "include_inactive",
-                    models.BooleanField(
-                        default=False,
-                        help_text="Include retired, lost, planned, or transferred-out resources in expected scope.",
-                    ),
-                ),
-                ("started_at", models.DateTimeField(default=django.utils.timezone.now)),
-                ("completed_at", models.DateTimeField(blank=True, null=True)),
-                (
-                    "idempotency_key",
-                    models.CharField(blank=True, editable=False, max_length=128, null=True),
-                ),
-                (
-                    "request_hash",
-                    models.CharField(blank=True, default="", editable=False, max_length=64),
-                ),
-                (
-                    "bench_group",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.benchgroup",
-                    ),
-                ),
-                (
-                    "completed_by",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="completed_audit_sessions",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-                (
-                    "creator",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_creator",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Created by",
-                    ),
-                ),
-                (
-                    "department",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.department",
-                    ),
-                ),
-                (
-                    "equipment_category",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.equipmentcategory",
-                    ),
-                ),
-                (
-                    "equipment_kind",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.equipmentkind",
-                    ),
-                ),
-                (
-                    "group",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.group",
-                    ),
-                ),
-                (
-                    "last_modified_by",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_last_modified_by",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Last modified by",
-                    ),
-                ),
-                (
-                    "license_category",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.licensecategory",
-                    ),
-                ),
-                (
-                    "owner",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="owned_audit_sessions",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-                (
-                    "root_bench",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.bench",
-                    ),
-                ),
-                (
-                    "root_building",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.building",
-                    ),
-                ),
-                (
-                    "root_room",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.room",
-                    ),
-                ),
-                (
-                    "root_station",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="audit_sessions",
-                        to="labs.station",
-                    ),
-                ),
-                (
-                    "source_session",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="followup_sessions",
-                        to="labs.auditsession",
-                    ),
-                ),
-                (
-                    "started_by",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="started_audit_sessions",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("-started_at", "-id"),
-            },
-        ),
-        migrations.AddField(
-            model_name="resourceaudit",
-            name="session",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.SET_NULL,
-                related_name="audits",
-                to="labs.auditsession",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="resourceaudit",
-            index=models.Index(
-                fields=["resource_uid", "-audited_at", "-id"],
-                name="resource_audit_uid_latest_idx",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="resourceaudit",
-            index=models.Index(fields=["session", "-audited_at"], name="resource_audit_session_idx"),
-        ),
-        migrations.AddConstraint(
-            model_name="resourceaudit",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("result__in", ["PASS", "FAIL", "MISSING", "NOT_ASSESSED"])),
-                name="resource_audit_result_valid",
-            ),
-        ),
-        migrations.AddField(
-            model_name="auditsessionitem",
-            name="latest_audit",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.SET_NULL,
-                related_name="session_items",
-                to="labs.resourceaudit",
-            ),
-        ),
-        migrations.AddField(
-            model_name="auditsessionitem",
-            name="resource_content_type",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="audit_session_items",
-                to="contenttypes.contenttype",
-            ),
-        ),
-        migrations.AddField(
-            model_name="auditsessionitem",
-            name="scanned_by",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="scanned_audit_session_items",
-                to=settings.AUTH_USER_MODEL,
-            ),
-        ),
-        migrations.AddField(
-            model_name="auditsessionitem",
-            name="session",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE,
-                related_name="items",
-                to="labs.auditsession",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="auditsession",
-            index=models.Index(fields=["status", "-started_at"], name="audit_session_status_idx"),
-        ),
-        migrations.AddIndex(
-            model_name="auditsession",
-            index=models.Index(
-                fields=["started_by", "-started_at"],
-                name="audit_session_started_by_idx",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsession",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("status__in", ["in_progress", "completed", "cancelled"])),
-                name="audit_session_status_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsession",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("scope_kind__in", ["container", "filter", "custom", "all"])),
-                name="audit_session_scope_kind_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsession",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(
-                        ("root_bench__isnull", True),
-                        ("root_building__isnull", True),
-                        ("root_room__isnull", True),
-                        ("root_station__isnull", True),
-                    ),
-                    models.Q(
-                        ("root_bench__isnull", True),
-                        ("root_building__isnull", False),
-                        ("root_room__isnull", True),
-                        ("root_station__isnull", True),
-                    ),
-                    models.Q(
-                        ("root_bench__isnull", True),
-                        ("root_building__isnull", True),
-                        ("root_room__isnull", False),
-                        ("root_station__isnull", True),
-                    ),
-                    models.Q(
-                        ("root_bench__isnull", True),
-                        ("root_building__isnull", True),
-                        ("root_room__isnull", True),
-                        ("root_station__isnull", False),
-                    ),
-                    models.Q(
-                        ("root_bench__isnull", False),
-                        ("root_building__isnull", True),
-                        ("root_room__isnull", True),
-                        ("root_station__isnull", True),
-                    ),
-                    _connector="OR",
-                ),
-                name="audit_session_at_most_one_root",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsession",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(("scope_kind", "container"), _negated=True),
-                    ("root_building__isnull", False),
-                    ("root_room__isnull", False),
-                    ("root_station__isnull", False),
-                    ("root_bench__isnull", False),
-                    _connector="OR",
-                ),
-                name="audit_session_container_requires_root",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsession",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(("completed_at__isnull", True), ("status", "in_progress")),
-                    models.Q(
-                        models.Q(("status", "in_progress"), _negated=True),
-                        ("completed_at__isnull", False),
-                    ),
-                    _connector="OR",
-                ),
-                name="audit_session_completed_at_consistency",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsession",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("idempotency_key__isnull", False)),
-                fields=("started_by", "idempotency_key"),
-                name="audit_session_idempotency_uniq",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="auditsessionitem",
-            index=models.Index(
-                fields=["session", "membership", "status"],
-                name="audit_session_item_summary_idx",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="auditsessionitem",
-            index=models.Index(
-                fields=[
-                    "session",
-                    "expected_parent_uid",
-                    "resource_type",
-                    "expected_sku",
-                ],
-                name="audit_session_item_tree_idx",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsessionitem",
-            constraint=models.UniqueConstraint(
-                fields=("session", "resource_uid"),
-                name="audit_session_item_resource_uniq",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsessionitem",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("membership__in", ["expected", "unexpected"])),
-                name="audit_session_item_membership_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsessionitem",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    (
-                        "status__in",
-                        ["pending", "pass", "fail", "missing", "not_assessed"],
-                    )
-                ),
-                name="audit_session_item_status_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsessionitem",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    (
-                        "resource_type__in",
-                        ["equipment", "bench", "station", "room", "license"],
-                    )
-                ),
-                name="audit_session_item_resource_type_valid",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="auditsessionitem",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(("membership", "unexpected"), _negated=True),
-                    models.Q(("status__in", ("pending", "missing")), _negated=True),
-                    _connector="OR",
-                ),
-                name="audit_session_item_unexpected_not_pending",
-            ),
-        ),
-        migrations.RemoveConstraint(
-            model_name="equipmentassignment",
-            name="equipment_placement_layout_bench_only",
-        ),
-        migrations.RemoveConstraint(
-            model_name="equipmentassignment",
-            name="equipment_placement_layout_complete",
-        ),
-        migrations.RemoveConstraint(
-            model_name="equipmentassignment",
-            name="equipment_placement_layout_range",
-        ),
-        migrations.AddField(
-            model_name="equipmentassignment",
-            name="storage_compartment",
-            field=models.CharField(
-                blank=True,
-                default="",
-                help_text="Compartment ID (drawer, shelf, locker, tray) within a storage station.",
-                max_length=64,
-            ),
-        ),
-        migrations.AddField(
-            model_name="station",
-            name="storage_layout_version",
-            field=models.PositiveIntegerField(db_default=0, default=0, editable=False),
-        ),
-        migrations.AddField(
-            model_name="visualmodelasset",
-            name="reference_key",
-            field=models.CharField(
-                blank=True,
-                default="",
-                help_text="Stable key for built-in reference models so re-seeding upgrades assets in place.",
-                max_length=80,
-            ),
-        ),
-        migrations.AddField(
-            model_name="visualmodelasset",
-            name="storage_spec",
-            field=models.JSONField(
-                blank=True,
-                default=dict,
-                help_text="Interactive compartment and actuator metadata for 3D cabinets and shelves (v1 schema).",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="equipmentassignment",
-            index=models.Index(
-                condition=models.Q(("station__isnull", False), ("unassigned_at__isnull", True)),
-                fields=["station", "storage_compartment"],
-                name="equipment_assign_station_idx",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("storage_compartment", ""),
-                    models.Q(("rack_unit__isnull", True), ("station__isnull", False)),
-                    _connector="OR",
-                ),
-                name="equipment_placement_storage_not_rack",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("layout_x_mm__isnull", True),
-                    models.Q(("bench__isnull", False), ("unassigned_at__isnull", True)),
-                    models.Q(
-                        ("rack_unit__isnull", True),
-                        ("station__isnull", False),
-                        ("unassigned_at__isnull", True),
-                        models.Q(("storage_compartment", ""), _negated=True),
-                    ),
-                    _connector="OR",
-                ),
-                name="equipment_placement_layout_bench_only",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(
-                        ("layout_level__isnull", True),
-                        ("layout_rotation_deg", 0),
-                        ("layout_x_mm__isnull", True),
-                        ("layout_y_mm__isnull", True),
-                    ),
-                    models.Q(
-                        ("bench__isnull", False),
-                        ("layout_level__isnull", False),
-                        ("layout_x_mm__isnull", False),
-                        ("layout_y_mm__isnull", False),
-                    ),
-                    models.Q(
-                        ("layout_level__isnull", True),
-                        ("layout_x_mm__isnull", False),
-                        ("layout_y_mm__isnull", False),
-                        ("station__isnull", False),
-                    ),
-                    _connector="OR",
-                ),
-                name="equipment_placement_layout_complete",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(
-                        ("layout_x_mm__isnull", True),
-                        ("layout_x_mm__range", (0, 10000)),
-                        _connector="OR",
-                    ),
-                    models.Q(
-                        ("layout_y_mm__isnull", True),
-                        ("layout_y_mm__range", (0, 10000)),
-                        _connector="OR",
-                    ),
-                    models.Q(
-                        ("layout_level__isnull", True),
-                        ("layout_level__range", (0, 4)),
-                        _connector="OR",
-                    ),
-                    ("layout_rotation_deg__range", (0, 359)),
-                ),
-                name="equipment_placement_layout_range",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="visualmodelasset",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("reference_key", ""), _negated=True),
-                fields=("reference_key",),
-                name="visual_model_asset_reference_key_uniq",
-            ),
-        ),
-        migrations.CreateModel(
-            name="BenchSetupTemplate",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                ("name", models.CharField(max_length=255, unique=True)),
-                ("description", models.TextField(blank=True, default="")),
-                ("is_active", models.BooleanField(db_index=True, default=True)),
-                (
-                    "bench_type",
-                    models.ForeignKey(
-                        blank=True,
-                        help_text="The kind of bench this set-up is for; optional.",
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="setup_templates",
-                        to="labs.benchtype",
-                    ),
-                ),
-                (
-                    "creator",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_creator",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Created by",
-                    ),
-                ),
-                (
-                    "last_modified_by",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_last_modified_by",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Last modified by",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("name", "pk"),
-            },
-        ),
-        migrations.CreateModel(
-            name="BenchSetupTemplateItem",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                ("position", models.PositiveSmallIntegerField(default=0)),
-                (
-                    "label",
-                    models.CharField(
-                        blank=True,
-                        default="",
-                        help_text="Shown instead of the criteria.",
-                        max_length=255,
-                    ),
-                ),
-                ("quantity", models.PositiveSmallIntegerField(default=1)),
-                ("is_optional", models.BooleanField(default=False)),
-                (
-                    "category",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="+",
-                        to="labs.equipmentcategory",
-                    ),
-                ),
-                (
-                    "equipment_type",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="+",
-                        to="labs.equipmenttype",
-                    ),
-                ),
-                (
-                    "kind",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="+",
-                        to="labs.equipmentkind",
-                    ),
-                ),
-                (
-                    "manufacturer",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="+",
-                        to="labs.equipmentmanufacturer",
-                    ),
-                ),
-                (
-                    "product_model",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="+",
-                        to="labs.equipmentproductmodel",
-                    ),
-                ),
-                (
-                    "template",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="items",
-                        to="labs.benchsetuptemplate",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("template_id", "position", "pk"),
-            },
-        ),
-        migrations.AddConstraint(
-            model_name="benchsetuptemplate",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("name", ""), _negated=True),
-                name="bench_setup_tpl_name_not_empty",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="benchsetuptemplateitem",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("quantity__gte", 1), ("quantity__lte", 50)),
-                name="bench_setup_item_quantity_range",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="benchsetuptemplateitem",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("category__isnull", False),
-                    ("kind__isnull", False),
-                    ("equipment_type__isnull", False),
-                    ("manufacturer__isnull", False),
-                    ("product_model__isnull", False),
-                    _connector="OR",
-                ),
-                name="bench_setup_item_has_criterion",
-            ),
-        ),
-        # Key lockers: inventory, reservations, custody and audit.
-        migrations.CreateModel(
-            name="KeyBooking",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                ("starts_at", models.DateTimeField()),
-                ("ends_at", models.DateTimeField()),
-                ("cancelled_at", models.DateTimeField(blank=True, null=True)),
-                (
-                    "owner",
-                    models.ForeignKey(
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="key_bookings",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("starts_at", "id"),
-            },
-        ),
-        migrations.CreateModel(
-            name="KeyLocker",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                ("name", models.CharField(max_length=100, unique=True)),
-                ("location", models.CharField(blank=True, default="", max_length=120)),
-                (
-                    "room",
-                    models.ForeignKey(
-                        blank=True,
-                        help_text="Lab room the locker is installed in. Unset when the room is removed.",
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="key_lockers",
-                        to="labs.room",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("name", "id"),
-            },
-        ),
-        migrations.CreateModel(
-            name="KeySlot",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "number",
-                    models.PositiveSmallIntegerField(help_text="Position printed on the locker, starting at 1."),
-                ),
-                (
-                    "locker",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="slots",
-                        to="labs.keylocker",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("locker", "number"),
-            },
-        ),
-        migrations.CreateModel(
-            name="KeyEvent",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("actor_name", models.CharField(max_length=150)),
-                (
-                    "action",
-                    models.CharField(
-                        choices=[
-                            ("locker_created", "Locker created"),
-                            ("key_assigned", "Key assigned"),
-                            ("key_updated", "Key updated"),
-                            ("booked", "Booked"),
-                            ("cancelled", "Booking cancelled"),
-                            ("checked_out", "Checked out"),
-                            ("returned", "Returned"),
-                            ("lost", "Reported lost"),
-                        ],
-                        max_length=20,
-                    ),
-                ),
-                (
-                    "holder_name",
-                    models.CharField(blank=True, default="", max_length=150),
-                ),
-                (
-                    "details",
-                    models.JSONField(
-                        blank=True,
-                        default=dict,
-                        encoder=django.core.serializers.json.DjangoJSONEncoder,
-                    ),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                (
-                    "actor",
-                    models.ForeignKey(
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="key_events",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-                (
-                    "locker",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="events",
-                        to="labs.keylocker",
-                    ),
-                ),
-                (
-                    "slot",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="events",
-                        to="labs.keyslot",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("-created_at", "-id"),
-            },
-        ),
-        migrations.CreateModel(
-            name="KeyWriteReceipt",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("key", models.CharField(max_length=36)),
-                ("operation", models.CharField(max_length=40)),
-                ("request_hash", models.CharField(max_length=64)),
-                ("status_code", models.PositiveSmallIntegerField()),
-                ("response_body", models.JSONField()),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("expires_at", models.DateTimeField()),
-                (
-                    "actor",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="key_write_receipts",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-            ],
-        ),
-        migrations.CreateModel(
-            name="LabKey",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                ("code", models.CharField(max_length=50, unique=True)),
-                ("name", models.CharField(max_length=100)),
-                ("category", models.CharField(blank=True, default="", max_length=40)),
-                ("is_enabled", models.BooleanField(default=True)),
-                (
-                    "slot",
-                    models.OneToOneField(
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="key",
-                        to="labs.keyslot",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("code",),
-            },
-        ),
-        migrations.CreateModel(
-            name="KeyLoan",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("holder_name", models.CharField(max_length=150)),
-                ("checked_out_at", models.DateTimeField()),
-                ("due_at", models.DateTimeField()),
-                ("closed_at", models.DateTimeField(blank=True, null=True)),
-                (
-                    "close_reason",
-                    models.CharField(
-                        blank=True,
-                        choices=[("returned", "Returned"), ("lost", "Lost")],
-                        default="",
-                        max_length=8,
-                    ),
-                ),
-                (
-                    "booking",
-                    models.OneToOneField(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="loan",
-                        to="labs.keybooking",
-                    ),
-                ),
-                (
-                    "holder",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="key_loans",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-                (
-                    "key",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="loans",
-                        to="labs.labkey",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("-checked_out_at", "-id"),
-            },
-        ),
-        migrations.AddField(
-            model_name="keybooking",
-            name="key",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="bookings",
-                to="labs.labkey",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keyslot",
-            constraint=models.UniqueConstraint(fields=("locker", "number"), name="key_slot_locker_number_uniq"),
-        ),
-        migrations.AddConstraint(
-            model_name="keyslot",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("number__gte", 1), ("number__lte", 500)),
-                name="key_slot_number_range",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="keyevent",
-            index=models.Index(fields=["-created_at", "-id"], name="key_event_recent_idx"),
-        ),
-        migrations.AddConstraint(
-            model_name="keyevent",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    (
-                        "action__in",
-                        [
-                            "locker_created",
-                            "key_assigned",
-                            "key_updated",
-                            "booked",
-                            "cancelled",
-                            "checked_out",
-                            "returned",
-                            "lost",
-                        ],
-                    )
-                ),
-                name="key_event_valid_action",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="keywritereceipt",
-            index=models.Index(fields=["expires_at"], name="key_write_receipt_exp_idx"),
-        ),
-        migrations.AddConstraint(
-            model_name="keywritereceipt",
-            constraint=models.UniqueConstraint(fields=("actor", "key"), name="key_write_receipt_actor_key_uniq"),
-        ),
-        migrations.AddConstraint(
-            model_name="keywritereceipt",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("status_code__gte", 200), ("status_code__lt", 300)),
-                name="key_write_receipt_success_only",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keywritereceipt",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("expires_at__gt", models.F("created_at"))),
-                name="key_write_receipt_expiry",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="labkey",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("code", ""), _negated=True),
-                name="lab_key_code_not_blank",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keyloan",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("closed_at__isnull", True)),
-                fields=("key",),
-                name="key_loan_one_open",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keyloan",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("due_at__gt", models.F("checked_out_at"))),
-                name="key_loan_due_after_checkout",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keyloan",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("holder_name", ""), _negated=True),
-                name="key_loan_has_holder",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keyloan",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(("closed_at__isnull", True), ("close_reason", "")),
-                    models.Q(
-                        ("closed_at__isnull", False),
-                        ("close_reason__in", ["returned", "lost"]),
-                    ),
-                    _connector="OR",
-                ),
-                name="key_loan_close_consistent",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="keybooking",
-            index=models.Index(
-                condition=models.Q(("cancelled_at__isnull", True)),
-                fields=["owner", "ends_at"],
-                name="key_booking_owner_end_idx",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keybooking",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("ends_at__gt", models.F("starts_at"))),
-                name="key_booking_positive_interval",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keybooking",
-            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
-                condition=models.Q(("cancelled_at__isnull", True)),
-                expressions=[
-                    ("key", "="),
-                    (
-                        models.Func(
-                            "starts_at",
-                            "ends_at",
-                            function="TSTZRANGE",
-                            output_field=django.contrib.postgres.fields.ranges.DateTimeRangeField(),
-                        ),
-                        "&&",
-                    ),
-                ],
-                name="key_booking_no_overlap",
-            ),
-        ),
-        # Key locker devices: controllers, identifier mappings and the report inbox.
-        migrations.CreateModel(
-            name="KeyLockerDevice",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                (
-                    "vendor",
-                    models.CharField(
-                        choices=[("simulator", "Simulator"), ("cykeo", "Cykeo")],
-                        max_length=20,
-                    ),
-                ),
-                ("external_id", models.CharField(max_length=100)),
-                (
-                    "mode",
-                    models.CharField(
-                        choices=[
-                            ("disabled", "Disabled: reports are refused"),
-                            (
-                                "observe",
-                                "Observe: reports are stored and evaluated, custody is not changed",
-                            ),
-                            (
-                                "apply",
-                                "Apply: matching reports open and close checkouts",
-                            ),
-                        ],
-                        default="observe",
-                        max_length=10,
-                    ),
-                ),
-                (
-                    "poll_cursor",
-                    models.CharField(
-                        blank=True,
-                        default="",
-                        help_text="Vendor cursor after the last stored event (polling).",
-                        max_length=200,
-                    ),
-                ),
-                ("last_sequence", models.BigIntegerField(blank=True, null=True)),
-                (
-                    "last_event_at",
-                    models.DateTimeField(
-                        blank=True,
-                        help_text="Device time of the latest report.",
-                        null=True,
-                    ),
-                ),
-                (
-                    "last_received_at",
-                    models.DateTimeField(
-                        blank=True,
-                        help_text="Server time of the latest report.",
-                        null=True,
-                    ),
-                ),
-                (
-                    "locker",
-                    models.OneToOneField(
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="device",
-                        to="labs.keylocker",
-                    ),
-                ),
-            ],
-        ),
-        migrations.CreateModel(
-            name="KeyDeviceObservation",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("external_event_id", models.CharField(max_length=100)),
-                ("sequence", models.BigIntegerField(blank=True, null=True)),
-                (
-                    "kind",
-                    models.CharField(
-                        choices=[
-                            ("key_removed", "Key removed"),
-                            ("key_returned", "Key returned"),
-                            ("door_opened", "Door opened"),
-                            ("door_closed", "Door closed"),
-                            ("access_denied", "Access denied"),
-                            ("online", "Device online"),
-                            ("offline", "Device offline"),
-                            ("other", "Other"),
-                        ],
-                        max_length=20,
-                    ),
-                ),
-                (
-                    "external_slot",
-                    models.CharField(blank=True, default="", max_length=50),
-                ),
-                ("tag", models.CharField(blank=True, default="", max_length=100)),
-                (
-                    "external_person",
-                    models.CharField(blank=True, default="", max_length=100),
-                ),
-                ("occurred_at", models.DateTimeField(help_text="Device clock.")),
-                (
-                    "received_at",
-                    models.DateTimeField(help_text="Server clock when stored."),
-                ),
-                ("payload_hash", models.CharField(max_length=64)),
-                (
-                    "payload",
-                    models.JSONField(
-                        blank=True,
-                        default=dict,
-                        encoder=django.core.serializers.json.DjangoJSONEncoder,
-                    ),
-                ),
-                (
-                    "status",
-                    models.CharField(
-                        choices=[
-                            ("pending", "Pending"),
-                            ("applied", "Applied"),
-                            ("observed", "Observed only"),
-                            ("ignored", "No custody change"),
-                            ("needs_review", "Needs review"),
-                            ("resolved", "Resolved by an operator"),
-                        ],
-                        default="pending",
-                        max_length=15,
-                    ),
-                ),
-                ("outcome", models.CharField(blank=True, default="", max_length=40)),
-                ("processed_at", models.DateTimeField(blank=True, null=True)),
-                (
-                    "resolution_note",
-                    models.CharField(blank=True, default="", max_length=500),
-                ),
-                (
-                    "loan",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="observations",
-                        to="labs.keyloan",
-                    ),
-                ),
-                (
-                    "resolved_by",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="resolved_key_observations",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-                (
-                    "device",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="observations",
-                        to="labs.keylockerdevice",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("occurred_at", "sequence", "id"),
-            },
-        ),
-        migrations.CreateModel(
-            name="KeyPersonBinding",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "vendor",
-                    models.CharField(
-                        choices=[("simulator", "Simulator"), ("cykeo", "Cykeo")],
-                        max_length=20,
-                    ),
-                ),
-                ("external_person", models.CharField(max_length=100)),
-                (
-                    "user",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="key_person_bindings",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-            ],
-        ),
-        migrations.CreateModel(
-            name="KeySlotBinding",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("external_slot", models.CharField(max_length=50)),
-                (
-                    "device",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="slot_bindings",
-                        to="labs.keylockerdevice",
-                    ),
-                ),
-                (
-                    "slot",
-                    models.OneToOneField(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="device_binding",
-                        to="labs.keyslot",
-                    ),
-                ),
-            ],
-        ),
-        migrations.CreateModel(
-            name="KeyTagBinding",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "vendor",
-                    models.CharField(
-                        choices=[("simulator", "Simulator"), ("cykeo", "Cykeo")],
-                        max_length=20,
-                    ),
-                ),
-                ("tag", models.CharField(max_length=100)),
-                (
-                    "key",
-                    models.OneToOneField(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="tag_binding",
-                        to="labs.labkey",
-                    ),
-                ),
-            ],
-        ),
-        migrations.AddConstraint(
-            model_name="keylockerdevice",
-            constraint=models.UniqueConstraint(
-                fields=("vendor", "external_id"), name="key_device_vendor_external_uniq"
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keylockerdevice",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("vendor__in", ["simulator", "cykeo"])),
-                name="key_device_valid_vendor",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keylockerdevice",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("mode__in", ["disabled", "observe", "apply"])),
-                name="key_device_valid_mode",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="keydeviceobservation",
-            index=models.Index(
-                fields=["device", "status", "occurred_at"],
-                name="key_observation_queue_idx",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keydeviceobservation",
-            constraint=models.UniqueConstraint(
-                fields=("device", "external_event_id"),
-                name="key_observation_event_uniq",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keydeviceobservation",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    (
-                        "kind__in",
-                        [
-                            "key_removed",
-                            "key_returned",
-                            "door_opened",
-                            "door_closed",
-                            "access_denied",
-                            "online",
-                            "offline",
-                            "other",
-                        ],
-                    )
-                ),
-                name="key_observation_valid_kind",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keydeviceobservation",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    (
-                        "status__in",
-                        [
-                            "pending",
-                            "applied",
-                            "observed",
-                            "ignored",
-                            "needs_review",
-                            "resolved",
-                        ],
-                    )
-                ),
-                name="key_observation_valid_status",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keypersonbinding",
-            constraint=models.UniqueConstraint(
-                fields=("vendor", "external_person"), name="key_person_binding_uniq"
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keyslotbinding",
-            constraint=models.UniqueConstraint(
-                fields=("device", "external_slot"), name="key_slot_binding_uniq"
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="keytagbinding",
-            constraint=models.UniqueConstraint(
-                fields=("vendor", "tag"), name="key_tag_binding_uniq"
-            ),
-        ),
-        migrations.AddField(
             model_name="bench",
-            name="rack_face",
-            field=models.CharField(
-                blank=True,
-                choices=[("front", "Front"), ("rear", "Rear")],
-                default="",
-                max_length=8,
+            index=models.Index(
+                fields=["setup_location", "deleted_at"],
+                name="bench_location_deleted_idx",
             ),
         ),
-        migrations.AddField(
+        migrations.AddIndex(
             model_name="bench",
-            name="rack_unit",
-            field=models.PositiveSmallIntegerField(
-                blank=True,
-                null=True,
-                validators=[
-                    django.core.validators.MinValueValidator(1),
-                    django.core.validators.MaxValueValidator(60),
-                ],
-            ),
+            index=models.Index(fields=["bench_group", "deleted_at"], name="bench_group_deleted_idx"),
         ),
-        migrations.AddField(
+        migrations.AddIndex(
             model_name="bench",
-            name="rack_unit_height",
-            field=models.PositiveSmallIntegerField(
-                blank=True,
-                null=True,
-                validators=[
-                    django.core.validators.MinValueValidator(1),
-                    django.core.validators.MaxValueValidator(60),
-                ],
+            index=models.Index(fields=["type", "deleted_at"], name="bench_type_deleted_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("deleted_at__isnull", True)),
+                fields=("sku",),
+                name="labs_bench_active_sku_uniq",
             ),
         ),
-        migrations.AddField(
-            model_name="stationtype",
-            name="default_rack_units",
-            field=models.PositiveSmallIntegerField(
-                blank=True,
-                help_text="Rack height in units (U) copied to a new station of this type when it has none.",
-                null=True,
-                validators=[
-                    django.core.validators.MinValueValidator(1),
-                    django.core.validators.MaxValueValidator(60),
-                ],
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("surface_depth_mm__isnull", True),
+                        ("surface_width_mm__isnull", True),
+                    ),
+                    models.Q(
+                        ("surface_depth_mm__isnull", False),
+                        ("surface_depth_mm__range", (100, 10000)),
+                        ("surface_width_mm__isnull", False),
+                        ("surface_width_mm__range", (100, 10000)),
+                    ),
+                    _connector="OR",
+                ),
+                name="bench_surface_complete",
             ),
         ),
-        migrations.AddField(
-            model_name="stationtype",
-            name="kind",
-            field=models.CharField(
-                choices=[
-                    ("rack", "Rack"),
-                    ("table", "Table / workbench"),
-                    ("cabinet", "Cabinet"),
-                    ("shelf", "Shelving"),
-                    ("generic", "Other / unspecified"),
-                ],
-                db_default="generic",
-                default="generic",
-                help_text="Physical kind of stations of this type. Only rack-kind stations get rack units.",
-                max_length=16,
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("shelf_count__range", (0, 4))),
+                name="bench_shelf_count_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="bench",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("lifecycle_status__in", ["planned", "in_service", "retired"])),
+                name="bench_lifecycle_valid",
             ),
         ),
         migrations.AddConstraint(
@@ -15703,677 +16226,34 @@ class Migration(migrations.Migration):
                 name="bench_rack_no_overlap",
             ),
         ),
-        migrations.AddConstraint(
-            model_name="stationtype",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("kind__in", ["rack", "table", "cabinet", "shelf", "generic"])),
-                name="station_type_kind_valid",
+        migrations.AddIndex(
+            model_name="computingprofile",
+            index=django.contrib.postgres.indexes.GinIndex(
+                fields=["os_name"],
+                name="computing_os_name_idx",
+                opclasses=("gin_trgm_ops",),
             ),
         ),
         migrations.AddConstraint(
-            model_name="stationtype",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("default_rack_units__isnull", True),
-                    models.Q(("default_rack_units__range", (1, 60)), ("kind", "rack")),
-                    _connector="OR",
-                ),
-                name="station_type_rack_units_rack_only",
+            model_name="modbuschannelsettings",
+            constraint=models.UniqueConstraint(
+                fields=("source", "unit_id", "metric"),
+                name="telemetry_modbus_channel_uniq",
             ),
         ),
-        migrations.CreateModel(
-            name="Currency",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "code",
-                    models.CharField(
-                        help_text="ISO 4217 code, e.g. EUR, USD, VND.",
-                        max_length=3,
-                        unique=True,
-                        validators=[
-                            django.core.validators.RegexValidator(
-                                "^[A-Z]{3}$",
-                                "Use a three-letter upper-case ISO 4217 code, e.g. EUR.",
-                            )
-                        ],
-                    ),
-                ),
-                (
-                    "name",
-                    models.CharField(help_text="Display name, e.g. Euro.", max_length=64),
-                ),
-                (
-                    "symbol",
-                    models.CharField(
-                        blank=True,
-                        default="",
-                        help_text="Display symbol, e.g. €.",
-                        max_length=8,
-                    ),
-                ),
-                (
-                    "minor_units",
-                    models.PositiveSmallIntegerField(
-                        default=2,
-                        help_text="Decimal places shown for amounts (ISO 4217 minor units): 2 for EUR, 0 for JPY and VND.",
-                        validators=[django.core.validators.MaxValueValidator(2)],
-                    ),
-                ),
-                (
-                    "exchange_rate",
-                    models.DecimalField(
-                        blank=True,
-                        decimal_places=8,
-                        help_text="Units of this currency per 1 unit of the default currency (e.g. 27500 for VND when EUR is default). Display conversion only; leave empty to never convert this currency.",
-                        max_digits=20,
-                        null=True,
-                        validators=[django.core.validators.MinValueValidator(Decimal("1E-8"))],
-                    ),
-                ),
-                (
-                    "rate_source",
-                    models.CharField(
-                        choices=[
-                            ("feed", "Daily feed"),
-                            (
-                                "manual",
-                                "Entered by an administrator (the feed leaves it alone)",
-                            ),
-                        ],
-                        default="feed",
-                        help_text="Daily feed: updated from the exchange-rate API each day. Manual: keeps the rate typed here.",
-                        max_length=8,
-                    ),
-                ),
-                (
-                    "rate_updated_at",
-                    models.DateTimeField(blank=True, editable=False, null=True),
-                ),
-                (
-                    "is_active",
-                    models.BooleanField(
-                        default=True,
-                        help_text="Offered for new requisitions and expenses.",
-                    ),
-                ),
-                (
-                    "is_default",
-                    models.BooleanField(
-                        default=False,
-                        help_text="Used when a record is created without a currency.",
-                    ),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-            ],
-            options={
-                "verbose_name_plural": "currencies",
-                "ordering": ("-is_default", "code"),
-                "constraints": [
-                    models.CheckConstraint(
-                        condition=models.Q(("code__regex", "^[A-Z]{3}$")),
-                        name="currency_code_iso_format",
-                    ),
-                    models.CheckConstraint(
-                        condition=models.Q(("minor_units__lte", 2)),
-                        name="currency_minor_units_lte_2",
-                    ),
-                    models.UniqueConstraint(
-                        condition=models.Q(("is_default", True)),
-                        fields=("is_default",),
-                        name="currency_single_default",
-                    ),
-                    models.CheckConstraint(
-                        condition=models.Q(("is_default", False), ("is_active", True), _connector="OR"),
-                        name="currency_default_is_active",
-                    ),
-                    models.CheckConstraint(
-                        condition=models.Q(
-                            ("exchange_rate__isnull", True),
-                            ("exchange_rate__gt", 0),
-                            _connector="OR",
-                        ),
-                        name="currency_exchange_rate_positive",
-                    ),
-                    models.CheckConstraint(
-                        condition=models.Q(("is_default", False), ("exchange_rate", 1), _connector="OR"),
-                        name="currency_default_rate_is_one",
-                    ),
-                ],
-            },
+        migrations.AddConstraint(
+            model_name="modbuschannelsettings",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("unit_id__gte", 1), ("unit_id__lte", 247)),
+                name="telemetry_modbus_unit_range",
+            ),
         ),
+        # Hand-written, last: triggers, seeds and the partitioned telemetry table (see the module docstring).
+        migrations.RunSQL(APPEND_ONLY_SQL, reverse_sql=APPEND_ONLY_REVERSE_SQL),
+        migrations.RunPython(seed_requisition_priorities, unseed_requisition_priorities),
+        migrations.RunPython(seed_metrics, remove_metrics),
+        migrations.RunSQL(READING_SQL, reverse_sql="DROP TABLE IF EXISTS labs_telemetryreading CASCADE;"),
+        migrations.RunPython(seed_thresholds, unseed_thresholds),
+        migrations.RunPython(seed_energy_metric, unseed_energy_metric),
         migrations.RunPython(seed_currencies, unseed_currencies),
-        migrations.AddField(
-            model_name="equipmentassignment",
-            name="rack_depth_mm",
-            field=models.PositiveSmallIntegerField(blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name="equipmentassignment",
-            name="rack_mount_type",
-            field=models.CharField(
-                blank=True,
-                choices=[("rails", "Rails"), ("shelf", "Shelf"), ("ears", "Ears"), ("zero_u", "0U side channel")],
-                default="",
-                max_length=8,
-            ),
-        ),
-        migrations.AddField(
-            model_name="equipmentassignment",
-            name="rack_shelf_offset_mm",
-            field=models.PositiveSmallIntegerField(blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name="equipmentassignment",
-            name="rack_zero_u_side",
-            field=models.CharField(
-                blank=True, choices=[("left", "Left"), ("right", "Right")], default="", max_length=8
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(
-                        ("rack_depth_mm__isnull", True),
-                        ("rack_face", ""),
-                        ("rack_mount_type", ""),
-                        ("rack_shelf_offset_mm__isnull", True),
-                        ("rack_unit__isnull", True),
-                        ("rack_unit_height__isnull", True),
-                        ("rack_zero_u_side", ""),
-                    ),
-                    models.Q(
-                        ("rack_face__in", ["front", "rear"]),
-                        ("rack_mount_type__in", ["rails", "shelf", "ears", "zero_u"]),
-                        ("rack_unit__gte", 1),
-                        ("rack_unit_height__gte", 1),
-                        ("rack_unit_height__lte", 60),
-                        ("station__isnull", False),
-                    ),
-                    _connector="OR",
-                ),
-                name="equipment_placement_rack_position",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(
-                        models.Q(("rack_mount_type", "zero_u"), ("rack_zero_u_side__in", ["left", "right"])),
-                        models.Q(models.Q(("rack_mount_type", "zero_u"), _negated=True), ("rack_zero_u_side", "")),
-                        _connector="OR",
-                    ),
-                    models.Q(("rack_shelf_offset_mm__isnull", True), ("rack_mount_type", "shelf"), _connector="OR"),
-                    models.Q(
-                        ("rack_shelf_offset_mm__isnull", True), ("rack_shelf_offset_mm__lte", 1500), _connector="OR"
-                    ),
-                    models.Q(("rack_depth_mm__isnull", True), ("rack_depth_mm__range", (1, 1500)), _connector="OR"),
-                ),
-                name="equipment_placement_rack_mount",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
-                condition=models.Q(
-                    ("rack_unit__isnull", False),
-                    ("unassigned_at__isnull", True),
-                    models.Q(("rack_mount_type", "zero_u"), _negated=True),
-                ),
-                expressions=[
-                    ("station", "="),
-                    ("rack_face", "="),
-                    (
-                        core.labs.models.resource.equipment.assignment.Int4Range(
-                            "rack_unit",
-                            django.db.models.expressions.CombinedExpression(
-                                models.F("rack_unit"), "+", models.F("rack_unit_height")
-                            ),
-                        ),
-                        "&&",
-                    ),
-                ],
-                name="equipment_placement_rack_no_overlap",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="equipmentassignment",
-            constraint=django.contrib.postgres.constraints.ExclusionConstraint(
-                condition=models.Q(("rack_mount_type", "zero_u"), ("unassigned_at__isnull", True)),
-                expressions=[
-                    ("station", "="),
-                    ("rack_zero_u_side", "="),
-                    (
-                        core.labs.models.resource.equipment.assignment.Int4Range(
-                            "rack_unit",
-                            django.db.models.expressions.CombinedExpression(
-                                models.F("rack_unit"), "+", models.F("rack_unit_height")
-                            ),
-                        ),
-                        "&&",
-                    ),
-                ],
-                name="equipment_placement_zero_u_no_overlap",
-            ),
-        ),
-        migrations.RemoveConstraint(
-            model_name='dciminfrastructurenode',
-            name='dcim_node_kind_valid',
-        ),
-        migrations.AddField(
-            model_name='dciminfrastructurenode',
-            name='visual_model',
-            field=models.ForeignKey(blank=True, help_text="3D model drawn for this node; without one the room draws a box in the kind's colour.", null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='dcim_nodes', to='labs.visualmodelasset'),
-        ),
-        migrations.AddField(
-            model_name='room',
-            name='floor_load_kn_m2',
-            field=models.DecimalField(blank=True, decimal_places=2, help_text='Rated distributed floor load in kN/m².', max_digits=6, null=True, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))]),
-        ),
-        migrations.AddField(
-            model_name='room',
-            name='floor_tiles',
-            field=models.JSONField(blank=True, default=dict, help_text='Raised-floor tiles that are not plain solid tiles (see rooms/geometry.py). {} = not recorded.', validators=[core.labs.models.resource.location.room._validate_floor_tiles]),
-        ),
-        migrations.AddField(
-            model_name='room',
-            name='geometry',
-            field=models.JSONField(blank=True, default=dict, help_text='Walls with door and window openings, and columns, in mm (see rooms/geometry.py). {} = not recorded.', validators=[core.labs.models.resource.location.room._validate_geometry]),
-        ),
-        migrations.AlterField(
-            model_name='dciminfrastructurenode',
-            name='kind',
-            field=models.CharField(choices=[('ups', 'UPS'), ('pdu', 'Floor PDU'), ('busway', 'Overhead busway'), ('crac', 'CRAC cooling unit'), ('crah', 'CRAH cooling unit'), ('cable_tray', 'Overhead cable tray'), ('patch_panel', 'Core switch / patch panel'), ('in_row_cooler', 'In-row cooler'), ('rear_door_hx', 'Rear-door heat exchanger'), ('fire_panel', 'Fire alarm / suppression panel'), ('leak_sensor', 'Leak detection sensor')], max_length=24),
-        ),
-        migrations.AddConstraint(
-            model_name='dciminfrastructurenode',
-            constraint=models.CheckConstraint(condition=models.Q(('kind__in', ['ups', 'pdu', 'busway', 'crac', 'crah', 'cable_tray', 'patch_panel', 'in_row_cooler', 'rear_door_hx', 'fire_panel', 'leak_sensor'])), name='dcim_node_kind_valid'),
-        ),
-        migrations.AddField(
-            model_name='roomslot',
-            name='reserved_for',
-            field=models.CharField(blank=True, default='', max_length=120),
-        ),
-        migrations.AddField(
-            model_name='roomslot',
-            name='reserved_until_date',
-            field=models.DateField(blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name='equipmentproductmodel',
-            name='width_mm',
-            field=models.PositiveIntegerField(blank=True, help_text='Published width, side to side (mm).', null=True),
-        ),
-        migrations.AddField(
-            model_name='equipmentproductmodel',
-            name='depth_mm',
-            field=models.PositiveIntegerField(blank=True, help_text='Published depth, front to back (mm).', null=True),
-        ),
-        migrations.AddField(
-            model_name='equipmentproductmodel',
-            name='height_mm',
-            field=models.PositiveIntegerField(blank=True, help_text='Published height (mm).', null=True),
-        ),
-        migrations.AddField(
-            model_name='equipmentproductmodel',
-            name='size_reference',
-            field=models.URLField(blank=True, default='', help_text='Datasheet or manufacturer page the size comes from.', max_length=500),
-        ),
-        # A rack bench's tiers are its rack model's compartments (up to 32), so a level may reach 31.
-        migrations.RemoveConstraint(
-            model_name='equipmentassignment',
-            name='equipment_placement_layout_range',
-        ),
-        migrations.AddConstraint(
-            model_name='equipmentassignment',
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    models.Q(('layout_x_mm__isnull', True), ('layout_x_mm__range', (0, 10000)), _connector='OR'),
-                    models.Q(('layout_y_mm__isnull', True), ('layout_y_mm__range', (0, 10000)), _connector='OR'),
-                    models.Q(('layout_level__isnull', True), ('layout_level__range', (0, 31)), _connector='OR'),
-                    ('layout_rotation_deg__range', (0, 359)),
-                ),
-                name='equipment_placement_layout_range',
-            ),
-        ),
-        # Folded from 0002_service_record_unique_event.
-        migrations.AddConstraint(
-            model_name="resourceservicerecord",
-            constraint=models.UniqueConstraint(
-                fields=(
-                    "resource_content_type",
-                    "resource_object_id",
-                    "kind",
-                    "performed_at",
-                ),
-                name="service_record_unique_event",
-            ),
-        ),
-        # Folded from 0003_bench_booking_series.
-        migrations.CreateModel(
-            name="BenchBookingSeries",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                ("reason", models.TextField(blank=True, default="")),
-                (
-                    "weekdays",
-                    django.contrib.postgres.fields.ArrayField(
-                        base_field=models.PositiveSmallIntegerField(),
-                        help_text="ISO weekdays the series repeats on: 1 = Monday ... 7 = Sunday.",
-                        size=None,
-                    ),
-                ),
-                (
-                    "interval_weeks",
-                    models.PositiveSmallIntegerField(default=1, help_text="1 = every week, 2 = every other week."),
-                ),
-                (
-                    "starts_on",
-                    models.DateField(help_text="First date the rule may produce, in time_zone."),
-                ),
-                (
-                    "ends_on",
-                    models.DateField(help_text="Last date the rule may produce, in time_zone (inclusive)."),
-                ),
-                ("start_time", models.TimeField()),
-                ("end_time", models.TimeField()),
-                ("time_zone", models.CharField(max_length=64)),
-                ("idempotency_key", models.UUIDField(blank=True, null=True)),
-                (
-                    "request_hash",
-                    models.CharField(blank=True, default="", max_length=64),
-                ),
-                (
-                    "bench",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="booking_series",
-                        to="labs.bench",
-                    ),
-                ),
-                (
-                    "creator",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_creator",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Created by",
-                    ),
-                ),
-                (
-                    "last_modified_by",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_last_modified_by",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Last modified by",
-                    ),
-                ),
-                (
-                    "project",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="bench_booking_series",
-                        to="labs.labproject",
-                    ),
-                ),
-            ],
-            options={
-                "ordering": ("-created",),
-            },
-        ),
-        migrations.AddField(
-            model_name="benchbooking",
-            name="series",
-            field=models.ForeignKey(
-                blank=True,
-                help_text="The recurring series this booking was created from, if any.",
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="bookings",
-                to="labs.benchbookingseries",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="benchbookingseries",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("end_time__gt", models.F("start_time"))),
-                name="bench_series_valid_times",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="benchbookingseries",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("ends_on__gte", models.F("starts_on"))),
-                name="bench_series_valid_dates",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="benchbookingseries",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    (
-                        "ends_on__lte",
-                        django.db.models.expressions.CombinedExpression(
-                            models.F("starts_on"),
-                            "+",
-                            models.Value(datetime.timedelta(days=183)),
-                        ),
-                    )
-                ),
-                name="bench_series_max_span",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="benchbookingseries",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("interval_weeks__gte", 1), ("interval_weeks__lte", 4)),
-                name="bench_series_valid_interval",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="benchbookingseries",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("weekdays", []), _negated=True),
-                name="bench_series_has_weekdays",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="benchbookingseries",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("idempotency_key__isnull", False)),
-                fields=("creator", "idempotency_key"),
-                name="bench_series_creator_key_uniq",
-            ),
-        ),
-        # Folded from 0004_bench_booking_limit.
-        migrations.CreateModel(
-            name="BenchBookingLimit",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                (
-                    "created",
-                    model_utils.fields.AutoCreatedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="created",
-                    ),
-                ),
-                (
-                    "modified",
-                    model_utils.fields.AutoLastModifiedField(
-                        default=django.utils.timezone.now,
-                        editable=False,
-                        verbose_name="modified",
-                    ),
-                ),
-                (
-                    "max_horizon_days",
-                    models.PositiveSmallIntegerField(
-                        blank=True,
-                        help_text="How many days ahead a booking may start.",
-                        null=True,
-                        validators=[django.core.validators.MinValueValidator(1)],
-                    ),
-                ),
-                (
-                    "max_active_bookings",
-                    models.PositiveSmallIntegerField(
-                        blank=True,
-                        help_text="Upcoming or running bookings one person may hold on benches this rule covers.",
-                        null=True,
-                        validators=[django.core.validators.MinValueValidator(1)],
-                    ),
-                ),
-                (
-                    "max_hours_per_week",
-                    models.PositiveSmallIntegerField(
-                        blank=True,
-                        help_text="Booked hours one person may hold per calendar week (Monday to Sunday, local time).",
-                        null=True,
-                        validators=[django.core.validators.MinValueValidator(1)],
-                    ),
-                ),
-                (
-                    "bench_type",
-                    models.OneToOneField(
-                        blank=True,
-                        help_text="Empty: the default for benches whose type has no row of its own.",
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="booking_limit",
-                        to="labs.benchtype",
-                    ),
-                ),
-                (
-                    "creator",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_creator",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Created by",
-                    ),
-                ),
-                (
-                    "last_modified_by",
-                    models.ForeignKey(
-                        blank=True,
-                        editable=False,
-                        null=True,
-                        on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="%(app_label)s_%(class)s_last_modified_by",
-                        to=settings.AUTH_USER_MODEL,
-                        verbose_name="Last modified by",
-                    ),
-                ),
-            ],
-            options={
-                "constraints": [
-                    models.UniqueConstraint(
-                        fields=("bench_type",),
-                        name="bench_booking_limit_one_default",
-                        nulls_distinct=False,
-                    ),
-                    models.CheckConstraint(
-                        condition=models.Q(
-                            models.Q(
-                                ("max_horizon_days__isnull", True),
-                                ("max_horizon_days__gte", 1),
-                                _connector="OR",
-                            ),
-                            models.Q(
-                                ("max_active_bookings__isnull", True),
-                                ("max_active_bookings__gte", 1),
-                                _connector="OR",
-                            ),
-                            models.Q(
-                                ("max_hours_per_week__isnull", True),
-                                ("max_hours_per_week__gte", 1),
-                                _connector="OR",
-                            ),
-                        ),
-                        name="bench_booking_limit_positive",
-                    ),
-                ],
-            },
-        ),
-        # Folded from 0005_booking_calendar_feed.
-        migrations.CreateModel(
-            name="BookingCalendarFeed",
-            fields=[
-                (
-                    "id",
-                    models.BigAutoField(
-                        auto_created=True,
-                        primary_key=True,
-                        serialize=False,
-                        verbose_name="ID",
-                    ),
-                ),
-                ("token_hash", models.CharField(max_length=64, unique=True)),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                (
-                    "user",
-                    models.OneToOneField(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="booking_calendar_feed",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
-            ],
-        ),
     ]
