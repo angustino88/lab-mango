@@ -3935,6 +3935,21 @@ def desktop_display() -> bytes:
 
 
 @_decal
+def station_plate(legend: str) -> bytes:
+    """Engraved silver equipment tag with a ground symbol and contrasting name strip."""
+    img = _canvas("RGB", (540, 108), (216, 221, 224))
+    draw = _draw(img)
+    draw.rectangle((5, 5, 534, 102), outline=(56, 62, 68), width=3)
+    draw.rectangle((14, 14, 94, 94), fill=(27, 63, 49))
+    draw.line([(54, 24), (54, 54)], fill="white", width=4)
+    for row in range(3):
+        offset = 24 - row * 7
+        draw.line([(54 - offset, 54 + row * 10), (54 + offset, 54 + row * 10)], fill="white", width=4)
+    draw.text((312, 54), legend, font=_font(35, bold=True), fill=(32, 39, 44), anchor="mm")
+    return _to_png(img)
+
+
+@_decal
 def notebook_keys() -> bytes:
     """Keyboard with staggered rows, key legends and a full space bar."""
     img = _canvas("RGB", (2048, 748), "#0c1118")
