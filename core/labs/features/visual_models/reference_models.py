@@ -1734,6 +1734,47 @@ def rack_device(key: str) -> Builder:
     return b
 
 
+def _power_bank(b: Builder, w: float, d: float, battery: bool) -> None:
+    """Rear service panel with battery strings or breaker rails and a copper earth bus."""
+    z = -d / 2 + 0.02
+    b.box("copper", (0, 0.159, z + 0.005), (w - 0.105, 0.028, 0.010))
+    for row in range(6):
+        y = 0.243 + row * 0.268
+        b.box("steel", (0, y, z + 0.076), (w - 0.05, 0.018, 0.152))
+        count = 3 if battery else 9
+        pitch = (w - 0.12) / count
+        for i in range(count):
+            x = (i - (count - 1) / 2) * pitch
+            if battery:
+                b.beveled_box("bezel_dark", (x, y + 0.110, z + 0.077), (pitch - 0.018, 0.202, 0.15), 0.004)
+                for side in (-1, 1):
+                    b.box(
+                        "red_terminal" if side > 0 else "panel",
+                        (x + side * 0.04, y + 0.221, z + 0.11),
+                        (0.025, 0.02, 0.024),
+                    )
+                    if b.detail == "detail":
+                        b.cylinder("chrome", (x + side * 0.04, y + 0.235, z + 0.11), 0.008, 0.008, segments=6)
+                if b.detail == "detail":
+                    _storage_card(b, f"{row + 1}.{i + 1}", x, y + 0.12, z + 0.152)
+                    if i:
+                        b.box("copper", (x - pitch / 2, y + 0.226, z + 0.11), (pitch - 0.104, 0.006, 0.014))
+            else:
+                b.box("white_enclosure", (x, y + 0.11, z + 0.048), (pitch - 0.004, 0.166, 0.096))
+                b.box("bezel_dark", (x, y + 0.12, z + 0.104), (0.045, 0.024, 0.016))
+                if b.detail == "detail":
+                    for dy in (0.050, 0.168):
+                        b.cylinder("chrome", (x, y + dy, z + 0.098), 0.008, 0.004, "z", segments=8)
+                        b.box("cavity", (x, y + dy, z + 0.1002), (0.009, 0.002, 0.0004))
+                    b.box("start_green", (x, y + 0.085, z + 0.097), (0.014, 0.006, 0.002))
+    if b.detail == "detail":
+        for i in range(12):
+            b.cylinder("steel", ((i - 5.5) * 0.038, 0.159, z + 0.014), 0.009, 0.008, "z", segments=6)
+        for sx in (-1, 1):
+            for row in range(18):
+                b.box("cavity", (sx * (w / 2 - 0.025), 0.23 + 0.015 * row, 0), (0.002, 0.007, 0.22))
+
+
 def facility(key: str) -> Builder:
     """Freestanding enclosures with metering, controls, fans or paired liquid headers."""
     b = Builder()
@@ -1763,7 +1804,10 @@ def facility(key: str) -> Builder:
                 door.cylinder("satin_alloy", (0.008, y, 0), 0.0075, 0.08, "y", segments=20)
             door.cylinder("chrome", (w - 0.052, 0.109, 0.0152), 0.0055, 0.0006, "z")
             door.box("cavity", (w - 0.052, 0.109, 0.0155), (0.0012, 0.0062, 0.0002))
-        _locker(b, w - 0.05, h - 0.16, d - 0.06, 0.08, {"door_front": -110})
+        _power_bank(b, w, d, key == "battery-cabinet")
+        _locker(b, w - 0.05, h - 0.16, d - 0.22, 0.08, {"door_front": -110})
+        assert b.storage_spec is not None
+        b.storage_spec["compartments"][0]["surface_origin_m"] = [0, 0.08, 0.070]
     elif key in {"coolant-manifold", "liquid-cooling-cdu"}:
         cdu = key == "liquid-cooling-cdu"
         count = 6 if cdu else 10
@@ -2067,13 +2111,83 @@ def lab_workbench() -> Builder:
     return b
 
 
+def _storage_space(
+    cid: str, label: str, kind: str, origin: Vec, size_mm: tuple[int, int, int], *doors: str
+) -> dict[str, Any]:
+    width, height, depth = size_mm
+    return {
+        "id": cid,
+        "label": label,
+        "kind": kind,
+        "width_mm": width,
+        "depth_mm": depth,
+        "height_mm": height,
+        "attach_to_node": None,
+        "surface_origin_m": list(origin),
+        "door_nodes": list(doors),
+    }
+
+
+def _storage_hinge(node: str, angle: int, cid: str, axis: str = "y") -> dict[str, Any]:
+    return {"node": node, "kind": "hinge", "axis": axis, "open_angle_deg": angle, "covers_compartments": [cid]}
+
+
+def _cabinet_hinge(door: Builder, y: float, direction: int, thickness: float) -> None:
+    """Three knuckles around the door node's vertical pivot, with a bolted leaf."""
+    door.cylinder("chrome", (0, y, 0), 0.003, 0.077, segments=10)
+    for i in (-1, 0, 1):
+        door.cylinder("frame" if i else "steel", (0, y + i * 0.025, 0), 0.007, 0.024, segments=12)
+    door.box("frame", (direction * 0.012, y, thickness / 2 + 0.001), (0.024, 0.050, 0.002))
+    _chassis_screws(door, [(direction * 0.015, y + dy, thickness / 2 + 0.002) for dy in (-0.014, 0.014)])
+
+
+def _cam_lock(part: Builder, x: float, y: float, z: float) -> None:
+    part.cylinder("rubber", (x, y, z + 0.001), 0.013, 0.002, "z")
+    part.cylinder("chrome", (x, y, z + 0.004), 0.010, 0.004, "z")
+    part.box("cavity", (x, y, z + 0.0063), (0.002, 0.012, 0.0006))
+    part.box("steel", (x, y + 0.012, -z - 0.002), (0.012, 0.042, 0.004))
+
+
+def _storage_card(part: Builder, label: str, x: float, y: float, z: float, width: float = 0.09) -> None:
+    height = width * 112 / 512
+    part.box("frame", (x, y, z + 0.001), (width + 0.008, height + 0.006, 0.002))
+    part.decal(f"card_{label}", textures.storage_card(label), (x, y, z + 0.0024), width, height)
+    if part.detail == "detail":
+        for sign in (-1, 1):
+            part.box("chrome", (x, y + sign * (height / 2 + 0.001), z + 0.0022), (width + 0.006, 0.002, 0.0008))
+
+
+def _drawer_fittings(
+    part: Builder, number: int, width: float, depth: float, z: float, floor: float, face: float
+) -> None:
+    """Low removable dividers leave the middle clear. The inner race travels with the drawer."""
+    _storage_card(part, f"D{number:02d}", -width * 0.32, 0.027, face, 0.084)
+    if part.detail != "detail":
+        return
+    for side in (-1, 1):
+        part.box("panel", (side * (width / 2 - 0.09), floor + 0.016, z), (0.002, 0.032, depth - 0.024))
+        for dz in (-0.10, 0.0, 0.10):
+            part.box("panel", (side * (width / 2 - 0.05), floor + 0.016, z + dz), (0.078, 0.032, 0.002))
+        x = side * (width / 2 + 0.0095)
+        part.box("cavity", (x, 0.034, z - 0.01), (0.001, 0.008, depth - 0.05))
+        for edge in (-1, 1):
+            part.box("chrome", (x, 0.034 + edge * 0.005, z - 0.01), (0.003, 0.002, depth - 0.05))
+        for i in range(12):
+            part.cylinder("chrome", (x, 0.034, z + (i - 5.5) * 0.03), 0.003, 0.003, "x", segments=8)
+
+
 def storage_cabinet() -> Builder:
     """1000 × 1950 × 500 mm hollow two-tier cabinet with 4 hinged doors (glazed upper) and 5 interior shelves."""
     b = Builder()
     w, h, d = 1.0, 1.95, 0.50
     plinth_h = 0.06
     wall, back, bottom, top = 0.024, 0.020, 0.022, 0.024
-    b.box("rubber", (0.0, plinth_h / 2, 0.0), (w - 0.04, plinth_h, d - 0.04))  # plinth
+    b.beveled_box("frame", (0, 0.037, 0), (w - 0.04, 0.046, d - 0.04), 0.003)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x, z = sx * 0.445, sz * 0.192
+            b.cylinder("rubber", (x, 0.005, z), 0.027, 0.010, segments=12)
+            b.cylinder("steel", (x, 0.012, z), 0.012, 0.004, segments=6)
     _hollow_carcass(b, "light_grey", w, h - plinth_h, d, plinth_h, wall=wall, back=back, bottom=bottom, top=top)
 
     inner_w = w - 2 * wall  # 0.952 m
@@ -2085,6 +2199,16 @@ def storage_cabinet() -> Builder:
     # Interior steel shelves.
     for sy in (0.550, 1.340, 1.636):
         b.box("steel", (0.0, sy, shelf_z), (inner_w - 0.006, 0.016, shelf_d))
+
+        if b.detail == "detail":
+            for sx in (-1, 1):
+                for sz in (-1, 1):
+                    b.cylinder("chrome", (sx * 0.467, sy - 0.012, sz * 0.175), 0.004, 0.018, "x")
+    if b.detail == "detail":
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                for i in range(54):
+                    b.cylinder("cavity", (sx * 0.4758, 0.10 + 0.032 * i, sz * 0.175), 0.003, 0.0004, "x", segments=8)
 
     # 4 hinged doors pivoted at outer vertical edges so left swings -108 deg and right swings +108 deg outward (+Z).
     door_w = w / 2 - 0.014  # 0.486 m
@@ -2099,7 +2223,7 @@ def storage_cabinet() -> Builder:
         ld = b.part(f"door_lower_{prefix}", pivot=(hinge_x, lower_cy, hinge_z))
         ld.beveled_box("light_grey", (sign * door_w / 2, 0.0, 0.0), (door_w, lower_h, door_t), 0.003)
         ld.box("chrome", (sign * (door_w - 0.036), 0.30, door_t / 2 + 0.012), (0.014, 0.18, 0.014))
-        ld.box("panel", (sign * door_w / 2, 0.28, door_t / 2 + 0.002), (0.12, 0.036, 0.002))
+        _storage_card(ld, prefix.upper(), sign * door_w / 2, 0.28, door_t / 2, 0.12)
         # Upper glazed door (4 frame stiles/rails around translucent glazing pane).
         ud = b.part(f"door_upper_{prefix}", pivot=(hinge_x, upper_cy, hinge_z))
         stile = 0.048
@@ -2109,6 +2233,29 @@ def storage_cabinet() -> Builder:
         ud.box("light_grey", (sign * door_w / 2, -upper_h / 2 + stile / 2, 0.0), (door_w - 2 * stile, stile, door_t))
         ud.box("cabinet_glazing", (sign * door_w / 2, 0.0, 0.0), (door_w - 2 * stile, upper_h - 2 * stile, 0.004))
         ud.box("chrome", (sign * (door_w - 0.026), -0.26, door_t / 2 + 0.012), (0.014, 0.18, 0.014))
+
+        ud.rounded_collar(
+            "rubber", (sign * door_w / 2, 0, 0.003), (door_w - 2 * stile, upper_h - 2 * stile, 0.010), 0.007, 0.008
+        )
+        if b.detail == "detail":
+            ld.beveled_box(
+                "powder_light_grey", (sign * door_w / 2, 0, -0.012), (door_w - 0.032, lower_h - 0.032, 0.004), 0.001
+            )
+            ud.rounded_collar(
+                "powder_light_grey",
+                (sign * door_w / 2, 0, -0.012),
+                (door_w - 0.016, upper_h - 0.016, 0.004),
+                0.036,
+                0.012,
+            )
+            for leaf, handle_y, inset in ((ld, 0.30, 0.036), (ud, -0.26, 0.026)):
+                for edge in (-1, 1):
+                    _cabinet_hinge(leaf, edge * 0.345, sign, door_t)
+                    leaf.cylinder(
+                        "chrome", (sign * (door_w - inset), handle_y + edge * 0.082, 0.0125), 0.007, 0.005, "z"
+                    )
+                if side == 1:
+                    _cam_lock(leaf, sign * (door_w - 0.026), 0.0, door_t / 2)
 
     lower_doors = ["door_lower_left", "door_lower_right"]
     upper_doors = ["door_upper_left", "door_upper_right"]
@@ -2172,20 +2319,41 @@ def storage_cabinet() -> Builder:
 def storage_shelving() -> Builder:
     """1200 × 1800 × 500 mm open five-tier steel shelving unit ready for direct equipment placement."""
     b = Builder()
-    w, h, d = 1.20, 1.80, 0.50
+    w, d = 1.20, 0.50
     for x in (-1, 1):
         for z in (-1, 1):
-            b.box("steel", (x * (w / 2 - 0.02), h / 2, z * (d / 2 - 0.02)), (0.036, h, 0.036))
-            b.box("rubber", (x * (w / 2 - 0.02), 0.008, z * (d / 2 - 0.02)), (0.044, 0.016, 0.044))
+            ux, uz = x * 0.578, z * 0.228
+            b.beveled_box("frame", (ux, 0.008, uz), (0.044, 0.016, 0.044), 0.002)
+            b.box("steel", (ux, 0.908, uz + z * 0.016), (0.04, 1.784, 0.004))
+            b.box("steel", (ux + x * 0.018, 0.908, uz - z * 0.004), (0.004, 1.784, 0.036))
+            if b.detail == "detail":
+                for i in range(44):
+                    ky = 0.05 + 0.040 * i
+                    b.cylinder("cavity", (ux, ky, z * 0.2463), 0.006, 0.0006, "z", segments=10)
+                    b.box("cavity", (ux, ky - 0.008, z * 0.2463), (0.006, 0.009, 0.0006))
     # Rear and side stability rails.
     for y in (0.30, 1.12):
         b.box("steel", (0.0, y, -d / 2 + 0.014), (w - 0.06, 0.018, 0.012))
     levels = (0.08, 0.49, 0.90, 1.31, 1.72)
     compartments = []
     for idx, y in enumerate(levels):
-        b.box("light_grey", (0.0, y, 0.0), (w - 0.03, 0.020, d - 0.02))
-        # Structural skirt flange under the front edge (flush with deck top so placed devices sit cleanly).
-        b.box("steel", (0.0, y - 0.016, d / 2 - 0.015), (w - 0.072, 0.024, 0.010))
+        b.beveled_box("wood_top", (0, y, 0), (1.114, 0.020, 0.48), 0.001)
+        for side in (-1, 1):
+            b.box("steel", (0, y - 0.009, side * 0.242), (1.116, 0.038, 0.004))
+            b.box("steel", (0, y - 0.012, side * 0.222), (1.116, 0.004, 0.036))
+        _storage_card(b, f"S{idx + 1:02d}", -0.426, y - 0.009, 0.244, 0.105)
+        if b.detail == "detail":
+            b.decal(
+                "particle_board",
+                textures.particle_board(),
+                (0, y + 0.0003 + 0.010, 0),
+                1.11,
+                0.477,
+                face="+y",
+                roughness=0.82,
+            )
+            for side in (-1, 1):
+                b.box("steel", (side * 0.571, y - 0.009, 0), (0.026, 0.038, 0.45))
         compartments.append(
             {
                 "id": f"shelf_{idx + 1}",
@@ -3144,16 +3312,22 @@ def mobile_lab_cart() -> Builder:
 
 
 def fume_hood() -> Builder:
-    """1500 × 2150 × 850 mm industrial laboratory fume & soldering extraction hood."""
+    """1520 × 2150 × 896 mm laboratory hood with a vertically sliding sash (typical class)."""
     b = Builder()
     w, h, d = 1.50, 2.15, 0.85
     deck_y = 0.90
     # Base chemical/filter storage cabinet.
     b.box("rubber", (0, 0.04, 0), (w - 0.04, 0.08, d - 0.06))
-    b.box("light_grey", (0, 0.48, 0), (w, 0.80, d))
-    for side in (-1, 1):
-        b.box("white_enclosure", (side * (w / 4 - 0.005), 0.48, d / 2 + 0.012), (w / 2 - 0.03, 0.72, 0.02))
-        b.box("chrome", (side * 0.055, 0.56, d / 2 + 0.028), (0.016, 0.18, 0.016))
+    _hollow_carcass(b, "light_grey", w, 0.7975, d, 0.08)
+    doors = ["door_left", "door_right"]
+    for side, name in zip((-1, 1), doors, strict=True):
+        leaf = b.part(name, (side * 0.738, 0.48, 0.437))
+        leaf.beveled_box("white_enclosure", (-side * 0.368, 0, 0), (0.736, 0.78, 0.02), 0.003)
+        leaf.box("chrome", (-side * 0.683, 0.08, 0.016), (0.016, 0.18, 0.016))
+        if b.detail == "detail":
+            for sy in (-1, 1):
+                _cabinet_hinge(leaf, sy * 0.30, -side, 0.02)
+            _cam_lock(leaf, -side * 0.705, -0.06, 0.01)
     # Chemical-resistant dark phenolic work deck.
     b.box("frame", (0, deck_y, 0), (w + 0.02, 0.045, d + 0.02))
     # Upper hood enclosure (left, right, back, top plenum).
@@ -3162,9 +3336,50 @@ def fume_hood() -> Builder:
         b.box("white_enclosure", (side * (w / 2 - 0.04), deck_y + wall_h / 2 + 0.02, 0), (0.08, wall_h, d))
     b.box("light_grey", (0, deck_y + wall_h / 2 + 0.02, -d / 2 + 0.04), (w - 0.14, wall_h, 0.08))
     b.box("white_enclosure", (0, h - 0.18, 0), (w, 0.20, d))
-    # Angled tempered glass sliding sash + chrome handle bar.
-    b.rotated_box("glass", (0, deck_y + 0.62, d / 2 - 0.06), (w - 0.18, 0.62, 0.012), rx=-0.12)
-    b.box("chrome", (0, deck_y + 0.32, d / 2 - 0.01), (w - 0.22, 0.022, 0.028))
+    # Vertical sash rides in front of the baffles, stopping below the plenum.
+    sash = b.part("sash", (0, 0.958, 0.396))
+    sash.box("cabinet_glazing", (0, 0.31, 0), (1.30, 0.62, 0.012))
+    sash.beveled_box("chrome", (0, 0.005, 0.008), (1.306, 0.026, 0.032), 0.003)
+    sash.box("frame", (0, 0.62, 0), (1.306, 0.016, 0.016))
+    for side in (-1, 1):
+        b.box("frame", (side * 0.663, 1.39, 0.396), (0.014, 0.94, 0.032))
+        sash.box("steel", (side * 0.653, 0.31, 0), (0.006, 0.60, 0.018))
+    b.beveled_box("steel", (0, 0.933, 0.412), (1.33, 0.021, 0.046), 0.008)
+    if b.detail == "detail":
+        for y in (1.11, 1.43, 1.75):
+            b.beveled_box("powder_white", (0, y, -0.273), (1.33, 0.284, 0.014), 0.003)
+            for sx in (-1, 1):
+                b.box("steel", (sx * 0.58, y, -0.3125), (0.025, 0.26, 0.065))
+                _chassis_screws(b, [(sx * 0.58, y + dy, -0.266) for dy in (-0.105, 0.105)])
+        for x in (-0.71, 0.71):
+            for i, mat in enumerate(("accent", "yellow_terminal", "red_terminal")):
+                y = 1.08 + i * 0.14
+                b.cylinder("chrome", (x, y, 0.431), 0.028, 0.012, "z")
+                b.cylinder(mat, (x, y, 0.448), 0.022, 0.022, "z")
+                b.box("socket", (x, y + 0.01, 0.460), (0.003, 0.014, 0.002))
+            b.box("panel", (x, 1.706, 0.426), (0.064, 0.16, 0.002))
+            for i in range(12):
+                b.rounded_box("cavity", (x, 1.64 + i * 0.012, 0.428), (0.052, 0.005, 0.002), 0.002, corner_segs=2)
+        for x in (-0.58, 0.58):
+            b.tube(
+                "chrome",
+                [(x, 0.9225, -0.20), (x, 1.19, -0.20), (x, 1.23, -0.16), (x, 1.23, -0.05), (x, 1.20, -0.05)],
+                0.008,
+            )
+        for i in range(30):
+            b.box("cavity", (-0.58 + i * 0.04, 0.937, 0.435), (0.025, 0.003, 0.001))
+    b.storage_spec = {
+        "schema_version": 2,
+        "compartments": [
+            _storage_space("base", "Base cabinet", "locker", (0, 0.10, 0.01), (1440, 750, 810), *doors),
+            _storage_space("work_area", "Extraction deck", "shelf", (0, 0.9225, 0.05), (1080, 380, 610)),
+        ],
+        "actuators": [
+            _storage_hinge("door_left", -105, "base"),
+            _storage_hinge("door_right", 105, "base"),
+            {"node": "sash", "kind": "slide", "axis": "y", "travel_m": 0.28, "exclusive": False},
+        ],
+    }
     # Internal overhead task lighting & digital face-velocity airflow monitor.
     b.box("led_white", (0, deck_y + wall_h - 0.02, 0.05), (w - 0.32, 0.018, 0.08))
     b.beveled_box("bezel_dark", (w / 2 - 0.26, h - 0.18, d / 2 + 0.008), (0.30, 0.105, 0.014), bevel=0.003)
@@ -3206,6 +3421,18 @@ def safety_cabinet() -> Builder:
         b.cylinder("steel", (side * (w / 2 + 0.01), 0.35, 0.0), 0.032, 0.02, axis="x")
         b.cylinder("steel", (side * (w / 2 + 0.01), h - 0.30, 0.0), 0.032, 0.02, axis="x")
 
+    b.box("fluke_yellow", (0, 0.116, 0.242), (inner_w, 0.052, 0.016))
+    if b.detail == "detail":
+        for sx in (-1, 1):
+            for y in (0.35, h - 0.30):
+                for i in range(-4, 5):
+                    b.box("cavity", (sx * 0.5701, y + i * 0.005, 0), (0.0002, 0.003, 0.048 - abs(i) * 0.003))
+            b.cylinder("copper", (sx * 0.555, 0.174, 0.17), 0.013, 0.01, "x")
+            b.cylinder("steel", (sx * 0.563, 0.174, 0.17), 0.009, 0.006, "x", segments=6)
+        for y in (0.470, 0.850, 1.230):
+            for i in range(26):
+                b.cylinder("cavity", (-0.475 + 0.038 * i, y + 0.0092, 0.208), 0.004, 0.0004, segments=8)
+
     # 2 hinged doors pivoted at outer vertical edges.
     door_w = w / 2 - 0.022  # 0.528 m
     door_h = h - 0.12
@@ -3235,6 +3462,18 @@ def safety_cabinet() -> Builder:
                 (0.026, 0.15, 0.022),
                 bevel=0.003,
             )
+
+        if b.detail == "detail":
+            for y in (-0.66, 0.0, 0.66):
+                _cabinet_hinge(dp, y, sign, door_t)
+                # Return spring winds about the vertical pin.
+                for turn in range(8):
+                    dp.cylinder("chrome", (0, y + 0.043 + turn * 0.003, 0), 0.008, 0.002, segments=12)
+            if side == 1:
+                _cam_lock(dp, -0.473, -0.15, 0.012)
+                dp.cylinder("steel", (-0.473, 0, -0.021), 0.006, door_h - 0.008)
+                for y in (-0.70, 0, 0.70):
+                    dp.box("panel", (-0.473, y, -0.016), (0.042, 0.026, 0.008))
 
     doors = ["door_left", "door_right"]
     levels = (
@@ -3325,6 +3564,9 @@ def component_drawer_cabinet() -> Builder:
     b.box("frame", (0.0, h - 0.038, d / 2 - 0.014), (w - 2 * wall, 0.036, 0.028))
     b.cylinder("chrome", (w / 2 - 0.055, h - 0.038, d / 2 + 0.004), 0.012, 0.008, axis="z")
 
+    if b.detail == "detail":
+        b.box("chrome", (0.420, 0.746, -0.265), (0.018, 1.30, 0.006))
+        b.box("cavity", (0.420, h - 0.038, 0.2982), (0.002, 0.015, 0.0004))
     # 7 full-width modular pull-out drawers (taller on bottom, shallower SMD drawers on top).
     heights = (0.24, 0.22, 0.20, 0.17, 0.15, 0.14, 0.13)
     gap = 0.006
@@ -3349,6 +3591,8 @@ def component_drawer_cabinet() -> Builder:
             tray_mat="steel",
             liner_mat="esd_mat",
         )
+        _drawer_fittings(dp, num, tray_w, tray_d, tray_z, surface_y, 0.310)
+        dp.box("steel", (0, 0.027, 0.272), (tray_w, 0.054, 0.036))
         face_mat = "dark_blue" if idx % 2 == 0 else "panel"
         dp.beveled_box(face_mat, (0.0, dh / 2, d / 2 + 0.010), (w - 0.056, dh - 0.006, 0.020), 0.003)
         dp.box("chrome", (0.0, dh * 0.74, d / 2 + 0.024), (w - 0.12, 0.022, 0.012))
@@ -3408,6 +3652,25 @@ def cable_tray_overhead() -> Builder:
     for lx in (-0.42, 0.42):
         b.box("frame", (lx, h - 0.18, 0.0), (0.62, 0.03, 0.10))
         b.box("led_white", (lx, h - 0.20, 0.0), (0.58, 0.01, 0.08))
+        for sx in (-1, 1):
+            b.cylinder("steel", (lx + sx * 0.26, h - 0.1275, 0), 0.004, 0.075)
+    _storage_card(b, "POWER", -0.45, 2.14, 0.155, 0.18)
+    _storage_card(b, "DATA", 0.45, 2.14, 0.155, 0.18)
+    if b.detail == "detail":
+        for i in range(42):
+            x = -0.82 + i * 0.04
+            for sz in (-1, 1):
+                b.rounded_box("cavity", (x, h - 0.063, sz * 0.1552), (0.025, 0.011, 0.0004), 0.005, corner_segs=3)
+        for i in range(9):
+            for sz in (-1, 1):
+                b.box("rubber", (-0.72 + i * 0.18, h - 0.032, sz * 0.06), (0.013, 0.042, 0.064))
+        for x in (-0.86, 0.86):
+            for z in (-0.245, 0.245):
+                for y in (0.13, 0.88, 2.12):
+                    _chassis_screws(
+                        b, [(x + dx, y + dy, z + 0.0275) for dx in (-0.014, 0.014) for dy in (-0.014, 0.014)]
+                    )
+    b.tube("rubber", [(-0.74, 1.76, 0), (-0.74, 2.07, 0), (-0.74, 2.12, -0.06), (-0.74, 2.15, -0.06)], 0.012)
     # Suspended vertical power/Ethernet drop box on left side.
     b.box("panel", (-w / 2 + 0.16, 1.48, 0.0), (0.10, 0.56, 0.10))
     for i in range(4):
@@ -4986,27 +5249,85 @@ def esd_parts_bin() -> Builder:
             b.box("panel", (x, 0.065, z), (0.025, 0.087, 0.012))
     b.beveled_box("dark_blue", (0, 0.079, -0.168), (w, 0.134, 0.015), 0.002)
     b.beveled_box("dark_blue", (0, 0.039, 0.169), (w, 0.059, 0.017), 0.002)
-    b.box("rail", (0, 0.039, 0.178), (0.105, 0.030, 0.003))
-    b.box("socket", (0, 0.039, 0.180), (0.089, 0.021, 0.001))
+    _storage_card(b, "ESD", 0, 0.039, 0.1775)
+    for side in (-1, 1):
+        x = side * 0.072
+        b.beveled_box("dark_blue", (x, 0.128, -0.181), (0.038, 0.008, 0.011), 0.001)
+        b.beveled_box("panel", (x, 0.118, -0.185), (0.038, 0.012, 0.003), 0.001)
+        for z in (-0.141, 0.041):
+            b.beveled_box("frame", (side * 0.107, 0.144, z), (0.013, 0.012, 0.035), 0.002)
+            b.beveled_box("frame", (side * 0.104, 0.006, z), (0.018, 0.012, 0.040), 0.002)
+        for z in (0.012, 0.044, 0.076, 0.108):
+            # Reinforcing ribs tie the base into the side without intruding on the picking area.
+            b.beveled_box("panel", (side * 0.112, 0.042, z), (0.014, 0.056, 0.009), 0.002)
+        if b.detail == "detail":
+            for z in (-0.137, 0.037):
+                b.rounded_collar(
+                    "cavity", (side * 0.105, 0.001, z), (0.012, 0.002, 0.023), 0.002, 0.004, axis="y", corner_segs=3
+                )
+            for i in range(9):
+                b.beveled_box("dark_blue", (side * 0.115, 0.049, 0.085 + 0.009 * i), (0.003, 0.048, 0.004), 0.001)
+            for z in (-0.126, -0.062, 0.002, 0.064):
+                b.beveled_box("panel", (side * 0.117, 0.119, z), (0.006, 0.019, 0.012), 0.001)
+    b.storage_spec = {
+        "schema_version": 1,
+        "compartments": [_storage_space("bin", "Picking bin", "tray", (0, 0.016, 0), (198, 120, 314))],
+        "actuators": [],
+    }
     return b
 
 
 def instrument_transit_case() -> Builder:
-    """Closed protective instrument container with reinforced ribs, latches, and handle."""
+    """514 × 220 × 402 mm transit case, typical of a medium instrument case."""
     b = Builder()
-    b.rounded_box("panel", (0, 0.073, -0.011), (0.51, 0.146, 0.342), 0.024, axis="y")
-    b.rounded_box("rubber", (0, 0.144, -0.011), (0.514, 0.008, 0.346), 0.025, axis="y")
-    b.rounded_box("dark_blue", (0, 0.180, -0.011), (0.514, 0.067, 0.346), 0.025, axis="y")
+    b.rounded_box("panel", (0, 0.008, -0.011), (0.51, 0.016, 0.342), 0.024, axis="y")
+    b.rounded_collar("panel", (0, 0.078, -0.011), (0.51, 0.124, 0.342), 0.012, 0.024, axis="y")
+    b.rounded_collar("rubber", (0, 0.144, -0.011), (0.514, 0.008, 0.346), 0.014, 0.025, axis="y")
+    # A removable 27 × 18 cube pad below the cut-outs for the instrument and probe.
+    b.box("rubber", (0, 0.028, -0.011), (0.468, 0.024, 0.312))
+    b.decal("pick_foam", textures.pick_foam(), (0, 0.0404, -0.011), 0.468, 0.312, face="+y", roughness=0.9)
+    for sign in (-1, 1):
+        b.box("rubber", (0, 0.082, -0.011 + sign * 0.136), (0.468, 0.084, 0.040))
+        b.box("rubber", (0.213 * sign, 0.082, -0.011), (0.042, 0.084, 0.232))
+    b.box("rubber", (0.117, 0.082, -0.011), (0.022, 0.084, 0.232))
+    lid = b.part("lid", (0, 0.148, -0.184))
+    lid.rounded_collar("dark_blue", (0, 0.026, 0.173), (0.514, 0.052, 0.346), 0.014, 0.025, axis="y")
+    lid.rounded_box("dark_blue", (0, 0.058, 0.173), (0.514, 0.012, 0.346), 0.025, axis="y")
+    lid.box("rubber", (0, 0.044, 0.173), (0.468, 0.016, 0.312))
     for x in (-0.198, -0.148, 0.148, 0.198):
-        b.rounded_box("panel", (x, 0.213, -0.011), (0.023, 0.013, 0.28), 0.007, axis="y")
+        lid.rounded_box("panel", (x, 0.068, 0.173), (0.023, 0.008, 0.28), 0.007, axis="y")
     for x in (-0.178, 0.178):
-        b.rounded_box("frame", (x, 0.139, 0.164), (0.058, 0.067, 0.031), 0.007)
-        b.rounded_box("accent", (x, 0.145, 0.181), (0.041, 0.022, 0.006), 0.003)
-        b.cylinder("frame", (x, 0.141, -0.186), 0.013, 0.06, axis="x", segments=14)
+        b.beveled_box("frame", (x, 0.117, 0.164), (0.058, 0.046, 0.008), 0.002)
+        lid.beveled_box("steel", (x, 0.012, 0.350), (0.046, 0.024, 0.008), 0.002)
+        b.cylinder("frame", (x, 0.148, -0.184), 0.009, 0.06, "x", segments=14)
+        b.cylinder("chrome", (x, 0.119, 0.172), 0.008, 0.008, "z", segments=12)
+        for sx in (-1, 1):
+            b.rotated_box("chrome", (x + sx * 0.011, 0.119, 0.179), (0.018, 0.012, 0.006), rz=sx * 0.25)
+        if b.detail == "detail":
+            _chassis_screws(b, [(x + dx, 0.101, 0.168) for dx in (-0.022, 0.022)])
+            for side in (-1, 1):
+                lid.cylinder("steel", (x + side * 0.040, 0, 0), 0.009, 0.019, "x")
+                lid.box("chrome", (x + side * 0.014, 0.010, 0.355), (0.004, 0.02, 0.003))
+            b.rounded_collar("chrome", (x, 0.131, 0.171), (0.038, 0.031, 0.004), 0.003, 0.005)
     for x in (-0.060, 0.060):
-        b.box("frame", (x, 0.097, 0.176), (0.026, 0.024, 0.040))
-    b.rounded_box("rubber", (0, 0.097, 0.198), (0.145, 0.025, 0.022), 0.010)
-    b.cylinder("panel", (0.106, 0.088, 0.163), 0.012, 0.006, axis="z", segments=14)
+        b.box("frame", (x, 0.074, 0.175), (0.026, 0.024, 0.030))
+    b.rounded_box("rubber", (0, 0.074, 0.198), (0.145, 0.025, 0.022), 0.010)
+    b.cylinder("panel", (0.106, 0.088, 0.163), 0.014, 0.006, "z", segments=14)
+    b.cylinder("frame", (0.106, 0.088, 0.169), 0.011, 0.006, "z", segments=12)
+    if b.detail == "detail":
+        for i in range(6):
+            b.box("cavity", (0.106, 0.083 + 0.002 * i, 0.1723), (0.014, 0.001, 0.0006))
+        for i in range(23):
+            lid.cylinder("rubber", (-0.22 + 0.02 * i, 0.036, 0.173), 0.009, 0.303, "z", segments=10)
+        for i in range(11):
+            b.cylinder("frame", (-0.04 + 0.008 * i, 0.074, 0.198), 0.011, 0.003, "x")
+    b.storage_spec = {
+        "schema_version": 1,
+        "compartments": [
+            _storage_space("tray", "Foam insert", "tray", (-0.043, 0.0404, -0.011), (296, 100, 230), "lid")
+        ],
+        "actuators": [_storage_hinge("lid", -95, "tray", "x")],
+    }
     return b
 
 
@@ -5054,6 +5375,11 @@ def ventilated_equipment_locker() -> Builder:
             for vent in range(5):
                 vy = 0.245 + vent * 0.025
                 dp.rounded_box("cavity", (dx, vy, door_t / 2 + 0.0005), (0.159, 0.010, 0.001), 0.004, corner_segs=3)
+            if b.detail == "detail":
+                for y in (-0.32, 0.0, 0.32):
+                    _cabinet_hinge(dp, y, 1, door_t)
+                dp.box("cavity", (dx + 0.092, -0.024, 0.0162), (0.002, 0.012, 0.0004))
+            dp.decal(f"locker_{idx}", textures.storage_card(f"L{idx:02d}"), (dx, 0.163, 0.0107), 0.086, 0.019)
             dp.box("steel", (dx, 0.163, door_t / 2 + 0.001), (0.102, 0.037, 0.002))
             dp.box("socket", (dx, 0.163, door_t / 2 + 0.0023), (0.089, 0.025, 0.001))
             dp.rounded_box("frame", (dx + 0.092, 0.0, door_t / 2 + 0.002), (0.047, 0.106, 0.006), 0.006)
@@ -5279,6 +5605,18 @@ def mobile_tool_drawer_cabinet() -> Builder:
     b.cylinder("rubber", (0.351, 0.746, 0.0), 0.014, 0.314, axis="z", segments=18)
     b.cylinder("chrome", (0.280, 0.779, 0.263), 0.009, 0.008, axis="z", segments=14)
 
+    if b.detail == "detail":
+        b.box("chrome", (0.280, 0.468, -0.222), (0.018, 0.638, 0.008))
+        for i in range(24):
+            b.cylinder("frame", (0.351, 0.746, -0.115 + 0.01 * i), 0.0143, 0.003, "z", segments=10)
+        for x in (-0.265, 0.265):
+            for z in (-0.181, 0.181):
+                b.cylinder("chrome", (x, 0.044, z), 0.010, 0.056, "x")
+                for sx in (-1, 1):
+                    b.box("steel", (x + sx * 0.022, 0.065, z), (0.004, 0.052, 0.032))
+                if z > 0:
+                    b.beveled_box("red_safety", (x, 0.090, z + 0.037), (0.046, 0.008, 0.038), 0.002)
+
     # 6 full-width pull-out drawers (bottom tallest, top shallowest).
     heights = (0.148, 0.123, 0.101, 0.082, 0.074, 0.070)
     bottom = 0.148
@@ -5302,6 +5640,8 @@ def mobile_tool_drawer_cabinet() -> Builder:
             tray_mat="steel",
             liner_mat="rubber",
         )
+        _drawer_fittings(dp, num, tray_w, tray_d, tray_z, surface_y, 0.262)
+        dp.box("steel", (0, 0.018, 0.236), (tray_w, 0.036, 0.028))
         dp.beveled_box("tool_cabinet_teal", (0.0, dh / 2, 0.256), (0.590, dh, 0.012), 0.003)
         dp.rounded_box("rail", (0.0, dh - 0.019, 0.267), (0.523, 0.018, 0.016), 0.003)
         suffix = " (Bottom)" if idx == 0 else " (Top)" if idx == len(heights) - 1 else ""
@@ -5384,6 +5724,18 @@ def electronics_dry_cabinet() -> Builder:
             dp.box("panel", (handle_x, hy, 0.024), (0.026, 0.021, 0.028))
         dp.rounded_box("panel", (handle_x, 0.0, 0.042), (0.022, 0.167, 0.019), 0.004, axis="y")
         dp.cylinder("chrome", (handle_x, -0.120, 0.016), 0.011, 0.008, axis="z", segments=12)
+
+        dp.rounded_collar("rubber", (cx, 0, 0.002), (0.858, height - 0.069, 0.006), 0.008, 0.010, corner_segs=3)
+        if b.detail == "detail":
+            for hy in (-0.26, 0.26):
+                _cabinet_hinge(dp, hy, 1, 0.044)
+            dp.box("cavity", (handle_x, -0.12, 0.0203), (0.002, 0.012, 0.0006))
+    if b.detail == "detail":
+        for y in (0.375, 0.635, 1.185, 1.455):
+            for i in range(28):
+                b.cylinder("cavity", (-0.432 + i * 0.032, y + 0.0107, 0.235), 0.005, 0.0004, segments=10)
+        for i in range(16):
+            b.box("cavity", (0, 1.225 + i * 0.01, -0.207), (0.208, 0.004, 0.001))
 
     # Digital glowing RH% / °C humidity controller header.
     b.rounded_box("bezel_dark", (0.285, 1.742, 0.289), (0.310, 0.060, 0.024), 0.005, axis="z")
@@ -9584,7 +9936,7 @@ def ecu_harness_test_board() -> Builder:
 
 
 def battery_test_cabinet() -> Builder:
-    """900 × 1950 × 700 mm vented battery test cabinet: glazed doors, cell fixture shelves and status beacon."""
+    """916 × 2075 × 744 mm vented battery test cabinet including the front hardware and beacon: glazed doors, cell fixture shelves and status beacon."""
     b = Builder()
     w, h_body, d = 0.9, 1.85, 0.7
     plinth = 0.06
@@ -9599,8 +9951,11 @@ def battery_test_cabinet() -> Builder:
             for row in range(3):
                 x = -0.33 + col * 0.094
                 z = -0.18 + row * 0.12
-                b.cylinder("dark_blue", (x, y + 0.045, z), 0.018, 0.07, segments=16)
-                b.cylinder("chrome", (x, y + 0.083, z), 0.008, 0.006, segments=10)
+                b.cylinder("dark_blue", (x, y + 0.049, z), 0.018, 0.062, segments=10 if b.detail == "detail" else 6)
+                if b.detail == "detail":
+                    b.cylinder("chrome", (x, y + 0.083, z), 0.008, 0.006, segments=8)
+                else:
+                    b.box("chrome", (x, y + 0.083, z), (0.012, 0.006, 0.012))
                 b.box("bezel_dark", (x, y + 0.014, z), (0.05, 0.008, 0.05))
         b.box("copper", (0, y + 0.1, 0.2), (inner_w - 0.1, 0.006, 0.02))
     b.box("light_grey", (0, top - 0.065, d / 2 - 0.005), (w - 0.044, 0.13, 0.01))
@@ -9627,9 +9982,15 @@ def battery_test_cabinet() -> Builder:
         doors[name] = 110 * sign
         part = b.part(name, (sign * w / 2, door_cy, d / 2 + 0.012))
         cx = -sign * door_w / 2
-        part.beveled_box("light_grey", (cx, 0, 0), (door_w, door_h, 0.022), 0.003)
-        part.box("smoked_glass", (cx, 0.25, 0.0115), (door_w - 0.12, 0.9, 0.003))
-        part.box("bezel_dark", (cx, 0.25, 0.012), (door_w - 0.1, 0.92, 0.0015))
+        # Open the sightline all the way through to the test fixtures.
+        for edge in (-1, 1):
+            part.box("light_grey", (cx + edge * (door_w / 2 - 0.03), 0, 0), (0.06, door_h, 0.022))
+        part.box("light_grey", (cx, -0.53, 0), (door_w - 0.12, 0.66, 0.022))
+        part.box("light_grey", (cx, 0.78, 0), (door_w - 0.12, 0.16, 0.022))
+        part.box("cabinet_glazing", (cx, 0.25, 0), (door_w - 0.12, 0.90, 0.004))
+        if b.detail == "detail":
+            part.rounded_collar("rubber", (cx, 0.25, 0), (door_w - 0.12, 0.90, 0.012), 0.009, 0.012)
+            _cam_lock(part, -sign * (door_w - 0.033), -0.14, 0.011)
         for i in range(10):
             part.box("cavity", (cx, -0.55 + i * 0.03, 0.0115), (door_w - 0.14, 0.01, 0.002))
         hx = -sign * (door_w - 0.04)
@@ -9775,9 +10136,22 @@ def pegboard_tool_wall() -> Builder:
     b.beveled_box("worktop", (0, 0.68, 0.11), (w - 0.1, 0.025, 0.22), 0.003)
     for i, mat in enumerate(("bin_blue", "bin_orange", "bin_blue", "bin_orange", "bin_blue", "bin_orange")):
         x = -0.45 + i * 0.18
-        b.beveled_box(mat, (x, 0.74, 0.09), (0.15, 0.1, 0.16), 0.004)
-        b.box("cavity", (x, 0.79, 0.09), (0.13, 0.002, 0.14))
-        b.box("white_enclosure", (x, 0.73, 0.1705), (0.08, 0.025, 0.001))
+        b.beveled_box(mat, (x, 0.6975, 0.09), (0.15, 0.010, 0.16), 0.002)
+        for sign in (-1, 1):
+            b.box(mat, (x + sign * 0.071, 0.746, 0.09), (0.008, 0.087, 0.16))
+        b.box(mat, (x, 0.746, 0.014), (0.134, 0.087, 0.008))
+        b.box(mat, (x, 0.731, 0.166), (0.134, 0.057, 0.008))
+        _storage_card(b, f"B{i + 1:02d}", x, 0.73, 0.17, 0.08)
+    b.storage_spec = {
+        "schema_version": 1,
+        "compartments": [
+            _storage_space(
+                f"bin_{i + 1}", f"Parts bin {i + 1}", "tray", (-0.45 + i * 0.18, 0.7025, 0.09), (132, 85, 142)
+            )
+            for i in range(6)
+        ],
+        "actuators": [],
+    }
     for i in range(7):
         x = -0.48 + i * 0.12
         b.cylinder("chrome", (x, 1.72, 0.04), 0.003, 0.08, axis="z", segments=8)
@@ -9798,9 +10172,21 @@ def pegboard_tool_wall() -> Builder:
     for i, mat in enumerate(("red_terminal", "bezel_dark", "segger_green", "yellow_terminal", "usb_blue")):
         x = -0.44 + i * 0.22
         b.cylinder("chrome", (x, 1.02, 0.04), 0.004, 0.12, axis="z", segments=8)
-        b.cylinder("white_enclosure", (x, 1.02, 0.08), 0.05, 0.05, axis="z", segments=28)
-        b.cylinder(mat, (x, 1.02, 0.08), 0.042, 0.04, axis="z", segments=28)
-        b.cylinder("white_enclosure", (x, 1.02, 0.08), 0.014, 0.052, axis="z", segments=16)
+        for sign in (-1, 1):
+            b.cylinder("white_enclosure", (x, 1.02, 0.08 + sign * 0.023), 0.05, 0.006, axis="z", segments=20)
+        b.cylinder(mat, (x, 1.02, 0.08), 0.042, 0.04, axis="z", segments=20)
+        b.cylinder("white_enclosure", (x, 1.02, 0.08), 0.014, 0.054, axis="z", segments=16)
+        if b.detail == "detail":
+            for j in range(12):
+                angle = j * math.pi / 6
+                b.cylinder(
+                    "cavity",
+                    (x + 0.034 * math.cos(angle), 1.02 + 0.034 * math.sin(angle), 0.1063),
+                    0.006,
+                    0.0006,
+                    "z",
+                    segments=10,
+                )
     return b
 
 
@@ -9881,40 +10267,44 @@ def device_charging_locker() -> Builder:
         w - 0.06,
         header_h - 0.04,
     )
-    rows, cols = 4, 4
-    grid_h = h_body - header_h - 0.03
-    cell_w = (w - 0.05) / cols
-    cell_h = grid_h / rows
-    for r in range(rows):
-        for c in range(cols):
-            x = -w / 2 + 0.025 + (c + 0.5) * cell_w
-            y = plinth + 0.015 + (r + 0.5) * cell_h
-            b.box("white_enclosure", (x, y - cell_h / 2 + 0.006, 0), (cell_w - 0.006, 0.012, d - 0.04))
-            b.beveled_box("light_grey", (x, y, d / 2 + 0.006), (cell_w - 0.012, cell_h - 0.012, 0.012), 0.003)
-            b.box("smoked_glass", (x - 0.01, y + 0.02, d / 2 + 0.0125), (cell_w - 0.07, cell_h - 0.11, 0.002))
-            b.rounded_box(
-                "bezel_dark",
-                (x + cell_w / 2 - 0.035, y - cell_h / 2 + 0.06, d / 2 + 0.014),
-                (0.03, 0.05, 0.004),
-                0.004,
-                axis="z",
+    cells = []
+    hinges = []
+    pitch_x, pitch_y = 0.214, 0.384
+    for i in range(1, 4):
+        b.box("steel", ((i - 2) * pitch_x, 0.868, 0.008), (0.008, 1.536, 0.476))
+    for row in range(4):
+        bottom = 0.100 + row * pitch_y
+        if row:
+            b.box("steel", (0, bottom - 0.005, 0.008), (0.856, 0.010, 0.476))
+        for col in range(4):
+            number = (3 - row) * 4 + col + 1
+            x = (col - 1.5) * pitch_x
+            node = f"door_{number:02d}"
+            cid = f"bay_{number:02d}"
+            cells.append(
+                _storage_space(cid, f"Charging bay {number}", "locker", (x, bottom, 0.022), (202, 370, 438), node)
             )
-            for k in range(6):
-                b.box(
-                    "satin_alloy",
-                    (
-                        x + cell_w / 2 - 0.042 + (k % 2) * 0.012,
-                        y - cell_h / 2 + 0.07 - (k // 2) * 0.011,
-                        d / 2 + 0.0165,
-                    ),
-                    (0.008, 0.007, 0.002),
-                )
-            b.box(
-                "led_green" if (r + c) % 3 else "led_amber",
-                (x - cell_w / 2 + 0.03, y - cell_h / 2 + 0.03, d / 2 + 0.0125),
-                (0.02, 0.006, 0.002),
-            )
-            b.box("bezel_dark", (x, y - cell_h / 2 + 0.03, -d / 2 + 0.04), (0.05, 0.02, 0.02))
+            hinges.append(_storage_hinge(node, -100, cid))
+            b.box("bezel_dark", (x, bottom + 0.063, -0.216), (0.132, 0.048, 0.028))
+            b.decal("charging_port", textures.storage_card("USB-C PD"), (x, bottom + 0.073, -0.2016), 0.10, 0.022)
+            b.box("cavity", (x, bottom + 0.053, -0.201), (0.010, 0.004, 0.002))
+            leaf = b.part(node, (x - 0.105, bottom + 0.19, 0.256))
+            for sign in (-1, 1):
+                leaf.box("light_grey", (0.105 + sign * 0.094, 0, 0), (0.022, 0.379, 0.012))
+                leaf.box("light_grey", (0.105, sign * 0.160, 0), (0.166, 0.059, 0.012))
+            leaf.box("cabinet_glazing", (0.105, 0, 0), (0.166, 0.261, 0.003))
+            leaf.beveled_box("bezel_dark", (0.165, -0.160, 0.008), (0.036, 0.05, 0.004), 0.001)
+            leaf.box("led_green" if number % 3 else "led_amber", (0.055, -0.16, 0.007), (0.028, 0.006, 0.002))
+            if b.detail == "detail":
+                leaf.rounded_collar("rubber", (0.105, 0, 0), (0.165, 0.260, 0.009), 0.004, 0.006, corner_segs=2)
+                _storage_card(leaf, f"{number:02d}", 0.105, 0.16, 0.006)
+                for y in (-0.128, 0.128):
+                    _cabinet_hinge(leaf, y, 1, 0.012)
+                for k in range(6):
+                    leaf.box(
+                        "satin_alloy", (0.159 + k % 2 * 0.012, -0.149 - k // 2 * 0.011, 0.0095), (0.008, 0.007, 0.0014)
+                    )
+    b.storage_spec = {"schema_version": 1, "compartments": cells, "actuators": hinges}
     return b
 
 

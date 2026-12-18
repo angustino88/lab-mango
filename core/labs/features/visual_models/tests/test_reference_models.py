@@ -434,6 +434,13 @@ def test_command_sets_equipment_category_defaults(monkeypatch):
         ("ventilated-equipment-locker", 6, 6),
         ("embedded-test-rack", 9, 9),
         ("battery-test-cabinet", 3, 2),
+        ("battery-cabinet", 1, 1),
+        ("power-distribution-cabinet", 1, 1),
+        ("device-charging-locker", 16, 16),
+        ("esd-parts-bin", 1, 0),
+        ("fume-hood", 2, 3),
+        ("instrument-transit-case", 1, 1),
+        ("pegboard-tool-wall", 6, 0),
     ],
 )
 def test_storage_reference_models_have_articulated_nodes_and_valid_storage_spec(
@@ -453,6 +460,7 @@ def test_storage_reference_models_have_articulated_nodes_and_valid_storage_spec(
     for actuator in spec["actuators"]:
         assert actuator["node"] in node_names
     for comp in spec["compartments"]:
+        assert set(comp["door_nodes"]) <= node_names
         if comp["attach_to_node"] is not None:
             assert comp["attach_to_node"] in node_names
 

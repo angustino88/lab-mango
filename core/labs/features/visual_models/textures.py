@@ -1215,6 +1215,44 @@ def tex_ups_lcd() -> bytes:
 
 
 @_decal
+def storage_card(label: str) -> bytes:
+    """Replaceable bin card with a coloured index tab and inventory marks."""
+    image = _canvas("RGB", (512, 112), "#edf0e9")
+    draw = _draw(image)
+    draw.rectangle((0, 0, 24, 112), "#f7b431")
+    draw.text((48, 55), label, font=_font(44, bold=True), anchor="lm", fill="#203246")
+    for index in range(18):
+        x = 378 + index * 6
+        draw.line((x, 19, x, 93), fill="#203246", width=1 + index * 7 % 5)
+    return _to_png(image)
+
+
+@_decal
+def pick_foam() -> bytes:
+    """Scored foam with a narrow light-catching edge along each cut."""
+    image = _canvas("RGB", (648, 432), "#343941")
+    draw = _draw(image)
+    for x in range(0, 648, 24):
+        for y in range(0, 432, 24):
+            draw.rounded_rectangle((x, y, x + 23, y + 23), 2, fill="#464a50", outline="#22272e")
+            draw.line((x + 3, y + 2, x + 20, y + 2), fill="#60656c")
+    return _to_png(image)
+
+
+@_decal
+def particle_board() -> bytes:
+    """Compressed mixed wood chips on the shelf deck, drawn from a stable pattern."""
+    image = _canvas("RGB", (768, 312), "#c79969")
+    draw = _draw(image)
+    shades = ("#d7ad80", "#b1875d", "#e3bb8e", "#b78e60", "#ca9e72")
+    for i in range(4200):
+        x = (i * 73 + i * i * 3) % 768
+        y = (i * 71 + i // 53 * 5) % 312
+        draw.line((x, y, x + 3 + i % 8, y + i % 7 - 3), fill=shades[i % len(shades)], width=2)
+    return _to_png(image)
+
+
+@_decal
 def tex_safety_placard() -> bytes:
     """Flammable Safety Cabinet red-and-white industrial hazard warning placard."""
     w, h = 512, 220
