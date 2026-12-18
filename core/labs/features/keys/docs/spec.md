@@ -7,7 +7,7 @@ confirmed immediately. The locker still authenticates people by card or face; La
 
 | Capability | Permission | Roles |
 |---|---|---|
-| See lockers, keys and when keys are taken; reserve a key; cancel one's own reservations | `key_booking.manage_own` | Member and above |
+| See lockers, keys and when keys are taken; reserve a key; cancel one's own reservations | `key_booking.manage_own` | Coordinator and above |
 | Add lockers, assign and edit keys, record collection, return or loss, cancel anyone's reservation, read the audit trail | `lab_operations.manage` | Coordinator and above |
 
 Users without a Labs role get 403. A member sees who holds or reserved a key only when it is themselves;

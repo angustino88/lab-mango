@@ -8,9 +8,9 @@ authenticates people by card or face; Lab Mango stores neither biometric records
 
 Decisions:
 
-- **Access.** A dedicated permission, `key_booking.manage_own` (Lab Member), gates reading and reserving.
+- **Access.** A dedicated permission, `key_booking.manage_own` (Lab Coordinator and above, not Lab Member), gates reading and reserving.
   Everything physical (inventory, custody, audit) needs `lab_operations.manage`. Access policies:
-  `KEY_BOOKING_ACCESS`, `KEY_INVENTORY_ACCESS` (members read, operators write), `KEY_OPERATIONS_ACCESS`. None
+  `KEY_BOOKING_ACCESS`, `KEY_INVENTORY_ACCESS` (coordinators and admins read, operators write), `KEY_OPERATIONS_ACCESS`. None
   admits API keys: every write is attributed to a person.
 - **Scope.** Inventory is shared across the lab, like benches: every Labs role sees all lockers and when
   keys are taken. A locker can be tied to a `Room` (optional, `SET_NULL`). Names of holders and reservation

@@ -9,8 +9,8 @@ base views or sets one of the policies below. ``core/labs/tests/test_access_poli
 * ``DASHBOARD_ACCESS``, ``LEADERBOARD_ACCESS``: every Labs role reads; nobody writes.
 * ``BENCH_BOOKING_ACCESS``: every Labs role reads and writes; ownership is enforced per object.
 * ``BENCH_BOOKING_DECISION_ACCESS``: approving or rejecting a booking.
-* ``KEY_BOOKING_ACCESS``: every Labs role reads lockers and books keys; ownership is enforced per object.
-* ``KEY_INVENTORY_ACCESS``: every Labs role lists lockers; lab operators add them.
+* ``KEY_BOOKING_ACCESS``: lab operators read lockers and book keys; ownership is enforced per object.
+* ``KEY_INVENTORY_ACCESS``: lab operators list and add lockers.
 * ``KEY_OPERATIONS_ACCESS``: lab operators manage lockers, keys and custody. Users only: no API keys, since
   every key write is attributed to a person in the audit trail.
 * ``FINANCE_ACCESS``: expenses and finance reports.

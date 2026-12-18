@@ -171,6 +171,16 @@ def configure_frontend(frontend: Path) -> None:
 # Processes -----------------------------------------------------------------------------------------------
 
 
+def _loopback_no_proxy() -> dict[str, str]:
+    """NO_PROXY/no_proxy with loopback added: a corporate HTTP(S)_PROXY must not capture the backend's fetch of
+    the stub issuer's keys (http://127.0.0.1:8765), which otherwise fails as "Entra JWKS connection failed"."""
+    out: dict[str, str] = {}
+    for name in ("NO_PROXY", "no_proxy"):
+        hosts = [h.strip() for h in os.environ.get(name, "").split(",") if h.strip()]
+        out[name] = ",".join([*hosts, *(h for h in ("127.0.0.1", "localhost", "::1") if h not in hosts)])
+    return out
+
+
 class Supervisor:
     def __init__(self) -> None:
         self.processes: list[tuple[str, subprocess.Popen[str]]] = []
@@ -191,7 +201,7 @@ class Supervisor:
             encoding="utf-8",
             errors="replace",
             bufsize=1,
-            env={**os.environ, "PYTHONUNBUFFERED": "1", "FORCE_COLOR": "1"},
+            env={**os.environ, "PYTHONUNBUFFERED": "1", "FORCE_COLOR": "1", **_loopback_no_proxy()},
             **kwargs,
         )
         threading.Thread(target=self._pipe, args=(name, process), daemon=True).start()
