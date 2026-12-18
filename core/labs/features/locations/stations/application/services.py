@@ -478,9 +478,17 @@ def create_station_type(*, actor, name, kind=None, default_rack_units=_UNSET):
 
 @_atomic_command
 def update_station_type(*, type_id, actor, name=None, **rack):
+    """Rename a type or change its kind. A rack type's stations with no rack height take its height, so making a
+    type a 42 U rack makes its stations 42 U racks (a set height is never replaced)."""
     instance = StationType.objects.select_for_update().get(pk=type_id)
     rack = {field: value for field, value in rack.items() if field in ("kind", "default_rack_units")}
-    return _save_type(instance, instance.name if name is None else name, actor, **rack)
+    instance = _save_type(instance, instance.name if name is None else name, actor, **rack)
+    if instance.kind == StationKind.RACK and instance.default_rack_units is not None:
+        for station_id in Station.objects.filter(type_id=instance.pk, rack_units__isnull=True).values_list(
+            "pk", flat=True
+        ):
+            update_station(station_id=station_id, actor=actor, rack_units=instance.default_rack_units)
+    return instance
 
 
 @_atomic_command

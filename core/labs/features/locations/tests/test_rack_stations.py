@@ -19,7 +19,6 @@ from core.labs.features.benches.public import create_bench, update_bench
 from core.labs.features.equipment.public import PlaceEquipmentInput, place_equipment, station_installed_totals
 from core.labs.features.locations.public import (
     audit_rack_stations,
-    audit_station_type_kinds,
     create_station,
     create_station_type,
     provision_station_type_kinds,
@@ -362,30 +361,19 @@ def test_a_type_created_by_name_alone_reads_its_kind_from_the_name(actor):
     assert explicit.kind == StationKind.GENERIC
 
 
-def test_classify_station_types_lists_then_repairs_types_stored_as_generic(actor):
-    stored = StationType.objects.bulk_create([StationType(name=RACK_TYPE_NAME), StationType(name="Misc")])
-    rack_type = stored[0]
-    StationType.objects.filter(pk=rack_type.pk).update(kind=StationKind.GENERIC, default_rack_units=None)
-    station = Station.objects.create(sku="TS-011", name="Test Station 001", type=rack_type)
-    own = Station.objects.create(sku="TS-012", name="Own height", type=rack_type, rack_units=24)
+def test_choosing_rack_for_a_type_gives_its_stations_the_rack_height(actor):
+    """The kind is chosen in the station form (it saves the type): a 42 U rack makes its stations 42 U racks."""
+    cabinet_type = create_station_type(actor=actor, name="Embedded test station", kind="cabinet")
+    station = create_station(actor=actor, sku="TS-011", name="Test Station 001", type_id=cabinet_type.pk)
+    own = create_station(actor=actor, sku="TS-012", name="Own height", type_id=cabinet_type.pk)
+    Station.objects.filter(pk=own.pk).update(rack_units=24)
+    assert station.rack_units is None
 
-    listed = audit_station_type_kinds()
-    assert [(row.name, row.kind, row.default_rack_units) for row in listed] == [(RACK_TYPE_NAME, "rack", 42)]
-    rack_type.refresh_from_db()
-    assert rack_type.kind == StationKind.GENERIC  # listing changes nothing
-
-    out = StringIO()
-    call_command("classify_station_types", "--fix", stdout=out)
-    rack_type.refresh_from_db()
+    update_station_type(type_id=cabinet_type.pk, actor=actor, kind="rack", default_rack_units=42)
     station.refresh_from_db()
     own.refresh_from_db()
-    assert (rack_type.kind, rack_type.default_rack_units) == (StationKind.RACK, 42)
     assert station.rack_units == 42
     assert own.rack_units == 24  # a set height is never replaced
-    assert "kind set to rack, 42 U" in out.getvalue()
-    out = StringIO()
-    call_command("classify_station_types", stdout=out)
-    assert "Every station type" in out.getvalue()
 
 
 def test_startup_provisioning_repairs_stored_types_once(actor):
