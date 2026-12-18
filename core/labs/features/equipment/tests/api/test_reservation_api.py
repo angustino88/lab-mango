@@ -60,8 +60,10 @@ def test_reserve_list_change_hand_over(coord, items):
     slip = created.data["data"]
     assert len(slip["reservations"]) == 2 and slip["loans"] == []
 
-    lines = coord.get(ROOT + "equipment-reservations", {"borrower_name": "anna"}).data["data"]
-    assert {line["equipment"]["id"] for line in lines} == {items[0].pk, items[1].pk}
+    slips = coord.get(ROOT + "equipment-reservations", {"borrower_name": "anna"}).data["data"]
+    assert [row["id"] for row in slips] == [slip["id"]]  # a list item is the slip the detail route returns
+    assert slips[0] == coord.get(ROOT + f"equipment-reservations/{slip['id']}").data["data"]
+    assert {line["equipment"]["id"] for line in slips[0]["reservations"]} == {items[0].pk, items[1].pk}
     detail = coord.get(ROOT + f"equipment/{items[0].pk}").data["data"]
     assert [row["batch_id"] for row in detail["reservations"]] == [slip["id"]]
 

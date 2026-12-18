@@ -1226,8 +1226,14 @@ paths:
   /api/labs/equipment-reservations:
     get:
       operationId: labs_equipment_reservations_retrieve
-      description: List reservation lines, or reserve several items for one borrower
+      description: 'List reservation slips, or reserve several items for one borrower
         and window (all or nothing).
+
+
+        A list item is the slip that ``/equipment-reservations/{batch_id}`` returns
+        (PTH-1): the filters pick
+
+        slips with at least one matching line, and each slip lists all of its lines.'
       parameters:
       - in: query
         name: batch_id
@@ -1300,7 +1306,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPaginatedResponse'
+                $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponse'
           description: ''
         '400':
           content:
@@ -1317,8 +1323,14 @@ paths:
       summary: Get Equipment Reservations
     post:
       operationId: labs_equipment_reservations_create
-      description: List reservation lines, or reserve several items for one borrower
+      description: 'List reservation slips, or reserve several items for one borrower
         and window (all or nothing).
+
+
+        A list item is the slip that ``/equipment-reservations/{batch_id}`` returns
+        (PTH-1): the filters pick
+
+        slips with at least one matching line, and each slip lists all of its lines.'
       parameters:
       - in: header
         name: Idempotency-Key
@@ -9212,20 +9224,20 @@ components:
           $ref: '#/components/schemas/EquipmentLoanBatch'
       required:
       - data
-    EquipmentReservationListSerializersEquipmentReservationPaginatedResponse:
+    EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         meta:
-          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPaginationMeta'
+          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/EquipmentReservation'
+            $ref: '#/components/schemas/EquipmentLoanBatch'
       required:
       - data
       - meta
-    EquipmentReservationListSerializersEquipmentReservationPagination:
+    EquipmentReservationListSerializersEquipmentLoanBatchPagination:
       type: object
       properties:
         count:
@@ -9249,11 +9261,11 @@ components:
       - page
       - page_size
       - previous
-    EquipmentReservationListSerializersEquipmentReservationPaginationMeta:
+    EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta:
       type: object
       properties:
         pagination:
-          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPagination'
+          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPagination'
       required:
       - pagination
     EquipmentReservationUpdatedSerializersEquipmentLoanBatchDetailResponse:

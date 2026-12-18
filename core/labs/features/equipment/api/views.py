@@ -86,7 +86,7 @@ from core.labs.features.equipment.queries.reference_data import (
     list_group_options,
     list_groups,
 )
-from core.labs.features.equipment.queries.reservations import list_reservations
+from core.labs.features.equipment.queries.reservations import list_reservation_slips
 from core.labs.features.equipment.queries.status_history import equipment_status_history
 
 from ..queries.summaries import (
@@ -119,7 +119,6 @@ from .serializers import (
     EquipmentReservationCancelSerializer,
     EquipmentReservationHandOverSerializer,
     EquipmentReservationListQuerySerializer,
-    EquipmentReservationSerializer,
     EquipmentReservationUpdateSerializer,
     EquipmentReserveSerializer,
     EquipmentReturnBatchSerializer,
@@ -480,12 +479,16 @@ class EquipmentLoanExtendBatchAPIView(EquipmentAPIView):
 
 
 class EquipmentReservationListCreateAPIView(AppListAPIView, EquipmentAPIView):
-    """List reservation lines, or reserve several items for one borrower and window (all or nothing)."""
+    """List reservation slips, or reserve several items for one borrower and window (all or nothing).
+
+    A list item is the slip that ``/equipment-reservations/{batch_id}`` returns (PTH-1): the filters pick
+    slips with at least one matching line, and each slip lists all of its lines.
+    """
 
     pagination_class = ResultsSetPagination
     get_contract = OperationContract(
         query=EquipmentReservationListQuerySerializer,
-        success=ResponseContract.paginated("EquipmentReservationList", EquipmentReservationSerializer),
+        success=ResponseContract.paginated("EquipmentReservationList", EquipmentLoanBatchSerializer),
         bad_request=ResponseContract.bad_request(),
     )
     post_contract = OperationContract(
@@ -502,7 +505,7 @@ class EquipmentReservationListCreateAPIView(AppListAPIView, EquipmentAPIView):
         if error is not None:
             return error
         filters = {key: value for key, value in (filters or {}).items() if key not in {"page", "page_size"}}
-        return self.list_response_sync(list_reservations(**filters))
+        return self.list_response_sync(list_reservation_slips(**filters))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
         key = _required_idempotency_key(request)

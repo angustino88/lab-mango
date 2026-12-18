@@ -62894,7 +62894,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_reservations_retrieve",
       "summary": "Get Equipment Reservations",
-      "description": "List reservation lines, or reserve several items for one borrower and window (all or nothing).",
+      "description": "List reservation slips, or reserve several items for one borrower and window (all or nothing).\n\nA list item is the slip that ``/equipment-reservations/{batch_id}`` returns (PTH-1): the filters pick\nslips with at least one matching line, and each slip lists all of its lines.",
       "tags": [
         "Equipment"
       ],
@@ -63022,65 +63022,80 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "description": "One reservation line (REL-15): an item kept for a borrower over a window.",
+                  "description": "The loan slip: one borrower and purpose, with every item handed over on it.",
                   "properties": {
                     "id": {
                       "type": "integer",
                       "readOnly": true
                     },
-                    "booking_code": {
-                      "type": "string",
-                      "readOnly": true
-                    },
-                    "batch_id": {
-                      "type": "integer",
-                      "readOnly": true,
-                      "nullable": true
-                    },
-                    "equipment": {
+                    "borrower": {
                       "allOf": [
                         {
                           "type": "object",
                           "description": "(max nesting depth reached)"
                         }
                       ],
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "borrower_name": {
                       "type": "string",
                       "readOnly": true
                     },
-                    "starts_at": {
+                    "borrower_contact": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "purpose": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "created_at": {
                       "type": "string",
                       "format": "date-time",
                       "readOnly": true
                     },
-                    "ends_at": {
-                      "type": "string",
-                      "format": "date-time",
+                    "open_count": {
+                      "type": "integer",
                       "readOnly": true
                     },
-                    "status": {
-                      "type": "string",
+                    "loans": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
                       "readOnly": true
                     },
-                    "cancellation_reason": {
-                      "type": "string",
+                    "reservations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "reminders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
                       "readOnly": true
                     }
                   },
                   "required": [
-                    "batch_id",
-                    "booking_code",
+                    "borrower",
+                    "borrower_contact",
                     "borrower_name",
-                    "cancellation_reason",
-                    "ends_at",
-                    "equipment",
+                    "created_at",
                     "id",
-                    "starts_at",
-                    "status"
-                  ],
-                  "x-embedded-resource": true
+                    "loans",
+                    "open_count",
+                    "purpose",
+                    "reminders",
+                    "reservations"
+                  ]
                 }
               }
             },
@@ -63099,14 +63114,21 @@
             "data": [
               {
                 "id": 1,
-                "booking_code": "string",
-                "batch_id": 1,
-                "equipment": {},
+                "borrower": {},
                 "borrower_name": "string",
-                "starts_at": "2026-10-20T12:00:00Z",
-                "ends_at": "2026-10-20T12:00:00Z",
-                "status": "string",
-                "cancellation_reason": "string"
+                "borrower_contact": "string",
+                "purpose": "string",
+                "created_at": "2026-10-20T12:00:00Z",
+                "open_count": 1,
+                "loans": [
+                  {}
+                ],
+                "reservations": [
+                  {}
+                ],
+                "reminders": [
+                  {}
+                ]
               }
             ]
           }
@@ -63224,7 +63246,7 @@
       "method": "POST",
       "operation_id": "labs_equipment_reservations_create",
       "summary": "Create Equipment Reservations",
-      "description": "List reservation lines, or reserve several items for one borrower and window (all or nothing).",
+      "description": "List reservation slips, or reserve several items for one borrower and window (all or nothing).\n\nA list item is the slip that ``/equipment-reservations/{batch_id}`` returns (PTH-1): the filters pick\nslips with at least one matching line, and each slip lists all of its lines.",
       "tags": [
         "Equipment"
       ],

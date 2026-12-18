@@ -14017,20 +14017,20 @@ components:
           $ref: '#/components/schemas/EquipmentLoanBatch'
       required:
       - data
-    EquipmentReservationListSerializersEquipmentReservationPaginatedResponse:
+    EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         meta:
-          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPaginationMeta'
+          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/EquipmentReservation'
+            $ref: '#/components/schemas/EquipmentLoanBatch'
       required:
       - data
       - meta
-    EquipmentReservationListSerializersEquipmentReservationPagination:
+    EquipmentReservationListSerializersEquipmentLoanBatchPagination:
       type: object
       properties:
         count:
@@ -14054,11 +14054,11 @@ components:
       - page
       - page_size
       - previous
-    EquipmentReservationListSerializersEquipmentReservationPaginationMeta:
+    EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta:
       type: object
       properties:
         pagination:
-          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPagination'
+          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPagination'
       required:
       - pagination
     EquipmentReservationUpdatedSerializersEquipmentLoanBatchDetailResponse:

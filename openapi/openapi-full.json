@@ -17243,7 +17243,7 @@
     "/api/labs/equipment-reservations": {
       "get": {
         "operationId": "labs_equipment_reservations_retrieve",
-        "description": "List reservation lines, or reserve several items for one borrower and window (all or nothing).",
+        "description": "List reservation slips, or reserve several items for one borrower and window (all or nothing).\n\nA list item is the slip that ``/equipment-reservations/{batch_id}`` returns (PTH-1): the filters pick\nslips with at least one matching line, and each slip lists all of its lines.",
         "parameters": [
           {
             "in": "query",
@@ -17337,7 +17337,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPaginatedResponse"
+                  "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponse"
                 }
               }
             },
@@ -17368,7 +17368,7 @@
       },
       "post": {
         "operationId": "labs_equipment_reservations_create",
-        "description": "List reservation lines, or reserve several items for one borrower and window (all or nothing).",
+        "description": "List reservation slips, or reserve several items for one borrower and window (all or nothing).\n\nA list item is the slip that ``/equipment-reservations/{batch_id}`` returns (PTH-1): the filters pick\nslips with at least one matching line, and each slip lists all of its lines.",
         "parameters": [
           {
             "in": "header",
@@ -75411,17 +75411,17 @@
           "data"
         ]
       },
-      "EquipmentReservationListSerializersEquipmentReservationPaginatedResponse": {
+      "EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
           "meta": {
-            "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPaginationMeta"
+            "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta"
           },
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EquipmentReservation"
+              "$ref": "#/components/schemas/EquipmentLoanBatch"
             }
           }
         },
@@ -75430,7 +75430,7 @@
           "meta"
         ]
       },
-      "EquipmentReservationListSerializersEquipmentReservationPagination": {
+      "EquipmentReservationListSerializersEquipmentLoanBatchPagination": {
         "type": "object",
         "properties": {
           "count": {
@@ -75462,11 +75462,11 @@
           "previous"
         ]
       },
-      "EquipmentReservationListSerializersEquipmentReservationPaginationMeta": {
+      "EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta": {
         "type": "object",
         "properties": {
           "pagination": {
-            "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPagination"
+            "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPagination"
           }
         },
         "required": [
