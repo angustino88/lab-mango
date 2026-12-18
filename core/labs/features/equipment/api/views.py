@@ -184,6 +184,7 @@ class EquipmentStatusSummaryAPIView(DeprecatedQueryAliasMixin, EquipmentAPIView)
             bad_request=ResponseContract.bad_request(),
         ),
         CATEGORY_ALIAS,
+        OpenApiTypes.INT,
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:

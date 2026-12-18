@@ -67619,7 +67619,7 @@
           "required": false,
           "description": "Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
           "schema": {
-            "type": "string"
+            "type": "integer"
           }
         },
         {
@@ -78646,7 +78646,7 @@
           "required": false,
           "description": "Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT.",
           "schema": {
-            "type": "string"
+            "type": "integer"
           }
         },
         {

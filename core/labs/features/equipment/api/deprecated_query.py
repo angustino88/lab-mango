@@ -63,12 +63,20 @@ class DeprecatedQueryAliasMixin:
         return response
 
 
-def with_deprecated_query_parameters(contract: OperationContract, aliases: Mapping[str, str]) -> OperationContract:
-    """Document the old names as ``deprecated: true`` query parameters on ``contract``."""
+def with_deprecated_query_parameters(
+    contract: OperationContract,
+    aliases: Mapping[str, str],
+    parameter_type: OpenApiTypes = OpenApiTypes.STR,
+) -> OperationContract:
+    """Document the old names as ``deprecated: true`` query parameters on ``contract``.
+
+    ``parameter_type`` keeps the type the old name had: a comma list on the collection
+    filters, a single integer on reference-data and the status summary.
+    """
     parameters = [
         OpenApiParameter(
             name=old,
-            type=OpenApiTypes.STR,
+            type=parameter_type,
             location=OpenApiParameter.QUERY,
             required=False,
             deprecated=True,

@@ -10,6 +10,7 @@ from typing import Any, ClassVar
 
 from asgiref.sync import markcoroutinefunction
 from drf_api_contracts import OperationContract, ResponseContract
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_view
 from rest_framework import serializers
 from rest_framework.request import Request
@@ -385,5 +386,5 @@ EquipmentCollectionFacetsAPIView.get_contract = with_deprecated_query_parameters
     EquipmentCollectionFacetsAPIView.get_contract, RELATION_FILTER_ALIASES
 )
 EquipmentReferenceDataAPIView.get_contract = with_deprecated_query_parameters(
-    EquipmentReferenceDataAPIView.get_contract, CATEGORY_ALIAS
+    EquipmentReferenceDataAPIView.get_contract, CATEGORY_ALIAS, OpenApiTypes.INT
 )
