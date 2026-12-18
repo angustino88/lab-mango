@@ -459,7 +459,7 @@ class Builder:
         axis: str = "z",
         corner_segs: int = 6,
     ) -> None:
-        """Hollow rounded-rectangle bumper ring (e.g. rubber protective collars)."""
+        """Hollow rounded-rectangle bumper ring (e.g. Vector crimson rubber protective collars)."""
         mesh = self._mesh(material)
         corner_segs = max(corner_segs, self._segments(4 * corner_segs, radius) // 4)
         sx, sy, sz = outer_size
@@ -3409,17 +3409,17 @@ def cable_tray_overhead() -> Builder:
 
 
 def vector_vn1630a() -> Builder:
-    """132 × 42 × 106 mm Vector VN1630A CAN/LIN interface with rounded extrusion, rubber collars & crisp faceplate."""
+    """132 × 42 × 106 mm Vector VN1630A CAN/LIN interface with rounded extrusion, red rubber collars & crisp faceplate."""
     b = Builder()
     w, h, d = 0.132, 0.042, 0.106
     collar_w, collar_h = w + 0.006, h + 0.004
     cy = collar_h / 2  # rubber collars rest flush on y = 0
     # Rounded matte-black extruded aluminum body.
     b.rounded_box("bezel_dark", (0, cy, 0), (w, h - 0.002, d), 0.0085, axis="z", corner_segs=7)
-    # Hollow silicone protective collars (front +Z and rear -Z).
+    # Signature Vector hollow crimson silicone protective collars (front +Z and rear -Z).
     for sz in (-1, 1):
         bz = sz * (d / 2 - 0.0075)
-        b.rounded_collar("rubber", (0, cy, bz), (collar_w, collar_h, 0.009), 0.004, 0.010, axis="z", corner_segs=7)
+        b.rounded_collar("vector_red", (0, cy, bz), (collar_w, collar_h, 0.009), 0.004, 0.010, axis="z", corner_segs=7)
     top_y = cy + (h - 0.002) / 2 + 0.0005
     b.decal(
         "vn1630a_top",
@@ -3484,17 +3484,19 @@ def vector_vn1630a() -> Builder:
 
 
 def vector_vn5620() -> Builder:
-    """170 × 45 × 154 mm Vector VN5620 Automotive Ethernet/CAN interface with rounded body, collars & specs decal."""
+    """170 × 45 × 154 mm Vector VN5620 Automotive Ethernet/CAN interface with rounded body, red collars & specs decal."""
     b = Builder()
     w, h, d = 0.170, 0.045, 0.154
     collar_w, collar_h = w + 0.006, h + 0.004
     cy = collar_h / 2
     # Matte-black rounded extruded aluminum enclosure.
     b.rounded_box("bezel_dark", (0, cy, 0), (w, h - 0.002, d), 0.0085, axis="z", corner_segs=7)
-    # Hollow silicone bumper collars front and rear.
+    # Signature Vector hollow crimson silicone bumper collars front and rear.
     for sz in (-1, 1):
         bz = sz * (d / 2 - 0.009)
-        b.rounded_collar("rubber", (0, cy, bz), (collar_w, collar_h, 0.0095), 0.0042, 0.010, axis="z", corner_segs=7)
+        b.rounded_collar(
+            "vector_red", (0, cy, bz), (collar_w, collar_h, 0.0095), 0.0042, 0.010, axis="z", corner_segs=7
+        )
     top_y = cy + (h - 0.002) / 2 + 0.0005
     b.decal(
         "vn5620_top",
@@ -4168,13 +4170,13 @@ def vector_vt_system() -> Builder:
     """482 × 132 × 360 mm Vector VT System (VT8012A) 3U modular HIL test chassis with 8 VT slot blades."""
     b = Builder()
     w, h, d = 0.442, 0.132, 0.360
-    # 3U rack/bench chassis standing cleanly on y = 0 with graphite side accents.
+    # 3U rack/bench chassis standing cleanly on y = 0 with crimson Vector side accents.
     b.beveled_box("bezel_dark", (0, h / 2, 0), (w, h, d), bevel=0.003)
     for side in (-1, 1):
         b.beveled_box(
             "aluminum_brushed", (side * (w / 2 + 0.010), h / 2, d / 2 - 0.006), (0.020, h - 0.006, 0.008), bevel=0.001
         )
-        b.box("powder_graphite", (side * (w / 2 - 0.004), h / 2, d / 2 + 0.003), (0.008, h - 0.010, 0.008))
+        b.box("vector_red", (side * (w / 2 - 0.004), h / 2, d / 2 + 0.003), (0.008, h - 0.010, 0.008))
         # Brushed aluminum 3U rack pull handles.
         b.rounded_box(
             "aluminum_brushed",
@@ -5445,7 +5447,7 @@ def _vector_housing(
     collar_thick: float = 0.0095,
     corner_r: float = 0.0085,
 ) -> tuple[Builder, float, float]:
-    """Matte-black rounded extruded aluminum Vector shell with hollow silicone collars resting on y = 0."""
+    """Matte-black rounded extruded aluminum Vector shell with hollow crimson silicone collars resting on y = 0."""
     b = Builder()
     collar_w, collar_h = w + 0.006, h + 0.004
     cy = collar_h / 2
@@ -5453,7 +5455,7 @@ def _vector_housing(
     for sz in (-1, 1):
         bz = sz * (d / 2 - collar_inset)
         b.rounded_collar(
-            "rubber",
+            "vector_red",
             (0, cy, bz),
             (collar_w, collar_h, collar_thick),
             0.0042,

@@ -109,7 +109,7 @@ def test_library_finishes_match_the_section_7_palette(name, srgb, metallic, roug
 
 
 @pytest.mark.parametrize("level", ["room", "detail"])
-def test_interface_decals_use_generic_accents(level):
+def test_interface_decals_keep_original_accent_colours(level):
     from io import BytesIO
 
     from PIL import Image
@@ -135,5 +135,6 @@ def test_interface_decals_use_generic_accents(level):
                 palette = image.getcolors(maxcolors=65536)
                 assert palette is not None, decal.__name__
                 colors = {rgb for _, rgb in palette}
-                assert (0, 99, 111) in colors, decal.__name__
-                assert colors.isdisjoint({(196, 16, 46), (14, 138, 68)}), decal.__name__
+                expected = (14, 138, 68) if decal is textures.tex_segger_jlink_top else (196, 16, 46)
+                assert expected in colors, decal.__name__
+                assert (0, 99, 111) not in colors, decal.__name__
