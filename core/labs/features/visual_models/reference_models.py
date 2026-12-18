@@ -177,6 +177,18 @@ def _float32(value: float) -> float:
     return struct.unpack("<f", struct.pack("<f", value))[0]
 
 
+def _quaternion_xyz(degrees: Vec) -> list[float]:
+    """glTF rotation [x, y, z, w] for turns about x, then y, then z (three.js Euler order "XYZ")."""
+    hx, hy, hz = (math.radians(a) / 2 for a in degrees)
+    cx, sx, cy, sy, cz, sz = math.cos(hx), math.sin(hx), math.cos(hy), math.sin(hy), math.cos(hz), math.sin(hz)
+    return [
+        round(sx * cy * cz + cx * sy * sz, 9),
+        round(cx * sy * cz - sx * cy * sz, 9),
+        round(cx * cy * sz + sx * sy * cz, 9),
+        round(cx * cy * cz - sx * sy * sz, 9),
+    ]
+
+
 class Builder:
     """Collects boxes, rounded extrusions, collars, cylinders and textured decals into a single GLB v2."""
 
@@ -184,6 +196,8 @@ class Builder:
         self.meshes: dict[str, _Mesh] = {}
         self.textured: dict[str, _TexturedMesh] = {}
         self.parts: list[tuple[str, Vec, Builder]] = []
+        # Rest rotation of this part's node (degrees about x, y, z, applied in that order), when it has one.
+        self.rest_rotation_deg: Vec | None = None
         self.storage_spec: dict[str, Any] | None = None
         # Extra ``asset.extras`` entries besides ``labmango_storage``, e.g. ``labmango_rack``.
         self.extras: dict[str, Any] = {}
@@ -193,9 +207,15 @@ class Builder:
     def _segments(self, segments: int, radius: float) -> int:
         return adaptive_segments(segments, radius, self.detail)
 
-    def part(self, name: str, pivot: Vec = (0.0, 0.0, 0.0)) -> "Builder":
-        """Create an independently articulated child glTF node positioned at ``pivot``."""
+    def part(self, name: str, pivot: Vec = (0.0, 0.0, 0.0), rotation_deg: Vec | None = None) -> "Builder":
+        """Create an independently articulated child glTF node positioned at ``pivot``.
+
+        A part of a part is a node inside it, moving with it (a monitor that tilts on its sliding carriage).
+        ``rotation_deg`` is the node's rest rotation: its geometry is drawn as when the part is upright, and it
+        rests turned by it (a monitor folded flat), so a hinge opening by the opposite angle stands it up.
+        """
         child = Builder()
+        child.rest_rotation_deg = rotation_deg
         self.parts.append((name, pivot, child))
         return child
 
@@ -1176,19 +1196,26 @@ class Builder:
                     )
 
         emit_builder(self, 0)
-        if self.parts:
+        def emit_parts(owner: Builder, owner_idx: int) -> None:
             child_indices: list[int] = []
-            for part_name, pivot, child in self.parts:
+            for part_name, pivot, child in owner.parts:
                 mesh_idx = len(gltf["meshes"])
                 gltf["meshes"].append({"name": part_name, "primitives": []})
                 emit_builder(child, mesh_idx)
                 node_entry: dict[str, Any] = {"name": part_name, "mesh": mesh_idx}
                 if any(abs(v) > 1e-9 for v in pivot):
                     node_entry["translation"] = [round(v, 6) for v in pivot]
+                if child.rest_rotation_deg is not None:
+                    node_entry["rotation"] = _quaternion_xyz(child.rest_rotation_deg)
                 node_idx = len(gltf["nodes"])
                 gltf["nodes"].append(node_entry)
                 child_indices.append(node_idx)
-            gltf["nodes"][0]["children"] = child_indices
+                if child.parts:
+                    emit_parts(child, node_idx)
+            gltf["nodes"][owner_idx]["children"] = child_indices
+
+        if self.parts:
+            emit_parts(self, 0)
 
         extras = dict(self.extras)
         if self.storage_spec is not None:
@@ -3674,23 +3701,28 @@ def embedded_test_rack() -> Builder:
     start_button(0.530)
     estop(0.600)
 
-    # Two monitor carriages: a plate between its guide rails, a front post and a VESA 100 mount. As in rack.glb,
-    # the VESA centre is 1.300 m above the base, 240 mm under the control buttons, so a monitor hangs below the
-    # crossbar and about 150 mm above the keyboard tray.
-    vesa_y = 0.055
+    # Two fold-down monitor carriages, as a rack console drawer: a plate on its guide rails with a tilt hinge at
+    # its front edge, and on the hinge a VESA 100 plate. Pushed in, the monitor lies flat on the carriage, face up,
+    # inside the rail (1.300-1.360 m, under the rail's top cap). Pulled out 250 mm, it stands up on the hinge in
+    # front of the cabinet with its middle at 1.300 m, as in rack.glb: under the control buttons and about 150 mm
+    # above the keyboard tray.
+    hinge_y, hinge_z = 0.055, 0.15  # on the carriage: the VESA centre and the monitor's back when it stands
     for name, sx in (("monitor_left", -1), ("monitor_right", 1)):
         car = b.part(name, pivot=(sx * 0.31, y(1.245), 0.0))
-        car.beveled_box(frame, (0.0, 0.015, 0.1125), (0.40, 0.030, 0.275), bevel=0.002)
-        car.box("aluminum_brushed", (0.0, 0.030, 0.270), (0.06, 0.030, 0.040))
-        car.box("bezel_dark", (0.0, 0.030, 0.300), (0.030, 0.030, 0.030))
-        car.box("aluminum_brushed", (0.0, (0.015 + vesa_y + 0.030) / 2, 0.3175), (0.040, vesa_y + 0.015, 0.015))
-        car.box("bezel_dark", (0.0, vesa_y, 0.3375), (0.034, 0.034, 0.025))
-        car.beveled_box("aluminum_brushed", (0.0, vesa_y, 0.355), (0.100, 0.100, 0.010), bevel=0.0015)
+        car.beveled_box(frame, (0.0, 0.015, 0.015), (0.40, 0.030, 0.230), bevel=0.002)
+        for lx in (-0.065, 0.065):
+            car.box("aluminum_brushed", (lx, 0.05, hinge_z - 0.0075), (0.012, 0.040, 0.035))
+        car.cylinder("steel", (0.0, hinge_y, hinge_z), 0.005, 0.142, axis="x", segments=12)
+        if b.detail == "detail":
+            car.cylinder("bezel_dark", (0.17, 0.040, 0.10), 0.012, 0.020, axis="y", segments=16)
+        # Drawn standing (the monitor's back on z = 0, its middle at y = 0); it rests folded flat, face up.
+        tilt = car.part(f"{name}_screen", pivot=(0.0, hinge_y, hinge_z), rotation_deg=(-90.0, 0.0, 0.0))
+        tilt.cylinder("bezel_dark", (0.0, 0.0, 0.0), 0.009, 0.090, axis="x", segments=16)
+        tilt.beveled_box("aluminum_brushed", (0.0, 0.0, -0.005), (0.100, 0.100, 0.010), bevel=0.0015)
         if b.detail == "detail":
             for vx in (-0.0375, 0.0375):
                 for vy in (-0.0375, 0.0375):
-                    car.cylinder("cavity", (vx, vesa_y + vy, 0.3596), 0.003, 0.0006, axis="z", segments=12)
-            car.cylinder("bezel_dark", (0.17, 0.040, 0.24), 0.012, 0.020, axis="y", segments=16)
+                    tilt.cylinder("cavity", (vx, vy, 0.0001), 0.003, 0.0006, axis="z", segments=12)
 
     # Keyboard tray (0.880-0.950 m): 20 mm deck with a 70 mm front lip; pulls out 0.27 m.
     kb = b.part("keyboard_tray", pivot=(0.0, y(0.88), 0.0))
@@ -3772,11 +3804,10 @@ def embedded_test_rack() -> Builder:
         }
 
     def monitor_carriage(cid: str, label: str) -> dict[str, Any]:
-        """One monitor on the carriage's VESA 100 mount, screen facing out, centred on the mount (55 mm up).
+        """One monitor on the carriage's tilting VESA 100 plate, centred on it, its back against it.
 
-        The tier is the space in front of the mount plate (front at z = 0.360 on the carriage): up to 600 mm wide,
-        250 mm deep and 400 mm tall, up to the control crossbar, so a 400 mm tall display hangs with its middle on
-        the mount and its back against the plate, as the slim panels in rack.glb.
+        The tier is in the plate's standing frame: up to 600 mm wide, 250 mm deep and 400 mm tall (up to the control
+        crossbar), its back on the plate. It folds flat with the plate as the carriage slides in.
         """
         return {
             "id": cid,
@@ -3785,14 +3816,14 @@ def embedded_test_rack() -> Builder:
             "width_mm": 600,
             "depth_mm": 250,
             "height_mm": 400,
-            "attach_to_node": cid,
-            "surface_origin_m": [0.0, round(vesa_y - 0.200, 4), round(0.360 + 0.125, 4)],
+            "attach_to_node": f"{cid}_screen",
+            "surface_origin_m": [0.0, -0.2, 0.125],
             "door_nodes": [],
             "holds": "Display",
         }
 
     b.storage_spec = {
-        "schema_version": STORAGE_SPEC_SCHEMA_VERSION,
+        "schema_version": 2,  # the monitors' tilt hinges require (and are linked to) their carriages
         "compartments": [
             shelf("bay_base", "Bottom Bay", wall, 500),
             tray("tray_lower", "Lower ESD Tray", "tray_lower", 0.007, 500, 93),
@@ -3817,6 +3848,19 @@ def embedded_test_rack() -> Builder:
             },
             {"node": "monitor_left", "kind": "slide", "axis": "z", "travel_m": 0.25, "compartment_id": "monitor_left"},
             {"node": "monitor_right", "kind": "slide", "axis": "z", "travel_m": 0.25, "compartment_id": "monitor_right"},
+            # Each monitor stands up as its carriage slides out and folds flat as it slides back in.
+            *(
+                {
+                    "node": f"{cid}_screen",
+                    "kind": "hinge",
+                    "axis": "x",
+                    "open_angle_deg": 90.0,
+                    "covers_compartments": [],
+                    "requires": [cid],
+                    "linked": True,
+                }
+                for cid in ("monitor_left", "monitor_right")
+            ),
             {
                 "node": "rear_left_door",
                 "kind": "hinge",

@@ -7,6 +7,8 @@ Version 2 adds, and version 1 refuses:
 - ``detach`` actuators: a part that lifts away along an axis (a rack side panel), with ``travel_m``;
 - ``snap_deg`` on hinges: angles the part may rest at besides closed and ``open_angle_deg``;
 - ``requires`` on any actuator: actuators that must be open first (a KVM screen needs its drawer out);
+- ``linked`` on an actuator with ``requires``: it also opens as soon as they are all open (a monitor that stands
+  up as its carriage slides out, and folds flat when it slides back in);
 - models with moving parts and no compartments (a laptop lid), and hinges that cover no compartment.
 Any version may give a compartment ``holds``: the one equipment category it carries (a monitor carriage holds
 "Display"). Such a compartment is listed only once a device of that category is there, and takes nothing else.
@@ -162,8 +164,13 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
             if node in requires:
                 raise InvalidStorageSpec(f"actuators[{index}] cannot require itself.")
             extra["requires"] = list(requires)
-        elif "requires" in raw or "snap_deg" in raw:
-            raise InvalidStorageSpec(f"actuators[{index}]: requires and snap_deg need schema_version 2.")
+            if "linked" in raw:
+                if not isinstance(raw["linked"], bool) or (raw["linked"] and not requires):
+                    raise InvalidStorageSpec(f"actuators[{index}].linked must be a boolean, true only with requires.")
+                if raw["linked"]:
+                    extra["linked"] = True
+        elif "requires" in raw or "snap_deg" in raw or "linked" in raw:
+            raise InvalidStorageSpec(f"actuators[{index}]: requires, linked and snap_deg need schema_version 2.")
 
         actuator_nodes[node] = kind
         if kind == "detach":

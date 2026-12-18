@@ -90,8 +90,8 @@ def test_the_carriages_hold_displays_and_slide_with_their_carriage():
     _, spec = build_reference_asset(model)
     carriages = [c for c in spec["compartments"] if c["id"] in CARRIAGES]
     assert [(c["holds"], c["attach_to_node"], c["width_mm"]) for c in carriages] == [
-        ("Display", "monitor_left", 600),
-        ("Display", "monitor_right", 600),
+        ("Display", "monitor_left_screen", 600),
+        ("Display", "monitor_right_screen", 600),
     ]
     # They come last, so the other tiers keep their levels whether or not the carriages are shown.
     assert [c["id"] for c in spec["compartments"][-2:]] == CARRIAGES
@@ -99,19 +99,56 @@ def test_the_carriages_hold_displays_and_slide_with_their_carriage():
     assert slides == {"monitor_left": "monitor_left", "monitor_right": "monitor_right"}
 
 
-def test_a_hung_monitor_clears_the_control_boxes_and_the_keyboard_tray():
-    """As in the rack's original design, the monitor hangs just under the control crossbar, above the keyboard."""
-    pivots = {name: pivot for name, pivot, _ in embedded_test_rack().parts}
+def test_a_monitor_folds_flat_in_the_rack_and_stands_up_when_its_carriage_is_out():
+    """A rack console drawer: pushed in, the monitor lies flat inside the rail; pulled out, it stands on its hinge
+    in front of the cabinet, as in the rack's original design: under the control buttons, above the keyboard tray.
+    """
+    carriages = {name: (pivot, part) for name, pivot, part in embedded_test_rack().parts if name in CARRIAGES}
     _, spec = build_reference_asset(next(item for item in REFERENCE_MODELS if item.key == "embedded-test-rack"))
+    actuators = {a["node"]: a for a in spec["actuators"]}
     crossbar_bottom = 0.08 + 1.54 - 0.032  # orange boxes, 64 mm tall around 1.540 m above the carcass base
     keyboard_lip_top = 0.08 + 0.95
+    rail_cap_bottom = 0.08 + 1.365
+    cabinet_front = 0.35
     for carriage in (c for c in spec["compartments"] if c["id"] in CARRIAGES):
-        floor = pivots[carriage["id"]][1] + carriage["surface_origin_m"][1]
-        # Room to see and reach the keyboard tray under the monitor (rack.glb leaves 160 mm).
-        assert floor - keyboard_lip_top > 0.14
+        pivot, part = carriages[carriage["id"]]
+        [(screen, hinge, tilt)] = part.parts
+        assert carriage["attach_to_node"] == screen
+        assert tilt.rest_rotation_deg == (-90.0, 0.0, 0.0)
+        assert actuators[screen] == {
+            "node": screen, "kind": "hinge", "axis": "x", "open_angle_deg": 90.0, "covers_compartments": [],
+            "requires": [carriage["id"]], "linked": True,
+        }
+        hinge_y = pivot[1] + hinge[1]
+        # Folded: 60 mm of monitor on its back plate, under the rail's top cap, and inside the cabinet.
+        assert hinge_y + 0.060 < rail_cap_bottom
+        assert pivot[2] + hinge[2] + carriage["height_mm"] / 2000 <= cabinet_front + 1e-9
+        # Standing, out: the panel's back on the plate, in front of the cabinet, clear above and below.
+        assert carriage["surface_origin_m"][2] - carriage["depth_mm"] / 2000 == pytest.approx(0.0)
+        assert pivot[2] + actuators[carriage["id"]]["travel_m"] + hinge[2] > cabinet_front
+        floor = hinge_y + carriage["surface_origin_m"][1]
+        assert floor - keyboard_lip_top > 0.14  # room to see and reach the keyboard tray (rack.glb leaves 160 mm)
         assert floor + carriage["height_mm"] / 1000 < crossbar_bottom
-        # The panel's back rests on the VESA plate (front at z = 0.360), half the tier's depth behind its middle.
-        assert carriage["surface_origin_m"][2] - carriage["depth_mm"] / 2000 == pytest.approx(0.360)
+
+
+def test_linked_needs_requires_and_schema_version_2():
+    base = {
+        "schema_version": 2,
+        "compartments": [],
+        "actuators": [
+            {"node": "carriage", "kind": "slide", "axis": "z", "travel_m": 0.25},
+            {"node": "screen", "kind": "hinge", "axis": "x", "open_angle_deg": 90, "requires": ["carriage"]},
+        ],
+    }
+    linked = {**base["actuators"][1], "linked": True}
+    assert validate_storage_spec({**base, "actuators": [base["actuators"][0], linked]})["actuators"][1]["linked"]
+    assert "linked" not in validate_storage_spec(base)["actuators"][1]
+    for bad in ({**linked, "requires": []}, {**linked, "linked": "yes"}):
+        with pytest.raises(InvalidStorageSpec):
+            validate_storage_spec({**base, "actuators": [base["actuators"][0], bad]})
+    with pytest.raises(InvalidStorageSpec):
+        validate_storage_spec({"schema_version": 1, "compartments": [], "actuators": [
+            {"node": "door", "kind": "hinge", "axis": "y", "open_angle_deg": 90, "linked": False}]})
 
 
 def test_holds_must_be_a_category_name():
