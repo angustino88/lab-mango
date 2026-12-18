@@ -71,7 +71,7 @@ def test_reserve_list_change_hand_over(coord, items):
         ROOT + f"equipment-reservations/{slip['id']}", {"add_equipment_ids": [items[2].pk]}, format="json"
     )
     assert changed.status_code == 200, changed.data
-    assert len([line for line in changed.data["data"]["reservations"] if line["status"] == "reserved"]) == 3
+    assert len([line for line in changed.data["data"]["reservations"] if line["status"]["value"] == "reserved"]) == 3
 
     handed = coord.post(
         ROOT + f"equipment-reservations/{slip['id']}/actions/hand-over",
@@ -98,7 +98,8 @@ def test_conflict_and_cancel(coord, items):
     cancelled = coord.post(
         ROOT + f"equipment-reservations/{slip['id']}/actions/cancel", {"reason": "Not needed"}, format="json"
     )
-    assert cancelled.status_code == 200 and cancelled.data["data"]["reservations"][0]["status"] == "cancelled"
+    assert cancelled.status_code == 200
+    assert cancelled.data["data"]["reservations"][0]["status"] == {"value": "cancelled", "label": "Cancelled"}
     assert coord.get(ROOT + "equipment-reservations").data["data"] == []
 
 

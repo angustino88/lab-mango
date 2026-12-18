@@ -59821,9 +59821,14 @@
                       "readOnly": true
                     },
                     "close_reason": {
-                      "type": "string",
-                      "readOnly": true,
-                      "nullable": true
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     }
                   },
                   "required": [
@@ -59875,7 +59880,7 @@
                 "condition_out": "string",
                 "returned_at": "2026-10-20T12:00:00Z",
                 "condition_in": "string",
-                "close_reason": "string"
+                "close_reason": {}
               }
             ]
           }
@@ -60509,9 +60514,14 @@
                       "readOnly": true
                     },
                     "close_reason": {
-                      "type": "string",
-                      "readOnly": true,
-                      "nullable": true
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     }
                   },
                   "required": [
@@ -60556,7 +60566,7 @@
                 "condition_out": "string",
                 "returned_at": "2026-10-20T12:00:00Z",
                 "condition_in": "string",
-                "close_reason": "string"
+                "close_reason": {}
               }
             ]
           }
@@ -60909,9 +60919,14 @@
                       "readOnly": true
                     },
                     "close_reason": {
-                      "type": "string",
-                      "readOnly": true,
-                      "nullable": true
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     }
                   },
                   "required": [
@@ -60956,7 +60971,7 @@
                 "condition_out": "string",
                 "returned_at": "2026-10-20T12:00:00Z",
                 "condition_in": "string",
-                "close_reason": "string"
+                "close_reason": {}
               }
             ]
           }
@@ -79977,9 +79992,14 @@
                     "readOnly": true
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "nullable": true
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   }
                 },
                 "required": [
@@ -80022,7 +80042,7 @@
               "condition_out": "string",
               "returned_at": "2026-10-20T12:00:00Z",
               "condition_in": "string",
-              "close_reason": "string"
+              "close_reason": {}
             }
           }
         },
@@ -80710,9 +80730,14 @@
                     "readOnly": true
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "nullable": true
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   }
                 },
                 "required": [
@@ -80755,7 +80780,7 @@
               "condition_out": "string",
               "returned_at": "2026-10-20T12:00:00Z",
               "condition_in": "string",
-              "close_reason": "string"
+              "close_reason": {}
             }
           }
         },
@@ -81149,9 +81174,14 @@
                     "readOnly": true
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "nullable": true
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   }
                 },
                 "required": [
@@ -81194,7 +81224,7 @@
               "condition_out": "string",
               "returned_at": "2026-10-20T12:00:00Z",
               "condition_in": "string",
-              "close_reason": "string"
+              "close_reason": {}
             }
           }
         },
@@ -82920,9 +82950,14 @@
                     "readOnly": true
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "nullable": true
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   }
                 },
                 "required": [
@@ -82965,7 +83000,7 @@
               "condition_out": "string",
               "returned_at": "2026-10-20T12:00:00Z",
               "condition_in": "string",
-              "close_reason": "string"
+              "close_reason": {}
             }
           }
         },
@@ -83130,18 +83165,34 @@
                     "nullable": true
                   },
                   "rack_face": {
-                    "type": "string",
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "mount_type": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "rails, shelf, ears or zero_u; blank when not rack-mounted."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "zero_u_side": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "left or right, for a 0U unit."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "depth_mm": {
                     "type": "integer",
@@ -83200,9 +83251,9 @@
               "storage_compartment": "string",
               "rack_unit": 1,
               "rack_unit_height": 1,
-              "rack_face": "string",
-              "mount_type": "string",
-              "zero_u_side": "string",
+              "rack_face": {},
+              "mount_type": {},
+              "zero_u_side": {},
               "depth_mm": 1,
               "shelf_offset_mm": 1,
               "placed_at": "2026-10-20T12:00:00Z"
@@ -83521,18 +83572,34 @@
                     "nullable": true
                   },
                   "rack_face": {
-                    "type": "string",
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "mount_type": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "rails, shelf, ears or zero_u; blank when not rack-mounted."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "zero_u_side": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "left or right, for a 0U unit."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "depth_mm": {
                     "type": "integer",
@@ -83591,9 +83658,9 @@
               "storage_compartment": "string",
               "rack_unit": 1,
               "rack_unit_height": 1,
-              "rack_face": "string",
-              "mount_type": "string",
-              "zero_u_side": "string",
+              "rack_face": {},
+              "mount_type": {},
+              "zero_u_side": {},
               "depth_mm": 1,
               "shelf_offset_mm": 1,
               "placed_at": "2026-10-20T12:00:00Z"

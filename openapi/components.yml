@@ -12769,9 +12769,10 @@ components:
           type: string
           readOnly: true
         close_reason:
-          type: string
-          readOnly: true
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           nullable: true
+          readOnly: true
       required:
       - batch_id
       - booking_id
@@ -12945,7 +12946,8 @@ components:
           type: integer
           readOnly: true
         state:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           readOnly: true
         recipient_email:
           type: string
@@ -13348,16 +13350,20 @@ components:
           readOnly: true
           nullable: true
         rack_face:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
         mount_type:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: rails, shelf, ears or zero_u; blank when not rack-mounted.
         zero_u_side:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: left or right, for a 0U unit.
         depth_mm:
           type: integer
           readOnly: true
@@ -13935,7 +13941,8 @@ components:
           format: date-time
           readOnly: true
         status:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           readOnly: true
         cancellation_reason:
           type: string
