@@ -66,7 +66,7 @@ def test_update_rejects_a_changed_sku_and_keeps_the_record(client, resource):
 
 def test_equipment_update_accepts_the_unchanged_sku_and_rejects_a_changed_one(client):
     equipment = create_computing_equipment(sku="EQ-SKU-1")
-    url = f"/api/labs/equipment/uid/{equipment.uid}"
+    url = f"/api/labs/equipment/{equipment.pk}"
 
     same = client.patch(url, {"sku": equipment.sku, "name": "Renamed"}, format="json")
     changed = client.patch(url, {"sku": "OTHER-SKU"}, format="json")

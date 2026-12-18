@@ -80,7 +80,7 @@ def test_resource_metadata_uses_identical_envelope(view_class, spec):
 
 def test_equipment_assignment_and_room_and_bench_extensions_compile():
     for spec, selector, query in (
-        (EQUIPMENT_FILTERS, list_equipment, "category=1,2&kind=3,4&type=5&manufacturer=6&assigned=false"),
+        (EQUIPMENT_FILTERS, list_equipment, "category_id=1,2&kind_id=3,4&type_id=5&manufacturer_id=6&assigned=false"),
         (
             ROOM_FILTERS,
             list_rooms,
@@ -96,7 +96,7 @@ def test_equipment_assignment_and_room_and_bench_extensions_compile():
 def test_equipment_collection_inherits_resource_contract_and_typed_filters():
     """One collection for every category (step 6): shared and typed filters compile to SQL."""
     fields = EquipmentCollectionAPIView.ListQuerySerializer().fields
-    assert {"owner_id", "group_id", "q", "ordering", "status", "assigned", "category"} <= set(fields)
+    assert {"owner_id", "group_id", "q", "ordering", "status", "assigned", "category_id"} <= set(fields)
     assert {"material_id", "size_id", "resolution_id", "protocol_id", "customer_id", "technical_user_id"} <= set(fields)
     params = QueryDict("owner_id=7,8&technical_user_id=3&size_id=4&q=server")
     serializer = EquipmentCollectionAPIView.ListQuerySerializer(data=params)
@@ -108,7 +108,7 @@ def test_equipment_collection_inherits_resource_contract_and_typed_filters():
     assert "owner_id" in sql and "technical_user_id" in sql and "size_id" in sql
     assert 7 in query_params and 8 in query_params and 3 in query_params and "%server%" in query_params
     metadata = EquipmentFiltersAPIView.filter_spec.metadata()
-    assert {item["name"] for item in metadata["filters"]} >= {"owner_id", "technical_user_id", "category"}
+    assert {item["name"] for item in metadata["filters"]} >= {"owner_id", "technical_user_id", "category_id"}
 
 
 def test_all_resource_openapi_contracts_validate():

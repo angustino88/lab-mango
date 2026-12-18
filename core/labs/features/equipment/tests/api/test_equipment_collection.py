@@ -69,8 +69,8 @@ def test_display_unit_round_trip_with_typed_fields(client):
     assert body["interfaces"] == [{"id": hdmi.pk, "name": "HDMI"}]
     assert body["computing"] is None and body["activity"] is None
     assert body["category"]["name"] == "Display"
-    by_sku = client.get(f"{ROOT}/sku/COL-DSP-1")
-    assert by_sku.status_code == 200 and by_sku.data["data"]["id"] == body["id"]
+    detail = client.get(f"{ROOT}/{body['id']}")
+    assert detail.status_code == 200 and detail.data["data"]["size"] == {"id": size.pk, "name": '27"'}
     listed = client.get(ROOT, {"category_id": kind.category_id, "size_id": size.pk})
     assert [row["id"] for row in listed.data["data"]] == [body["id"]]
 
@@ -193,7 +193,7 @@ def test_status_summary_for_one_category(client):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("path", ["computing", "display/1", "computing/sku/X/activity"])
+@pytest.mark.parametrize("path", ["computing", "display/1", "computing/sku/X/activity", "sku/X", "uid/X"])
 def test_category_route_sets_are_gone(client, path):
     assert client.get(f"{ROOT}/{path}").status_code == 404
 

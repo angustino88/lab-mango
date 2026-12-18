@@ -117,13 +117,13 @@ def test_json_create_with_charset_still_works(coord, unit):
 
 
 @pytest.mark.django_db
-def test_sku_and_uid_routes_keep_their_parsers_for_the_desktop_audit_tool(coord, unit):
-    # Not verified what the desktop audit tool sends, so these routes still accept form bodies.
-    by_sku = coord.patch(ROOT + f"equipment/sku/{unit.sku}", {"name": "By SKU"}, format="multipart")
-    by_uid = coord.patch(ROOT + f"equipment/uid/{unit.uid}", {"name": "By UID"}, format="multipart")
-
-    assert by_sku.status_code == 200, by_sku.data
-    assert by_uid.status_code == 200, by_uid.data
+def test_equipment_is_addressed_by_id_only_and_updated_by_patch_only(coord, unit):
+    """Audit A-16 (PTH-1) and A-14: the sku and uid routes are gone, and PUT is 405."""
+    assert coord.get(ROOT + f"equipment/sku/{unit.sku}").status_code == 404
+    assert coord.get(ROOT + f"equipment/uid/{unit.uid}").status_code == 404
+    put = coord.put(ROOT + f"equipment/{unit.pk}", {"name": "Put"}, format="json")
+    assert put.status_code == 405
+    assert put["Allow"] == "GET, PATCH, DELETE, OPTIONS"
 
 
 @pytest.mark.django_db

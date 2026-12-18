@@ -1,7 +1,5 @@
 """Equipment-specific API foundation and persistence helpers."""
 
-from rest_framework.settings import api_settings
-
 from core.common.api.strict_json import StrictObjectJSONParser
 from core.labs.features.base import LAB_OPERATIONS_ACCESS, ORGANIZATION_ACCESS, FeatureAPIView
 
@@ -17,9 +15,6 @@ ORGANIZATION_PERMISSIONS = ORGANIZATION_ACCESS
 # multipart bodies are 415, and duplicate keys, a bare array, NaN or a non-UTF-8 charset are 400. The image
 # upload keeps its multipart parser (ResourceImageAPIView).
 JSON_OBJECT_PARSERS = [StrictObjectJSONParser]
-# The SKU and UID routes serve the desktop audit tool, which is not in these repositories, so what it sends
-# is not verified. They keep DRF's default parsers until its owner confirms it sends JSON.
-LEGACY_PARSERS = list(api_settings.DEFAULT_PARSER_CLASSES)
 
 
 def sku_exists(sku: str, *, exclude_pk: int | None = None) -> bool:
