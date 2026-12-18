@@ -21,6 +21,7 @@ from core.labs.features.base.serializers import (
 )
 from core.labs.features.equipment.public import effective_activity_status
 from core.labs.models import ComputingActivityStatus, ResourceCondition, ResourceLifecycleStatus
+from core.users.public import LabsPermission, has_permission
 
 
 class DashboardQueryFilterSerializer(SearchQueryMixin, PageNumberQuerySerializer):
@@ -116,7 +117,7 @@ class DashboardBookingSerializer(serializers.Serializer):
     """Booking information descriptor."""
 
     id = serializers.IntegerField()
-    booking_code = serializers.CharField()
+    booking_code = serializers.CharField()  # "" unless the caller may see it: see _visible_booking_code
     starts_at = serializers.DateTimeField()
     ends_at = serializers.DateTimeField()
     status = serializers.CharField()
@@ -151,7 +152,7 @@ class DashboardBookingDetailSerializer(serializers.Serializer):
     """Dashboard detail schedule fields without booking-user identity."""
 
     id = serializers.IntegerField()
-    booking_code = serializers.CharField()
+    booking_code = serializers.CharField()  # "" unless the caller may see it: see _visible_booking_code
     starts_at = serializers.DateTimeField()
     ends_at = serializers.DateTimeField()
     status = serializers.CharField()
@@ -197,6 +198,22 @@ class DashboardEquipmentActivitySerializer(serializers.Serializer):
     )
     last_agent_report_at = serializers.DateTimeField(allow_null=True)
     is_stale = serializers.BooleanField(allow_null=True)
+
+
+def _visible_booking_code(booking: Any, request: Any) -> str:
+    """The booking code is the agent login credential: only its creator and coordinators see it.
+
+    Same rule as ``BenchBookingSerializer``; everyone else gets ``""`` (the field stays in the schema).
+    Without a request in the context (internal projection) the code is returned unchanged.
+    """
+    if request is None:
+        return booking.booking_code
+    actor = getattr(request, "user", None)
+    if getattr(actor, "is_authenticated", False) and (
+        booking.creator_id == actor.pk or has_permission(actor, LabsPermission.BENCH_BOOKING_MANAGE_ANY)
+    ):
+        return booking.booking_code
+    return ""
 
 
 def _status_started_at(activity: Any, effective_status: str | None = None) -> Any:
@@ -323,7 +340,7 @@ class DashboardBenchSerializer(serializers.Serializer):
             booking = active_bookings[0]
             current_booking_data = {
                 "id": booking.id,
-                "booking_code": booking.booking_code,
+                "booking_code": _visible_booking_code(booking, self.context.get("request")),
                 "starts_at": booking.starts_at,
                 "ends_at": booking.ends_at,
                 "status": booking.status,
@@ -544,7 +561,7 @@ class DashboardBenchDetailSerializer(DashboardBenchSerializer):
         for booking in getattr(instance, "_upcoming_bookings", []):
             booking_data = {
                 "id": booking.id,
-                "booking_code": booking.booking_code,
+                "booking_code": _visible_booking_code(booking, self.context.get("request")),
                 "starts_at": booking.starts_at,
                 "ends_at": booking.ends_at,
                 "status": booking.status,

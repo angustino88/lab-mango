@@ -149,6 +149,33 @@ class TestDashboardOverviewAPI:
         assert item["current_booking"]["status"] == BookingStatus.IN_PROGRESS
         assert item["current_booking"]["user"]["id"] == user.id
 
+    @pytest.mark.parametrize("viewer_role, sees_code", [("member", False), ("coord", True)])
+    def test_booking_code_shown_only_to_creator_and_coordinators(self, client_and_user, viewer_role, sees_code):
+        # D-01: the booking code is the agent login credential; other Members must not read it here.
+        _, owner = client_and_user
+        now = timezone.now()
+        bench = make_bench()
+        booking_code = f"BK-{uuid.uuid4().hex[:6]}"
+        BenchBooking.objects.create(
+            bench=bench,
+            booking_code=booking_code,
+            starts_at=now - timedelta(hours=1),
+            ends_at=now + timedelta(hours=2),
+            status=BookingStatus.IN_PROGRESS,
+            creator=owner,
+        )
+        viewer = grant_labs_role(grant_labs_role(UserFactory(), "member"), viewer_role)
+        client = APIClient()
+        client.force_authenticate(user=viewer)
+
+        response = client.get(f"/api/labs/dashboard?q={bench.sku}")
+
+        assert response.status_code == 200
+        item = next(i for i in response.json()["data"] if i["id"] == bench.id)
+        assert item["current_booking"]["id"] is not None
+        assert item["current_booking"]["booking_code"] == (booking_code if sees_code else "")
+        assert booking_code not in response.content.decode() or sees_code
+
     def test_computing_equipment_serialized(self, client_and_user):
         client, _ = client_and_user
         now = timezone.now()
@@ -502,6 +529,36 @@ class TestDashboardBenchDetailAPI:
             "is_stale": None,
             "status_started_at": None,
         }
+
+    @pytest.mark.parametrize("viewer_role, sees_code", [("member", False), ("coord", True)])
+    def test_detail_hides_booking_codes_from_other_members(self, client_and_user, viewer_role, sees_code):
+        # D-01: current and upcoming booking codes follow the bench-booking rule on the detail page too.
+        _, owner = client_and_user
+        now = timezone.now()
+        bench = make_bench()
+        current_code = f"BK-{uuid.uuid4().hex[:6]}"
+        upcoming_code = f"BK-{uuid.uuid4().hex[:6]}"
+        for code, starts_at, ends_at, status in (
+            (current_code, now - timedelta(hours=1), now + timedelta(hours=1), BookingStatus.IN_PROGRESS),
+            (upcoming_code, now + timedelta(hours=2), now + timedelta(hours=3), BookingStatus.RESERVED),
+        ):
+            BenchBooking.objects.create(
+                bench=bench, booking_code=code, starts_at=starts_at, ends_at=ends_at, status=status, creator=owner
+            )
+        viewer = grant_labs_role(grant_labs_role(UserFactory(), "member"), viewer_role)
+        client = APIClient()
+        client.force_authenticate(user=viewer)
+
+        response = client.get(f"/api/labs/dashboard/benches/{bench.id}")
+
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert data["current_booking"]["booking_code"] == (current_code if sees_code else "")
+        # The in-progress booking is listed among the upcoming ones too.
+        expected = {current_code, upcoming_code} if sees_code else {""}
+        assert {b["booking_code"] for b in data["upcoming_bookings"]} == expected
+        body = response.content.decode()
+        assert sees_code or (current_code not in body and upcoming_code not in body)
 
     def test_category_groups_include_per_equipment_licenses_and_safe_activity(self, client_and_user):
         client, user = client_and_user

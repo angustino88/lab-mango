@@ -43,7 +43,6 @@ from core.labs.features.bench_bookings.application.slot_watches import (
 )
 from core.labs.features.bench_bookings.queries import (
     get_bench_booking,
-    get_bench_booking_by_code,
     get_lab_project,
     get_visible_bench_booking,
     get_visible_bench_booking_by_code,
@@ -206,6 +205,7 @@ class BenchBookingDetailAPIView(BenchBookingAPIView):
         serializer, error = self.validate_request(partial=True)
         if error is not None:
             return error
+        booking_id = _writable_booking_id(request, booking_id=booking_id)
         command_input = UpdateBenchBookingInput(booking_id=booking_id, fields=dict(serializer.validated_data))
         return self.booking_write(
             operation=BenchBookingWriteOperation.UPDATE,
@@ -229,6 +229,7 @@ class BenchBookingCancelActionAPIView(BenchBookingAPIView):
         serializer, error = self.validate_request()
         if error is not None:
             return error
+        booking_id = _writable_booking_id(request, booking_id=booking_id)
         command_input = UpdateBenchBookingInput(
             booking_id=booking_id,
             fields={
@@ -329,6 +330,18 @@ class BenchBookingRejectActionAPIView(BenchBookingAPIView):
         )
 
 
+def _writable_booking_id(request: Request, *, booking_id: int | None = None, booking_code: str | None = None) -> int:
+    """Resolve the target inside the caller's object scope, so a booking they may not change is a 404.
+
+    The scope (creator, or ``bench_booking.manage_any``) is the same as GET detail and the command's own
+    ``ensure_can_modify``, which still guards the write under the row lock. Raises ``DoesNotExist`` (404)
+    for a booking outside the scope exactly as for a missing one, so ids and codes cannot be probed.
+    """
+    if booking_code is not None:
+        return get_visible_bench_booking_by_code(actor=request.user, booking_code=booking_code).pk
+    return get_visible_bench_booking(actor=request.user, booking_id=booking_id).pk
+
+
 def _idempotency_key(request: Request) -> tuple[str | None, Response | None]:
     key = request.headers.get("Idempotency-Key")
     if key is None:
@@ -379,11 +392,11 @@ class BenchBookingCodeDetailAPIView(BenchBookingAPIView):
         serializer, error = self.validate_request(partial=True)
         if error is not None:
             return error
-        booking = get_bench_booking_by_code(booking_code=booking_code)
-        command_input = UpdateBenchBookingInput(booking_id=booking.pk, fields=dict(serializer.validated_data))
+        booking_id = _writable_booking_id(request, booking_code=booking_code)
+        command_input = UpdateBenchBookingInput(booking_id=booking_id, fields=dict(serializer.validated_data))
         return self.booking_write(
             operation=BenchBookingWriteOperation.UPDATE,
-            target={"booking_id": booking.pk},
+            target={"booking_id": booking_id},
             input_values=dict(command_input.fields),
             command=lambda: update_bench_booking(actor=request.user, data=command_input),
         )
@@ -403,9 +416,9 @@ class BenchBookingCancelByCodeActionAPIView(BenchBookingAPIView):
         serializer, error = self.validate_request()
         if error is not None:
             return error
-        booking = get_bench_booking_by_code(booking_code=booking_code)
+        booking_id = _writable_booking_id(request, booking_code=booking_code)
         command_input = UpdateBenchBookingInput(
-            booking_id=booking.pk,
+            booking_id=booking_id,
             fields={
                 "status": BookingStatus.CANCELLED,
                 # The payload's "reason" explains the cancellation; the booking's own
@@ -528,6 +541,7 @@ class BenchBookingCompleteActionAPIView(BenchBookingAPIView):
     post_contract = operation("BenchBookingCompleteAction", BenchBookingSerializer)
 
     def handle_post(self, request, booking_id, **kwargs):
+        booking_id = _writable_booking_id(request, booking_id=booking_id)
         command_input = UpdateBenchBookingInput(
             booking_id=booking_id,
             fields={"status": BookingStatus.COMPLETED},

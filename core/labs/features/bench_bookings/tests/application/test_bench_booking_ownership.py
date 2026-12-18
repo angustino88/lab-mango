@@ -102,7 +102,7 @@ class TestBookingEditOwnership:
 
 @pytest.mark.django_db
 class TestBookingEditOwnershipApi:
-    def test_other_user_gets_403_envelope(self, other_user, reserved_booking):
+    def test_other_user_gets_404_like_a_missing_booking(self, other_user, reserved_booking):
         client = APIClient()
         client.force_authenticate(user=other_user)
         with patch(_PATCH_APIKEY, return_value=True):
@@ -111,7 +111,7 @@ class TestBookingEditOwnershipApi:
                 {"reason": "Hijack"},
                 format="json",
             )
-        assert response.status_code == 403
+        assert response.status_code == 404  # D-02: no existence oracle, same scope as GET detail
         assert BenchBooking.objects.get(pk=reserved_booking.pk).reason != "Hijack"
 
     def test_coordinator_can_cancel_others_booking(self, coordinator, reserved_booking):

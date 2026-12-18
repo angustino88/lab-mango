@@ -55,7 +55,10 @@ class BenchBookingCalendarFeedResetActionAPIView(BenchBookingCalendarFeedAPIView
     def handle_post(self, request: Request, **kwargs) -> Response:
         if not getattr(request.user, "is_authenticated", False):
             raise Http404
-        return self._execute(lambda: reset_calendar_feed(actor=request.user), project=self.project_state)
+        response = self._execute(lambda: reset_calendar_feed(actor=request.user), project=self.project_state)
+        # The body carries the secret feed URL, the feed's only credential: no browser or proxy may keep it.
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class BenchBookingCalendarFeedDisableActionAPIView(BenchBookingCalendarFeedAPIView):
