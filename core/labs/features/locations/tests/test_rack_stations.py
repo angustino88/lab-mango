@@ -19,6 +19,7 @@ from core.labs.features.benches.public import create_bench, update_bench
 from core.labs.features.equipment.public import PlaceEquipmentInput, place_equipment, station_installed_totals
 from core.labs.features.locations.public import (
     audit_rack_stations,
+    audit_station_type_kinds,
     create_station,
     create_station_type,
     update_station,
@@ -337,6 +338,53 @@ def test_bench_api_writes_a_shelf_position_all_or_nothing(actor, station):
         format="json",
     )
     assert half.status_code in (400, 422)
+
+
+def test_a_type_created_by_name_alone_reads_its_kind_from_the_name(actor):
+    """The reference-data API and the workbook import send only a name: "42U Test Rack" is still a 42 U rack."""
+    user: Any = UserFactory(is_superuser=True)
+    client = APIClient()
+    client.force_authenticate(user=user)
+    response = client.post(
+        "/api/labs/locations/reference-data/station-types",
+        {"name": RACK_TYPE_NAME},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY="type-kind-1",
+    )
+    assert response.status_code == 201, response.content
+    created = StationType.objects.get(name=RACK_TYPE_NAME)
+    assert (created.kind, created.default_rack_units) == (StationKind.RACK, 42)
+    station = create_station(actor=actor, sku="TS-010", name="From reference data", type_id=created.pk)
+    assert station.rack_units == 42
+    # A kind someone chose is kept: only a new, name-only generic type is read from its name.
+    explicit = create_station_type(actor=actor, name="Spare rack shelf", kind="generic")
+    assert explicit.kind == StationKind.GENERIC
+
+
+def test_classify_station_types_lists_then_repairs_types_stored_as_generic(actor):
+    stored = StationType.objects.bulk_create([StationType(name=RACK_TYPE_NAME), StationType(name="Misc")])
+    rack_type = stored[0]
+    StationType.objects.filter(pk=rack_type.pk).update(kind=StationKind.GENERIC, default_rack_units=None)
+    station = Station.objects.create(sku="TS-011", name="Test Station 001", type=rack_type)
+    own = Station.objects.create(sku="TS-012", name="Own height", type=rack_type, rack_units=24)
+
+    listed = audit_station_type_kinds()
+    assert [(row.name, row.kind, row.default_rack_units) for row in listed] == [(RACK_TYPE_NAME, "rack", 42)]
+    rack_type.refresh_from_db()
+    assert rack_type.kind == StationKind.GENERIC  # listing changes nothing
+
+    out = StringIO()
+    call_command("classify_station_types", "--fix", stdout=out)
+    rack_type.refresh_from_db()
+    station.refresh_from_db()
+    own.refresh_from_db()
+    assert (rack_type.kind, rack_type.default_rack_units) == (StationKind.RACK, 42)
+    assert station.rack_units == 42
+    assert own.rack_units == 24  # a set height is never replaced
+    assert "kind set to rack, 42 U" in out.getvalue()
+    out = StringIO()
+    call_command("classify_station_types", stdout=out)
+    assert "Every station type" in out.getvalue()
 
 
 # --- Audit and repair ------------------------------------------------------------------------------------------

@@ -52,6 +52,15 @@ class StationType(TimeStampedModel, UserStampedModel):
     def __str__(self) -> str:
         return self.name
 
+    def normalize(self) -> None:
+        """A new type created by name alone (reference-data API, workbook import) reads its kind and a rack's
+        height from the name, as ``create_station_type`` does: "42U Test Rack" is a 42 U rack, not "Other"."""
+        if not self._state.adding or self.kind != StationKind.GENERIC or self.default_rack_units is not None:
+            return
+        from core.labs.features.locations.stations.application.station_kind import classify_station_type
+
+        self.kind, self.default_rack_units = classify_station_type(self.name)
+
     class Meta:
         app_label = "labs"
         ordering = ("name",)
