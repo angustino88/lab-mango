@@ -22,6 +22,7 @@ from core.labs.features.locations.public import (
     audit_station_type_kinds,
     create_station,
     create_station_type,
+    provision_station_type_kinds,
     update_station,
     update_station_type,
 )
@@ -385,6 +386,22 @@ def test_classify_station_types_lists_then_repairs_types_stored_as_generic(actor
     out = StringIO()
     call_command("classify_station_types", stdout=out)
     assert "Every station type" in out.getvalue()
+
+
+def test_startup_provisioning_repairs_stored_types_once(actor):
+    """No command to run: provisioning repairs the stored types, and only once, so a later hand-set kind stays."""
+    rack_type = StationType.objects.bulk_create([StationType(name=RACK_TYPE_NAME)])[0]
+    station = Station.objects.create(sku="TS-013", name="Test Station 001", type=rack_type)
+
+    call_command("provision_reference_data", stdout=StringIO())
+    rack_type.refresh_from_db()
+    station.refresh_from_db()
+    assert (rack_type.kind, rack_type.default_rack_units, station.rack_units) == (StationKind.RACK, 42, 42)
+
+    update_station_type(type_id=rack_type.pk, actor=actor, kind="generic")
+    provision_station_type_kinds(using="default")
+    rack_type.refresh_from_db()
+    assert rack_type.kind == StationKind.GENERIC  # chosen after the repair: kept
 
 
 # --- Audit and repair ------------------------------------------------------------------------------------------
