@@ -67,3 +67,32 @@ def test_dual_monitor_arm_mounts_follow_the_nested_heads():
         assert display["attach_to_node"] == head
         assert display["holds"] == "Display"
         assert display["mount_model"] == "vesa-monitor"
+
+
+def test_mouse_shell_meets_lower_moulding_around_the_full_perimeter():
+    mouse = DESK_MODELS["optical-mouse"].build()
+    shell = mouse.meshes["moulded_slate"]
+    base = mouse.meshes["moulded_charcoal"]
+    edges: dict[tuple[int, int], int] = {}
+    for a, b, c in zip(shell.indices[::3], shell.indices[1::3], shell.indices[2::3], strict=True):
+        for start, end in ((a, b), (b, c), (c, a)):
+            edge = (min(start, end), max(start, end))
+            edges[edge] = edges.get(edge, 0) + 1
+    rim = {shell.positions[i] for edge, incidence in edges.items() if incidence == 1 for i in edge}
+    assert rim
+    assert all(incidence <= 2 for incidence in edges.values())
+    assert rim == {position for position in base.positions if position[1] == 0.008}
+
+
+def test_webcam_shutter_parks_off_the_lens_and_closes_over_it():
+    webcam = DESK_MODELS["monitor-webcam"].build()
+    _, pivot, shutter = next(part for part in webcam.parts if part[0] == "shutter")
+    assert webcam.storage_spec is not None
+    motion = next(actuator for actuator in webcam.storage_spec["actuators"] if actuator["node"] == "shutter")
+    assert motion["kind"] == "slide" and motion["axis"] == "x"
+    plate = shutter.meshes["moulded_charcoal"]
+    left = pivot[0] + min(x for x, _, _ in plate.positions)
+    right = pivot[0] + max(x for x, _, _ in plate.positions)
+    lens_radius = 0.008
+    assert right < -lens_radius
+    assert left + motion["travel_m"] < -lens_radius and right + motion["travel_m"] > lens_radius

@@ -97,6 +97,9 @@ MATERIALS: dict[str, tuple[tuple[float, float, float, float], float, float, tupl
     "powder_graphite": ((0.024, 0.028, 0.037, 1), 0.3, 0.55, (0, 0, 0)),  # #2b2f36: rack frames, instrument cases
     "powder_light_grey": ((0.584, 0.604, 0.631, 1), 0.2, 0.6, (0, 0, 0)),  # #c9ccd0: cabinets, lockers, shelving
     "powder_white": ((0.791, 0.807, 0.823, 1), 0.15, 0.6, (0, 0, 0)),  # #e6e8ea: cleanroom and lab furniture
+    "moulded_slate": ((0.055, 0.063, 0.075, 1), 0.0, 0.56, (0, 0, 0)),
+    "moulded_charcoal": ((0.025, 0.029, 0.036, 1), 0.0, 0.48, (0, 0, 0)),
+    "coated_lens": ((0.013, 0.035, 0.052, 1), 0.18, 0.25, (0, 0, 0)),
     "plastic_matte_black": ((0.011, 0.012, 0.015, 1), 0.0, 0.65, (0, 0, 0)),  # #1b1d21: peripherals, bezels
     "plastic_matte_grey": ((0.102, 0.114, 0.133, 1), 0.0, 0.65, (0, 0, 0)),  # #5a5f66: peripherals, bezels
     "led_blue": ((0.05, 0.25, 0.98, 1), 0.0, 0.35, (0.04, 0.2, 0.9)),  # identify
@@ -11075,66 +11078,145 @@ def desk_keyboard(*, compact: bool) -> Builder:
 
 
 def optical_mouse() -> Builder:
-    """Typical 66 × 38 × 120 mm wired office mouse with separate left and right click shells."""
-    z: float
+    """Typical 66 × 38 × 120 mm wired office mouse with a sculpted shell and recessed wheel."""
     b = Builder()
-    b.rounded_box("plastic_matte_black", (0, 0.0045, 0.005), (0.062, 0.007, 0.108), 0.029, axis="y", corner_segs=6)
-    # Loft two split buttons and a palm rest using elliptical sections, narrow at the waist.
-    # Each slice gives z, half-width and crown height in millimetres.
-    sections = [
-        (-49, 19, 19),
-        (-45, 26, 21),
-        (-35, 30, 23),
-        (-18, 29, 27),
-        (-5, 28, 31),
-        (0, 28, 32),
-        (10, 30, 35),
-        (23, 33, 38),
-        (34, 32, 37),
-        (46, 28, 31),
-        (55, 20, 24),
-        (60, 8, 16),
-    ]
-    n = 12 if b.detail == "room" else 32
-    for side in (-1, 1):
-        for button, slices in ((True, sections[:6]), (False, sections[5:])):
-            mesh = b._mesh("plastic_matte_grey" if button else "powder_graphite")
-            base = len(mesh.positions)
-            for j, (z, rx, h) in enumerate(slices):
-                for i in range(n + 1):
-                    a = math.pi * i / (2 * n)
-                    x = rx * math.sin(a)
-                    # Leave a narrow split and wheel slot along the centre line.
-                    gap = 4 if -35 <= z <= -18 else 0.55
-                    if button:
-                        x += gap * (1 - math.sin(a))
-                    y = 7 + (h - 7) * math.cos(a)
-                    mesh.positions.append((side * x * 0.001, y * 0.001, z * 0.001))
-                    mesh.normals.append((side * math.sin(a), math.cos(a), 0))
-                    if i and j:
-                        p = base + j * (n + 1) + i
-                        quad = [p - n - 2, p - 1, p, p - n - 2, p, p - n - 1]
-                        mesh.indices.extend(quad if side > 0 else quad[::-1])
-                # End caps under the nose and heel.
-                if z in (-49, 60):
-                    anchor = len(mesh.positions)
-                    # Index the arc from its row start without adding an extra vertex to this strip.
-                    first = anchor - n - 1
-                    for k in range(1, n):
-                        indices = [first, first + k, first + k + 1]
-                        mesh.indices.extend(indices if (side > 0) == (z < 0) else indices[::-1])
-    b.cylinder("cavity", (0, 0.015, -0.027), 0.008, 0.010, "x", 16)
-    b.knurled_cylinder("rubber", (0, 0.022, -0.027), 0.008, 0.006, axis="x", flutes=22, depth=0.0006)
-    b.cylinder("accent", (0, 0.022, -0.027), 0.0081, 0.001, "x", 18)
-    b.cylinder("rubber", (0, 0.010, -0.051), 0.003, 0.004, "z", 12)
-    b.tube("rubber", [(0, 0.010, -0.053), (0, 0.009, -0.056), (0, 0.008, -0.060)], 0.0017, segments=8)
-    for z in (-0.036, 0.046):
-        for x in (-0.014, 0.014):
-            b.rounded_box("powder_white", (x, 0.0005, z), (0.016, 0.001, 0.006), 0.003, axis="y", corner_segs=3)
-    b.rounded_box("cavity", (0, 0.0008, 0), (0.014, 0.0006, 0.018), 0.004, axis="y")
-    b.cylinder("ir_glow", (0, 0.0004, 0), 0.003, 0.0003, segments=16)
+    # Longitudinal stations in mm, from the rounded heel to the cable exit.
+    # Each station gives the half-width at the parting line and the crown height.
+    profile = (
+        (-60, 0, 8),
+        (-59, 10, 14),
+        (-56, 20, 21),
+        (-50, 26, 29),
+        (-40, 30, 35),
+        (-28, 32, 37.5),
+        (-18, 33, 38),
+        (-8, 32, 37),
+        (3, 30, 33),
+        (9, 29, 31),
+        (17, 28.5, 28),
+        (24, 28.5, 26),
+        (31, 28.5, 24),
+        (37, 27.5, 22),
+        (42, 24, 19),
+        (46, 17, 15),
+        (48, 10, 12),
+        (49, 0, 8),
+    )
+
+    def slope(index: int, column: int) -> float:
+        if index in (0, len(profile) - 1):
+            side = 1 if index == 0 else index
+            left, right = profile[side - 1], profile[side]
+            return (right[column] - left[column]) / (right[0] - left[0])
+        left, mid, right = profile[index - 1 : index + 2]
+        a = (mid[column] - left[column]) / (mid[0] - left[0])
+        b = (right[column] - mid[column]) / (right[0] - mid[0])
+        return 2 * a * b / (a + b) if a * b > 0 else 0
+
+    def ramp(value: float) -> float:
+        t = min(1.0, max(0.0, value))
+        return t * t * (3 - 2 * t)
+
+    steps = 4 if b.detail == "detail" else 1
+    rows: list[tuple[float, float, float]] = []
+    for i, (left, right) in enumerate(zip(profile, profile[1:])):
+        span = right[0] - left[0]
+        for j in range(steps):
+            t = j / steps
+            w, h = (
+                (2 * t**3 - 3 * t**2 + 1) * left[k]
+                + (t**3 - 2 * t**2 + t) * span * slope(i, k)
+                + (-2 * t**3 + 3 * t**2) * right[k]
+                + (t**3 - t**2) * span * slope(i + 1, k)
+                for k in (1, 2)
+            )
+            rows.append((left[0] + span * t, w, h))
+    rows.append(profile[-1])
+
+    # Extra samples near the centre keep the click seam and wheel recess sharp at both levels.
+    sweep = 18 if b.detail == "detail" else 8
+    angles = sorted({0.0, 0.02, 0.04, 0.09, 0.14, 0.19, *(math.pi / 2 * j / sweep for j in range(1, sweep + 1))})
+    arc = [-a for a in angles[:0:-1]] + angles
+
+    def top(row: int, col: int) -> Vec:
+        z, w, crown = rows[row]
+        a = arc[col]
+        x = w * math.sin(a)
+        # A narrow click seam opens into the wheel well. Both features are recessed into the shell.
+        split = 0.95 * ramp((z - 8) / 6) * ramp((49 - z) / 6) * (1 - ramp(abs(x) / 0.9))
+        well = 7.4 * ramp((z - 13) / 5) * ramp((37 - z) / 5) * (1 - ramp((abs(x) - 3.4) / 1.5))
+        y = 8 if col in (0, len(arc) - 1) else 8 + (crown - 8) * math.cos(a) - max(split, well)
+        return x * 0.001, y * 0.001, z * 0.001
+
+    shell = b._mesh("moulded_slate")
+    row_indices: list[list[int]] = []
+    for row in range(len(rows)):
+        if row in (0, len(rows) - 1):
+            row_indices.append([len(shell.positions)] * len(arc))
+            shell.positions.append(top(row, len(arc) // 2))
+            shell.normals.append((0, 0, -1 if row == 0 else 1))
+            continue
+        indices = []
+        for col in range(len(arc)):
+            across_left, across_right = top(row, max(0, col - 1)), top(row, min(len(arc) - 1, col + 1))
+            along_rear, along_front = top(row - 1, col), top(row + 1, col)
+            # Longitudinal tangent crossed with the across-shell tangent points outward.
+            vx, vy, vz = (along_front[i] - along_rear[i] for i in range(3))
+            ux, uy, _ = (across_right[i] - across_left[i] for i in range(3))
+            nx, ny, nz = -vz * uy, vz * ux, vx * uy - vy * ux
+            length = math.hypot(nx, ny, nz)
+            indices.append(len(shell.positions))
+            shell.positions.append(top(row, col))
+            shell.normals.append((nx / length, ny / length, nz / length))
+        row_indices.append(indices)
+    for rear, front in zip(row_indices, row_indices[1:]):
+        for i in range(len(arc) - 1):
+            if front[i] != front[i + 1]:
+                shell.indices.extend((rear[i], front[i], front[i + 1]))
+            if rear[i] != rear[i + 1]:
+                shell.indices.extend((rear[i], front[i + 1], rear[i + 1]))
+
+    # The lower moulding follows the same outline and meets the shell at its parting line.
+    outline = [(w * 0.001, z * 0.001) for z, w, _ in rows]
+    outline += [(-w * 0.001, z * 0.001) for z, w, _ in rows[-2:0:-1]]
+    base = b._mesh("moulded_charcoal")
+    count = len(outline)
+    for scale, y in ((0.94, 0.0014), (0.98, 0.003), (0.99, 0.007), (1.0, 0.008)):
+        for i, (x, z) in enumerate(outline):
+            prev_x, prev_z = outline[i - 1]
+            next_x, next_z = outline[(i + 1) % count]
+            nx, nz = next_z - prev_z, prev_x - next_x
+            norm = math.hypot(nx, nz)
+            base.positions.append((x * scale, y, z * scale))
+            base.normals.append((nx / norm, 0, nz / norm))
+    for band in range(3):
+        for i in range(count):
+            lo = band * count + i
+            following = band * count + (i + 1) % count
+            base.indices.extend((lo, lo + count, following + count, lo, following + count, following))
+    floor = len(base.positions)
+    for x, z in outline:
+        base.positions.append((0.94 * x, 0.0014, 0.94 * z))
+        base.normals.append((0, -1, 0))
+    for i in range(1, count - 1):
+        base.indices.extend((floor, floor + i, floor + i + 1))
+
+    b.cylinder("moulded_charcoal", (0, 0.020, 0.025), 0.008, 0.006, "x", 24)
+    b.knurled_cylinder("rubber", (0, 0.020, 0.025), 0.0084, 0.005, axis="x", flutes=28, depth=0.00036)
+    b.cylinder("rubber", (0, 0.008, 0.050), 0.0028, 0.005, "z", 16)
+    b.tube("rubber", [(0, 0.008, 0.052), (0, 0.0078, 0.055), (0, 0.007, 0.060)], 0.0015, segments=10)
+    for z in (-0.044, 0.034):
+        b.rounded_box("socket", (0, 0.0007, z), (0.026, 0.0014, 0.005), 0.0025, axis="y")
+    b.rounded_box("cavity", (0, 0.0012, 0.004), (0.014, 0.0004, 0.012), 0.003, axis="y")
+    b.cylinder("glass", (0, 0.0008, 0.004), 0.0025, 0.0003, segments=16)
     b.decal(
-        "dpi", textures.peripheral_strip(("OPTICAL", "1600 DPI")), (0, 0.031, 0.046), 0.028, 0.004, face="+y", rx=0.56
+        "rating",
+        textures.power_rating("OPTICAL MOUSE", "USB · 5 V", "1600 DPI"),
+        (0, 0.0011, -0.020),
+        0.029,
+        0.012,
+        face="+y",
+        rx=math.pi,
     )
     return b
 
@@ -11345,22 +11427,25 @@ def monitor_webcam() -> Builder:
     """Typical 95 × 30 × 25 mm 1080p webcam head above a hinged 14 mm monitor clip."""
     b = Builder()
     b.rounded_box("plastic_matte_black", (0, 0.029, -0.002), (0.095, 0.030, 0.021), 0.014, corner_segs=5)
-    b.rounded_box("powder_graphite", (0, 0.029, 0.009), (0.091, 0.026, 0.001), 0.012, corner_segs=4)
+    b.rounded_box("moulded_charcoal", (0, 0.029, 0.009), (0.091, 0.026, 0.001), 0.012, corner_segs=4)
     for material, r, z in (
-        ("stainless_brushed", 0.012, 0.0099),
-        ("plastic_matte_black", 0.0105, 0.0107),
-        ("glass", 0.008, 0.0115),
+        ("moulded_slate", 0.012, 0.0099),
+        ("moulded_charcoal", 0.0105, 0.0107),
+        ("coated_lens", 0.008, 0.0115),
     ):
         b.cylinder(material, (0, 0.029, z), r, 0.0008, "z", 24)
+    b.cylinder("moulded_charcoal", (0, 0.029, 0.0120), 0.0044, 0.0003, "z", 24)
+    b.cylinder("coated_lens", (0, 0.029, 0.0123), 0.0034, 0.0003, "z", 24)
     b.cylinder("led_green", (0.017, 0.029, 0.0098), 0.0012, 0.0006, "z", 12)
     for side in (-1, 1):
         for i in range(5):
             for j in range(3 if b.detail == "detail" else 1):
-                b.cylinder("cavity", (side * (0.029 + 0.002 * i), 0.029 + j * 0.002, 0.00965), 0.0005, 0.0003, "z", 8)
+                b.cylinder("cavity", (side * (0.035 + 0.0015 * i), 0.029 + j * 0.002, 0.00965), 0.0005, 0.0003, "z", 8)
     b.decal("format", textures.peripheral_strip(("HD", "1080p")), (0.030, 0.023, 0.0099), 0.021, 0.004)
-    shutter = b.part("shutter", (0, 0.029, 0.0123))
-    shutter.rounded_box("plastic_matte_grey", (0, 0, 0), (0.019, 0.020, 0.0008), 0.005, corner_segs=4)
-    shutter.cylinder("red_safety", (0, 0, 0.0006), 0.002, 0.0004, "z", 12)
+    shutter = b.part("shutter", (-0.022, 0.029, 0.0132))
+    shutter.rounded_box("moulded_charcoal", (0, 0, 0), (0.019, 0.020, 0.0008), 0.005, corner_segs=4)
+    for x in (-0.004, 0, 0.004):
+        shutter.beveled_box("moulded_slate", (x, 0, 0.00055), (0.0011, 0.007, 0.0003), 0.0001)
     for y in (-0.010, 0.010):
         b.beveled_box("plastic_matte_black", (-0.011, 0.029 + y, 0.011), (0.043, 0.002, 0.003), 0.0004)
     b.rounded_box("plastic_matte_black", (0, 0.0125, 0), (0.035, 0.003, 0.025), 0.002, axis="y")
@@ -11373,7 +11458,7 @@ def monitor_webcam() -> Builder:
         "schema_version": 2,
         "actuators": [
             _desk_hinge("clip", "x", 78),
-            {"node": "shutter", "kind": "slide", "axis": "x", "travel_m": -0.022},
+            {"node": "shutter", "kind": "slide", "axis": "x", "travel_m": 0.022},
         ],
     }
     return b
@@ -11393,15 +11478,18 @@ def barcode_scanner_stand() -> Builder:
         0.014,
         segments=16,
     )
-    b.rotated_box("red_safety", (0, 0.102, 0.022), (0.018, 0.028, 0.008), rx=-0.2)
+    b.rounded_box("moulded_charcoal", (0, 0.105, 0.019), (0.021, 0.024, 0.010), 0.005)
+    b.rounded_box("red_safety", (0, 0.104, 0.025), (0.015, 0.018, 0.005), 0.005)
     b.rounded_box("plastic_matte_black", (0, 0.138, 0), (0.063, 0.044, 0.081), 0.012, corner_segs=6)
-    b.rounded_box("plastic_matte_grey", (0, 0.138, 0.043), (0.060, 0.041, 0.005), 0.011, corner_segs=5)
+    b.rounded_box("moulded_slate", (0, 0.138, 0.043), (0.060, 0.041, 0.005), 0.011, corner_segs=5)
     for x in (-0.019, 0.019):
         b.cylinder("stainless_brushed", (x, 0.016, 0.012), 0.0026, 0.0005, segments=12)
         b.box("cavity", (x, 0.0164, 0.012), (0.003, 0.0003, 0.0006))
     b.beveled_box("cavity", (0, 0.138, 0.046), (0.050, 0.029, 0.001), 0.0004)
     b.beveled_box("glass", (0, 0.138, 0.04675), (0.047, 0.025, 0.0005), 0.0002)
-    b.box("led_red", (0, 0.138, 0.0472), (0.040, 0.0009, 0.0004))
+    b.box("red_safety", (0, 0.138, 0.0472), (0.032, 0.00045, 0.00015))
+    b.rounded_box("moulded_slate", (0, 0.147, -0.038), (0.026, 0.011, 0.004), 0.004)
+    b.cylinder("led_green", (0, 0.147, -0.0403), 0.0015, 0.0003, "z", 12)
     b.decal(
         "scan",
         textures.power_rating("LASER  /  CLASS 2", "650 nm   ·   < 1 mW", "AVOID EYE EXPOSURE"),
@@ -11410,10 +11498,20 @@ def barcode_scanner_stand() -> Builder:
         0.016,
         face="+y",
     )
+    for side in (-1, 1):
+        # Long elastomer grip pads follow the curve of the moulded handle.
+        b.tube(
+            "moulded_charcoal",
+            [(side * 0.0105, 0.044, -0.003), (side * 0.0105, 0.066, 0.004), (side * 0.0105, 0.086, 0.011)],
+            0.004,
+            segments=14 if b.detail == "detail" else 8,
+        )
     if b.detail == "detail":
-        for i in range(6):
-            y = 0.044 + i * 0.007
-            b.rotated_cylinder("rubber", (0, y, -0.010 + (y - 0.031) * 0.288), 0.0144, 0.0015, rx=0.28, segments=14)
+        for side in (-1, 1):
+            for i in range(5):
+                y = 0.049 + i * 0.0075
+                z = -0.002 + (y - 0.049) * 0.333
+                b.beveled_box("moulded_slate", (side * 0.014, y, z), (0.0014, 0.0012, 0.005), 0.00045)
     return b
 
 

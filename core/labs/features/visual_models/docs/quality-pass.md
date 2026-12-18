@@ -35,6 +35,22 @@ Sizes use the published values or typical dimensions in the brief. The 20-key ca
 bays to satisfy the supported storage spec minimum. The thumb-size key fobs are smaller. WP3 retains representative
 dimensions for most existing devices, so this pass does not certify each manufacturer-specific dimension.
 
+## Desk peripheral refinements
+
+The optical mouse uses a curved shell that follows the lower moulding, with a recessed wheel and click seam,
+a cable exit, and optical sensor details underneath. The webcam exposes its lens at rest and retains its sliding
+privacy cover. The barcode scanner has a rounded trigger and side grips. Room and close-up sizes remain within
+the original catalogue tolerances.
+
+| Model | Room triangles | Close-up triangles | Longest close-up texture edge |
+|---|---:|---:|---:|
+| Optical mouse | 1,914 | 8,016 | 2,048 px |
+| Monitor webcam | 1,570 | 2,498 | 2,048 px |
+| Barcode scanner | 1,534 | 2,566 | 2,048 px |
+
+The [comparison sheet](../../../../../docs/screenshots/visual-models/quality-pass/desk-peripheral-refinement.jpg)
+shows the revised models under the same lighting as their previous versions.
+
 ## Verification commands
 
 | Check | Command | Result |
