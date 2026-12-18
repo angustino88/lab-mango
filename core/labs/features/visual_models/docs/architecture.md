@@ -265,6 +265,9 @@ Decal text is original: `tests/test_decal_text.py` scans every string `textures.
 strings `reference_models.py` passes to it) for vendor, brand and product names. The library *names* of
 the older models (for example "Reference · Vector VN1630A") are existing data that the seed matches on,
 and are left as they are.
+The automotive interfaces and debug probe use a shared teal accent and neutral trim. The probe label
+shows a clock trace. Connector and status colours retain their functional meanings.
+Both levels of these models use exact float32 position bounds. Other room files retain their legacy rounding.
 
 Library finishes: `MATERIALS` carries the section 7 palette of the quality-pass brief as named entries
 (`powder_graphite`, `powder_light_grey`, `powder_white`, `plastic_matte_black`, `plastic_matte_grey`,

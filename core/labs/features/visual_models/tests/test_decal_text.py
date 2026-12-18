@@ -106,3 +106,34 @@ def test_library_finishes_match_the_section_7_palette(name, srgb, metallic, roug
         assert linear == pytest.approx(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4, abs=0.001)
     assert (colour[3], mat_metallic, mat_roughness, emissive) == (1, metallic, roughness, (0, 0, 0))
     assert name in surface_maps.SURFACE_OF_MATERIAL  # the close-up gives it a surface finish
+
+
+@pytest.mark.parametrize("level", ["room", "detail"])
+def test_interface_decals_use_generic_accents(level):
+    from io import BytesIO
+
+    from PIL import Image
+
+    from core.labs.features.visual_models import textures
+
+    decals = (
+        textures.tex_vn1630a_top,
+        textures.tex_vn1640a_top,
+        textures.tex_vn4610_top,
+        textures.tex_vn5610a_top,
+        textures.tex_vn5620_top,
+        textures.tex_vn5650_top,
+        textures.tex_vn7640_top,
+        textures.tex_vn8914_top,
+        textures.tex_vn8914_front,
+        textures.tex_vt_system_front,
+        textures.tex_segger_jlink_top,
+    )
+    with textures.decal_level(level):
+        for decal in decals:
+            with Image.open(BytesIO(decal())) as image:
+                palette = image.getcolors(maxcolors=65536)
+                assert palette is not None, decal.__name__
+                colors = {rgb for _, rgb in palette}
+                assert (0, 99, 111) in colors, decal.__name__
+                assert colors.isdisjoint({(196, 16, 46), (14, 138, 68)}), decal.__name__
