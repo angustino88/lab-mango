@@ -83,6 +83,9 @@ the complete GLB stays below 512 KiB. Inspect the [rendered catalog](dcim-catalo
 [compare six models before and after the detail pass](dcim-comparison.webp). The comparison
 uses the same camera and lighting in both columns. Screen readings are decorative.
 
+The [quality pass brief](reference-model-quality-pass.md) sets the bar for improving these models and lists the
+next 38 to build, with an inspection kit and the baseline findings.
+
 Run `python manage.py seed_reference_models --library-only` to refresh the built-ins without
 assigning catalog defaults. The seed command uses the existing reference keys and updates
 changed assets in place.
