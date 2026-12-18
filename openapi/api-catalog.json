@@ -59999,7 +59999,18 @@
       "tags": [
         "Equipment"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": true,
+          "description": "Required UUID (request standard WRT-8). A repeat with the same key and body returns the slip with the original status and Idempotency-Replayed: true; the same key with another body returns 422 idempotency_key_reuse.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
@@ -63225,7 +63236,18 @@
       "tags": [
         "Equipment"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": true,
+          "description": "Required UUID (request standard WRT-8). A repeat with the same key and body returns the slip with the original status and Idempotency-Replayed: true; the same key with another body returns 422 idempotency_key_reuse.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
@@ -99164,6 +99186,16 @@
       ],
       "parameters": [
         {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": false,
+          "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
           "name": "loan_id",
           "in": "path",
           "required": true,
@@ -99462,6 +99494,16 @@
         "Keys"
       ],
       "parameters": [
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": false,
+          "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
         {
           "name": "loan_id",
           "in": "path",
@@ -184264,6 +184306,15 @@
       ],
       "parameters": [
         {
+          "name": "If-Match",
+          "in": "header",
+          "required": false,
+          "description": "Current quoted version, for example \"1\".",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "name": "asset_id",
           "in": "path",
           "required": true,
@@ -184710,6 +184761,15 @@
         "Visual Models"
       ],
       "parameters": [
+        {
+          "name": "If-Match",
+          "in": "header",
+          "required": false,
+          "description": "Current quoted version, for example \"1\".",
+          "schema": {
+            "type": "string"
+          }
+        },
         {
           "name": "asset_id",
           "in": "path",

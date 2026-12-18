@@ -29,9 +29,13 @@ class ProjectAutoSchema(AutoSchema):
     def get_override_parameters(self):
         parameters = super().get_override_parameters()
         contract = getattr(self.view, f"{self.method.lower()}_contract", None)
-        if contract is not None and contract.query is not None:
-            return [contract.query, *parameters]
-        return parameters
+        if contract is None:
+            return parameters
+        # Header parameters declared on the contract (Idempotency-Key, If-Match) are documented too.
+        declared = [parameter for parameter in contract.parameters if parameter not in parameters]
+        if contract.query is not None:
+            return [contract.query, *parameters, *declared]
+        return [*parameters, *declared]
 
     def _process_override_parameters(self, direction="request"):
         parameters = super()._process_override_parameters(direction)

@@ -16392,6 +16392,18 @@
       "post": {
         "operationId": "labs_equipment_loans_create",
         "description": "List loan lines, or hand several items to one borrower in one all-or-nothing request.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required UUID (request standard WRT-8). A repeat with the same key and body returns the slip with the original status and Idempotency-Replayed: true; the same key with another body returns 422 idempotency_key_reuse.",
+            "required": true
+          }
+        ],
         "tags": [
           "Equipment"
         ],
@@ -17397,6 +17409,18 @@
       "post": {
         "operationId": "labs_equipment_reservations_create",
         "description": "List reservation lines, or reserve several items for one borrower and window (all or nothing).",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required UUID (request standard WRT-8). A repeat with the same key and body returns the slip with the original status and Idempotency-Replayed: true; the same key with another body returns 422 idempotency_key_reuse.",
+            "required": true
+          }
+        ],
         "tags": [
           "Equipment"
         ],
@@ -27210,6 +27234,15 @@
         "description": "Close the checkout as lost: the key is disabled and its upcoming reservations are cancelled.",
         "parameters": [
           {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse."
+          },
+          {
             "in": "path",
             "name": "loan_id",
             "schema": {
@@ -27279,6 +27312,15 @@
         "operationId": "labs_key_loans_actions_return_create_by_loan_id",
         "description": "Record the key back in its slot. A repeat without the same Idempotency-Key returns 409.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse."
+          },
           {
             "in": "path",
             "name": "loan_id",
@@ -47968,6 +48010,14 @@
         "description": "Cross-feature API foundation without domain-specific behavior.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current quoted version, for example \"1\"."
+          },
+          {
             "in": "path",
             "name": "asset_id",
             "schema": {
@@ -48065,6 +48115,14 @@
         "operationId": "labs_visual_model_assets_destroy_by_asset_id",
         "description": "Cross-feature API foundation without domain-specific behavior.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current quoted version, for example \"1\"."
+          },
           {
             "in": "path",
             "name": "asset_id",

@@ -776,6 +776,16 @@ paths:
       operationId: labs_equipment_loans_create
       description: List loan lines, or hand several items to one borrower in one all-or-nothing
         request.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Required UUID (request standard WRT-8). A repeat with the same
+          key and body returns the slip with the original status and Idempotency-Replayed:
+          true; the same key with another body returns 422 idempotency_key_reuse.'
+        required: true
       tags:
       - Equipment
       requestBody:
@@ -1331,6 +1341,16 @@ paths:
       operationId: labs_equipment_reservations_create
       description: List reservation lines, or reserve several items for one borrower
         and window (all or nothing).
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Required UUID (request standard WRT-8). A repeat with the same
+          key and body returns the slip with the original status and Idempotency-Replayed:
+          true; the same key with another body returns 422 idempotency_key_reuse.'
+        required: true
       tags:
       - Equipment
       requestBody:
