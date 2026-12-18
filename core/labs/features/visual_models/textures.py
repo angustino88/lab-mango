@@ -1908,6 +1908,91 @@ def tex_rf_shield_box_rear() -> bytes:
 
 
 @_decal
+def tex_storage_legend(title: str, subtitle: str) -> bytes:
+    """White registration and safety legends on a dark slate panel."""
+    img = _canvas("RGB", (512, 224), "#18232e")
+    draw = _draw(img)
+    draw.rounded_rectangle((6, 6, 506, 218), 14, fill="#e6eef3")
+    draw.rectangle((10, 10, 502, 44), fill="#225476")
+    draw.text((256, 108), title, font=_font(38, bold=True), fill="#172538", anchor="mm")
+    draw.text((256, 168), subtitle, font=_font(27), fill="#273e51", anchor="mm")
+    return _to_png(img)
+
+
+@_decal
+def tex_key_grid(count: int, cols: int, *, touchscreen: bool = False) -> bytes:
+    """Numbered position index. The controls use the same slot numbering as the backplate."""
+    w, h = 640, 448
+    img = _canvas("RGB", (w, h), "#172638")
+    draw = _draw(img)
+    rows = math.ceil(count / cols)
+    header = 64 if touchscreen else 0
+    if touchscreen:
+        draw.rectangle((0, 0, w, header), fill="#224c69")
+        draw.text((20, 30), "KEY CONTROL", font=_font(30, bold=True), fill="#eafbff", anchor="lm")
+        draw.rounded_rectangle((471, 9, 625, 54), 7, fill="#1f7a78")
+        draw.text((545, 31), "SIGN IN", font=_font(24, bold=True), fill="#ffffff", anchor="mm")
+    dx, dy = w / cols, (h - header) / rows
+    for i in range(count):
+        y, x = divmod(i, cols)
+        x, y = x * dx, header + y * dy
+        draw.rounded_rectangle((x + 3, y + 3, x + dx - 4, y + dy - 4), 6, fill="#243c54", outline="#466785", width=2)
+        draw.text(
+            (x + dx * 0.24, y + dy * 0.28),
+            f"{i + 1:02d}",
+            font=_font(24, bold=True, mono=True),
+            fill="#f5fbff",
+            anchor="mm",
+        )
+        draw.ellipse((x + dx - 17, y + 10, x + dx - 9, y + 18), fill="#75dfae")
+    return _to_png(img)
+
+
+@_decal
+def tex_co2_extinguisher_label() -> bytes:
+    img = _canvas("RGB", (256, 420), "#ececeb")
+    draw = _draw(img)
+    draw.rectangle((0, 0, 256, 61), fill="#992230")
+    draw.text((128, 30), "FIRE EXTINGUISHER", font=_font(23, bold=True), fill="white", anchor="mm")
+    draw.text((128, 123), "CO₂", font=_font(85, bold=True), fill="#253447", anchor="mm")
+    draw.text((128, 197), "5 kg", font=_font(34, bold=True), fill="#253447", anchor="mm")
+    draw.line((24, 237, 232, 237), fill="#4a5968", width=3)
+    for i, label in enumerate(("CARBON DIOXIDE", "DO NOT HOLD HORN", "INSPECTION RECORD")):
+        draw.text((128, 271 + 46 * i), label, font=_font(21, bold=True), fill="#253447", anchor="mm")
+    return _to_png(img)
+
+
+@_decal
+def tex_storage_foam() -> bytes:
+    """Pick-and-pluck foam index whose 12 mm cubes remain visible at close range."""
+    img = _canvas("RGB", (640, 144), "#212429")
+    draw = _draw(img)
+    for row in range(8):
+        for col in range(32):
+            x, y = col * 20, row * 18
+            shade = 34 + (row * 11 + col * 7) % 6
+            draw.rectangle((x + 1, y + 1, x + 18, y + 16), fill=(shade, shade + 2, shade + 4))
+            draw.line((x + 2, y + 15, x + 17, y + 15), fill="#14191e")
+    return _to_png(img)
+
+
+@_decal
+def tex_storage_reel() -> bytes:
+    """Carrier tape peeking through the reel flange with a small identification label."""
+    img = _canvas("RGB", (640, 514), "#22313d")
+    draw = _draw(img)
+    for y in range(18, 500, 40):
+        draw.rectangle((15, y, 625, y + 26), fill="#334658")
+        for x in range(26, 620, 36):
+            draw.rounded_rectangle((x, y + 4, x + 22, y + 22), 3, fill="#17242e")
+            draw.ellipse((x + 2, y - 6, x + 6, y - 2), fill="#b7bec6")
+    draw.rounded_rectangle((193, 160, 447, 356), 15, fill="#fff9df")
+    draw.text((320, 224), "SMD REEL", font=_font(37, bold=True), fill="#212a33", anchor="mm")
+    draw.text((320, 288), "CARRIER TAPE", font=_font(22, mono=True), fill="#212a33", anchor="mm")
+    return _to_png(img)
+
+
+@_decal
 def tex_dry_cabinet_controller() -> bytes:
     """Glowing digital RH% / temperature controller display for ESD dry cabinet."""
     w, h = 480, 140
