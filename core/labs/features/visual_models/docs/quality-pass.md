@@ -27,8 +27,26 @@ isometric, opened, and close-up views. Existing models use the same view setting
 
 The [rack inspector](../../../../../docs/screenshots/visual-models/quality-pass/rack-inspector.png) loaded
 the revised 42U model and operated its detachable left panel. The [bench inspector](../../../../../docs/screenshots/visual-models/quality-pass/bench-inspector.png)
-showed both the keyboard and mouse on the same tray at their typical sizes.
+showed both the keyboard and mouse on the same tray at their typical sizes. The [storage inspector](../../../../../docs/screenshots/visual-models/quality-pass/storage-inspector.png)
+loaded the charging locker and opened all 16 bays. The [rear elevation](../../../../../docs/screenshots/visual-models/quality-pass/zero-u-inspector.png)
+loaded the new PDU in its assigned 0U side channel.
 
 Sizes use the published values or typical dimensions in the brief. The 20-key cabinet uses 50 mm-wide usable
 bays to satisfy the supported storage spec minimum. The thumb-size key fobs are smaller. WP3 retains representative
 dimensions for most existing devices, so this pass does not certify each manufacturer-specific dimension.
+
+## Verification commands
+
+| Check | Command | Result |
+|---|---|---|
+| Backend | `.venv/bin/pytest core/labs/features/visual_models core/labs/features/equipment core/labs/features/locations core/labs/features/benches core/labs/features/resource_mappings core/labs/tests tests/architecture -q -p no:cacheprovider --reuse-db` | 1,973 passed. One telemetry failure and six teardown errors in the reused test database were cleared by the fresh telemetry run below. |
+| Telemetry recovery | `.venv/bin/pytest core/labs/tests/test_telemetry_constraints.py -q -p no:cacheprovider --reuse-db` with a new test database name | 41 passed |
+| Changed Python files | `git diff --name-only origin/main...HEAD -- '*.py' \| xargs .venv/bin/ruff check` | Passed |
+| Repository lint | `.venv/bin/ruff check --output-format concise` | Failed with the same 25 existing findings |
+| Repository formatting on changed files | `git diff --name-only origin/main...HEAD -- '*.py' \| xargs .venv/bin/ruff format --check` | Existing formatting differences remain |
+| Types | `git diff --name-only origin/main...HEAD -- '*.py' \| xargs .venv/bin/mypy --follow-imports=silent` | Failed with six existing findings |
+| OpenAPI | `.venv/bin/python manage.py spectacular_modules --output-dir openapi --check --settings=config.settings.test` | Passed |
+| Migrations | `.venv/bin/python manage.py makemigrations --check --dry-run --settings=config.settings.test` | Passed |
+| Khronos glTF | `node validate_gltf.mjs /tmp/review7/after/closeup` | 135 files passed with zero errors or warnings |
+| Beauty | `node_modules/.bin/tsc -b`, `node_modules/.bin/eslint src/features/interactive-dashboard/components/scene/RackInspector.tsx`, `npm test`, `node_modules/.bin/vite build` | Passed, including 747 unit tests |
+| Dashboard fixtures | `node_modules/.bin/playwright test --config playwright.quality.config.ts` | Rack, bench, storage and 0U checks passed with revised models |

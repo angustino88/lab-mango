@@ -240,6 +240,8 @@ The dashboard draws mounted rack units over any rack model, and bench contents o
 
 ### Batch 4 catalogue
 
+The [quality pass handoff](quality-pass.md) records the updated models, comparisons and checks.
+
 **Desk peripherals and power**
 
 `full-size-keyboard`, `compact-keyboard`, `optical-mouse`, `usb-c-power-adapter`, `desktop-power-brick`, `wall-plug-dc-adapter`, `usb-c-dock`, `multiport-gan-charger`, `monitor-webcam`, `barcode-scanner-stand`, `desktop-rfid-reader`, `desktop-kvm-switch`, `portable-monitor`, `dual-monitor-arm`, `desktop-ups-tower`, `cable-extension-reel`, `din-rail-power-supply`.
