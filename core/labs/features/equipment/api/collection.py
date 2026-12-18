@@ -239,7 +239,7 @@ EquipmentReferenceDataSerializer = type(
 
 
 class EquipmentReferenceDataQuerySerializer(serializers.Serializer):
-    category = serializers.IntegerField(required=False, min_value=1, help_text="Narrow kinds, types and makers.")
+    category_id = serializers.IntegerField(required=False, min_value=1, help_text="Narrow kinds, types and makers.")
 
 
 class EquipmentReferenceDataAPIView(EquipmentAPIView):
@@ -258,7 +258,7 @@ class EquipmentReferenceDataAPIView(EquipmentAPIView):
         filters, error = self.validate_query()
         if error is not None:
             return error
-        return self.respond(equipment_form_reference_data(category_id=(filters or {}).get("category")))
+        return self.respond(equipment_form_reference_data(category_id=(filters or {}).get("category_id")))
 
 
 _COMMON: dict[str, Any] = {
@@ -270,7 +270,7 @@ _COMMON: dict[str, Any] = {
 
 
 class EquipmentCollectionAPIView(EquipmentListCreateAPIView):
-    """List every equipment unit (filter by ``category``), or create one."""
+    """List every equipment unit (filter by ``category_id``), or create one."""
 
     model = Equipment  # type: ignore[assignment]
     queryset_provider = staticmethod(equipment_queryset)  # type: ignore[assignment]

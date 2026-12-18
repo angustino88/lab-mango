@@ -22,10 +22,10 @@ def equipment_filter_spec(
 ) -> FilterSpec:
     return resource_filter_spec(
         [
-            Filter("category", PositiveIDField(), "kind__category_id", "reference", multiple=True),
-            Filter("kind", PositiveIDField(), "kind_id", "reference", multiple=True),
-            Filter("type", PositiveIDField(), "type_id", "reference", multiple=True),
-            Filter("manufacturer", PositiveIDField(), "manufacturer_id", "reference", multiple=True),
+            Filter("category_id", PositiveIDField(), "kind__category_id", "reference", multiple=True),
+            Filter("kind_id", PositiveIDField(), "kind_id", "reference", multiple=True),
+            Filter("type_id", PositiveIDField(), "type_id", "reference", multiple=True),
+            Filter("manufacturer_id", PositiveIDField(), "manufacturer_id", "reference", multiple=True),
             Filter("product_model_id", PositiveIDField(), "product_model_id", "reference", multiple=True),
             Filter("department_id", PositiveIDField(), "department_id", "reference", multiple=True),
             Filter("assigned", StrictBooleanField(required=False), "has_active_assignment", "boolean"),

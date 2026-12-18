@@ -169,7 +169,7 @@ def _replay_aware(response: Response, batch: Any) -> Response:
 
 
 class EquipmentStatusSummaryQuerySerializer(serializers.Serializer):
-    category = serializers.IntegerField(required=False, min_value=1, help_text="Count one category only.")
+    category_id = serializers.IntegerField(required=False, min_value=1, help_text="Count one category only.")
 
 
 class EquipmentStatusSummaryAPIView(EquipmentAPIView):
@@ -185,7 +185,7 @@ class EquipmentStatusSummaryAPIView(EquipmentAPIView):
         filters, error = self.validate_query()
         if error is not None:
             return error
-        category_id = (filters or {}).get("category")
+        category_id = (filters or {}).get("category_id")
         if category_id is None:
             return self.respond(get_equipment_status_summary())
         return self.respond(get_equipment_category_status_summary(category_id=category_id))

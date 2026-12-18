@@ -15265,7 +15265,7 @@
     "/api/labs/equipment": {
       "get": {
         "operationId": "labs_equipment_retrieve",
-        "description": "List every equipment unit (filter by ``category``), or create one.",
+        "description": "List every equipment unit (filter by ``category_id``), or create one.",
         "parameters": [
           {
             "in": "query",
@@ -15285,7 +15285,7 @@
           },
           {
             "in": "query",
-            "name": "category",
+            "name": "category_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -15356,7 +15356,7 @@
           },
           {
             "in": "query",
-            "name": "kind",
+            "name": "kind_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -15381,7 +15381,7 @@
           },
           {
             "in": "query",
-            "name": "manufacturer",
+            "name": "manufacturer_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -15508,7 +15508,7 @@
           },
           {
             "in": "query",
-            "name": "type",
+            "name": "type_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -15563,7 +15563,7 @@
       },
       "post": {
         "operationId": "labs_equipment_create",
-        "description": "List every equipment unit (filter by ``category``), or create one.",
+        "description": "List every equipment unit (filter by ``category_id``), or create one.",
         "tags": [
           "Equipment"
         ],
@@ -19995,7 +19995,7 @@
           },
           {
             "in": "query",
-            "name": "category",
+            "name": "category_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -20051,10 +20051,10 @@
             "name": "dimension",
             "schema": {
               "enum": [
-                "category",
-                "kind",
-                "type",
-                "manufacturer",
+                "category_id",
+                "kind_id",
+                "type_id",
+                "manufacturer_id",
                 "product_model_id",
                 "department_id",
                 "group_id"
@@ -20062,7 +20062,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "* `category` - category\n* `kind` - kind\n* `type` - type\n* `manufacturer` - manufacturer\n* `product_model_id` - product_model_id\n* `department_id` - department_id\n* `group_id` - group_id",
+            "description": "* `category_id` - category_id\n* `kind_id` - kind_id\n* `type_id` - type_id\n* `manufacturer_id` - manufacturer_id\n* `product_model_id` - product_model_id\n* `department_id` - department_id\n* `group_id` - group_id",
             "required": true
           },
           {
@@ -20085,7 +20085,7 @@
           },
           {
             "in": "query",
-            "name": "kind",
+            "name": "kind_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -20110,7 +20110,7 @@
           },
           {
             "in": "query",
-            "name": "manufacturer",
+            "name": "manufacturer_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -20231,7 +20231,7 @@
           },
           {
             "in": "query",
-            "name": "type",
+            "name": "type_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -20525,7 +20525,7 @@
         "parameters": [
           {
             "in": "query",
-            "name": "category",
+            "name": "category_id",
             "schema": {
               "type": "integer",
               "minimum": 1
@@ -24318,7 +24318,7 @@
         "parameters": [
           {
             "in": "query",
-            "name": "category",
+            "name": "category_id",
             "schema": {
               "type": "integer",
               "minimum": 1

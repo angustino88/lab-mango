@@ -55962,7 +55962,7 @@
       "method": "GET",
       "operation_id": "labs_equipment_retrieve",
       "summary": "Get Equipment",
-      "description": "List every equipment unit (filter by ``category``), or create one.",
+      "description": "List every equipment unit (filter by ``category_id``), or create one.",
       "tags": [
         "Equipment"
       ],
@@ -55987,7 +55987,7 @@
           }
         },
         {
-          "name": "category",
+          "name": "category_id",
           "in": "query",
           "required": false,
           "description": "Comma-separated values; OR within this filter.",
@@ -56069,7 +56069,7 @@
           }
         },
         {
-          "name": "kind",
+          "name": "kind_id",
           "in": "query",
           "required": false,
           "description": "Comma-separated values; OR within this filter.",
@@ -56098,7 +56098,7 @@
           }
         },
         {
-          "name": "manufacturer",
+          "name": "manufacturer_id",
           "in": "query",
           "required": false,
           "description": "Comma-separated values; OR within this filter.",
@@ -56249,7 +56249,7 @@
           }
         },
         {
-          "name": "type",
+          "name": "type_id",
           "in": "query",
           "required": false,
           "description": "Comma-separated values; OR within this filter.",
@@ -56889,7 +56889,7 @@
       "method": "POST",
       "operation_id": "labs_equipment_create",
       "summary": "Create Equipment",
-      "description": "List every equipment unit (filter by ``category``), or create one.",
+      "description": "List every equipment unit (filter by ``category_id``), or create one.",
       "tags": [
         "Equipment"
       ],
@@ -66143,7 +66143,7 @@
           }
         },
         {
-          "name": "category",
+          "name": "category_id",
           "in": "query",
           "required": false,
           "description": "Comma-separated values; OR within this filter.",
@@ -66208,13 +66208,13 @@
           "name": "dimension",
           "in": "query",
           "required": true,
-          "description": "* `category` - category\n* `kind` - kind\n* `type` - type\n* `manufacturer` - manufacturer\n* `product_model_id` - product_model_id\n* `department_id` - department_id\n* `group_id` - group_id",
+          "description": "* `category_id` - category_id\n* `kind_id` - kind_id\n* `type_id` - type_id\n* `manufacturer_id` - manufacturer_id\n* `product_model_id` - product_model_id\n* `department_id` - department_id\n* `group_id` - group_id",
           "schema": {
             "enum": [
-              "category",
-              "kind",
-              "type",
-              "manufacturer",
+              "category_id",
+              "kind_id",
+              "type_id",
+              "manufacturer_id",
               "product_model_id",
               "department_id",
               "group_id"
@@ -66244,7 +66244,7 @@
           }
         },
         {
-          "name": "kind",
+          "name": "kind_id",
           "in": "query",
           "required": false,
           "description": "Comma-separated values; OR within this filter.",
@@ -66273,7 +66273,7 @@
           }
         },
         {
-          "name": "manufacturer",
+          "name": "manufacturer_id",
           "in": "query",
           "required": false,
           "description": "Comma-separated values; OR within this filter.",
@@ -66416,7 +66416,7 @@
           }
         },
         {
-          "name": "type",
+          "name": "type_id",
           "in": "query",
           "required": false,
           "description": "Comma-separated values; OR within this filter.",
@@ -67092,7 +67092,7 @@
       ],
       "parameters": [
         {
-          "name": "category",
+          "name": "category_id",
           "in": "query",
           "required": false,
           "description": "Narrow kinds, types and makers.",
@@ -79635,7 +79635,7 @@
       ],
       "parameters": [
         {
-          "name": "category",
+          "name": "category_id",
           "in": "query",
           "required": false,
           "description": "Count one category only.",

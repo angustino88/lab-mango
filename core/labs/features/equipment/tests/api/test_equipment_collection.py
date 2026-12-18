@@ -71,7 +71,7 @@ def test_display_unit_round_trip_with_typed_fields(client):
     assert body["category"]["name"] == "Display"
     by_sku = client.get(f"{ROOT}/sku/COL-DSP-1")
     assert by_sku.status_code == 200 and by_sku.data["data"]["id"] == body["id"]
-    listed = client.get(ROOT, {"category": kind.category_id, "size_id": size.pk})
+    listed = client.get(ROOT, {"category_id": kind.category_id, "size_id": size.pk})
     assert [row["id"] for row in listed.data["data"]] == [body["id"]]
 
 
@@ -173,7 +173,7 @@ def test_category_flags_gate_bench_placement_loans_and_calibration(coordinator):
 @pytest.mark.django_db
 def test_category_reports_its_capabilities(client):
     kind = _kind("display", bookable=False)
-    response = client.get(f"{ROOT}/reference-data", {"category": kind.category_id})
+    response = client.get(f"{ROOT}/reference-data", {"category_id": kind.category_id})
     assert response.status_code == 200
     (category,) = response.data["data"]["categories"]
     assert {"value": "bookable", "label": "Bookable"} not in category["capabilities"] and {
@@ -187,7 +187,7 @@ def test_status_summary_for_one_category(client):
     display = _kind("display")
     Equipment.objects.create(sku="COL-SUM-1", name="A", kind=display)
     Equipment.objects.create(sku="COL-SUM-2", name="B", kind=_kind("other"))
-    response = client.get(f"{ROOT}/status-summary", {"category": display.category_id})
+    response = client.get(f"{ROOT}/status-summary", {"category_id": display.category_id})
     assert response.status_code == 200, response.data
     assert response.data["data"]["total_count"] == 1
 

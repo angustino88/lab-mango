@@ -139,7 +139,8 @@ paths:
   /api/labs/equipment:
     get:
       operationId: labs_equipment_retrieve
-      description: List every equipment unit (filter by ``category``), or create one.
+      description: List every equipment unit (filter by ``category_id``), or create
+        one.
       parameters:
       - in: query
         name: assigned
@@ -152,7 +153,7 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
-        name: category
+        name: category_id
         schema:
           type: string
           minLength: 1
@@ -199,7 +200,7 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
-        name: kind
+        name: kind_id
         schema:
           type: string
           minLength: 1
@@ -215,7 +216,7 @@ paths:
         schema:
           type: boolean
       - in: query
-        name: manufacturer
+        name: manufacturer_id
         schema:
           type: string
           minLength: 1
@@ -300,7 +301,7 @@ paths:
           minimum: 1
           format: int64
       - in: query
-        name: type
+        name: type_id
         schema:
           type: string
           minLength: 1
@@ -332,7 +333,8 @@ paths:
       summary: Get Equipment
     post:
       operationId: labs_equipment_create
-      description: List every equipment unit (filter by ``category``), or create one.
+      description: List every equipment unit (filter by ``category_id``), or create
+        one.
       tags:
       - Equipment
       requestBody:
@@ -2751,7 +2753,7 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
-        name: category
+        name: category_id
         schema:
           type: string
           minLength: 1
@@ -2789,22 +2791,22 @@ paths:
         name: dimension
         schema:
           enum:
-          - category
-          - kind
-          - type
-          - manufacturer
+          - category_id
+          - kind_id
+          - type_id
+          - manufacturer_id
           - product_model_id
           - department_id
           - group_id
           type: string
           minLength: 1
-        description: '* `category` - category
+        description: '* `category_id` - category_id
 
-          * `kind` - kind
+          * `kind_id` - kind_id
 
-          * `type` - type
+          * `type_id` - type_id
 
-          * `manufacturer` - manufacturer
+          * `manufacturer_id` - manufacturer_id
 
           * `product_model_id` - product_model_id
 
@@ -2825,7 +2827,7 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
-        name: kind
+        name: kind_id
         schema:
           type: string
           minLength: 1
@@ -2841,7 +2843,7 @@ paths:
         schema:
           type: boolean
       - in: query
-        name: manufacturer
+        name: manufacturer_id
         schema:
           type: string
           minLength: 1
@@ -2923,7 +2925,7 @@ paths:
           minimum: 1
           format: int64
       - in: query
-        name: type
+        name: type_id
         schema:
           type: string
           minLength: 1
@@ -3148,7 +3150,7 @@ paths:
       description: Everything the equipment form needs, optionally for one category.
       parameters:
       - in: query
-        name: category
+        name: category_id
         schema:
           type: integer
           minimum: 1
@@ -5559,7 +5561,7 @@ paths:
         one category.
       parameters:
       - in: query
-        name: category
+        name: category_id
         schema:
           type: integer
           minimum: 1
