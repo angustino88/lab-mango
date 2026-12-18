@@ -99,7 +99,7 @@ in code (no third-party content, no binary GLB files in the repository):
   SEGGER J-Link PRO debugger, Raspberry Pi SBC, STM32 Nucleo-144 dev board, Automotive ADAS ECU DUT,
   Automotive ECU breakout box, Automotive LiDAR & radar sensor DUT, Rigol DP831 DC power supply,
   Toellner TOE 8952 DC power supply, ITECH IT8512A+ DC electronic load, Keysight 33522B waveform generator,
-  Fluke 87V digital multimeter, trinocular PCB stereo microscope, empty 4-bench embedded test rack.
+  Fluke 87V digital multimeter, trinocular PCB stereo microscope, empty mobile embedded test rack.
 - **Embedded systems & test**: programmable DC power supply (Keysight E36312A style), programmable AC/DC
   power source 4U, mixed-signal oscilloscope, Saleae Logic Pro 16 debugger/logic analyzer, automotive SoC
   dev board & DUT rig, managed network switch 1U, dSPACE SCALEXIO-style HIL test cabinet, Weller WT2M

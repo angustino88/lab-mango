@@ -9716,7 +9716,7 @@ REFERENCE_MODELS: tuple[ReferenceModel, ...] = (
     ReferenceModel("stereo-microscope", "Reference · Trinocular PCB stereo microscope", stereo_microscope),
     ReferenceModel(
         "embedded-test-rack",
-        "Reference · 4-Bench embedded test rack",
+        "Reference · Mobile embedded test rack",
         embedded_test_rack,
         surface=round(0.857 / 1.98, 3),
     ),
