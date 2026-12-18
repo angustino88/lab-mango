@@ -3416,12 +3416,16 @@ components:
         holds:
           type: string
           nullable: true
+        mount_visual_model_id:
+          type: integer
+          nullable: true
       required:
       - compartment_id
       - depth_mm
       - height_mm
       - holds
       - level
+      - mount_visual_model_id
       - name
       - origin_x_mm
       - origin_y_mm

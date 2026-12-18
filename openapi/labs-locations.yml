@@ -7648,6 +7648,8 @@ components:
             type: string
         holds:
           type: string
+        mount_model:
+          type: string
         label:
           type: string
       required:

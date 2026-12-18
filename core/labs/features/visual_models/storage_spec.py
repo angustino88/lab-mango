@@ -15,6 +15,8 @@ Version 2 adds, and version 1 refuses:
 - models with moving parts and no compartments (a laptop lid), and hinges that cover no compartment.
 Any version may give a compartment ``holds``: the one equipment category it carries (a monitor carriage holds
 "Display"). Such a compartment is listed only once a device of that category is there, and takes nothing else.
+Any version may also give a compartment ``mount_model``: the built-in model key a device there is drawn as (a
+monitor on a carriage hangs with no stand, drawn as "vesa-monitor").
 Kept free of Django/DRF imports so models, visual_models, and equipment geometry share one source.
 """
 
@@ -30,6 +32,7 @@ from typing import Any, TypeGuard
 STORAGE_SPEC_SCHEMA_VERSION = 1
 STORAGE_SPEC_SCHEMA_VERSIONS = frozenset({1, 2})
 COMPARTMENT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+REFERENCE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 COMPARTMENT_KINDS = frozenset({"drawer", "shelf", "locker", "tray"})
 ACTUATOR_KINDS = frozenset({"slide", "hinge"})
 ACTUATOR_KINDS_V2 = ACTUATOR_KINDS | {"detach"}
@@ -119,6 +122,9 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
         holds = raw.get("holds")
         if holds is not None and not (isinstance(holds, str) and holds.strip() and len(holds.strip()) <= 80):
             raise InvalidStorageSpec(f"compartments[{index}].holds must be a category name of 1..80 characters.")
+        mount_model = raw.get("mount_model")
+        if mount_model is not None and not (isinstance(mount_model, str) and REFERENCE_KEY_RE.match(mount_model)):
+            raise InvalidStorageSpec(f"compartments[{index}].mount_model must be a built-in model key.")
 
         raw_doors = raw.get("door_nodes", [])
         if not isinstance(raw_doors, list) or not all(isinstance(n, str) and n.strip() for n in raw_doors):
@@ -136,6 +142,7 @@ def validate_storage_spec(spec: Any, *, known_nodes: set[str] | None = None) -> 
                 "surface_origin_m": [round(float(v), 6) for v in origin],
                 "door_nodes": list(raw_doors),
                 **({"holds": holds.strip()} if holds is not None else {}),
+                **({"mount_model": mount_model} if mount_model is not None else {}),
             }
         )
 

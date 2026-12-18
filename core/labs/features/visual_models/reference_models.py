@@ -2221,6 +2221,44 @@ def monitor() -> Builder:
     return b
 
 
+def vesa_monitor() -> Builder:
+    """560 × 380 × 60 mm flat panel with no stand, for a VESA 100 mount (a rack's monitor carriage or a wall arm).
+
+    The size of the slim panels in the embedded test rack's original model. Screen faces +z; the back carries a
+    flat 120 mm VESA pad with four M4 holes 100 mm apart, the middle of the panel.
+    """
+    b = Builder()
+    w, h = 0.56, 0.38
+    # Slim front frame with the screen, over a shallower rear housing that leaves the edges thin.
+    b.rounded_box("bezel_dark", (0.0, h / 2, 0.018), (w, h, 0.024), 0.006, axis="z")
+    b.rounded_box("bezel_dark", (0.0, h / 2 - 0.005, -0.012), (w - 0.08, h - 0.08, 0.036), 0.03, axis="z")
+    b.box("aluminum_brushed", (0.0, 0.012, 0.0302), (w - 0.016, 0.010, 0.0006))  # silver chin strip
+    b.decal(
+        "vesa_mon_screen",
+        textures.tex_monitor_screen(),
+        (0.0, 0.026 + (h - 0.038) / 2, 0.0303),
+        w - 0.024,
+        h - 0.038,
+        face="+z",
+        metallic=0.05,
+        roughness=0.22,
+        emissive=0.45,
+    )
+    b.box("led_white", (w / 2 - 0.032, 0.012, 0.0306), (0.008, 0.0025, 0.0006))
+    b.box("rubber", (0.0, h / 2, -0.031), (0.12, 0.12, 0.002))  # VESA pad
+    if b.detail == "detail":
+        for vx in (-0.05, 0.05):
+            for vy in (-0.05, 0.05):
+                b.cylinder("cavity", (vx, h / 2 + vy, -0.0319), 0.002, 0.0004, axis="z", segments=12)
+        # Rear vent slots along the top and the I/O bay at the bottom of the housing.
+        for i in range(9):
+            b.box("cavity", (-0.16 + i * 0.04, h - 0.075, -0.0301), (0.026, 0.004, 0.0004))
+        b.box("cavity", (0.12, 0.075, -0.0301), (0.10, 0.018, 0.0004))
+        for i in range(4):
+            b.box("steel", (0.085 + i * 0.022, 0.075, -0.0302), (0.012, 0.006, 0.0004))
+    return b
+
+
 # --- Embedded systems lab components -----------------------------------------------------------------------
 
 
@@ -3820,6 +3858,8 @@ def embedded_test_rack() -> Builder:
             "surface_origin_m": [0.0, -0.2, 0.125],
             "door_nodes": [],
             "holds": "Display",
+            # A monitor hangs here with no stand: draw it as the stand-less VESA panel.
+            "mount_model": "vesa-monitor",
         }
 
     b.storage_spec = {
@@ -9641,6 +9681,7 @@ REFERENCE_MODELS: tuple[ReferenceModel, ...] = (
     ReferenceModel("benchtop-instrument", "Reference · Benchtop instrument", benchtop_instrument),
     ReferenceModel("computer", "Reference · Desktop computer", computer_tower),
     ReferenceModel("monitor", "Reference · Monitor", monitor),
+    ReferenceModel("vesa-monitor", "Reference · Monitor (VESA mount)", vesa_monitor),
     # Embedded systems lab components
     ReferenceModel("dc-power-supply", "Reference · Programmable DC power supply", dc_power_supply),
     ReferenceModel("oscilloscope", "Reference · Mixed-signal oscilloscope", oscilloscope),

@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 
 from core.common.domain.errors import NotFound, ValidationFailed
-from core.labs.models import Bench, EquipmentAssignment, ResourceChangeLog, Station
+from core.labs.models import Bench, EquipmentAssignment, ResourceChangeLog, Station, VisualModelAsset
 from core.labs.models.resource.location.station import StationKind
 
 from ..surface_geometry import (
@@ -109,7 +109,12 @@ def _rack_tiers(station) -> list[dict]:
     _, source, spec = resolve_station_storage_spec(station)
     if source != "visual_model":
         return []
-    return compartment_surfaces(spec.get("compartments", []))
+    compartments = spec.get("compartments", [])
+    keys = {compartment["mount_model"] for compartment in compartments if compartment.get("mount_model")}
+    mount_models = (
+        dict(VisualModelAsset.objects.filter(reference_key__in=keys).values_list("reference_key", "pk")) if keys else {}
+    )
+    return compartment_surfaces(compartments, mount_models)
 
 
 def rack_compartment_surfaces_by_station(station_ids) -> dict[int, list[dict]]:
@@ -168,6 +173,7 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
     for surface in surfaces:
         surface.setdefault("compartment_id", None)
         surface.setdefault("holds", None)
+        surface.setdefault("mount_visual_model_id", None)
     rows.sort(key=lambda row: (row.position, row.equipment_id))
     items = []
     for row in rows:

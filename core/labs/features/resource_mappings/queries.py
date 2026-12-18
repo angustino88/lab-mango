@@ -531,7 +531,7 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
             },
             "surfaces": row.get("compartment_surfaces")
             or [
-                {**surface, "compartment_id": None, "holds": None}
+                {**surface, "compartment_id": None, "holds": None, "mount_visual_model_id": None}
                 for surface in resolve_surfaces(
                     row["surface_width_mm"],
                     row["surface_depth_mm"],

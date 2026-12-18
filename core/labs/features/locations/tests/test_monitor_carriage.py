@@ -252,6 +252,52 @@ def test_the_carriage_tiers_appear_only_once_a_monitor_is_on_the_bench(rack_benc
     assert reopened[screen.pk]["is_out_of_bounds"] is False
 
 
+def test_a_carriage_draws_its_monitor_as_the_stand_less_vesa_model(rack_bench, client):
+    from core.labs.features.visual_models.public import visual_render_assets
+
+    assign(rack_bench, monitor())
+    # Until the VESA monitor is in the library, the tier names no model and the monitor keeps its own.
+    assert {s["mount_visual_model_id"] for s in layout(client, rack_bench)["surfaces"]} == {None}
+    model = next(item for item in REFERENCE_MODELS if item.key == "vesa-monitor")
+    content, spec = build_reference_asset(model)
+    vesa, _ = store_asset(
+        content,
+        AssetDetails(name=model.name, surface=model.surface),
+        storage=MemoryStorage(),
+        reference_key=model.key,
+        storage_spec=spec,
+    )
+    mounts = {s["compartment_id"]: s["mount_visual_model_id"] for s in layout(client, rack_bench)["surfaces"]}
+    assert mounts == {**dict.fromkeys(mounts), "monitor_left": vesa.pk, "monitor_right": vesa.pk}
+    mapping = list_bench_mappings(bench_id=rack_bench.pk)["data"]["benches"]
+    tiers = next(b for b in mapping if b["id"] == rack_bench.pk)["surfaces"]
+    assert {s["mount_visual_model_id"] for s in tiers if s["compartment_id"] in CARRIAGES} == {vesa.pk}
+    # Sending the rack's model sends the model its carriages hang, so a room scene can draw it.
+    rack_model = rack_bench.station_slot.station.visual_model_id
+    assert {asset["id"] for asset in visual_render_assets({rack_model})} == {rack_model, vesa.pk}
+
+
+def test_mount_model_must_be_a_model_key():
+    compartment = {
+        "id": "carriage",
+        "label": "Carriage",
+        "kind": "tray",
+        "width_mm": 600,
+        "depth_mm": 250,
+        "height_mm": 400,
+        "attach_to_node": None,
+        "surface_origin_m": [0, 0, 0],
+        "door_nodes": [],
+    }
+    spec = {"schema_version": 1, "compartments": [compartment], "actuators": []}
+    assert "mount_model" not in validate_storage_spec(spec)["compartments"][0]
+    mounted = {**spec, "compartments": [{**compartment, "mount_model": "vesa-monitor"}]}
+    assert validate_storage_spec(mounted)["compartments"][0]["mount_model"] == "vesa-monitor"
+    for bad in ("", "VESA monitor", 7):
+        with pytest.raises(InvalidStorageSpec):
+            validate_storage_spec({**spec, "compartments": [{**compartment, "mount_model": bad}]})
+
+
 def test_a_rack_without_a_monitor_lists_no_carriage(rack_bench):
     rack = rack_bench.station_slot.station
     assert not set(CARRIAGES) & {s["compartment_id"] for s in rack_compartment_surfaces(rack)}

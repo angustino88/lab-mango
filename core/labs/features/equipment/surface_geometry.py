@@ -71,8 +71,12 @@ def shown_compartments(compartments: Iterable[Mapping], categories: Iterable[str
     return [compartment for compartment in compartments if compartment.get("holds") in (None, *present)]
 
 
-def compartment_surfaces(compartments: Iterable[Mapping]) -> list[dict]:
-    """A rack bench's tiers are the rack's storage compartments, in spec order, sized by their inside floor."""
+def compartment_surfaces(compartments: Iterable[Mapping], mount_models: Mapping[str, int] | None = None) -> list[dict]:
+    """A rack bench's tiers are the rack's storage compartments, in spec order, sized by their inside floor.
+
+    ``mount_models`` maps built-in model keys to their asset ids: a tier whose compartment names a ``mount_model``
+    (a monitor carriage) gives that asset as ``mount_visual_model_id``, the model a device there is drawn as.
+    """
     return [
         {
             "level": level,
@@ -86,6 +90,7 @@ def compartment_surfaces(compartments: Iterable[Mapping]) -> list[dict]:
             "source": "storage_compartment",
             "compartment_id": compartment["id"],
             "holds": compartment.get("holds"),
+            "mount_visual_model_id": (mount_models or {}).get(compartment.get("mount_model") or ""),
         }
         for level, compartment in enumerate(compartments)
     ]

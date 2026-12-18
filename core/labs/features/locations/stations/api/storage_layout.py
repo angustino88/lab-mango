@@ -69,6 +69,8 @@ class StorageCompartmentSerializer(serializers.Serializer):
     door_nodes = serializers.ListField(child=serializers.CharField())
     # The one equipment category the compartment takes (a monitor carriage holds "Display"); absent takes anything.
     holds = serializers.CharField(required=False)
+    # The built-in model key a device in the compartment is drawn as (a monitor hung with no stand); absent: its own.
+    mount_model = serializers.CharField(required=False)
 
     def get_fields(self):
         fields = super().get_fields()

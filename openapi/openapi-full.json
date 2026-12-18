@@ -61641,6 +61641,10 @@
           "holds": {
             "type": "string",
             "nullable": true
+          },
+          "mount_visual_model_id": {
+            "type": "integer",
+            "nullable": true
           }
         },
         "required": [
@@ -61649,6 +61653,7 @@
           "height_mm",
           "holds",
           "level",
+          "mount_visual_model_id",
           "name",
           "origin_x_mm",
           "origin_y_mm",
@@ -97201,6 +97206,9 @@
           "holds": {
             "type": "string"
           },
+          "mount_model": {
+            "type": "string"
+          },
           "label": {
             "type": "string"
           }
@@ -97654,6 +97662,10 @@
           "holds": {
             "type": "string",
             "nullable": true
+          },
+          "mount_visual_model_id": {
+            "type": "integer",
+            "nullable": true
           }
         },
         "required": [
@@ -97662,6 +97674,7 @@
           "height_mm",
           "holds",
           "level",
+          "mount_visual_model_id",
           "name",
           "origin_x_mm",
           "origin_y_mm",
