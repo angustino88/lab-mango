@@ -87,7 +87,7 @@ Run `python manage.py seed_reference_models --library-only` to refresh the built
 assigning catalog defaults. The seed command uses the existing reference keys and updates
 changed assets in place.
 
-`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 149 original GLB models
+`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 215 original GLB models
 in code (no third-party content, no binary GLB files in the repository):
 - **Core lab & IT**: server rack 42U, lab workbench, storage cabinet, storage shelving, 6.5-digit benchtop
   multimeter (`benchtop-instrument`), desktop computer, monitor, 1U rackmount KVM console, fanless
@@ -237,6 +237,24 @@ and is safe to rerun. `--library-only` skips the defaults. Anyone can replace a 
 Spaces → 3D models.
 
 The dashboard draws mounted rack units over any rack model, and bench contents on any work-table model.
+
+### Batch 4 catalogue
+
+**Desk peripherals and power**
+
+`full-size-keyboard`, `compact-keyboard`, `optical-mouse`, `usb-c-power-adapter`, `desktop-power-brick`, `wall-plug-dc-adapter`, `usb-c-dock`, `multiport-gan-charger`, `monitor-webcam`, `barcode-scanner-stand`, `desktop-rfid-reader`, `desktop-kvm-switch`, `portable-monitor`, `dual-monitor-arm`, `desktop-ups-tower`, `cable-extension-reel`, `din-rail-power-supply`.
+
+**Storage, security, and lab safety**
+
+`smart-key-cabinet-20`, `smart-key-cabinet-50`, `mechanical-key-cabinet-48`, `smart-asset-locker-12`, `laptop-charging-cart-16`, `esd-stackable-tote`, `esd-component-organizer`, `smd-reel-tower`, `rolling-hard-case`, `lithium-battery-safe-cabinet`, `esd-louvre-bin-wall`, `esd-garment-locker`, `co2-fire-extinguisher`.
+
+**Rack frames and accessories**
+
+`wall-mount-rack-9u`, `two-post-relay-rack-45u`, `rack-cantilever-shelf-1u`, `rack-lockable-drawer-3u`, `rack-keyboard-drawer-1u`, `rack-vertical-pdu-0u`, `rack-cable-manager-1u`, `rack-fan-tray-1u`.
+
+The seed assigns models to previously unconfigured equipment categories, product models, and applicable station types.
+Category names also supply typical placement dimensions when an equipment record and its product model lack dimensions.
+Rack accessories use the same 19-inch mounting geometry. The two new frames publish their own U spans.
 
 ## Two detail levels (room and close-up)
 

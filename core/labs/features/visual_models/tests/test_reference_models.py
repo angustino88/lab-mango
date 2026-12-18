@@ -16,6 +16,7 @@ from core.labs.features.visual_models.reference_models import (
     EMBEDDED_BATCH_3,
     FACILITIES,
     MATERIALS,
+    RACK_ACCESSORIES_BATCH_4,
     RACK_DEVICE_UNITS,
     RACK_DEVICES,
     RACK_SHELL_CAP,
@@ -571,9 +572,11 @@ def test_dcim_dimensions_and_nodes(model):
             assert png.format == "PNG"
             resolutions[image["name"]] = max(png.size)
             png.verify()
-    assert max(resolutions.values()) == 2048
+    # Batch 4 keeps room decals compact and redraws them at 2048 px in the close-up.
+    expected_edge = 1024 if model.key in {key for key, _, _ in RACK_ACCESSORIES_BATCH_4} else 2048
+    assert max(resolutions.values()) in {expected_edge, 2048}
     if model.key in RACK_DEVICE_UNITS:
-        assert resolutions["face"] == 2048
+        assert resolutions["face"] == expected_edge
     if model.key in BOARDS:
         assert resolutions["silk"] == 2048
     if "laptop" in model.key:
