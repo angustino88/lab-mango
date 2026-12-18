@@ -90,6 +90,16 @@ MATERIALS: dict[str, tuple[tuple[float, float, float, float], float, float, tupl
     "start_green": ((0.01, 0.32, 0.07, 1), 0.05, 0.30, (0.0, 0.08, 0.015)),
     "caster_red": ((0.56, 0.014, 0.028, 1), 0.04, 0.58, (0.02, 0.0, 0.004)),
     "estop_red": ((0.50, 0.010, 0.010, 1), 0.05, 0.32, (0.015, 0.0, 0.0)),
+    # Library finishes (quality-pass brief, section 7): use these instead of a new colour per model. Base colours
+    # are the brief's sRGB values in linear light. Safety colours, brushed metals, glazing and most status LEDs
+    # are the existing yellow_safety / red_safety / start_green, stainless_brushed / aluminum_brushed,
+    # cabinet_glazing / smoked_glass and led_* entries above.
+    "powder_graphite": ((0.024, 0.028, 0.037, 1), 0.3, 0.55, (0, 0, 0)),  # #2b2f36: rack frames, instrument cases
+    "powder_light_grey": ((0.584, 0.604, 0.631, 1), 0.2, 0.6, (0, 0, 0)),  # #c9ccd0: cabinets, lockers, shelving
+    "powder_white": ((0.791, 0.807, 0.823, 1), 0.15, 0.6, (0, 0, 0)),  # #e6e8ea: cleanroom and lab furniture
+    "plastic_matte_black": ((0.011, 0.012, 0.015, 1), 0.0, 0.65, (0, 0, 0)),  # #1b1d21: peripherals, bezels
+    "plastic_matte_grey": ((0.102, 0.114, 0.133, 1), 0.0, 0.65, (0, 0, 0)),  # #5a5f66: peripherals, bezels
+    "led_blue": ((0.05, 0.25, 0.98, 1), 0.0, 0.35, (0.04, 0.2, 0.9)),  # identify
 }
 
 Vec = tuple[float, float, float]
@@ -160,7 +170,8 @@ def detail_level(level: str) -> Iterator[None]:
         raise ValueError(f"Unknown detail level: {level}")
     token = _DETAIL_LEVEL.set(level)
     try:
-        yield
+        with textures.decal_level(level):
+            yield
     finally:
         _DETAIL_LEVEL.reset(token)
 
@@ -6295,7 +6306,7 @@ def lcr_impedance_meter() -> Builder:
     b.decal(
         "lcr_rear_plate",
         textures.tex_rear_compliance_plate(
-            "LAB-LCR 4980A", "20 Hz – 2 MHz", "100-240V~ 50/60Hz 150VA", "GPIB · 1GbE LAN · USB-B"
+            "LCR-2M", "20 Hz – 2 MHz", "100-240V~ 50/60Hz 150VA", "GPIB · 1GbE LAN · USB-B"
         ),
         (0.036, 0.116, rz - 0.0010),
         0.132,
@@ -6783,7 +6794,7 @@ def rf_signal_generator() -> Builder:
     b.decal(
         "rf_siggen_rear_plate",
         textures.tex_rear_compliance_plate(
-            "SMBV-6G", "8 kHz – 6 GHz VECTOR", "100-240V~ 50/60Hz 180VA", "10MHz REF · 1GbE LAN · USB-B"
+            "VSG-6G", "8 kHz – 6 GHz VSG", "100-240V~ 50/60Hz 180VA", "10MHz REF · 1GbE LAN · USB-B"
         ),
         (0.052, 0.128, rz - 0.0010),
         0.150,
@@ -6906,7 +6917,7 @@ def benchtop_ultrasonic_cleaner() -> Builder:
     b.decal(
         "ultrasonic_rear_plate",
         textures.tex_rear_compliance_plate(
-            "ELMA-P60H", "37 / 80 kHz DUAL-FREQ", "230V~ 50/60Hz 550W", '3/8" BALL DRAIN · AC INLET'
+            "USC-60H", "37 / 80 kHz DUAL-FREQ", "230V~ 50/60Hz 550W", '3/8" BALL DRAIN · AC INLET'
         ),
         (0.0, 0.156, rz - 0.0010),
         0.154,
@@ -7380,7 +7391,7 @@ def precision_analytical_balance() -> Builder:
     b.decal(
         "balance_rear_plate",
         textures.tex_rear_compliance_plate(
-            "XPR-205 ANALYTICAL", "220 g × 0.01 mg · OIML E2", "12V DC 2.5A EXTERNAL", "RS-232 · USB-B · IONIZER"
+            "BAL-220 ANALYTICAL", "220 g × 0.01 mg · OIML E2", "12V DC 2.5A EXTERNAL", "RS-232 · USB-B · IONIZER"
         ),
         (0.0, 0.220, ch_z - ch_d / 2 - 0.0010),
         0.146,
@@ -7463,7 +7474,7 @@ def rf_power_amplifier() -> Builder:
     b.decal(
         "rf_amp_rear_plate",
         textures.tex_rear_compliance_plate(
-            "AR-250W1000", "80 MHz – 1 GHz · 250W CW", "100-240V~ 50/60Hz 1200VA", "INTERLOCK DB9 · LAN · EARTH"
+            "RFA-250", "80 MHz – 1 GHz · 250W CW", "100-240V~ 50/60Hz 1200VA", "INTERLOCK DB9 · LAN · EARTH"
         ),
         (0.106, 0.114, rz - 0.0010),
         0.136,
@@ -7546,7 +7557,7 @@ def gnss_rf_simulator() -> Builder:
     b.decal(
         "gnss_rear_plate",
         textures.tex_rear_compliance_plate(
-            "GSS-7000", "GPS/GAL/GLO/BDS L1/L2/L5", "100-240V~ 50/60Hz 120VA", "4×ANT SMA · OCXO · 1GbE"
+            "GNSS-SIM", "GPS/GAL/GLO/BDS L1/L2/L5", "100-240V~ 50/60Hz 120VA", "4×ANT SMA · OCXO · 1GbE"
         ),
         (0.124, 0.112, rz - 0.0010),
         0.136,
@@ -7814,7 +7825,7 @@ def benchtop_vibrating_shaker() -> Builder:
     b.decal(
         "shaker_rear_plate",
         textures.tex_rear_compliance_plate(
-            "SHAKER-500N", "5 Hz – 6.5 kHz · 500 N pk", "DRIVE COIL: 32 Arms MAX", "COOLING DUCT · SPEAKON"
+            "SHAKER-500N", "5 Hz – 6.5 kHz · 500 N pk", "DRIVE COIL: 32 Arms MAX", "COOLING DUCT · DRIVE OUT"
         ),
         (-0.036, 0.043, rz - 0.0010),
         0.132,
@@ -7923,7 +7934,7 @@ def pxie_modular_chassis() -> Builder:
     b.decal(
         "pxie_rear_plate",
         textures.tex_rear_compliance_plate(
-            "PXIe-1085", "8-SLOT 24 GB/s GEN3", "100-240V~ 50/60Hz 1200W", "3×FAN · 10MHz REF · AC"
+            "HIL-8S", "8-SLOT 24 GB/s GEN3", "100-240V~ 50/60Hz 1200W", "3×FAN · 10MHz REF · AC"
         ),
         (-0.026, 0.034, rz - 0.0010),
         0.148,
@@ -8060,7 +8071,7 @@ def pcb_milling_router() -> Builder:
     b.decal(
         "pcb_mill_rear_plate",
         textures.tex_rear_compliance_plate(
-            "PROTOMAT-S104", "60k RPM · 10-POS ATC", "100-240V~ 50/60Hz 450W", "VAC DUST · USB-B · LAN"
+            "PCB-MILL-60K", "60k RPM · 10-POS ATC", "100-240V~ 50/60Hz 450W", "VAC DUST · USB-B · LAN"
         ),
         (0.0, 0.264, rz - 0.0010),
         0.156,
@@ -8228,7 +8239,7 @@ def lab_label_printer() -> Builder:
     b.decal(
         "label_printer_rear_plate",
         textures.tex_rear_compliance_plate(
-            "LABEL-P950", "300 DPI THERMAL TRANSFER", "100-240V~ 50/60Hz 90W", "USB-B · 1GbE LAN · AC"
+            "LABEL-300", "300 DPI THERMAL TRANSFER", "100-240V~ 50/60Hz 90W", "USB-B · 1GbE LAN · AC"
         ),
         (0.0, 0.136, rz - 0.0010),
         0.146,
