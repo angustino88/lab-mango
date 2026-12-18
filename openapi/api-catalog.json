@@ -156285,6 +156285,17 @@
           }
         },
         {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Keep resources whose SKU or name contains this text.",
+          "schema": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          }
+        },
+        {
           "name": "resource_type",
           "in": "query",
           "required": false,

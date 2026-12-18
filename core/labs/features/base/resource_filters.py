@@ -4,7 +4,7 @@ Only inherited identity/ownership/timestamp fields belong here. Concrete resourc
 features supply their own status choices, annotation paths and extra filters.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from rest_framework import serializers
@@ -19,10 +19,12 @@ def resource_filter_spec(
     status_choices: Any = None,
     status_lookup: str = "current_status",
     distinct: bool = False,
+    extra_ordering: Mapping[str, str] | None = None,
 ) -> FilterSpec:
     """Specialize the general FilterSpec with ResourceModel's shared fields.
 
-    Concrete features append explicit filters and supply their own status enum.
+    Concrete features append explicit filters, supply their own status enum and may add ordering keys for
+    annotations their list queryset always carries.
     Non-resource collections use FilterSpec directly, not this factory.
     """
     common = [
@@ -39,7 +41,7 @@ def resource_filter_spec(
     return FilterSpec(
         [*common, *filters],
         search_fields=search_fields,
-        ordering={"sku": "sku", "name": "name", "created_at": "created", "id": "pk"},
+        ordering={"sku": "sku", "name": "name", "created_at": "created", "id": "pk", **(extra_ordering or {})},
         ranges=(("created_at_after", "created_at_before"),),
         search_distinct=distinct,
     )

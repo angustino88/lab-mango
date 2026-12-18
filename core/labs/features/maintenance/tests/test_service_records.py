@@ -261,6 +261,42 @@ def test_due_list(client, unit):
 
 
 @pytest.mark.django_db
+def test_due_list_search(client, unit):
+    other = create_computing_equipment(sku="MT-OTHER", name="Signal generator")
+    room = Room.objects.create(name="Scope room", sku="R-SCOPE")
+    mine = _record("equipment", unit.pk, performed_at=_ago(355), next_due_at=_in(10))
+    _record("equipment", other.pk, performed_at=_ago(355), next_due_at=_in(12))
+    in_room = _record("room", room.pk, kind="inspection", performed_at=_ago(100), next_due_at=_in(20))
+
+    def ids(**params):
+        return [row["id"] for row in client.get(f"{URL}/due", params).json()["data"]]
+
+    assert ids(q="scope") == [mine.pk, in_room.pk]  # name, any resource type
+    assert ids(q="mt-1") == [mine.pk]  # SKU, case-insensitive
+    assert ids(q="r-scope", kind="inspection") == [in_room.pk]
+    assert ids(q="nothing-like-this") == []
+
+
+@pytest.mark.django_db
+def test_equipment_list_sorts_by_next_calibration_due(client):
+    late = create_computing_equipment(sku="MT-SORT-LATE", name="late")
+    early = create_computing_equipment(sku="MT-SORT-EARLY", name="early")
+    never = create_computing_equipment(sku="MT-SORT-NEVER", name="never")
+    Equipment.objects.filter(pk__in=[late.pk, early.pk, never.pk]).update(calibration_required=True)
+    _record("equipment", late.pk, performed_at=_ago(10), next_due_at=_in(300))
+    _record("equipment", early.pk, performed_at=_ago(10), next_due_at=_in(20))
+
+    def skus(ordering):
+        params = {"q": "MT-SORT", "ordering": ordering}
+        return [row["sku"] for row in client.get("/api/labs/equipment", params).json()["data"]]
+
+    # Units without a due date come last in both directions.
+    assert skus("next_calibration_due_at") == ["MT-SORT-EARLY", "MT-SORT-LATE", "MT-SORT-NEVER"]
+    assert skus("-next_calibration_due_at") == ["MT-SORT-LATE", "MT-SORT-EARLY", "MT-SORT-NEVER"]
+    assert skus("-last_calibrated_at")[-1] == "MT-SORT-NEVER"
+
+
+@pytest.mark.django_db
 def test_due_list_query_count_does_not_grow_with_rows(client):
     def count():
         with CaptureQueriesContext(connection) as queries:

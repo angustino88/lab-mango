@@ -41953,6 +41953,16 @@
           },
           {
             "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Keep resources whose SKU or name contains this text."
+          },
+          {
+            "in": "query",
             "name": "resource_type",
             "schema": {
               "enum": [
