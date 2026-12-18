@@ -40,18 +40,8 @@ MEMBER_READ_ROUTES = (
     "api/labs/rooms/<int:room_id>/dcim-topology",
     # Room scene for the 3D view: readers approved by the owner 2026-12-04 (devices hidden from them).
     "api/labs/telemetry/rooms/<int:room_id>/scene",
-    # Key lockers: members see inventory and availability and manage their own reservations
-    # (key_booking.manage_own); lab keys, custody and the audit trail stay with operators.
-    "api/labs/key-lockers",
-    "api/labs/key-lockers/<int:locker_id>",
-    "api/labs/key-bookings",
-    "api/labs/key-bookings/policy",
-    "api/labs/key-bookings/<int:booking_id>",
 )
-MEMBER_WRITE_ROUTES = (
-    "api/labs/key-bookings",
-    "api/labs/key-bookings/<int:booking_id>/actions/cancel",
-)
+MEMBER_WRITE_ROUTES: tuple[str, ...] = ()
 _factory = APIRequestFactory()
 _URS_IDS = itertools.count(880000)
 

@@ -6,6 +6,8 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from core.labs.models.keys import KeyLocker, KeySlot, LabKey
+from core.users.permissions import ROLE_PERMISSIONS, LabsPermission
+from core.users.roles import LabsRole
 from tests.factories import UserFactory, grant_labs_role
 
 LOCKERS = "/api/labs/key-lockers"
@@ -16,12 +18,31 @@ EVENTS = "/api/labs/key-events"
 
 
 @pytest.fixture
-def member(db):
+def plain_member(db):
+    """A Lab Member as shipped: key management is closed to them (key_booking.manage_own starts at Lab Coordinator)."""
+    return grant_labs_role(UserFactory.create(username="key-plain-member", display_name="Pia Plain"), "member")
+
+
+@pytest.fixture
+def key_user_permission(monkeypatch):
+    """Lets the Member role use keys in this test.
+
+    Shipped, only Lab Coordinators and Administrators hold ``key_booking.manage_own``, and they are operators.
+    The ownership, masking and 404 rules for people who are not operators are still code, so the tests that
+    exercise them need a non-operator who holds the permission.
+    """
+    monkeypatch.setitem(
+        ROLE_PERMISSIONS, LabsRole.MEMBER, ROLE_PERMISSIONS[LabsRole.MEMBER] | {LabsPermission.KEY_BOOKING_MANAGE_OWN}
+    )
+
+
+@pytest.fixture
+def member(db, key_user_permission):
     return grant_labs_role(UserFactory.create(username="key-member", display_name="Mia Member"), "member")
 
 
 @pytest.fixture
-def other_member(db):
+def other_member(db, key_user_permission):
     return grant_labs_role(UserFactory.create(username="key-other", display_name="Otto Other"), "member")
 
 

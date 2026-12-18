@@ -1,6 +1,7 @@
 import pytest
 
 from core.labs.features.keys.tests.conftest import BOOKINGS, EVENTS, KEYS, LOANS, LOCKERS, book, post
+from tests.factories import UserFactory, grant_labs_role
 
 
 @pytest.mark.django_db
@@ -14,7 +15,21 @@ class TestAccess:
     def test_user_without_labs_role_is_denied(self, client_for, outsider, locker, url):
         assert client_for(outsider).get(url).status_code == 403
 
-    def test_member_reads_inventory_but_cannot_manage_it(self, client_for, member, key):
+    @pytest.mark.parametrize("url", [LOCKERS, BOOKINGS, f"{BOOKINGS}/policy", KEYS, LOANS, EVENTS])
+    def test_lab_member_has_no_key_access(self, client_for, plain_member, key, url):
+        assert client_for(plain_member).get(url).status_code == 403
+
+    def test_lab_member_cannot_book_a_key(self, client_for, plain_member, key, at):
+        assert book(client_for(plain_member), key, at(hours=1), at(hours=2)).status_code == 403
+
+    @pytest.mark.parametrize("role", ["coord", "admin"])
+    def test_coordinator_and_admin_can_use_keys(self, client_for, key, at, role):
+        user = grant_labs_role(UserFactory.create(username=f"key-{role}"), role)
+        client = client_for(user)
+        assert client.get(LOCKERS).status_code == 200
+        assert book(client, key, at(hours=1), at(hours=2)).status_code == 201
+
+    def test_non_operator_key_user_reads_inventory_but_cannot_manage_it(self, client_for, member, key):
         client = client_for(member)
         assert client.get(LOCKERS).status_code == 200
         assert client.get(f"{LOCKERS}/{key.slot.locker_id}").status_code == 200
@@ -28,7 +43,7 @@ class TestAccess:
         assert client.get(EVENTS).status_code == 403
         assert client.get(LOANS).status_code == 403
 
-    def test_member_cannot_list_everyones_bookings(self, client_for, member, other_member, key, at):
+    def test_non_operator_key_user_cannot_list_everyones_bookings(self, client_for, member, other_member, key, at):
         assert book(client_for(other_member), key, at(hours=1), at(hours=2)).status_code == 201
         data = client_for(member).get(BOOKINGS, {"scope": "all"}).json()["data"]
         assert data == []
