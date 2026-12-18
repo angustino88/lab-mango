@@ -158,7 +158,6 @@ def test_equipment_detail_returns_a_strong_etag_and_304_when_unchanged(coord, un
     assert changed["ETag"] != etag
 
 
-
 @pytest.mark.django_db
 @pytest.mark.parametrize("method", ["get", "patch", "delete"])
 def test_unknown_query_parameter_is_refused_on_detail_and_writes(coord, unit, method):
