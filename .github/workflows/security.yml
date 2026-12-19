@@ -53,7 +53,14 @@ jobs:
           echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
 
-      # Full history: a secret removed in a later commit is still published. Reviewed false positives are in
-      # .gitleaksignore; UUID keys are allowlisted in .gitleaks.toml.
-      - name: Scan history
-        run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact --config .gitleaks.toml .'
+      # A secret removed in a later commit is still published, so history is scanned, not only the tree.
+      # Pull requests: the commits the pull request adds. main and the weekly run: main's whole history.
+      # Other branches are scanned by their own pull requests. Reviewed false positives are in .gitleaksignore;
+      # UUID keys and model checksums are allowlisted in .gitleaks.toml.
+      - name: Scan the commits this pull request adds
+        if: github.event_name == 'pull_request'
+        run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact --config .gitleaks.toml --log-opts="origin/${{ github.base_ref }}..HEAD" .'
+
+      - name: Scan the history of this branch
+        if: github.event_name != 'pull_request'
+        run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact --config .gitleaks.toml --log-opts="HEAD" .'
