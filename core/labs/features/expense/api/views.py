@@ -8,6 +8,7 @@ from core.common.api.strict_json import StrictObjectJSONParser
 from core.labs.features.base import CommandAPIView
 from core.labs.features.base.access import FINANCE_ACCESS
 from core.labs.features.base.contract_docs import DocumentedProblemsMixin
+from core.labs.features.base.declared_query import DeclaredQueryMixin
 from core.labs.features.base.idempotency import OPTIONAL_IDEMPOTENCY_KEY, IdempotentCreateMixin
 from core.labs.features.expense import public
 from core.labs.features.expense.api.serializers import (
@@ -28,7 +29,7 @@ from core.labs.features.expense.public import (
 from core.labs.models.finance import PaymentTransactionType
 
 
-class ExpenseAPIView(DocumentedProblemsMixin, AppListAPIView, CommandAPIView):
+class ExpenseAPIView(DeclaredQueryMixin, DocumentedProblemsMixin, AppListAPIView, CommandAPIView):
     # Reads and writes: lab coordinators and admins (owner decision 2026-11-11), and API keys.
     permission_classes = FINANCE_ACCESS
     # Writes take one strict JSON object (audit E-02): form and multipart bodies are 415.

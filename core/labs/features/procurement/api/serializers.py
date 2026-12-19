@@ -398,7 +398,9 @@ class OrganisationUnitRefSerializer(serializers.Serializer):
 
 
 class SourcePeopleQuerySerializer(serializers.Serializer):
-    q = serializers.CharField(required=False, allow_blank=True, max_length=100, help_text="Name, username or email.")
+    q = serializers.CharField(
+        min_length=2, max_length=100, help_text="Name or username, at least 2 characters (email is not searched)."
+    )
 
 
 class SourceUnitOptionSerializer(serializers.Serializer):
@@ -1383,7 +1385,7 @@ class RequisitionCollaboratorInputSerializer(serializers.Serializer):
 
 class RequisitionCollaboratorCandidateQuerySerializer(serializers.Serializer):
     q = serializers.CharField(
-        max_length=100, required=False, allow_blank=True, help_text="Matches username, name or email."
+        max_length=100, required=False, allow_blank=True, help_text="Matches username or name."
     )
 
 
@@ -1401,7 +1403,6 @@ class RequisitionCollaboratorCandidateSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     name = serializers.CharField(read_only=True)
     username = serializers.CharField(read_only=True)
-    email = serializers.CharField(read_only=True)
 
 
 SHEET_FIELDS = public.SHEET_FIELDS

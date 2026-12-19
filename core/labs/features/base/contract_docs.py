@@ -2,8 +2,8 @@
 
 ``with_documented_problems`` returns a copy of an ``OperationContract`` that also lists 401 (no credentials), 403
 (no role, or not allowed on this record) and 429 (rate limit, the default DRF throttles), and, for an operation
-that requires ``If-Match``, the header itself with 412 (stale ETag) and 428 (missing). Nothing at runtime changes:
-these responses already happen, the schema now says so (procurement and expense audit E-06).
+that requires ``If-Match``, the header itself with 412 (stale ETag) and 428 (missing) (procurement and expense audit
+E-06). It also lists 400, which ``DeclaredQueryMixin`` returns for an undeclared or blank query parameter.
 """
 
 from drf_api_contracts import OperationContract, ResponseContract
@@ -23,6 +23,8 @@ REQUIRED_IF_MATCH = OpenApiParameter(
 )
 
 _ACCESS_PROBLEMS = {
+    # Every operation refuses an undeclared or blank query parameter (DeclaredQueryMixin, audit E-21/E-22).
+    "bad_request": ResponseContract.bad_request,
     "unauthorized": ResponseContract.unauthorized,
     "forbidden": ResponseContract.forbidden,
     "too_many_requests": lambda: ResponseContract.problem(429),

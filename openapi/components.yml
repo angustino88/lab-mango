@@ -16005,16 +16005,50 @@ components:
       required:
       - item_id
       - quantity_accepted
-    GoodsReceiptListSerializersGoodsReceiptListResponse:
+    GoodsReceiptListSerializersGoodsReceiptPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/GoodsReceipt'
       required:
       - data
+      - meta
+    GoodsReceiptListSerializersGoodsReceiptPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    GoodsReceiptListSerializersGoodsReceiptPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPagination'
+      required:
+      - pagination
     GoodsReceiptRegister:
       type: object
       description: A goods receipt in the cross-requisition register, with the requisition
@@ -25174,16 +25208,50 @@ components:
       - prev_hash
       - reason
       - request_id
-    RequisitionAuditEventListSerializersRequisitionAuditEventListResponse:
+    RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/RequisitionAuditEvent'
       required:
       - data
+      - meta
+    RequisitionAuditEventListSerializersRequisitionAuditEventPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPagination'
+      required:
+      - pagination
     RequisitionAuditIntegrity:
       type: object
       properties:
@@ -25256,11 +25324,7 @@ components:
         username:
           type: string
           readOnly: true
-        email:
-          type: string
-          readOnly: true
       required:
-      - email
       - id
       - name
       - username
@@ -25688,16 +25752,50 @@ components:
       - void_reason
       - voided_at
       - voided_by
-    RequisitionDocumentListSerializersRequisitionDocumentListResponse:
+    RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/RequisitionDocument'
       required:
       - data
+      - meta
+    RequisitionDocumentListSerializersRequisitionDocumentPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPagination'
+      required:
+      - pagination
     RequisitionDocumentSerializersRequisitionDocumentDetailResponse:
       type: object
       description: Base serializer for successful API responses.

@@ -34578,6 +34578,16 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "401": {
             "content": {
               "application/json": {
@@ -36378,7 +36388,7 @@
               "type": "string",
               "maxLength": 100
             },
-            "description": "Matches username, name or email."
+            "description": "Matches username or name."
           },
           {
             "in": "path",
@@ -36468,8 +36478,25 @@
     "/api/labs/requisitions/{requisition_id}/audit-events": {
       "get": {
         "operationId": "labs_requisitions_audit_events_retrieve_by_requisition_id",
-        "description": "Hash-chained audit trail of every change to the requisition, oldest first.",
+        "description": "Hash-chained audit trail of every change to the requisition, newest first and paged (audit E-07).\n\n``audit-integrity`` verifies the whole chain in order; this list is for reading it.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -36495,7 +36522,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventListResponse"
+                  "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -36591,6 +36628,16 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "401": {
             "content": {
               "application/json": {
@@ -36637,7 +36684,7 @@
               "type": "string",
               "maxLength": 100
             },
-            "description": "Matches username, name or email."
+            "description": "Matches username or name."
           },
           {
             "in": "path",
@@ -36761,6 +36808,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -36999,6 +37056,16 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "401": {
             "content": {
               "application/json": {
@@ -37039,6 +37106,23 @@
         "description": "List (including voided) and upload evidence documents of a requisition.",
         "parameters": [
           {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -37063,7 +37147,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentListResponse"
+                  "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -37904,6 +37998,16 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "401": {
             "content": {
               "application/json": {
@@ -38440,6 +38544,16 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "401": {
             "content": {
               "application/json": {
@@ -38672,6 +38786,16 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "401": {
             "content": {
               "application/json": {
@@ -38712,6 +38836,23 @@
         "description": "List goods receipts (GRN) and record a delivery against the requisition.",
         "parameters": [
           {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -38736,7 +38877,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptListResponse"
+                  "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -38983,6 +39134,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -39587,9 +39748,11 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 100,
+              "minLength": 2
             },
-            "description": "Name, username or email."
+            "description": "Name or username, at least 2 characters (email is not searched).",
+            "required": true
           }
         ],
         "tags": [
@@ -39685,6 +39848,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -80577,10 +80750,13 @@
           "quantity_accepted"
         ]
       },
-      "GoodsReceiptListSerializersGoodsReceiptListResponse": {
+      "GoodsReceiptListSerializersGoodsReceiptPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -80589,7 +80765,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "GoodsReceiptListSerializersGoodsReceiptPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "GoodsReceiptListSerializersGoodsReceiptPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "GoodsReceiptRegister": {
@@ -92889,10 +93109,13 @@
           "request_id"
         ]
       },
-      "RequisitionAuditEventListSerializersRequisitionAuditEventListResponse": {
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -92901,7 +93124,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RequisitionAuditIntegrity": {
@@ -93006,14 +93273,9 @@
           "username": {
             "type": "string",
             "readOnly": true
-          },
-          "email": {
-            "type": "string",
-            "readOnly": true
           }
         },
         "required": [
-          "email",
           "id",
           "name",
           "username"
@@ -93581,10 +93843,13 @@
           "voided_by"
         ]
       },
-      "RequisitionDocumentListSerializersRequisitionDocumentListResponse": {
+      "RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -93593,7 +93858,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "RequisitionDocumentListSerializersRequisitionDocumentPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RequisitionDocumentSerializersRequisitionDocumentDetailResponse": {

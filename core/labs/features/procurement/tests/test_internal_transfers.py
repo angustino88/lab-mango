@@ -350,7 +350,12 @@ def test_inactive_users_cannot_be_named_and_people_are_searchable(client):
     assert response.status_code == 422, response.content
     people = client.get(f"{BASE}/source-people", {"q": "nam"}).json()["data"]
     assert [person["display_name"] for person in people] == ["Nam Tran"]
-    assert "Gone Person" not in [p["display_name"] for p in client.get(f"{BASE}/source-people").json()["data"]]
+    assert client.get(f"{BASE}/source-people", {"q": "gone"}).json()["data"] == []
+    # A search term is required, and email is never matched (audit E-03).
+    User.objects.create_user(username="hidden", display_name="Hidden", email="secret.address@example.com")
+    assert client.get(f"{BASE}/source-people", {"q": "secret.address"}).json()["data"] == []
+    for query in ({}, {"q": ""}, {"q": "n"}):
+        assert client.get(f"{BASE}/source-people", query).status_code == 400
 
 
 def test_a_duplicate_keeps_a_typed_in_source(client):

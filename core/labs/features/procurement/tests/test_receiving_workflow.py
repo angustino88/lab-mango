@@ -528,8 +528,10 @@ def test_audit_chain_is_complete_and_detects_tampering(client):
         == 201
     )
 
-    events = client.get(f"{BASE}/{requisition_id}/audit-events").json()["data"]
-    assert [event["action"]["value"] for event in events] == [
+    page = client.get(f"{BASE}/{requisition_id}/audit-events").json()
+    events = page["data"]
+    # Newest first and paged, so the latest change is never dropped (audit E-07).
+    assert [event["action"]["value"] for event in reversed(events)] == [
         "create",
         "transition",
         "attach",  # the company's purchase order ...
@@ -537,6 +539,9 @@ def test_audit_chain_is_complete_and_detects_tampering(client):
         "attach",
         "receive",
     ]
+    assert page["meta"]["pagination"]["count"] == len(events)
+    first = client.get(f"{BASE}/{requisition_id}/audit-events", {"page_size": 1}).json()
+    assert [event["id"] for event in first["data"]] == [events[0]["id"]]
     assert all(event["actor_ref"].startswith("user:") for event in events)
     assert client.get(f"{BASE}/{requisition_id}/audit-integrity").json()["data"]["is_valid"] is True
 
