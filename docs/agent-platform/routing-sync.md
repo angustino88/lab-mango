@@ -23,6 +23,7 @@
 | 7 | Conflict policy clarified: the Router **fails closed** on a double claim and alerts; "existing owner wins" (old O3) is withdrawn | The Router has no reliable cross-backend ordering to decide who was first |
 | 8 | Normative text separated from implementation status and history. Equipment/`agent_keys` material moved to Appendix D | The previous draft mixed requirements with status notes and superseded designs |
 | 9 | Requirement IDs, error catalog, limits, reference sizing, threat model, consumer contract | Testable and reviewable |
+| 10 | AUTH-4 and AUTH-5: plain `http://` is allowed for a backend on the **Router's own host** (Docker bridge or loopback), and the backend never redirects `/internal/*` | A backend that shares the Router's server is reached over the host's Docker bridge, which never leaves the host. **Proposed 2026-12-19; needs Security approval** |
 
 ## 0. How to read this document
 
@@ -463,8 +464,8 @@ The Router is specified in its own repository. The backend relies on these behav
 | Threat | Control |
 |---|---|
 | Unauthorized read from the internal network | Credential required on every request (AUTH-1); network segmentation (AUTH-6) |
-| Eavesdropping or tampering on the wire | TLS 1.2+ (AUTH-5) |
-| Rogue server impersonating a backend, collecting the credential or injecting claims | Router verifies the backend certificate (AUTH-4); claims accepted only for the registered `backend_id` |
+| Eavesdropping or tampering on the wire | TLS 1.2+ (AUTH-5); for a plain-`http://` backend on the Router's host, only the traffic staying on that host and the host firewall (AUTH-5, AUTH-6) |
+| Rogue server impersonating a backend, collecting the credential or injecting claims | Router verifies the backend certificate (AUTH-4), except for a plain-`http://` backend on its own host, where only that host's integrity protects it; claims accepted only for the registered `backend_id` |
 | Stolen or leaked credential | Method A: short-lived token, the Router's Entra secret never leaves the Router. Method B: scoped per backend, hashed at rest, rotatable (AUTH-2, AUTH-8, AUTH-16) |
 | A compromised backend replays the credential it received against another backend | Per-backend audience (AUTH-13) or per-backend token (AUTH-2) |
 | Abuse of the API to change data | Impossible by construction: GET-only, read-only transaction, no writes (GET-1, GET-2) |
@@ -508,8 +509,8 @@ The Router is specified in its own repository. The backend relies on these behav
 | AUTH-1 | Every request MUST carry `Authorization: Bearer <credential>`, an access token (Method A) or a static token (Method B). Missing or invalid returns `401`. Valid but not authorized returns `403`. Deny by default |
 | AUTH-2 | **Method B token:** at least 256 bits from a CSPRNG, base64url. One token per backend (never shared across backends). The backend stores only a SHA-256 digest, compares in constant time, and accepts at most two tokens during rotation. The digest is not associated with a named client (AUTH-11) |
 | AUTH-3 | The credential authorizes only `GET /internal/info`, `snapshot`, `changes` and `digest`. It is a separate credential class with its own verifier and auth class, and it is rejected by every other API. Agent tokens, user tokens and Gateway credentials MUST NOT be accepted on `/internal/*` |
-| AUTH-4 | The Router MUST verify the backend's TLS certificate chain and hostname against a configured CA, MUST refuse `http://` in production, and MUST NOT follow redirects |
-| AUTH-5 | TLS 1.2 or higher (1.3 preferred) on every hop that crosses a host boundary. A proxy-to-application hop on loopback or a Unix socket on the same host MAY be plain |
+| AUTH-4 | The Router MUST verify the backend's TLS certificate chain and hostname against a configured CA, MUST refuse `http://` in production except for a backend on the Router's own host (AUTH-5), and MUST NOT follow redirects. The exception is an explicit operator setting (`SYNC_ALLOW_INSECURE_UPSTREAM`), off by default; it covers every `http://` backend, so it is set only when every `http://` backend in the registry is on the Router's host. The backend MUST NOT redirect `/internal/*` to HTTPS (`SECURE_REDIRECT_EXEMPT`): the Router does not follow the redirect, and the credential is already sent |
+| AUTH-5 | TLS 1.2 or higher (1.3 preferred) on every hop that crosses a host boundary. A hop that stays on one host MAY be plain: loopback, a Unix socket, or a Docker bridge between containers and the host (e.g. the Router's nginx to a backend at `host.docker.internal`). That backend port MUST be closed to other hosts by the host firewall (AUTH-6): ports published by Docker bypass the host's INPUT rules (ufw) and are filtered in the `DOCKER-USER` chain; host-network services such as the production Uvicorn use the INPUT rules |
 | AUTH-6 | `/internal/*` is served only on a dedicated private listener or vhost, blocked at the public Nginx, and reachable only from the platform's internal network segment through platform network policy. Segmentation is defense in depth and does not replace AUTH-1 |
 | AUTH-7 | Secrets are files, Docker secrets or systemd secrets (mode 0400), never in the URL, image, repository or process arguments |
 | AUTH-8 | Rotation: Method B tokens at least every 90 days and on any suspicion, with overlap and no downtime (section 11); Method A client secret or certificate per the platform's credential policy. Rotations and failures are audited |
