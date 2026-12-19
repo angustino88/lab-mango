@@ -447,10 +447,15 @@ paths:
           type: integer
           minimum: 1
       - in: query
-        name: from_date
+        name: occurred_at_after
         schema:
           type: string
-          format: date-time
+        description: Events at or after this time (RFC 3339 with offset).
+      - in: query
+        name: occurred_at_before
+        schema:
+          type: string
+        description: Events before this time (exclusive, RFC 3339 with offset).
       - in: query
         name: page
         schema:
@@ -467,11 +472,6 @@ paths:
         schema:
           type: string
           minLength: 1
-      - in: query
-        name: to_date
-        schema:
-          type: string
-          format: date-time
       tags:
       - Monitoring
       security:
@@ -624,20 +624,20 @@ paths:
           type: integer
           minimum: 1
       - in: query
-        name: from_date
+        name: occurred_at_after
         schema:
           type: string
-          format: date-time
+        description: Events at or after this time (RFC 3339 with offset).
+      - in: query
+        name: occurred_at_before
+        schema:
+          type: string
+        description: Events before this time (exclusive, RFC 3339 with offset).
       - in: query
         name: subject_type
         schema:
           type: string
           minLength: 1
-      - in: query
-        name: to_date
-        schema:
-          type: string
-          format: date-time
       tags:
       - Monitoring
       security:

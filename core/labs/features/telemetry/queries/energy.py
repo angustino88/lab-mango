@@ -67,7 +67,7 @@ def consumption(
     end = end or timezone.now()
     start = start or _bucket(end, DAY) - timedelta(days=6)
     if start >= end:
-        raise HistoryTooLarge("`from` must be before `to`.")
+        raise HistoryTooLarge("The start of the window must be before its end.")
     if end - start > MAX_SPAN[interval]:
         raise HistoryTooLarge(f"Per {interval}, a range may span at most {MAX_SPAN[interval].days} days.")
     definition = MetricDefinition.objects.filter(pk=metric, kind=MetricKind.COUNTER).first()

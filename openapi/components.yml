@@ -19464,23 +19464,50 @@ components:
       - received_at
       - result
       - sequence
-    LicenseCheckRunList:
+    LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse:
       type: object
+      description: Base serializer for successful API responses.
       properties:
-        items:
+        meta:
+          $ref: '#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta'
+        data:
           type: array
           items:
             $ref: '#/components/schemas/LicenseCheckRun'
       required:
-      - items
-    LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/LicenseCheckRunList'
-      required:
       - data
+      - meta
+    LicenseCheckRunListSerializersLicenseCheckRunPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPagination'
+      required:
+      - pagination
     LicenseCheckRunReport:
       type: object
       properties:

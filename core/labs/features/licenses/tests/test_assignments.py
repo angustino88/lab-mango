@@ -96,28 +96,27 @@ def test_unassign_license(equipment, license_record, test_user):
 
 
 @pytest.mark.django_db
-def test_delete_action_assign_unassigns_license(equipment, license_record, test_user):
+def test_delete_on_assign_action_is_gone(equipment, license_record, test_user):
+    """Release is ``POST .../actions/unassign`` only; DELETE with a body is no longer accepted."""
     from rest_framework.test import APIClient
 
     client = APIClient()
     grant_labs_role(test_user, "coord")
     client.force_authenticate(user=test_user)
-
-    cmd_assign = AssignLicenseInput(equipment_id=equipment.pk, license_id=license_record.pk)
-    assign_license(cmd_assign, actor=test_user)
+    assign_license(AssignLicenseInput(equipment_id=equipment.pk, license_id=license_record.pk), actor=test_user)
 
     resp = client.delete(
         f"/api/labs/licenses/{license_record.pk}/actions/assign",
         data={"equipment_id": equipment.pk},
         format="json",
     )
-    assert resp.status_code == 204
-    assert not LicenseAssignment.objects.filter(license=license_record, unassigned_at__isnull=True).exists()
+    assert resp.status_code == 405
+    assert LicenseAssignment.objects.filter(license=license_record, unassigned_at__isnull=True).exists()
 
 
 @pytest.mark.django_db
 def test_unassign_action_releases_license(equipment, license_record, test_user):
-    """Audit F-04: POST .../actions/unassign is the release a generated client can call (no DELETE body)."""
+    """POST .../actions/unassign is the release a generated client can call (no DELETE body)."""
     from rest_framework.test import APIClient
 
     client = APIClient()
@@ -132,3 +131,35 @@ def test_unassign_action_releases_license(equipment, license_record, test_user):
 
     again = client.post(url, {"equipment_id": equipment.pk}, format="json")
     assert again.status_code == 404
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("action", ["assign", "unassign"])
+def test_missing_equipment_in_the_body_is_a_field_error(license_record, test_user, action):
+    """An equipment_id that matches nothing is 422 does_not_exist on that field (VAL-6), not 404."""
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    grant_labs_role(test_user, "coord")
+    client.force_authenticate(user=test_user)
+
+    resp = client.post(
+        f"/api/labs/licenses/{license_record.pk}/actions/{action}", {"equipment_id": 999999}, format="json"
+    )
+    assert resp.status_code == 422, resp.data
+    [detail] = resp.data["error"]["details"]
+    assert (detail["field"], detail["code"]) == ("equipment_id", "does_not_exist")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("action", ["assign", "unassign"])
+def test_missing_license_in_the_url_is_404_even_when_equipment_is_also_missing(test_user, action):
+    """The URL resource is checked before the body field, so a missing license is 404, not 422."""
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    grant_labs_role(test_user, "coord")
+    client.force_authenticate(user=test_user)
+
+    resp = client.post(f"/api/labs/licenses/999999/actions/{action}", {"equipment_id": 999999}, format="json")
+    assert resp.status_code == 404, resp.data

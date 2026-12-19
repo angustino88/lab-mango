@@ -28816,7 +28816,7 @@
     "/api/labs/license-checks/{check_id}/runs": {
       "get": {
         "operationId": "labs_license_checks_runs_retrieve_by_check_id",
-        "description": "The newest run of a check on each computer it reached.",
+        "description": "The newest run of a check on each computer it reached, one page at a time.",
         "parameters": [
           {
             "in": "path",
@@ -28825,6 +28825,23 @@
               "type": "integer"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -28843,7 +28860,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse"
+                  "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -30321,7 +30348,7 @@
     "/api/labs/licenses/{license_id}/actions/assign": {
       "post": {
         "operationId": "labs_licenses_actions_assign_create_by_license_id",
-        "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
+        "description": "Assign a license to an equipment item. Release it with ``POST .../actions/unassign``.",
         "parameters": [
           {
             "in": "path",
@@ -30405,67 +30432,6 @@
             "description": ""
           },
           "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Assign Licenses by License ID"
-      },
-      "delete": {
-        "operationId": "labs_licenses_actions_assign_destroy_by_license_id",
-        "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "license_id",
-            "schema": {
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Licenses"
-        ],
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No response body"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -30572,7 +30538,7 @@
     "/api/labs/licenses/{license_id}/actions/unassign": {
       "post": {
         "operationId": "labs_licenses_actions_unassign_create_by_license_id",
-        "description": "Release a license from equipment.\n\nReplaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send.",
+        "description": "Release a license from equipment.",
         "parameters": [
           {
             "in": "path",
@@ -33111,11 +33077,19 @@
           },
           {
             "in": "query",
-            "name": "from_date",
+            "name": "occurred_at_after",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Events at or after this time (RFC 3339 with offset)."
+          },
+          {
+            "in": "query",
+            "name": "occurred_at_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Events before this time (exclusive, RFC 3339 with offset)."
           },
           {
             "in": "query",
@@ -33140,14 +33114,6 @@
             "schema": {
               "type": "string",
               "minLength": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "to_date",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
             }
           }
         ],
@@ -33383,11 +33349,19 @@
           },
           {
             "in": "query",
-            "name": "from_date",
+            "name": "occurred_at_after",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Events at or after this time (RFC 3339 with offset)."
+          },
+          {
+            "in": "query",
+            "name": "occurred_at_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Events before this time (exclusive, RFC 3339 with offset)."
           },
           {
             "in": "query",
@@ -33395,14 +33369,6 @@
             "schema": {
               "type": "string",
               "minLength": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "to_date",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
             }
           }
         ],
@@ -46727,15 +46693,6 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "Start; default 7 local days ago."
-          },
-          {
-            "in": "query",
             "name": "include_descendants",
             "schema": {
               "type": "boolean",
@@ -46769,6 +46726,22 @@
             "description": "A counter metric key."
           },
           {
+            "in": "query",
+            "name": "observed_at_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Start; default 7 local days ago. RFC 3339 with offset."
+          },
+          {
+            "in": "query",
+            "name": "observed_at_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "End (exclusive); default now. RFC 3339 with offset."
+          },
+          {
             "in": "path",
             "name": "resource_id",
             "schema": {
@@ -46783,15 +46756,6 @@
               "type": "string"
             },
             "required": true
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "End (exclusive); default now."
           }
         ],
         "tags": [
@@ -46857,15 +46821,6 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "Start (inclusive); default 24 h ago."
-          },
-          {
-            "in": "query",
             "name": "include_descendants",
             "schema": {
               "type": "boolean",
@@ -46881,6 +46836,22 @@
               "minLength": 1
             },
             "description": "Comma-separated metric keys, e.g. power_w,temperature_c."
+          },
+          {
+            "in": "query",
+            "name": "observed_at_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Start (inclusive); default 24 h ago. RFC 3339 with offset."
+          },
+          {
+            "in": "query",
+            "name": "observed_at_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "End (exclusive); default now. RFC 3339 with offset."
           },
           {
             "in": "query",
@@ -46911,15 +46882,6 @@
               "type": "string"
             },
             "required": true
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "End (exclusive); default now."
           }
         ],
         "tags": [
@@ -83208,10 +83170,14 @@
           "sequence"
         ]
       },
-      "LicenseCheckRunList": {
+      "LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse": {
         "type": "object",
+        "description": "Base serializer for successful API responses.",
         "properties": {
-          "items": {
+          "meta": {
+            "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta"
+          },
+          "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LicenseCheckRun"
@@ -83219,19 +83185,51 @@
           }
         },
         "required": [
-          "items"
+          "data",
+          "meta"
         ]
       },
-      "LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse": {
+      "LicenseCheckRunListSerializersLicenseCheckRunPagination": {
         "type": "object",
-        "description": "Base serializer for successful API responses.",
         "properties": {
-          "data": {
-            "$ref": "#/components/schemas/LicenseCheckRunList"
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
-          "data"
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "LicenseCheckRunReport": {

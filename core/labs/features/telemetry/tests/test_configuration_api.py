@@ -278,10 +278,25 @@ def test_unplaced_targets_cannot_host_devices(coord):
     assert response.data["error"]["code"] == "telemetry_target_not_located"
 
 
-def test_unknown_target_is_not_found(coord):
+def test_unknown_install_location_is_a_field_error(coord):
+    """A missing resource named in the body is 422 does_not_exist on that field, not 404 (VAL-6)."""
     response = _source(coord, installed_at={"type": "room", "id": 999999})
-    assert response.status_code == 404
-    assert response.data["error"]["code"] == "telemetry_target_not_found"
+    assert response.status_code == 422
+    [detail] = response.data["error"]["details"]
+    assert (detail["field"], detail["code"]) == ("install_location_id", "does_not_exist")
+
+
+def test_server_managed_fields_in_a_write_are_read_only_not_unknown(coord, layout):
+    """BDY-7: a key the server sets, like a device's state, is 422 read_only_field; a stray key stays unknown_field."""
+    source = _source(coord, installed_at={"type": "room", "id": layout["room"].pk})
+    url = f"{BASE}/sources/{source.body['id']}"
+
+    managed = coord.patch(url, {"state": "active"}, format="json")
+    stray = coord.patch(url, {"colour": "red"}, format="json")
+
+    assert managed.status_code == 422 and stray.status_code == 422
+    assert [(d["field"], d["code"]) for d in managed.data["error"]["details"]] == [("state", "read_only_field")]
+    assert [(d["field"], d["code"]) for d in stray.data["error"]["details"]] == [("colour", "unknown_field")]
 
 
 def test_modbus_settings_are_validated_field_by_field(coord, layout):
@@ -407,19 +422,31 @@ def test_discovered_source_is_claimed(coord, layout):
     )
     assert response.status_code == 200, response.data
     assert response.body["state"]["value"] == "claimed"
-    assert (
-        coord.post(
-            f"{BASE}/devices/{discovered.pk}/actions/claim",
-            {
-                "equipment_id": _asset(),
-                "install_location_type": "room",
-                "install_location_id": layout["room"].pk,
-                "modbus": {"network_host": "192.168.50.41"},
-            },
-            format="json",
-        ).status_code
-        == 409
+    again = coord.post(
+        f"{BASE}/devices/{discovered.pk}/actions/claim",
+        {
+            "equipment_id": _asset(),
+            "install_location_type": "room",
+            "install_location_id": layout["room"].pk,
+            "modbus": {"network_host": "192.168.50.41"},
+        },
+        format="json",
     )
+    assert again.status_code == 409
+    assert again.data["error"]["code"] == "invalid_state_transition"  # ACT-3
+
+
+def test_device_role_mismatch_has_its_own_conflict_code(coord, layout):
+    """A gateway on a source route (or vice versa) is telemetry_device_role_mismatch, not invalid_state_transition."""
+    gateway = _gateway(coord, layout["room"])
+    source = _source(coord, installed_at={"type": "room", "id": layout["room"].pk})
+
+    as_source = coord.patch(f"{BASE}/sources/{gateway['id']}", {"manufacturer": "Acme"}, format="json")
+    as_gateway = coord.patch(f"{BASE}/gateways/{source.body['id']}", {"poll_interval_s": 30}, format="json")
+
+    assert as_source.status_code == 409 and as_gateway.status_code == 409
+    assert as_source.data["error"]["code"] == "telemetry_device_role_mismatch"
+    assert as_gateway.data["error"]["code"] == "telemetry_device_role_mismatch"
 
 
 def test_device_list_query_count_is_constant(coord, layout, django_assert_max_num_queries):

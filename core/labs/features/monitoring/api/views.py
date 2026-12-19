@@ -25,8 +25,8 @@ def _filters(query) -> dict:
         "action": query.get("action"),
         "subject_type": query.get("subject_type"),
         "bench_id": query.get("bench_id"),
-        "from_date": query.get("from_date"),
-        "to_date": query.get("to_date"),
+        "occurred_after": query.get("occurred_at_after"),
+        "occurred_before": query.get("occurred_at_before"),
     }
 
 

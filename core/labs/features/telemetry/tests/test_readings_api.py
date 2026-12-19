@@ -59,7 +59,10 @@ def test_history_serves_raw_and_combined_rollups_within_bounds(setup):
         )
     roll_up(resolution="1m", since=timezone.now() - timedelta(minutes=5))
     coord, station = setup["coord"], setup["station"]
-    window = {"from": (base - timedelta(minutes=5)).isoformat(), "to": (base + timedelta(minutes=5)).isoformat()}
+    window = {
+        "observed_at_after": (base - timedelta(minutes=5)).isoformat(),
+        "observed_at_before": (base + timedelta(minutes=5)).isoformat(),
+    }
 
     raw = coord.get(f"{BASE}/targets/station/{station.pk}/history", {**window, "resolution": "raw"})
     assert raw.status_code == 200, raw.body
@@ -80,6 +83,34 @@ def test_history_serves_raw_and_combined_rollups_within_bounds(setup):
     inside = coord.get(f"{BASE}/targets/room/{room}/history", {**window, "include_descendants": "true"})
     assert len(inside.body["series"]) == 1
 
-    too_long = {"from": (base - timedelta(days=3)).isoformat(), "to": base.isoformat(), "resolution": "raw"}
+    too_long = {
+        "observed_at_after": (base - timedelta(days=3)).isoformat(),
+        "observed_at_before": base.isoformat(),
+        "resolution": "raw",
+    }
     refused = coord.get(f"{BASE}/targets/station/{station.pk}/history", too_long)
     assert refused.status_code == 422 and refused.data["error"]["code"] == "telemetry_history_too_large"
+
+
+def test_history_window_uses_qry5_bounds_and_refuses_removed_names(setup):
+    """``observed_at_after`` / ``observed_at_before`` are the only window parameters; ``from`` / ``to`` are removed."""
+    base = timezone.now().replace(second=0, microsecond=0) + timedelta(minutes=1)
+    _ingest(setup, setup["meter_uid"], [IngestReading(setup["power"], Decimal("100"))], at=base + timedelta(seconds=5))
+    coord, station = setup["coord"], setup["station"]
+    url = f"{BASE}/targets/station/{station.pk}/history"
+    start, end = (base - timedelta(minutes=5)).isoformat(), (base + timedelta(minutes=5)).isoformat()
+
+    ok = coord.get(url, {"observed_at_after": start, "observed_at_before": end, "resolution": "raw"})
+    assert ok.status_code == 200, ok.body
+
+    for legacy in ({"from": start}, {"to": end}):
+        refused = coord.get(url, legacy)
+        assert refused.status_code == 400
+        assert refused.data["error"]["code"] == "invalid_query"
+
+    reversed_window = coord.get(url, {"observed_at_after": end, "observed_at_before": start})
+    assert reversed_window.status_code == 400
+    assert reversed_window.data["error"]["details"][0]["code"] == "invalid_range"
+
+    naive = coord.get(url, {"observed_at_after": "2026-12-01T12:00:00"})
+    assert naive.status_code == 400

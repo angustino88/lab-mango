@@ -197,3 +197,46 @@ def test_old_runs_are_purged_but_current_ones_kept(owner):
     assert purge_license_check_runs() == 1
     assert set(LicenseCheckRun.objects.values_list("pk", flat=True)) == {newest.pk, referenced.pk}
     assert not LicenseCheckRun.objects.filter(pk=stale.pk).exists()
+
+
+def test_runs_list_the_newest_run_per_computer_one_page_at_a_time(owner):
+    first, second = ComputingEquipmentFactory(), ComputingEquipmentFactory()
+    check, older = _check_with_run(owner, first)
+    newest = LicenseCheckRun.objects.create(
+        license_check=check,
+        computing=first,
+        agent_uid=uuid.uuid4(),
+        idempotency_key=uuid.uuid4(),
+        content_hash="y",
+        revision=1,
+        sequence=2,
+        status="ok",
+        started_at=timezone.now(),
+        received_at=timezone.now(),
+    )
+    LicenseCheckRun.objects.create(
+        license_check=check,
+        computing=second,
+        agent_uid=uuid.uuid4(),
+        idempotency_key=uuid.uuid4(),
+        content_hash="z",
+        revision=1,
+        sequence=1,
+        status="failed",
+        started_at=timezone.now(),
+        received_at=timezone.now(),
+    )
+    grant_labs_role(owner, "admin")
+    client = APIClient()
+    client.force_authenticate(owner)
+    url = f"/api/labs/license-checks/{check.pk}/runs"
+
+    page = client.get(url, {"page_size": 1})
+    assert page.status_code == 200, page.data
+    assert page.data["meta"]["pagination"]["count"] == 2
+    assert [run["id"] for run in page.data["data"]] == [newest.pk]
+    assert older.pk not in {run["id"] for run in client.get(url).data["data"]}
+
+    assert client.get(url, {"page_size": 0}).status_code == 400
+    assert client.get(url, {"bogus": 1}).status_code == 400
+    assert client.get("/api/labs/license-checks/999999/runs").status_code == 404

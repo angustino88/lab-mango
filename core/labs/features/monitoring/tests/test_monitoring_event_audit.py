@@ -67,13 +67,13 @@ class TestStrictQuery:
         assert response.json()["error"]["code"] == "invalid_query"
 
     def test_malformed_date_is_refused(self, coordinator, two_computers, path):
-        response = coordinator.get(f"{path}?from_date=yesterday")
+        response = coordinator.get(f"{path}?occurred_at_after=yesterday")
         assert response.status_code == 400
 
     def test_valid_filters_still_filter(self, coordinator, two_computers, path):
         first, _ = two_computers
         since = (timezone.now() - timedelta(hours=1)).isoformat()
-        response = coordinator.get(path, {"computing_id": first.pk, "from_date": since})
+        response = coordinator.get(path, {"computing_id": first.pk, "occurred_at_after": since})
         assert response.status_code == 200
         assert [row["computer"]["id"] for row in response.json()["data"]] == [first.pk]
 

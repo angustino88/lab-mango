@@ -27,10 +27,18 @@ RESOURCE_MODELS: dict[str, type[Model]] = {
 }
 
 
-def ensure_target(ref: TargetRef) -> TelemetryTarget:
-    """The target row for a live resource, created on first use."""
+def ensure_target(ref: TargetRef, *, field: str | None = None) -> TelemetryTarget:
+    """The target row for a live resource, created on first use.
+
+    ``field`` names the request field the reference came from: a missing resource is then ``422``
+    ``does_not_exist`` on that field (VAL-6), not a ``404`` for the URL.
+    """
     model = RESOURCE_MODELS.get(ref.type)
     if model is None or not model._default_manager.filter(pk=ref.id).exists():
+        if field is not None:
+            raise ValidationFailed(
+                details={field: DetailMessage(f"No live {ref.type} has this ID.", "does_not_exist")}
+            )
         raise TargetNotFound()
     lookup = {f"{ref.type}_id": ref.id}
     target = TelemetryTarget.objects.filter(**lookup).first()

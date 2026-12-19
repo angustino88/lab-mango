@@ -157,7 +157,7 @@ def history(
     end = end or timezone.now()
     start = start or end - timedelta(hours=24)
     if start >= end:
-        raise HistoryTooLarge("`from` must be before `to`.")
+        raise HistoryTooLarge("The start of the window must be before its end.")
     resolution = _resolution_for(start, end, resolution)
     if end - start > MAX_SPAN[resolution]:
         raise HistoryTooLarge(f"At {resolution} resolution a range may span at most {MAX_SPAN[resolution]}.")

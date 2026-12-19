@@ -136,6 +136,19 @@ class LicenseCreateSerializer(ResourceWriteSerializerMixin, serializers.ModelSer
     ``identifier`` is the license key: accepted here, never returned by any serializer.
     """
 
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = (
+        "id",
+        "uid",
+        "status",
+        "seats_in_use",
+        "assigned_equipment",
+        "image_url",
+        "last_audit",
+        "created_at",
+        "updated_at",
+    )
+
     department_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     group_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     owner_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)

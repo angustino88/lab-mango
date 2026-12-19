@@ -427,8 +427,8 @@ class TargetHistoryAPIView(TelemetryAPIView):
             lambda: readings.history(
                 target_type=target_type,
                 resource_id=resource_id,
-                start=values.get("from"),
-                end=values.get("to"),
+                start=values.get("observed_at_after"),
+                end=values.get("observed_at_before"),
                 resolution=values.get("resolution"),
                 metrics=values.get("metrics"),
                 include_descendants=values.get("include_descendants", False),
@@ -450,8 +450,8 @@ class TargetEnergyAPIView(TelemetryAPIView):
             lambda: energy.consumption(
                 target_type=target_type,
                 resource_id=resource_id,
-                start=values.get("from"),
-                end=values.get("to"),
+                start=values.get("observed_at_after"),
+                end=values.get("observed_at_before"),
                 interval=values["interval"],
                 metric=values["metric"],
                 include_descendants=values["include_descendants"],

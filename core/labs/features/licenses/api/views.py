@@ -206,10 +206,7 @@ class LicenseAssignmentAPIView(FeatureAPIView):
 
 
 class LicenseAssignActionAPIView(FeatureAPIView):
-    """Assign a license to an equipment via action endpoint.
-
-    DELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.
-    """
+    """Assign a license to an equipment item. Release it with ``POST .../actions/unassign``."""
 
     schema_tags = ("Licenses",)
     post_contract = OperationContract(
@@ -220,42 +217,24 @@ class LicenseAssignActionAPIView(FeatureAPIView):
         not_found=ResponseContract.not_found(),
         conflict=ResponseContract.conflict(),
     )
-    delete_contract = OperationContract(
-        request=LicenseAssignmentRequestSerializer,
-        success=ResponseContract.no_content(),
-        bad_request=ResponseContract.bad_request(),
-        validation_error=ResponseContract.problem(status.HTTP_422_UNPROCESSABLE_ENTITY),
-        not_found=ResponseContract.not_found(),
-    )
 
     def handle_post(self, request: Request, license_id: int, *args, **kwargs) -> Response:
         serializer, error = self.validate_request()
         if error is not None:
             return error
         assignment = public.assign_license(
-            AssignLicenseInput(equipment_id=serializer.validated_data["equipment_id"], license_id=license_id),
+            AssignLicenseInput(
+                equipment_id=serializer.validated_data["equipment_id"],
+                license_id=license_id,
+                equipment_field="equipment_id",
+            ),
             actor=request.user,
         )
         return self.respond(assignment)
 
-    def handle_delete(self, request: Request, license_id: int, *args, **kwargs) -> Response:
-        serializer, error = self.validate_request()
-        if error is not None:
-            return error
-        assignment = public.unassign_license(
-            UnassignLicenseInput(equipment_id=serializer.validated_data["equipment_id"], license_id=license_id),
-            actor=request.user,
-        )
-        if assignment is None:
-            return self.respond_problem("not_found")
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
 
 class LicenseUnassignActionAPIView(FeatureAPIView):
-    """Release a license from equipment.
-
-    Replaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send.
-    """
+    """Release a license from equipment."""
 
     schema_tags = ("Licenses",)
     post_contract = OperationContract(
@@ -271,7 +250,11 @@ class LicenseUnassignActionAPIView(FeatureAPIView):
         if error is not None:
             return error
         assignment = public.unassign_license(
-            UnassignLicenseInput(equipment_id=serializer.validated_data["equipment_id"], license_id=license_id),
+            UnassignLicenseInput(
+                equipment_id=serializer.validated_data["equipment_id"],
+                license_id=license_id,
+                equipment_field="equipment_id",
+            ),
             actor=request.user,
         )
         if assignment is None:

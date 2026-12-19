@@ -593,6 +593,10 @@ def _strict_input_errors(serializer: Any, data: Any) -> dict[str, Any]:
     for key, value in data.items():
         field = serializer.fields.get(key)
         if field is None:
+            if key in getattr(serializer, "server_managed_fields", ()):
+                # BDY-7: a server-managed key the write schema leaves out is read-only, not unknown.
+                errors[key] = [ErrorDetail("This field cannot be set.", code="read_only_field")]
+                continue
             errors[key] = [ErrorDetail("Unknown field.", code="unknown_field")]
             continue
         if field.read_only:

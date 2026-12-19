@@ -71,8 +71,8 @@ def test_assigned_equipment_follows_assign_and_unassign(client, catalog, kind):
     assert set(detail["assigned_equipment"][0]) == {"id", "uid", "sku", "name"}
     assert detail["seats_in_use"] == 2
 
-    released = client.delete(
-        f"/api/labs/licenses/{license_record.pk}/actions/assign", {"equipment_id": first.pk}, format="json"
+    released = client.post(
+        f"/api/labs/licenses/{license_record.pk}/actions/unassign", {"equipment_id": first.pk}, format="json"
     )
     assert released.status_code == 204
     after = client.get(f"/api/labs/licenses/{license_record.pk}").data["data"]

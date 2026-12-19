@@ -114,7 +114,13 @@ def test_room_energy_counts_the_feed_meter_once_and_lists_every_meter(setup):
         for minutes, value in points
     )
     roll_up(resolution="1h", since=now - timedelta(minutes=5))
-    query = urlencode({"interval": "hour", "from": base.isoformat(), "to": (base + timedelta(hours=2)).isoformat()})
+    query = urlencode(
+        {
+            "interval": "hour",
+            "observed_at_after": base.isoformat(),
+            "observed_at_before": (base + timedelta(hours=2)).isoformat(),
+        }
+    )
 
     room_energy = setup["coord"].get(f"{BASE}/targets/room/{room.pk}/energy?{query}").body
     assert room_energy["consumption"] == "420.0000"  # the feed alone, not 420 + 300

@@ -71,7 +71,13 @@ def test_counter_rollups_count_every_rise_once_and_survive_a_meter_reset(setup):
     )
     assert deltas == [Decimal("150"), Decimal("50"), Decimal("50")]
 
-    query = urlencode({"interval": "hour", "from": base.isoformat(), "to": (base + timedelta(hours=4)).isoformat()})
+    query = urlencode(
+        {
+            "interval": "hour",
+            "observed_at_after": base.isoformat(),
+            "observed_at_before": (base + timedelta(hours=4)).isoformat(),
+        }
+    )
     response = setup["coord"].get(f"{BASE}/targets/station/{setup['station'].pk}/energy?{query}")
     assert response.status_code == 200, response.body
     body = response.body
@@ -83,7 +89,7 @@ def test_counter_rollups_count_every_rise_once_and_survive_a_meter_reset(setup):
     daily = setup["coord"].get(f"{BASE}/targets/room/{setup['room'].pk}/energy?interval=day").body
     assert sum(Decimal(bucket["value"]) for bucket in daily["buckets"]) == Decimal("250")
 
-    too_long = urlencode({"interval": "hour", "from": (base - timedelta(days=40)).isoformat()})
+    too_long = urlencode({"interval": "hour", "observed_at_after": (base - timedelta(days=40)).isoformat()})
     assert setup["coord"].get(f"{BASE}/targets/room/{setup['room'].pk}/energy?{too_long}").status_code == 422
     gauge = setup["coord"].get(f"{BASE}/targets/room/{setup['room'].pk}/energy?metric=power_w")
     assert gauge.status_code == 422

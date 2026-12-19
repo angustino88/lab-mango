@@ -9,6 +9,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.common.api.summary_serializers import UserReferenceSerializer, embedded_resource
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.common.api.wire_names import relation_name
 from core.labs.features.base.serializers import (
     AppModelSerializer,
@@ -166,7 +167,41 @@ class DeviceProfileSerializer(AppModelSerializer):
         return to_choice_reference(obj.status, DeviceProfileStatus.choices)
 
 
+_DEVICE_SERVER_MANAGED = (
+    "id",
+    "role",
+    "state",
+    "connectivity",
+    "config_version",
+    "config_version_applied",
+    "first_seen_at",
+    "last_seen_at",
+    "last_seen_address",
+    "last_probe",
+    "last_probe_at",
+    "scan_requested_at",
+    "channel_count",
+    "channels",
+    "reported_by",
+    "created_at",
+    "updated_at",
+)
+
+
 class DeviceProfileCreateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = (
+        "id",
+        "status",
+        "version",
+        "approved_at",
+        "channel_count",
+        "created_at",
+        "updated_at",
+        "created_by",
+        "updated_by",
+    )
+
     key = serializers.CharField(max_length=64, help_text="Model code; an existing key gets a new version.")
     protocol = serializers.ChoiceField(choices=DeviceProtocol.choices)
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
@@ -281,6 +316,21 @@ class ChannelsFromProfileSerializer(serializers.Serializer):
 
 
 class ChannelUpdateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = (
+        "id",
+        "label",
+        "source",
+        "metric",
+        "unit",
+        "unit_id",
+        "profile",
+        "measures",
+        "field_device",
+        "created_at",
+        "updated_at",
+    )
+
     is_enabled = serializers.BooleanField(required=False)
     field_device_equipment_id = serializers.IntegerField(required=False, allow_null=True)
 
@@ -477,16 +527,25 @@ class DeviceListQuerySerializer(serializers.Serializer):
 
 
 class GatewayCreateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = _DEVICE_SERVER_MANAGED
+
     equipment_id = serializers.IntegerField(min_value=1, help_text="The gateway PC's inventory asset.")
     kind = serializers.ChoiceField(choices=[(kind.value, kind.label) for kind in GATEWAY_KINDS])
 
 
 class GatewayUpdateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = _DEVICE_SERVER_MANAGED
+
     poll_interval_s = serializers.IntegerField(min_value=1, max_value=3600, required=False)
     push_interval_s = serializers.IntegerField(min_value=1, max_value=3600, required=False)
 
 
 class _SourceWriteSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = _DEVICE_SERVER_MANAGED
+
     modbus = ModbusSettingsInputSerializer(required=False, allow_null=True, default=None)
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
     model = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
@@ -508,6 +567,9 @@ class SourceClaimSerializer(_SourceWriteSerializer):
 
 
 class SourceUpdateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = _DEVICE_SERVER_MANAGED
+
     modbus = ModbusSettingsInputSerializer(
         required=False,
         help_text="Merge patch: only the fields sent change; the others keep their current values.",
@@ -565,19 +627,20 @@ class LatestQuerySerializer(_MeasurementQuerySerializer):
     pass
 
 
-class HistoryQuerySerializer(_MeasurementQuerySerializer):
+class HistoryQuerySerializer(TemporalRangeQueryMixin, _MeasurementQuerySerializer):
+    temporal_range_fields = ("observed_at_after", "observed_at_before")
+
+    observed_at_after = TemporalBoundField(
+        mode="datetime", required=False, help_text="Start (inclusive); default 24 h ago. RFC 3339 with offset."
+    )
+    observed_at_before = TemporalBoundField(
+        mode="datetime", required=False, help_text="End (exclusive); default now. RFC 3339 with offset."
+    )
     resolution = serializers.ChoiceField(
         choices=[("raw", "Raw readings"), *TelemetryRollupResolution.choices],
         required=False,
         help_text="raw (≤ 24 h), 1m (≤ 30 d) or 1h (≤ 2 y); default 1m up to 2 days, else 1h.",
     )
-
-    def get_fields(self):
-        # `from` and `to` are Python keywords, so they are declared here.
-        fields = super().get_fields()
-        fields["from"] = serializers.DateTimeField(required=False, help_text="Start (inclusive); default 24 h ago.")
-        fields["to"] = serializers.DateTimeField(required=False, help_text="End (exclusive); default now.")
-        return fields
 
 
 _METRIC_RELATION = serializers.DictField(help_text="Relation `{id, name}`; `id` is the metric key.")
@@ -669,7 +732,15 @@ class HistorySerializer(serializers.Serializer):
 ENERGY_INTERVALS = [("hour", "Per hour"), ("day", "Per day")]
 
 
-class EnergyQuerySerializer(serializers.Serializer):
+class EnergyQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    temporal_range_fields = ("observed_at_after", "observed_at_before")
+
+    observed_at_after = TemporalBoundField(
+        mode="datetime", required=False, help_text="Start; default 7 local days ago. RFC 3339 with offset."
+    )
+    observed_at_before = TemporalBoundField(
+        mode="datetime", required=False, help_text="End (exclusive); default now. RFC 3339 with offset."
+    )
     interval = serializers.ChoiceField(
         choices=ENERGY_INTERVALS, required=False, default="day", help_text="hour (≤ 31 d) or day (≤ 731 d)."
     )
@@ -677,13 +748,6 @@ class EnergyQuerySerializer(serializers.Serializer):
     include_descendants = serializers.BooleanField(
         required=False, default=True, help_text="Include what is placed inside (default yes)."
     )
-
-    def get_fields(self):
-        # `from` and `to` are Python keywords, so they are declared here.
-        fields = super().get_fields()
-        fields["from"] = serializers.DateTimeField(required=False, help_text="Start; default 7 local days ago.")
-        fields["to"] = serializers.DateTimeField(required=False, help_text="End (exclusive); default now.")
-        return fields
 
 
 class EnergyBucketSerializer(serializers.Serializer):
@@ -774,6 +838,9 @@ class ThresholdSerializer(AppModelSerializer):
 
 
 class _ThresholdBoundsSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields: tuple[str, ...] = ("id", "metric", "target", "created_at", "updated_at")
+
     relative_to = serializers.ChoiceField(
         choices=ThresholdRelativeTo.choices, required=False, allow_blank=True, help_text="Empty: absolute."
     )
@@ -793,7 +860,12 @@ class ThresholdCreateSerializer(_ThresholdBoundsSerializer):
 
 
 class ThresholdUpdateSerializer(_ThresholdBoundsSerializer):
-    pass
+    server_managed_fields = (
+        *_ThresholdBoundsSerializer.server_managed_fields,
+        "metric_id",
+        "target_type",
+        "target_id",
+    )
 
 
 class ThresholdListQuerySerializer(serializers.Serializer):

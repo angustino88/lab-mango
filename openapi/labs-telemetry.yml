@@ -1246,12 +1246,6 @@ paths:
         per hour or day (metering, no cost).
       parameters:
       - in: query
-        name: from
-        schema:
-          type: string
-          format: date-time
-        description: Start; default 7 local days ago.
-      - in: query
         name: include_descendants
         schema:
           type: boolean
@@ -1276,6 +1270,16 @@ paths:
           pattern: ^[-a-zA-Z0-9_]+$
           minLength: 1
         description: A counter metric key.
+      - in: query
+        name: observed_at_after
+        schema:
+          type: string
+        description: Start; default 7 local days ago. RFC 3339 with offset.
+      - in: query
+        name: observed_at_before
+        schema:
+          type: string
+        description: End (exclusive); default now. RFC 3339 with offset.
       - in: path
         name: resource_id
         schema:
@@ -1286,12 +1290,6 @@ paths:
         schema:
           type: string
         required: true
-      - in: query
-        name: to
-        schema:
-          type: string
-          format: date-time
-        description: End (exclusive); default now.
       tags:
       - Telemetry
       security:
@@ -1330,12 +1328,6 @@ paths:
         \ 1h \u2264 2 y, \u2264 50 series, else 422."
       parameters:
       - in: query
-        name: from
-        schema:
-          type: string
-          format: date-time
-        description: Start (inclusive); default 24 h ago.
-      - in: query
         name: include_descendants
         schema:
           type: boolean
@@ -1347,6 +1339,16 @@ paths:
           type: string
           minLength: 1
         description: Comma-separated metric keys, e.g. power_w,temperature_c.
+      - in: query
+        name: observed_at_after
+        schema:
+          type: string
+        description: Start (inclusive); default 24 h ago. RFC 3339 with offset.
+      - in: query
+        name: observed_at_before
+        schema:
+          type: string
+        description: End (exclusive); default now. RFC 3339 with offset.
       - in: query
         name: resolution
         schema:
@@ -1369,12 +1371,6 @@ paths:
         schema:
           type: string
         required: true
-      - in: query
-        name: to
-        schema:
-          type: string
-          format: date-time
-        description: End (exclusive); default now.
       tags:
       - Telemetry
       security:
