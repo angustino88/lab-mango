@@ -279,6 +279,7 @@ class TicketDetailAPIView(ServiceDeskAPIView):
         )
 
     def _update(self, key: str, version: int | None, data: dict[str, Any]) -> Response:
+        assert version is not None  # an edit needs a version: the precondition check answers 428 first
         request = self.request
         cmd = UpdateTicketInput(
             ticket_key=key,
@@ -347,6 +348,7 @@ class TicketTransitionAPIView(ServiceDeskAPIView):
         )
 
     def _transition(self, key: str, version: int | None, data: dict[str, Any]) -> Response:
+        assert version is not None  # a transition needs a version: the precondition check answers 428 first
         request = self.request
         cmd = TransitionTicketInput(
             ticket_key=key,
@@ -870,6 +872,7 @@ class CannedResponseListAPIView(ServiceDeskAPIView):
         query, error = self.validate_query()
         if error is not None:
             return error
+        assert query is not None  # validate_query returns the query when there is no error
         context: dict[str, Any] = {"request": request}
         ticket_key = query.get("ticket")
         if ticket_key:

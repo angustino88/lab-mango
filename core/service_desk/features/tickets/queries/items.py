@@ -75,5 +75,5 @@ def get_config_record[M: Model](model: type[M], record_id: int, *, select_relate
         queryset = queryset.select_related(*select_related)
     record = queryset.filter(pk=record_id).first()
     if record is None:
-        raise RecordNotFoundError(f"{model._meta.verbose_name.capitalize()} {record_id} not found.")
+        raise RecordNotFoundError(f"{str(model._meta.verbose_name).capitalize()} {record_id} not found.")
     return record

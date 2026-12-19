@@ -8,6 +8,7 @@ from uuid import UUID
 from drf_api_contracts import OperationContract, ResponseContract
 from drf_api_contracts.operations import ResponseSet
 from drf_spectacular.utils import OpenApiParameter
+from rest_framework.parsers import BaseParser
 from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -59,7 +60,7 @@ class MergePatchJSONParser(StrictObjectJSONParser):
 
 
 #: Every JSON write parses strictly: UTF-8 objects only, no duplicate keys, no NaN, bounded depth (audit F12).
-JSON_PARSERS = [StrictObjectJSONParser, MergePatchJSONParser]
+JSON_PARSERS: list[type[BaseParser]] = [StrictObjectJSONParser, MergePatchJSONParser]
 _BODYLESS_METHODS = frozenset({"GET", "HEAD", "DELETE"})
 
 
@@ -117,7 +118,7 @@ class ServiceDeskAPIView(AppListAPIView, CommandAPIView):
 
     permission_classes = [IsServiceDeskRequester]
     schema_tags = ("Service Desk",)
-    parser_classes = JSON_PARSERS
+    parser_classes: list[type[BaseParser]] = JSON_PARSERS
     #: Query keys a method reads without a query serializer. Only deprecated routes use it.
     legacy_query_params: ClassVar[Mapping[str, frozenset[str]]] = {}
     #: ``GET``/``DELETE`` methods that still read a body for one release. Only deprecated routes use it.
@@ -138,7 +139,7 @@ class ServiceDeskAPIView(AppListAPIView, CommandAPIView):
 
     def _refuse_unknown_query(self, request: Request) -> None:
         """Query parameters are allowlisted per operation, on reads and writes alike (QRY-1, audit F13)."""
-        method = request.method.lower()
+        method = (request.method or "").lower()
         contract = getattr(type(self), f"{method}_contract", None)
         if contract is None:
             return
@@ -199,7 +200,7 @@ class ServiceDeskAPIView(AppListAPIView, CommandAPIView):
         key = parse_idempotency_key(request.headers.get("Idempotency-Key"))
         if key is None:
             return create()
-        fingerprint = request_fingerprint(request.method, request.path, request.data, request.FILES)
+        fingerprint = request_fingerprint(request.method or "", request.path, request.data, request.FILES)
         responses: list[Response] = []
 
         def run() -> tuple[int, dict[str, Any]]:

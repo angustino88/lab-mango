@@ -62,10 +62,11 @@ def get_comment_for_actor(comment_id: int, actor: Any, *, ticket_key: str | None
         comment = TicketComment.objects.select_related("ticket").filter(pk=comment_id, ticket=ticket).first()
     else:
         comment = TicketComment.objects.select_related("ticket").filter(pk=comment_id).first()
-    hidden = comment is None or not can_view_ticket(actor, comment.ticket)
-    if not hidden and comment.visibility != CommentVisibility.PUBLIC.value and not can_view_internal_notes(actor):
-        hidden = True
-    if hidden:
+    if (
+        comment is None
+        or not can_view_ticket(actor, comment.ticket)
+        or (comment.visibility != CommentVisibility.PUBLIC.value and not can_view_internal_notes(actor))
+    ):
         raise RecordNotFoundError(f"Comment {comment_id} not found.")
     return comment
 
@@ -76,9 +77,10 @@ def get_attachment_for_actor(attachment_id: int, actor: Any, *, ticket_key: str 
     if ticket_key is not None:
         attachments = attachments.filter(ticket=get_ticket_for_actor(ticket_key, actor))
     attachment = attachments.first()
-    hidden = attachment is None or not can_view_ticket(actor, attachment.ticket)
-    if not hidden and attachment.is_restricted and not can_view_restricted_attachments(actor):
-        hidden = True
-    if hidden:
+    if (
+        attachment is None
+        or not can_view_ticket(actor, attachment.ticket)
+        or (attachment.is_restricted and not can_view_restricted_attachments(actor))
+    ):
         raise RecordNotFoundError(f"Attachment {attachment_id} not found.")
     return attachment

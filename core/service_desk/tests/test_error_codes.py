@@ -8,6 +8,7 @@
 """
 
 import re
+from typing import Any
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -41,7 +42,7 @@ def _assert_does_not_exist(res, field):
 @pytest.mark.django_db
 class TestRelationIdsThatPointToNothing:
     def test_ticket_create(self, service_desk_setup, agent_client, requester_user):
-        cases = {
+        cases: dict[str, dict[str, Any]] = {
             "category_id": {"category_id": MISSING_ID},
             "priority_id": {"priority_id": MISSING_ID},
             "on_behalf_of_id": {"on_behalf_of_id": MISSING_ID},

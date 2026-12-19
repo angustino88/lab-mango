@@ -289,7 +289,7 @@ _TicketListFields = type(
 )
 
 
-class TicketListQuerySerializer(TemporalRangeQueryMixin, _TicketListFields):
+class TicketListQuerySerializer(TemporalRangeQueryMixin, _TicketListFields):  # type: ignore[misc,valid-type]
     """Ticket list query: each date pair is a half-open window [after, before) (ADR 003)."""
 
     # The mixin checks one declared pair; the other two are checked the same way below.

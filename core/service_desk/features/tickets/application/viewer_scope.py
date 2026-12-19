@@ -143,7 +143,7 @@ def _with_redacted_snapshots(user: Any, rows: list[TicketActivity]) -> list[Tick
     return result
 
 
-def _ticket_keys_in(row: TicketActivity) -> list[str]:
+def _ticket_keys_in(row: TicketActivity) -> list[str | None]:
     payload = _payload(row)
     if row.event_type in _TICKET_LINK_EVENTS:
         return [payload.get("source"), payload.get("target")]

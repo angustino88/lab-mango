@@ -105,7 +105,7 @@ class CannedResponseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CannedResponse
-        fields = ("id", "title", "body", "team", "is_active", "created_at", "updated_at")
+        fields: tuple[str, ...] = ("id", "title", "body", "team", "is_active", "created_at", "updated_at")
 
 
 class CannedResponseListItemSerializer(CannedResponseSerializer):
