@@ -35,9 +35,9 @@ jobs:
 
       - id: plan
         env:
-          # Manual runs: the input. Automatic runs: repository variable DEPLOY_WORKSPACES (formerly DEPLOY_DEPARTMENTS)
+          # Manual runs: the input. Automatic runs: repository variable DEPLOY_WORKSPACES
           # (comma-separated) when set, otherwise every workspace with encrypted configuration.
-          REQUESTED: ${{ inputs.workspaces || vars.DEPLOY_WORKSPACES || vars.DEPLOY_DEPARTMENTS || 'all' }}
+          REQUESTED: ${{ inputs.workspaces || vars.DEPLOY_WORKSPACES || 'all' }}
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           available=$(for f in .envs/.production/*/.backend.enc; do [ -f "$f" ] && basename "$(dirname "$f")"; done)
