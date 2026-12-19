@@ -1,7 +1,18 @@
 """HTTP response contracts for location endpoints."""
 
 from drf_api_contracts import OperationContract, ResponseContract
+from drf_spectacular.utils import OpenApiParameter
 from rest_framework import status
+
+from core.labs.features.base.idempotency import IDEMPOTENCY_KEY
+
+IF_MATCH = OpenApiParameter(
+    "If-Match",
+    str,
+    OpenApiParameter.HEADER,
+    required=False,
+    description="Optional: the ETag of the resource from its last read. A different current version gets 412.",
+)
 
 
 def operation(
@@ -15,6 +26,8 @@ def operation(
     delete=False,
     bad_request=True,
     validation_error=True,
+    versioned=False,
+    idempotent=False,
 ):
     success = (
         ResponseContract.no_content()
@@ -41,10 +54,18 @@ def operation(
         responses["validation_error"] = ResponseContract.problem(status.HTTP_422_UNPROCESSABLE_ENTITY)
     if request is not None:
         responses["conflict"] = ResponseContract.conflict()
+    parameters = []
+    if versioned and (request is not None or delete):
+        # CON-1: a write may send the ETag it read; a stale one is refused instead of overwriting.
+        parameters.append(IF_MATCH)
+        responses["precondition_failed"] = ResponseContract.problem(status.HTTP_412_PRECONDITION_FAILED)
+    if idempotent:
+        parameters.append(IDEMPOTENCY_KEY)
     return OperationContract(
         request=request,
         query=query,
         success=success,
+        parameters=parameters or None,
         **responses,
     )
 

@@ -346,7 +346,7 @@ def test_dashboard_room_only_returns_models_referenced_by_visible_rows(operator,
     assert floorplan["stations"][0]["type"] == {
         "id": station_type.pk,
         "name": station_type.name,
-        "kind": "generic",
+        "kind": {"value": "generic", "label": "Other / unspecified"},
         "default_rack_units": None,
     }
     assert floorplan["stations"][0]["layout"]["width_mm"] == 1950

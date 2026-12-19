@@ -2,6 +2,7 @@
 
 from drf_api_contracts import OperationContract, ResponseContract
 from rest_framework import status
+from rest_framework.response import Response
 
 from core.common.api.filtering import FilterMetadataMixin, FilterMetadataSerializer
 from core.common.api.options import SizeClass
@@ -15,6 +16,7 @@ from core.labs.features.locations.rooms.application import room_images, services
 from core.labs.features.locations.rooms.queries import selectors
 from core.labs.features.locations.rooms.queries.placement import review_room_placement
 from core.labs.features.locations.rooms.queries.summaries import get_room_status_summary
+from core.labs.models import Room
 
 from .filters import ROOM_FILTERS
 from .serializers import (
@@ -23,6 +25,8 @@ from .serializers import (
     RoomForceDeleteSerializer,
     RoomLifecycleWriteSerializer,
     RoomListQuerySerializer,
+    RoomObservationPageQuerySerializer,
+    RoomObservationPageSerializer,
     RoomObservationSerializer,
     RoomObservationWriteSerializer,
     RoomOptionsQuerySerializer,
@@ -66,7 +70,7 @@ class RoomListCreateAPIView(RoomAPIView):
     read_cache_namespace = "labs:locations"
     read_cache_ttl = 15
     get_contract = operation("RoomList", RoomSerializer, query=with_page_query(RoomListQuerySerializer), many=True)
-    post_contract = operation("RoomCreate", RoomSerializer, request=RoomCreateSerializer, created=True)
+    post_contract = operation("RoomCreate", RoomSerializer, request=RoomCreateSerializer, created=True, idempotent=True)
 
     def handle_get(self, request, **kwargs):
         filters, error = self.validate_query()
@@ -75,7 +79,7 @@ class RoomListCreateAPIView(RoomAPIView):
         return self._execute(lambda: ROOM_FILTERS.apply(selectors.list_rooms(), filters))
 
     def handle_post(self, request, **kwargs):
-        return self._write(services.create_room, project=_room_projection)
+        return self._idempotent(lambda: self._write(services.create_room, project=_room_projection))
 
 
 class RoomFiltersAPIView(FilterMetadataMixin, RoomAPIView):
@@ -89,7 +93,12 @@ class RoomOptionsAPIView(OptionsAPIView):
     """Selector options for rooms (ADR 002)."""
 
     query_serializer = RoomOptionsQuerySerializer
+    schema_description = (
+        "Large room selector: send q or at least one parent filter (building_id, city_id). "
+        "include_ids alone does not satisfy this requirement."
+    )
     size_class = SizeClass.LARGE
+    required_any = ("q", "building_id", "city_id")
     owner = "locations"
     schema_tags = ("Locations",)
 
@@ -99,21 +108,35 @@ class RoomOptionsAPIView(OptionsAPIView):
 
 class RoomDetailAPIView(RoomAPIView):
     get_contract = operation("RoomDetail", RoomSerializer)
-    put_contract = operation("RoomReplace", RoomSerializer, request=RoomUpdateSerializer)
-    patch_contract = operation("RoomUpdate", RoomSerializer, request=RoomUpdateSerializer)
-    delete_contract = operation("RoomDelete", None, delete=True)
+    put_contract = operation("RoomReplace", RoomSerializer, request=RoomUpdateSerializer, versioned=True)
+    patch_contract = operation("RoomUpdate", RoomSerializer, request=RoomUpdateSerializer, versioned=True)
+    delete_contract = operation("RoomDelete", None, delete=True, versioned=True)
 
     def handle_get(self, request, room_id, **kwargs):
-        return self._execute(lambda: selectors.get_room(room_id=room_id))
+        return self._versioned(Room, {"pk": room_id}, lambda: self._execute(lambda: selectors.get_room(room_id=room_id)))
 
     def handle_put(self, request, room_id, **kwargs):
-        return self._write(services.update_room, lookup={"room_id": room_id}, project=_room_projection)
+        return self._versioned(
+            Room,
+            {"pk": room_id},
+            lambda: self._write(services.update_room, lookup={"room_id": room_id}, project=_room_projection),
+        )
 
     def handle_patch(self, request, room_id, **kwargs):
-        return self._write(services.update_room, lookup={"room_id": room_id}, partial=True, project=_room_projection)
+        return self._versioned(
+            Room,
+            {"pk": room_id},
+            lambda: self._write(
+                services.update_room, lookup={"room_id": room_id}, partial=True, project=_room_projection
+            ),
+        )
 
     def handle_delete(self, request, room_id, **kwargs):
-        return self._execute(lambda: services.delete_room(room_id=room_id, actor=request.user), delete=True)
+        return self._versioned(
+            Room,
+            {"pk": room_id},
+            lambda: self._execute(lambda: services.delete_room(room_id=room_id, actor=request.user), delete=True),
+        )
 
 
 class RoomSlotListAPIView(RoomAPIView):
@@ -224,8 +247,13 @@ class RoomHistoryAPIView(RoomAPIView):
 
 
 class RoomObservationListCreateAPIView(RoomAPIView):
-    get_contract = operation(
-        "RoomObservationList", RoomObservationSerializer, query=PageNumberQuerySerializer, many=True
+    get_contract = OperationContract(
+        query=RoomObservationPageQuerySerializer,
+        success=ResponseContract.documented(200, RoomObservationPageSerializer),
+        bad_request=ResponseContract.bad_request(),
+        unauthorized=ResponseContract.unauthorized(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
     )
     post_contract = operation(
         "RoomObservationCreate",
@@ -234,21 +262,35 @@ class RoomObservationListCreateAPIView(RoomAPIView):
         created=True,
         bad_request=True,
         validation_error=True,
+        idempotent=True,
     )
 
     def handle_get(self, request, room_id, **kwargs):
-        _, error = self.validate_query()
+        if "page" in request.query_params:
+            return self.respond_problem(
+                "bad_request",
+                code="invalid_query",
+                errors={"page": ["Room observations page by cursor; send cursor instead of page."]},
+            )
+        query, error = self.validate_query()
         if error is not None:
             return error
-        return self._execute(lambda: selectors.room_observations(room_id=room_id))
+        page = selectors.room_observation_page(room_id=room_id, **(query or {}))
+        pagination = {"page_size": page["page_size"], "next_cursor": page["next_cursor"], "previous_cursor": None}
+        return Response(
+            RoomObservationPageSerializer({"data": page["items"], "meta": {"pagination": pagination}}).data
+        )
 
     def handle_post(self, request, room_id, **kwargs):
-        serializer, error = self.validate_request()
-        if error is not None:
-            return error
-        return self._execute(
-            lambda: services.record_room_observation(room_id=room_id, **serializer.validated_data),
-        )
+        def create():
+            serializer, error = self.validate_request()
+            if error is not None:
+                return error
+            return self._execute(
+                lambda: services.record_room_observation(room_id=room_id, **serializer.validated_data),
+            )
+
+        return self._idempotent(create)
 
 
 class RoomImageAPIView(ResourceImageAPIView):

@@ -102,14 +102,8 @@ paths:
   /api/labs/buildings/options:
     get:
       operationId: labs_buildings_options_retrieve
-      description: 'Shared base view for dropdown selector endpoints (ADR 002).
-
-
-        Validates query parameters, enforces the size class and result cap,
-
-        calls the feature''s query selector, handles ETag generation / 304 Not Modified,
-
-        and returns {"data": [{"id": ..., "sku": ..., "name": ...}]}.'
+      description: 'Large building selector: send q or at least one parent filter
+        (city_id). include_ids alone does not satisfy this requirement.'
       parameters:
       - in: query
         name: city_id
@@ -264,14 +258,8 @@ paths:
   /api/labs/cities/options:
     get:
       operationId: labs_cities_options_retrieve
-      description: 'Shared base view for dropdown selector endpoints (ADR 002).
-
-
-        Validates query parameters, enforces the size class and result cap,
-
-        calls the feature''s query selector, handles ETag generation / 304 Not Modified,
-
-        and returns {"data": [{"id": ..., "sku": ..., "name": ...}]}.'
+      description: 'Large city selector: send q or at least one parent filter (country_id).
+        include_ids alone does not satisfy this requirement.'
       parameters:
       - in: query
         name: country_id
@@ -1161,6 +1149,14 @@ paths:
       operationId: labs_rooms_create
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Optional UUID. A retry with the same key and body within 24
+          hours returns the first answer with Idempotency-Replayed: true; the same
+          key with another body is 422 idempotency_key_reuse.'
       tags:
       - Rooms
       requestBody:
@@ -1263,6 +1259,12 @@ paths:
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: room_id
         schema:
@@ -1322,12 +1324,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Update Rooms by Room ID
     patch:
       operationId: labs_rooms_partial_update_by_room_id
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: room_id
         schema:
@@ -1386,12 +1400,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Update Rooms by Room ID
     delete:
       operationId: labs_rooms_destroy_by_room_id
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: room_id
         schema:
@@ -1418,6 +1444,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
           content:
             application/json:
               schema:
@@ -1849,16 +1881,19 @@ paths:
         image uploads keep their own parsers.
       parameters:
       - in: query
-        name: page
+        name: cursor
         schema:
-          type: integer
-          minimum: 1
+          type: string
+          maxLength: 500
+          minLength: 1
+        description: next_cursor of the previous page.
       - in: query
         name: page_size
         schema:
           type: integer
           maximum: 100
           minimum: 1
+        description: 1 to 100; default 25.
       - in: path
         name: room_id
         schema:
@@ -1874,7 +1909,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RoomObservationListSerializersRoomObservationPaginatedResponse'
+                $ref: '#/components/schemas/RoomObservationPage'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -1894,18 +1935,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
       summary: Get Rooms Observations by Room ID
     post:
       operationId: labs_rooms_observations_create_by_room_id
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Optional UUID. A retry with the same key and body within 24
+          hours returns the first answer with Idempotency-Replayed: true; the same
+          key with another body is 422 idempotency_key_reuse.'
       - in: path
         name: room_id
         schema:
@@ -2256,7 +2298,8 @@ paths:
   /api/labs/rooms/options:
     get:
       operationId: labs_rooms_options_retrieve
-      description: Selector options for rooms (ADR 002).
+      description: 'Large room selector: send q or at least one parent filter (building_id,
+        city_id). include_ids alone does not satisfy this requirement.'
       parameters:
       - in: query
         name: building_id
@@ -2399,6 +2442,14 @@ paths:
       operationId: labs_station_types_create
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Optional UUID. A retry with the same key and body within 24
+          hours returns the first answer with Idempotency-Replayed: true; the same
+          key with another body is 422 idempotency_key_reuse.'
       tags:
       - Stations
       requestBody:
@@ -2501,6 +2552,12 @@ paths:
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: type_id
         schema:
@@ -2559,12 +2616,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Update Station Types by Type ID
     delete:
       operationId: labs_station_types_destroy_by_type_id
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: type_id
         schema:
@@ -2591,6 +2660,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
           content:
             application/json:
               schema:
@@ -2785,6 +2860,14 @@ paths:
       operationId: labs_stations_create
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Optional UUID. A retry with the same key and body within 24
+          hours returns the first answer with Idempotency-Replayed: true; the same
+          key with another body is 422 idempotency_key_reuse.'
       tags:
       - Stations
       requestBody:
@@ -2887,6 +2970,12 @@ paths:
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: station_id
         schema:
@@ -2946,12 +3035,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Update Stations by Station ID
     patch:
       operationId: labs_stations_partial_update_by_station_id
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: station_id
         schema:
@@ -3010,12 +3111,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Update Stations by Station ID
     delete:
       operationId: labs_stations_destroy_by_station_id
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: station_id
         schema:
@@ -3042,6 +3155,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
           content:
             application/json:
               schema:
@@ -3545,6 +3664,13 @@ paths:
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Optional UUID. A retry with the same key and body within 24
+          hours returns the first answer with Idempotency-Replayed: true; the same
+          key with another body is 422 idempotency_key_reuse.'
       - in: path
         name: station_id
         schema:
@@ -3657,6 +3783,12 @@ paths:
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: slot_id
         schema:
@@ -3720,12 +3852,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Update Stations Slots by Station ID Slot ID
     patch:
       operationId: labs_stations_slots_partial_update_by_station_id_slot_id
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: slot_id
         schema:
@@ -3789,12 +3933,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Update Stations Slots by Station ID Slot ID
     delete:
       operationId: labs_stations_slots_destroy_by_station_id_slot_id
       description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
         image uploads keep their own parsers.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: slot_id
         schema:
@@ -3826,6 +3982,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
           content:
             application/json:
               schema:
@@ -3883,6 +4045,12 @@ paths:
       operationId: labs_stations_storage_layout_update_by_station_id
       description: HTTP mapping for domain commands and selector projections.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'Optional: the ETag of the resource from its last read. A different
+          current version gets 412.'
       - in: path
         name: station_id
         schema:
@@ -3906,6 +4074,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3918,13 +4098,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
+        '412':
           content:
             application/json:
               schema:
@@ -3993,7 +4167,8 @@ paths:
   /api/labs/stations/options:
     get:
       operationId: labs_stations_options_retrieve
-      description: Selector options for stations (ADR 002).
+      description: 'Large station selector: send q or at least one parent filter (room_id,
+        station_type_id). include_ids alone does not satisfy this requirement.'
       parameters:
       - in: query
         name: include_ids
@@ -5923,7 +6098,7 @@ components:
         id:
           type: integer
           readOnly: true
-        room:
+        room_id:
           type: integer
           readOnly: true
         observed_at:
@@ -5959,7 +6134,7 @@ components:
       - id
       - observed_at
       - power_usage_w
-      - room
+      - room_id
       - source
       - temperature_c
     RoomObservationCreateSerializersRoomObservationDetailResponse:
@@ -5970,48 +6145,39 @@ components:
           $ref: '#/components/schemas/RoomObservation'
       required:
       - data
-    RoomObservationListSerializersRoomObservationPaginatedResponse:
+    RoomObservationCursor:
       type: object
-      description: Base serializer for successful API responses.
       properties:
-        meta:
-          $ref: '#/components/schemas/RoomObservationListSerializersRoomObservationPaginationMeta'
+        page_size:
+          type: integer
+          minimum: 1
+        next_cursor:
+          type: string
+          nullable: true
+        previous_cursor:
+          type: string
+          nullable: true
+      required:
+      - next_cursor
+      - page_size
+      - previous_cursor
+    RoomObservationPage:
+      type: object
+      properties:
         data:
           type: array
           items:
             $ref: '#/components/schemas/RoomObservation'
+        meta:
+          $ref: '#/components/schemas/RoomObservationPageMeta'
       required:
       - data
       - meta
-    RoomObservationListSerializersRoomObservationPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    RoomObservationListSerializersRoomObservationPaginationMeta:
+    RoomObservationPageMeta:
       type: object
       properties:
         pagination:
-          $ref: '#/components/schemas/RoomObservationListSerializersRoomObservationPagination'
+          $ref: '#/components/schemas/RoomObservationCursor'
       required:
       - pagination
     RoomObservationWrite:
@@ -6379,7 +6545,7 @@ components:
         id:
           type: integer
           readOnly: true
-        room:
+        room_id:
           type: integer
           readOnly: true
         status:
@@ -6402,7 +6568,7 @@ components:
       - created_at
       - id
       - metadata
-      - room
+      - room_id
       - status
     RoomStatusSummary:
       type: object
@@ -7495,7 +7661,7 @@ components:
         id:
           type: integer
           readOnly: true
-        station:
+        station_id:
           type: integer
           readOnly: true
         status:
@@ -7518,7 +7684,7 @@ components:
       - created_at
       - id
       - metadata
-      - station
+      - station_id
       - status
     StationStatusSummary:
       type: object
@@ -7563,8 +7729,9 @@ components:
           type: integer
           nullable: true
         spec_source:
-          type: string
-          description: 'Origin of the compartment spec: visual_model or fallback.'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         compartments:
           type: array
           items:
@@ -7994,8 +8161,9 @@ components:
         node:
           type: string
         kind:
-          type: string
-          description: 'Actuator motion kind: slide or hinge.'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         axis:
           type: string
           description: 'Local motion axis: x, y, or z.'
@@ -8022,8 +8190,9 @@ components:
         id:
           type: string
         kind:
-          type: string
-          description: 'Compartment kind: drawer, shelf, locker, or tray.'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         width_mm:
           type: integer
         depth_mm:

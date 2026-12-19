@@ -13,6 +13,7 @@ from core.labs.features.locations.queries import list_station_options, list_stat
 from core.labs.features.locations.stations.application import services, station_images
 from core.labs.features.locations.stations.queries import selectors
 from core.labs.features.locations.stations.queries.summaries import get_station_status_summary
+from core.labs.models import Station, StationSlot, StationType
 
 from .filters import STATION_FILTERS
 from .serializers import (
@@ -69,7 +70,9 @@ class StationListCreateAPIView(StationAPIView):
     read_cache_namespace = "labs:locations"
     read_cache_ttl = 15
     get_contract = operation("StationList", StationSerializer, query=with_page_query(StationListQuerySerializer), many=True)
-    post_contract = operation("StationCreate", StationSerializer, request=StationCreateSerializer, created=True)
+    post_contract = operation(
+        "StationCreate", StationSerializer, request=StationCreateSerializer, created=True, idempotent=True
+    )
 
     def handle_get(self, request, **kwargs):
         filters, error = self.validate_query()
@@ -80,7 +83,7 @@ class StationListCreateAPIView(StationAPIView):
         )
 
     def handle_post(self, request, **kwargs):
-        return self._write(services.create_station, project=_station_projection)
+        return self._idempotent(lambda: self._write(services.create_station, project=_station_projection))
 
 
 class StationFiltersAPIView(FilterMetadataMixin, StationAPIView):
@@ -90,23 +93,41 @@ class StationFiltersAPIView(FilterMetadataMixin, StationAPIView):
 
 class StationDetailAPIView(StationAPIView):
     get_contract = operation("StationDetail", StationSerializer)
-    put_contract = operation("StationReplace", StationSerializer, request=StationUpdateSerializer)
-    patch_contract = operation("StationUpdate", StationSerializer, request=StationUpdateSerializer)
-    delete_contract = operation("StationDelete", None, delete=True)
+    put_contract = operation("StationReplace", StationSerializer, request=StationUpdateSerializer, versioned=True)
+    patch_contract = operation("StationUpdate", StationSerializer, request=StationUpdateSerializer, versioned=True)
+    delete_contract = operation("StationDelete", None, delete=True, versioned=True)
 
     def handle_get(self, request, station_id, **kwargs):
-        return self._execute(lambda: selectors.get_station(station_id=station_id))
+        return self._versioned(
+            Station, {"pk": station_id}, lambda: self._execute(lambda: selectors.get_station(station_id=station_id))
+        )
 
     def handle_put(self, request, station_id, **kwargs):
-        return self._write(services.update_station, lookup={"station_id": station_id}, project=_station_projection)
+        return self._versioned(
+            Station,
+            {"pk": station_id},
+            lambda: self._write(
+                services.update_station, lookup={"station_id": station_id}, project=_station_projection
+            ),
+        )
 
     def handle_patch(self, request, station_id, **kwargs):
-        return self._write(
-            services.update_station, lookup={"station_id": station_id}, partial=True, project=_station_projection
+        return self._versioned(
+            Station,
+            {"pk": station_id},
+            lambda: self._write(
+                services.update_station, lookup={"station_id": station_id}, partial=True, project=_station_projection
+            ),
         )
 
     def handle_delete(self, request, station_id, **kwargs):
-        return self._execute(lambda: services.delete_station(station_id=station_id, actor=request.user), delete=True)
+        return self._versioned(
+            Station,
+            {"pk": station_id},
+            lambda: self._execute(
+                lambda: services.delete_station(station_id=station_id, actor=request.user), delete=True
+            ),
+        )
 
 
 class StationPlaceAPIView(StationAPIView):
@@ -123,7 +144,7 @@ class StationPlaceAPIView(StationAPIView):
 class StationSlotListCreateAPIView(StationAPIView):
     get_contract = operation("StationSlotList", StationSlotSerializer, query=PageNumberQuerySerializer, many=True)
     post_contract = operation(
-        "StationSlotCreate", StationSlotSerializer, request=StationSlotCreateSerializer, created=True
+        "StationSlotCreate", StationSlotSerializer, request=StationSlotCreateSerializer, created=True, idempotent=True
     )
 
     def handle_get(self, request, station_id, **kwargs):
@@ -137,41 +158,61 @@ class StationSlotListCreateAPIView(StationAPIView):
         return self._execute(read)
 
     def handle_post(self, request, station_id, **kwargs):
-        return self._write(services.create_station_slot, lookup={"station_id": station_id}, project=_slot_projection)
+        return self._idempotent(
+            lambda: self._write(
+                services.create_station_slot, lookup={"station_id": station_id}, project=_slot_projection
+            )
+        )
 
 
 class StationSlotDetailAPIView(StationAPIView):
     get_contract = operation("StationSlotDetail", StationSlotSerializer)
-    put_contract = operation("StationSlotReplace", StationSlotSerializer, request=StationSlotUpdateSerializer)
-    patch_contract = operation("StationSlotUpdate", StationSlotSerializer, request=StationSlotUpdateSerializer)
-    delete_contract = operation("StationSlotDelete", None, delete=True)
+    put_contract = operation(
+        "StationSlotReplace", StationSlotSerializer, request=StationSlotUpdateSerializer, versioned=True
+    )
+    patch_contract = operation(
+        "StationSlotUpdate", StationSlotSerializer, request=StationSlotUpdateSerializer, versioned=True
+    )
+    delete_contract = operation("StationSlotDelete", None, delete=True, versioned=True)
 
     def handle_get(self, request, station_id, slot_id, **kwargs):
         def read():
             selectors.get_station(station_id=station_id)
             return selectors.list_station_slots(station_id=station_id).get(pk=slot_id)
 
-        return self._execute(read)
+        return self._versioned(StationSlot, {"pk": slot_id, "station_id": station_id}, lambda: self._execute(read))
 
     def handle_put(self, request, station_id, slot_id, **kwargs):
-        return self._write(
-            services.update_station_slot,
-            lookup={"station_id": station_id, "slot_id": slot_id},
-            project=_slot_projection,
+        return self._versioned(
+            StationSlot,
+            {"pk": slot_id, "station_id": station_id},
+            lambda: self._write(
+                services.update_station_slot,
+                lookup={"station_id": station_id, "slot_id": slot_id},
+                project=_slot_projection,
+            ),
         )
 
     def handle_patch(self, request, station_id, slot_id, **kwargs):
-        return self._write(
-            services.update_station_slot,
-            lookup={"station_id": station_id, "slot_id": slot_id},
-            partial=True,
-            project=_slot_projection,
+        return self._versioned(
+            StationSlot,
+            {"pk": slot_id, "station_id": station_id},
+            lambda: self._write(
+                services.update_station_slot,
+                lookup={"station_id": station_id, "slot_id": slot_id},
+                partial=True,
+                project=_slot_projection,
+            ),
         )
 
     def handle_delete(self, request, station_id, slot_id, **kwargs):
-        return self._execute(
-            lambda: services.delete_station_slot(station_id=station_id, slot_id=slot_id, actor=request.user),
-            delete=True,
+        return self._versioned(
+            StationSlot,
+            {"pk": slot_id, "station_id": station_id},
+            lambda: self._execute(
+                lambda: services.delete_station_slot(station_id=station_id, slot_id=slot_id, actor=request.user),
+                delete=True,
+            ),
         )
 
 
@@ -224,7 +265,12 @@ class StationOptionsAPIView(OptionsAPIView):
     """Selector options for stations (ADR 002)."""
 
     query_serializer = StationOptionsQuerySerializer
+    schema_description = (
+        "Large station selector: send q or at least one parent filter (room_id, station_type_id). "
+        "include_ids alone does not satisfy this requirement."
+    )
     size_class = SizeClass.LARGE
+    required_any = ("q", "room_id", "station_type_id")
     owner = "locations"
     schema_tags = ("Locations",)
 
@@ -247,7 +293,7 @@ class StationTypeOptionsAPIView(OptionsAPIView):
 class StationTypeListCreateAPIView(StationAPIView):
     get_contract = operation("StationTypeList", StationTypeSerializer, query=PageNumberQuerySerializer, many=True)
     post_contract = operation(
-        "StationTypeCreate", StationTypeSerializer, request=StationTypeWriteSerializer, created=True
+        "StationTypeCreate", StationTypeSerializer, request=StationTypeWriteSerializer, created=True, idempotent=True
     )
 
     def handle_get(self, request, **kwargs):
@@ -257,22 +303,36 @@ class StationTypeListCreateAPIView(StationAPIView):
         return self._execute(selectors.list_station_types)
 
     def handle_post(self, request, **kwargs):
-        return self._write(services.create_station_type)
+        return self._idempotent(lambda: self._write(services.create_station_type))
 
 
 class StationTypeDetailAPIView(StationAPIView):
     get_contract = operation("StationTypeDetail", StationTypeSerializer)
-    patch_contract = operation("StationTypeUpdate", StationTypeSerializer, request=StationTypeWriteSerializer)
-    delete_contract = operation("StationTypeDelete", None, delete=True)
+    patch_contract = operation(
+        "StationTypeUpdate", StationTypeSerializer, request=StationTypeWriteSerializer, versioned=True
+    )
+    delete_contract = operation("StationTypeDelete", None, delete=True, versioned=True)
 
     def handle_get(self, request, type_id, **kwargs):
-        return self._execute(lambda: selectors.get_station_type(type_id=type_id))
+        return self._versioned(
+            StationType, {"pk": type_id}, lambda: self._execute(lambda: selectors.get_station_type(type_id=type_id))
+        )
 
     def handle_patch(self, request, type_id, **kwargs):
-        return self._write(services.update_station_type, lookup={"type_id": type_id}, partial=True)
+        return self._versioned(
+            StationType,
+            {"pk": type_id},
+            lambda: self._write(services.update_station_type, lookup={"type_id": type_id}, partial=True),
+        )
 
     def handle_delete(self, request, type_id, **kwargs):
-        return self._execute(lambda: services.delete_station_type(type_id=type_id, actor=request.user), delete=True)
+        return self._versioned(
+            StationType,
+            {"pk": type_id},
+            lambda: self._execute(
+                lambda: services.delete_station_type(type_id=type_id, actor=request.user), delete=True
+            ),
+        )
 
 
 class StationImageAPIView(ResourceImageAPIView):

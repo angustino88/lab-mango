@@ -112,6 +112,14 @@ paths:
       operationId: labs_service_records_create
       description: Service history (calibration, inspection, maintenance, safety test),
         newest first; record a new event.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Optional UUID. A retry with the same key and body within 24
+          hours returns the first answer with Idempotency-Replayed: true; the same
+          key with another body is 422 idempotency_key_reuse.'
       tags:
       - Maintenance
       requestBody:

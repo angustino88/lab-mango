@@ -20986,8 +20986,9 @@ components:
         rack_unit_height:
           type: integer
         rack_face:
-          type: string
-          description: front or rear.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
       required:
       - rack_face
       - rack_unit
@@ -21196,14 +21197,18 @@ components:
         rack_unit_height:
           type: integer
         rack_face:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         mount_type:
-          type: string
-          description: rails, shelf, ears or zero_u.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         zero_u_side:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           nullable: true
-          description: left or right for a 0U unit, else null.
+          readOnly: true
         depth_mm:
           type: integer
           nullable: true
@@ -21317,11 +21322,13 @@ components:
         orientation_degrees:
           type: integer
         slot_type:
-          type: string
-          description: station, storage, aisle, safety, utility or reserved.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         status:
-          type: string
-          description: usable, blocked or retired.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         reserved_for:
           type: string
           description: Who holds the slot (team or project); empty if free.
@@ -21338,6 +21345,8 @@ components:
       - room_id
       - row_index
       - slot_code
+      - slot_type
+      - status
       - width_mm
       - x_mm
       - y_mm
@@ -21485,14 +21494,15 @@ components:
         name:
           type: string
         kind:
-          type: string
-          description: rack, table, cabinet, shelf or generic. Only rack stations
-            have rack units.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         default_rack_units:
           type: integer
           nullable: true
       required:
       - id
+      - kind
       - name
       x-embedded-resource: true
     MappingVisualModel:
@@ -28130,7 +28140,7 @@ components:
         id:
           type: integer
           readOnly: true
-        room:
+        room_id:
           type: integer
           readOnly: true
         observed_at:
@@ -28166,7 +28176,7 @@ components:
       - id
       - observed_at
       - power_usage_w
-      - room
+      - room_id
       - source
       - temperature_c
     RoomObservationCreateSerializersRoomObservationDetailResponse:
@@ -28177,48 +28187,39 @@ components:
           $ref: '#/components/schemas/RoomObservation'
       required:
       - data
-    RoomObservationListSerializersRoomObservationPaginatedResponse:
+    RoomObservationCursor:
       type: object
-      description: Base serializer for successful API responses.
       properties:
-        meta:
-          $ref: '#/components/schemas/RoomObservationListSerializersRoomObservationPaginationMeta'
+        page_size:
+          type: integer
+          minimum: 1
+        next_cursor:
+          type: string
+          nullable: true
+        previous_cursor:
+          type: string
+          nullable: true
+      required:
+      - next_cursor
+      - page_size
+      - previous_cursor
+    RoomObservationPage:
+      type: object
+      properties:
         data:
           type: array
           items:
             $ref: '#/components/schemas/RoomObservation'
+        meta:
+          $ref: '#/components/schemas/RoomObservationPageMeta'
       required:
       - data
       - meta
-    RoomObservationListSerializersRoomObservationPagination:
-      type: object
-      properties:
-        count:
-          type: integer
-          minimum: 0
-        page:
-          type: integer
-          minimum: 1
-        page_size:
-          type: integer
-          minimum: 1
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
-      required:
-      - count
-      - next
-      - page
-      - page_size
-      - previous
-    RoomObservationListSerializersRoomObservationPaginationMeta:
+    RoomObservationPageMeta:
       type: object
       properties:
         pagination:
-          $ref: '#/components/schemas/RoomObservationListSerializersRoomObservationPagination'
+          $ref: '#/components/schemas/RoomObservationCursor'
       required:
       - pagination
     RoomObservationWrite:
@@ -28586,7 +28587,7 @@ components:
         id:
           type: integer
           readOnly: true
-        room:
+        room_id:
           type: integer
           readOnly: true
         status:
@@ -28609,7 +28610,7 @@ components:
       - created_at
       - id
       - metadata
-      - room
+      - room_id
       - status
     RoomStatusSummary:
       type: object
@@ -30895,7 +30896,7 @@ components:
         id:
           type: integer
           readOnly: true
-        station:
+        station_id:
           type: integer
           readOnly: true
         status:
@@ -30918,7 +30919,7 @@ components:
       - created_at
       - id
       - metadata
-      - station
+      - station_id
       - status
     StationStatusSummary:
       type: object
@@ -30963,8 +30964,9 @@ components:
           type: integer
           nullable: true
         spec_source:
-          type: string
-          description: 'Origin of the compartment spec: visual_model or fallback.'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         compartments:
           type: array
           items:
@@ -31478,8 +31480,9 @@ components:
         node:
           type: string
         kind:
-          type: string
-          description: 'Actuator motion kind: slide or hinge.'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         axis:
           type: string
           description: 'Local motion axis: x, y, or z.'
@@ -31506,8 +31509,9 @@ components:
         id:
           type: string
         kind:
-          type: string
-          description: 'Compartment kind: drawer, shelf, locker, or tray.'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         width_mm:
           type: integer
         depth_mm:

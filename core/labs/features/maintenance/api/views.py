@@ -15,6 +15,7 @@ from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PAGE_QUERY_PARAMS, with_page_query
 from core.common.api.strict_json import StrictObjectJSONParser
 from core.labs.features.base import CommandAPIView, operation
+from core.labs.features.base.idempotency import IDEMPOTENCY_KEY, idempotent_create
 from core.labs.features.maintenance import queries
 from core.labs.features.maintenance.application import (
     CERTIFICATE_CONTENT_TYPES,
@@ -59,7 +60,11 @@ class ServiceRecordListCreateAPIView(ServiceRecordAPIView):
         many=True,
     )
     post_contract = operation(
-        "ServiceRecordCreate", ServiceRecordSerializer, request=ServiceRecordCreateSerializer, created=True
+        "ServiceRecordCreate",
+        ServiceRecordSerializer,
+        request=ServiceRecordCreateSerializer,
+        created=True,
+        parameters=[IDEMPOTENCY_KEY],
     )
 
     def handle_get(self, request, **kwargs):
@@ -69,11 +74,14 @@ class ServiceRecordListCreateAPIView(ServiceRecordAPIView):
         return self._execute(lambda: queries.list_service_records(**_selector_filters(filters)))
 
     def handle_post(self, request, **kwargs):
-        serializer, error = self.validate_request()
-        if error is not None:
-            return error
-        command = RecordServiceInput(**(serializer.validated_data if serializer is not None else {}))
-        return self._execute(lambda: record_service(command, actor=self.acting_user), project=_project)
+        def create():
+            serializer, error = self.validate_request()
+            if error is not None:
+                return error
+            command = RecordServiceInput(**(serializer.validated_data if serializer is not None else {}))
+            return self._execute(lambda: record_service(command, actor=self.acting_user), project=_project)
+
+        return idempotent_create(request, create)
 
 
 class ServiceRecordDueListAPIView(ServiceRecordAPIView):
