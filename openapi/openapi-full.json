@@ -65680,7 +65680,8 @@
             "minimum": 0
           },
           "is_active": {
-            "type": "boolean"
+            "type": "boolean",
+            "default": true
           },
           "created_at": {
             "type": "string",
@@ -89257,7 +89258,8 @@
             "type": "boolean"
           },
           "is_active": {
-            "type": "boolean"
+            "type": "boolean",
+            "default": true
           },
           "created_at": {
             "type": "string",
@@ -99624,7 +99626,8 @@
             "readOnly": true
           },
           "is_active": {
-            "type": "boolean"
+            "type": "boolean",
+            "default": true
           },
           "created_at": {
             "type": "string",
