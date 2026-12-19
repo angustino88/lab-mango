@@ -52653,6 +52653,17 @@
       "post": {
         "operationId": "service_desk_tickets_create",
         "description": "List service desk tickets with rich filtering, or create a new service desk ticket.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID replay key, kept for 24 hours per caller. A retry with the same request returns the first response with `Idempotency-Replayed: true`; another request with the same key returns 422 `idempotency_key_reuse`."
+          }
+        ],
         "tags": [
           "Service Desk"
         ],
@@ -52686,6 +52697,19 @@
         ],
         "responses": {
           "201": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              },
+              "Idempotency-Replayed": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -52776,6 +52800,14 @@
         ],
         "responses": {
           "200": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -52823,6 +52855,14 @@
         "description": "Retrieve full ticket projection or update mutable fields.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket's current ETag (or `*`). A stale value returns 412. Replaces the body `version`, which still works for one release; with neither, a write that needs a version returns 428."
+          },
+          {
             "in": "path",
             "name": "key",
             "schema": {
@@ -52863,6 +52903,14 @@
         ],
         "responses": {
           "200": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -52921,6 +52969,26 @@
               }
             },
             "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Update Service Desk Tickets by Key"
@@ -52931,6 +52999,14 @@
         "operationId": "service_desk_tickets_actions_assign_create_by_key",
         "description": "Assign or reassign a service desk ticket to an agent.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket's current ETag (or `*`). A stale value returns 412. Replaces the body `version`, which still works for one release; with neither, a write that needs a version returns 428."
+          },
           {
             "in": "path",
             "name": "key",
@@ -52973,6 +53049,14 @@
         ],
         "responses": {
           "200": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -53023,6 +53107,26 @@
             "description": ""
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
             "content": {
               "application/json": {
                 "schema": {
@@ -53152,6 +53256,14 @@
         "description": "Execute a validated lifecycle status transition on a ticket.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket's current ETag (or `*`). A stale value returns 412. Replaces the body `version`, which still works for one release; with neither, a write that needs a version returns 428."
+          },
+          {
             "in": "path",
             "name": "key",
             "schema": {
@@ -53193,6 +53305,14 @@
         ],
         "responses": {
           "200": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -53243,6 +53363,26 @@
             "description": ""
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
             "content": {
               "application/json": {
                 "schema": {
@@ -53332,6 +53472,15 @@
         "description": "Upload a file attachment to a ticket.",
         "parameters": [
           {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID replay key, kept for 24 hours per caller. A retry with the same request returns the first response with `Idempotency-Replayed: true`; another request with the same key returns 422 `idempotency_key_reuse`."
+          },
+          {
             "in": "path",
             "name": "key",
             "schema": {
@@ -53368,6 +53517,13 @@
         ],
         "responses": {
           "201": {
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -53576,6 +53732,15 @@
         "description": "List comments visible to current actor, or post a new comment.",
         "parameters": [
           {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID replay key, kept for 24 hours per caller. A retry with the same request returns the first response with `Idempotency-Replayed: true`; another request with the same key returns 422 `idempotency_key_reuse`."
+          },
+          {
             "in": "path",
             "name": "key",
             "schema": {
@@ -53617,6 +53782,13 @@
         ],
         "responses": {
           "201": {
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -88911,7 +89083,8 @@
         "type": "object",
         "properties": {
           "version": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Deprecated: send If-Match with the ticket's ETag instead."
           },
           "subject": {
             "type": "string",
@@ -101500,7 +101673,8 @@
           },
           "version": {
             "type": "integer",
-            "nullable": true
+            "nullable": true,
+            "description": "Deprecated: send If-Match with the ticket's ETag instead."
           }
         },
         "required": [
@@ -101795,6 +101969,7 @@
           "idempotency_key": {
             "type": "string",
             "nullable": true,
+            "description": "Deprecated: send the Idempotency-Key header instead.",
             "maxLength": 128
           }
         },
@@ -102116,6 +102291,11 @@
             "maximum": 2147483647,
             "minimum": 0
           },
+          "etag": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Send as If-Match to change this ticket (RW-5)."
+          },
           "resource_links": {
             "type": "array",
             "items": {
@@ -102161,6 +102341,7 @@
           "created_at",
           "created_by",
           "description",
+          "etag",
           "id",
           "is_status_final",
           "is_watching",
@@ -102630,7 +102811,8 @@
             "type": "integer"
           },
           "version": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Deprecated: send If-Match with the ticket's ETag instead."
           },
           "reason": {
             "type": "string",
@@ -102657,8 +102839,7 @@
           }
         },
         "required": [
-          "to_status_id",
-          "version"
+          "to_status_id"
         ]
       },
       "TicketTransitionSerializersTicketDetailDetailResponse": {

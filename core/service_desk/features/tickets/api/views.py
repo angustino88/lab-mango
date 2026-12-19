@@ -24,7 +24,14 @@ from core.service_desk.exceptions import (
     RecordNotFoundError,
     TicketNotFoundError,
 )
-from core.service_desk.features.tickets.api.base import ServiceDeskAPIView, operation
+from core.service_desk.features.tickets.api.base import (
+    TICKET_ETAG,
+    ServiceDeskAPIView,
+    keyed_operation,
+    operation,
+    versioned_operation,
+    with_ticket_etag,
+)
 from core.service_desk.features.tickets.api.filters import TICKET_FILTERS, TicketListQuerySerializer
 from core.service_desk.features.tickets.api.permissions import IsServiceDeskAdmin, IsServiceDeskAgent
 from core.service_desk.features.tickets.api.serializers import (
@@ -181,8 +188,12 @@ class TicketListCreateAPIView(ServiceDeskAPIView):
     """List service desk tickets with rich filtering, or create a new service desk ticket."""
 
     get_contract = operation("TicketList", TicketListSerializer, query=TicketListQuerySerializer, many=True)
-    post_contract = operation(
-        "TicketCreate", TicketDetailSerializer, request=TicketCreateRequestSerializer, created=True
+    post_contract = keyed_operation(
+        "TicketCreate",
+        TicketDetailSerializer,
+        request=TicketCreateRequestSerializer,
+        created=True,
+        parameters=[TICKET_ETAG],
     )
 
     def created_location_path(self, payload: Mapping[str, Any]) -> str:
@@ -224,17 +235,22 @@ class TicketListCreateAPIView(ServiceDeskAPIView):
             parent_key=data.get("parent_key"),
             watcher_ids=tuple(data.get("watcher_ids", ())),
         )
-        return self._execute(
-            lambda: create_ticket(cmd, actor=request.user),
-            project=lambda ticket: get_ticket_by_key(ticket.key, viewer=request.user, include_workflow=True),
+        return with_ticket_etag(
+            self.keyed_create(
+                request,
+                lambda: self._execute(
+                    lambda: create_ticket(cmd, actor=request.user),
+                    project=lambda ticket: get_ticket_by_key(ticket.key, viewer=request.user, include_workflow=True),
+                ),
+            )
         )
 
 
 class TicketDetailAPIView(ServiceDeskAPIView):
     """Retrieve full ticket projection or update mutable fields."""
 
-    get_contract = operation("TicketDetail", TicketDetailSerializer)
-    patch_contract = operation("TicketUpdate", TicketDetailSerializer, request=TicketUpdateRequestSerializer)
+    get_contract = operation("TicketDetail", TicketDetailSerializer, parameters=[TICKET_ETAG])
+    patch_contract = versioned_operation("TicketUpdate", TicketDetailSerializer, request=TicketUpdateRequestSerializer)
 
     def _get_ticket_or_raise(self, key: str):
         ticket = get_ticket_by_key(key, viewer=self.request.user, include_workflow=True)
@@ -243,16 +259,22 @@ class TicketDetailAPIView(ServiceDeskAPIView):
         return ticket
 
     def handle_get(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
-        return self._execute(lambda: self._get_ticket_or_raise(key))
+        return with_ticket_etag(self._execute(lambda: self._get_ticket_or_raise(key)))
 
     def handle_patch(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
         if error is not None:
             return error
         data = serializer.validated_data
+        return self.versioned_write(
+            request, key, data.get("version"), lambda version: self._update(key, version, data)
+        )
+
+    def _update(self, key: str, version: int | None, data: dict[str, Any]) -> Response:
+        request = self.request
         cmd = UpdateTicketInput(
             ticket_key=key,
-            version=data["version"],
+            version=version,
             subject=data.get("subject"),
             description=data.get("description"),
             category_id=data.get("category_id"),
@@ -278,38 +300,47 @@ class TicketDetailAPIView(ServiceDeskAPIView):
 class TicketAssignAPIView(ServiceDeskAPIView):
     """Assign or reassign a service desk ticket to an agent."""
 
-    post_contract = operation("TicketAssign", TicketDetailSerializer, request=TicketAssignRequestSerializer)
+    post_contract = versioned_operation("TicketAssign", TicketDetailSerializer, request=TicketAssignRequestSerializer)
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
         if error is not None:
             return error
         data = serializer.validated_data
-        cmd = AssignTicketInput(
-            ticket_key=key,
-            assignee_id=data["assignee_id"],
-            version=data.get("version"),
-        )
-        return self._execute(
-            lambda: assign_ticket(cmd, actor=request.user),
-            project=lambda ticket: get_ticket_by_key(ticket.key, viewer=request.user, include_workflow=True),
-        )
+
+        def assign(version: int | None) -> Response:
+            cmd = AssignTicketInput(ticket_key=key, assignee_id=data["assignee_id"], version=version)
+            return self._execute(
+                lambda: assign_ticket(cmd, actor=request.user),
+                project=lambda ticket: get_ticket_by_key(ticket.key, viewer=request.user, include_workflow=True),
+            )
+
+        # Assign keeps last-write-wins when neither If-Match nor version is sent (WRT-12, documented).
+        return self.versioned_write(request, key, data.get("version"), assign, required=False)
 
 
 class TicketTransitionAPIView(ServiceDeskAPIView):
     """Execute a validated lifecycle status transition on a ticket."""
 
-    post_contract = operation("TicketTransition", TicketDetailSerializer, request=TicketTransitionRequestSerializer)
+    post_contract = versioned_operation(
+        "TicketTransition", TicketDetailSerializer, request=TicketTransitionRequestSerializer
+    )
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
         if error is not None:
             return error
         data = serializer.validated_data
+        return self.versioned_write(
+            request, key, data.get("version"), lambda version: self._transition(key, version, data)
+        )
+
+    def _transition(self, key: str, version: int | None, data: dict[str, Any]) -> Response:
+        request = self.request
         cmd = TransitionTicketInput(
             ticket_key=key,
             to_status_id=data["to_status_id"],
-            version=data["version"],
+            version=version,
             reason=data.get("reason", ""),
             resolution_summary=data.get("resolution_summary", ""),
             root_cause=data.get("root_cause", ""),
@@ -371,7 +402,7 @@ class TicketCommentListCreateAPIView(ServiceDeskAPIView):
     """List comments visible to current actor, or post a new comment."""
 
     get_contract = operation("TicketCommentList", TicketCommentSerializer, many=True)
-    post_contract = operation(
+    post_contract = keyed_operation(
         "TicketCommentCreate", TicketCommentSerializer, request=CommentCreateRequestSerializer, created=True
     )
 
@@ -395,7 +426,7 @@ class TicketCommentListCreateAPIView(ServiceDeskAPIView):
             body=data["body"],
             visibility=data.get("visibility", CommentVisibility.PUBLIC.value),
         )
-        return self._execute(lambda: add_comment(cmd, actor=request.user))
+        return self.keyed_create(request, lambda: self._execute(lambda: add_comment(cmd, actor=request.user)))
 
 
 class TicketCommentDetailAPIView(ServiceDeskAPIView):
@@ -450,7 +481,7 @@ class TicketAttachmentListCreateAPIView(ServiceDeskAPIView):
     """Upload a file attachment to a ticket."""
 
     parser_classes = [MultiPartParser, FormParser]
-    post_contract = operation(
+    post_contract = keyed_operation(
         "TicketAttachmentCreate",
         TicketAttachmentSerializer,
         request=AttachmentUploadRequestSerializer,
@@ -472,7 +503,7 @@ class TicketAttachmentListCreateAPIView(ServiceDeskAPIView):
             comment_id=data.get("comment_id"),
             is_restricted=data.get("is_restricted", False),
         )
-        return self._execute(lambda: add_attachment(cmd, actor=request.user))
+        return self.keyed_create(request, lambda: self._execute(lambda: add_attachment(cmd, actor=request.user)))
 
 
 class TicketAttachmentDetailAPIView(ServiceDeskAPIView):

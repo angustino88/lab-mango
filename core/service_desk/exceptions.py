@@ -65,6 +65,20 @@ class ConcurrencyConflictError(VersionConflict, ServiceDeskError):
     """Raised when optimistic lock verification fails due to concurrent modifications."""
 
 
+class TicketPreconditionRequiredError(Conflict, ServiceDeskError):
+    """Raised when a ticket write carries neither ``If-Match`` nor a body ``version`` (WRT-9)."""
+
+    code = "precondition_required"
+    status_code = 428
+
+
+class TicketPreconditionFailedError(Conflict, ServiceDeskError):
+    """Raised when ``If-Match`` does not name the ticket's current ``ETag`` (WRT-9)."""
+
+    code = "precondition_failed"
+    status_code = 412
+
+
 class CommentEditWindowExpiredError(ServiceDeskError):
     """Raised when attempting to edit or delete a comment after its edit window closed."""
 

@@ -199111,7 +199111,18 @@
       "tags": [
         "Service Desk"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": false,
+          "description": "UUID replay key, kept for 24 hours per caller. A retry with the same request returns the first response with `Idempotency-Replayed: true`; another request with the same key returns 422 `idempotency_key_reuse`.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
@@ -199286,6 +199297,7 @@
             "idempotency_key": {
               "type": "string",
               "nullable": true,
+              "description": "Deprecated: send the Idempotency-Key header instead.",
               "maxLength": 128
             }
           },
@@ -199647,6 +199659,11 @@
                     "maximum": 2147483647,
                     "minimum": 0
                   },
+                  "etag": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Send as If-Match to change this ticket (RW-5)."
+                  },
                   "resource_links": {
                     "type": "array",
                     "items": {
@@ -199702,6 +199719,7 @@
                   "created_at",
                   "created_by",
                   "description",
+                  "etag",
                   "id",
                   "is_status_final",
                   "is_watching",
@@ -199788,6 +199806,7 @@
               "csat_submitted_at": "2026-10-20T12:00:00Z",
               "sla": {},
               "version": 1,
+              "etag": "string",
               "resource_links": [
                 {}
               ],
@@ -200819,6 +200838,11 @@
                     "maximum": 2147483647,
                     "minimum": 0
                   },
+                  "etag": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Send as If-Match to change this ticket (RW-5)."
+                  },
                   "resource_links": {
                     "type": "array",
                     "items": {
@@ -200874,6 +200898,7 @@
                   "created_at",
                   "created_by",
                   "description",
+                  "etag",
                   "id",
                   "is_status_final",
                   "is_watching",
@@ -200960,6 +200985,7 @@
               "csat_submitted_at": "2026-10-20T12:00:00Z",
               "sla": {},
               "version": 1,
+              "etag": "string",
               "resource_links": [
                 {}
               ],
@@ -201147,6 +201173,15 @@
       ],
       "parameters": [
         {
+          "name": "If-Match",
+          "in": "header",
+          "required": false,
+          "description": "The ticket's current ETag (or `*`). A stale value returns 412. Replaces the body `version`, which still works for one release; with neither, a write that needs a version returns 428.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "name": "key",
           "in": "path",
           "required": true,
@@ -201169,7 +201204,8 @@
           "type": "object",
           "properties": {
             "version": {
-              "type": "integer"
+              "type": "integer",
+              "description": "Deprecated: send If-Match with the ticket's ETag instead."
             },
             "subject": {
               "type": "string",
@@ -201600,6 +201636,11 @@
                     "maximum": 2147483647,
                     "minimum": 0
                   },
+                  "etag": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Send as If-Match to change this ticket (RW-5)."
+                  },
                   "resource_links": {
                     "type": "array",
                     "items": {
@@ -201655,6 +201696,7 @@
                   "created_at",
                   "created_by",
                   "description",
+                  "etag",
                   "id",
                   "is_status_final",
                   "is_watching",
@@ -201741,6 +201783,7 @@
               "csat_submitted_at": "2026-10-20T12:00:00Z",
               "sla": {},
               "version": 1,
+              "etag": "string",
               "resource_links": [
                 {}
               ],
@@ -202020,6 +202063,112 @@
               "request_id": "string"
             }
           }
+        },
+        "412": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "428": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
         }
       }
     },
@@ -202033,6 +202182,15 @@
         "Service Desk"
       ],
       "parameters": [
+        {
+          "name": "If-Match",
+          "in": "header",
+          "required": false,
+          "description": "The ticket's current ETag (or `*`). A stale value returns 412. Replaces the body `version`, which still works for one release; with neither, a write that needs a version returns 428.",
+          "schema": {
+            "type": "string"
+          }
+        },
         {
           "name": "key",
           "in": "path",
@@ -202061,7 +202219,8 @@
             },
             "version": {
               "type": "integer",
-              "nullable": true
+              "nullable": true,
+              "description": "Deprecated: send If-Match with the ticket's ETag instead."
             }
           },
           "required": [
@@ -202394,6 +202553,11 @@
                     "maximum": 2147483647,
                     "minimum": 0
                   },
+                  "etag": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Send as If-Match to change this ticket (RW-5)."
+                  },
                   "resource_links": {
                     "type": "array",
                     "items": {
@@ -202449,6 +202613,7 @@
                   "created_at",
                   "created_by",
                   "description",
+                  "etag",
                   "id",
                   "is_status_final",
                   "is_watching",
@@ -202535,6 +202700,7 @@
               "csat_submitted_at": "2026-10-20T12:00:00Z",
               "sla": {},
               "version": 1,
+              "etag": "string",
               "resource_links": [
                 {}
               ],
@@ -202763,6 +202929,112 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "412": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "428": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -203189,6 +203461,11 @@
                     "maximum": 2147483647,
                     "minimum": 0
                   },
+                  "etag": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Send as If-Match to change this ticket (RW-5)."
+                  },
                   "resource_links": {
                     "type": "array",
                     "items": {
@@ -203244,6 +203521,7 @@
                   "created_at",
                   "created_by",
                   "description",
+                  "etag",
                   "id",
                   "is_status_final",
                   "is_watching",
@@ -203330,6 +203608,7 @@
               "csat_submitted_at": "2026-10-20T12:00:00Z",
               "sla": {},
               "version": 1,
+              "etag": "string",
               "resource_links": [
                 {}
               ],
@@ -203623,6 +203902,15 @@
       ],
       "parameters": [
         {
+          "name": "If-Match",
+          "in": "header",
+          "required": false,
+          "description": "The ticket's current ETag (or `*`). A stale value returns 412. Replaces the body `version`, which still works for one release; with neither, a write that needs a version returns 428.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "name": "key",
           "in": "path",
           "required": true,
@@ -203648,7 +203936,8 @@
               "type": "integer"
             },
             "version": {
-              "type": "integer"
+              "type": "integer",
+              "description": "Deprecated: send If-Match with the ticket's ETag instead."
             },
             "reason": {
               "type": "string",
@@ -203693,8 +203982,7 @@
             }
           },
           "required": [
-            "to_status_id",
-            "version"
+            "to_status_id"
           ]
         },
         "example_payload": {
@@ -204027,6 +204315,11 @@
                     "maximum": 2147483647,
                     "minimum": 0
                   },
+                  "etag": {
+                    "type": "string",
+                    "readOnly": true,
+                    "description": "Send as If-Match to change this ticket (RW-5)."
+                  },
                   "resource_links": {
                     "type": "array",
                     "items": {
@@ -204082,6 +204375,7 @@
                   "created_at",
                   "created_by",
                   "description",
+                  "etag",
                   "id",
                   "is_status_final",
                   "is_watching",
@@ -204168,6 +204462,7 @@
               "csat_submitted_at": "2026-10-20T12:00:00Z",
               "sla": {},
               "version": 1,
+              "etag": "string",
               "resource_links": [
                 {}
               ],
@@ -204396,6 +204691,112 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "412": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "428": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -204711,6 +205112,16 @@
         "Service Desk"
       ],
       "parameters": [
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": false,
+          "description": "UUID replay key, kept for 24 hours per caller. A retry with the same request returns the first response with `Idempotency-Replayed: true`; another request with the same key returns 422 `idempotency_key_reuse`.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
         {
           "name": "key",
           "in": "path",
@@ -205581,6 +205992,16 @@
         "Service Desk"
       ],
       "parameters": [
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": false,
+          "description": "UUID replay key, kept for 24 hours per caller. A retry with the same request returns the first response with `Idempotency-Replayed: true`; another request with the same key returns 422 `idempotency_key_reuse`.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
         {
           "name": "key",
           "in": "path",

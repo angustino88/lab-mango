@@ -23833,6 +23833,7 @@ components:
       properties:
         version:
           type: integer
+          description: 'Deprecated: send If-Match with the ticket''s ETag instead.'
         subject:
           type: string
           maxLength: 200
@@ -33331,6 +33332,7 @@ components:
         version:
           type: integer
           nullable: true
+          description: 'Deprecated: send If-Match with the ticket''s ETag instead.'
       required:
       - assignee_id
     TicketAssignSerializersTicketDetailDetailResponse:
@@ -33536,6 +33538,7 @@ components:
         idempotency_key:
           type: string
           nullable: true
+          description: 'Deprecated: send the Idempotency-Key header instead.'
           maxLength: 128
       required:
       - description
@@ -33744,6 +33747,10 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        etag:
+          type: string
+          readOnly: true
+          description: Send as If-Match to change this ticket (RW-5).
         resource_links:
           type: array
           items:
@@ -33780,6 +33787,7 @@ components:
       - created_at
       - created_by
       - description
+      - etag
       - id
       - is_status_final
       - is_watching
@@ -34105,6 +34113,7 @@ components:
           type: integer
         version:
           type: integer
+          description: 'Deprecated: send If-Match with the ticket''s ETag instead.'
         reason:
           type: string
           default: ''
@@ -34121,7 +34130,6 @@ components:
           - $ref: '#/components/schemas/BlankEnum'
       required:
       - to_status_id
-      - version
     TicketTransitionSerializersTicketDetailDetailResponse:
       type: object
       description: Base serializer for successful API responses.

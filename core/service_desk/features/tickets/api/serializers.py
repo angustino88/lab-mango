@@ -465,6 +465,7 @@ class TicketDetailSerializer(serializers.ModelSerializer):
     resolved_by = UserReferenceSerializer(read_only=True, allow_null=True)
     team = TeamSummarySerializer(read_only=True, allow_null=True)
     labels = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
+    etag = serializers.CharField(read_only=True, help_text="Send as If-Match to change this ticket (RW-5).")
     parent = TicketRefSerializer(read_only=True, allow_null=True)
     children = TicketRefSerializer(many=True, read_only=True)
     ticket_links = serializers.SerializerMethodField()
@@ -530,6 +531,7 @@ class TicketDetailSerializer(serializers.ModelSerializer):
             "csat_submitted_at",
             "sla",
             "version",
+            "etag",
             "resource_links",
             "comments",
             "attachments",
@@ -641,11 +643,18 @@ class TicketCreateRequestSerializer(serializers.Serializer):
     linked_resources = LinkedResourceItemSerializer(many=True, required=False, default=list)
     assignee_id = serializers.IntegerField(required=False, allow_null=True)
     on_behalf_of_id = serializers.IntegerField(required=False, allow_null=True)
-    idempotency_key = serializers.CharField(required=False, max_length=128, allow_null=True)
+    idempotency_key = serializers.CharField(
+        required=False,
+        max_length=128,
+        allow_null=True,
+        help_text="Deprecated: send the Idempotency-Key header instead.",
+    )
 
 
 class TicketUpdateRequestSerializer(serializers.Serializer):
-    version = serializers.IntegerField(required=True)
+    version = serializers.IntegerField(
+        required=False, help_text="Deprecated: send If-Match with the ticket's ETag instead."
+    )
     subject = serializers.CharField(max_length=200, required=False)
     description = serializers.CharField(required=False)
     category_id = serializers.IntegerField(required=False)
@@ -662,12 +671,16 @@ class TicketUpdateRequestSerializer(serializers.Serializer):
 
 class TicketAssignRequestSerializer(serializers.Serializer):
     assignee_id = serializers.IntegerField(allow_null=True, required=True)
-    version = serializers.IntegerField(required=False, allow_null=True)
+    version = serializers.IntegerField(
+        required=False, allow_null=True, help_text="Deprecated: send If-Match with the ticket's ETag instead."
+    )
 
 
 class TicketTransitionRequestSerializer(serializers.Serializer):
     to_status_id = serializers.IntegerField(required=True)
-    version = serializers.IntegerField(required=True)
+    version = serializers.IntegerField(
+        required=False, help_text="Deprecated: send If-Match with the ticket's ETag instead."
+    )
     reason = serializers.CharField(required=False, allow_blank=True, default="")
     resolution_summary = serializers.CharField(required=False, allow_blank=True, default="")
     root_cause = serializers.CharField(required=False, allow_blank=True, default="")
