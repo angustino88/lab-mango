@@ -104,6 +104,14 @@ components:
           $ref: '#/components/schemas/CannedResponse'
       required:
       - data
+    AdminCannedResponseDetailSerializersCannedResponseDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/CannedResponse'
+      required:
+      - data
     AdminCannedResponseListSerializersCannedResponsePaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -192,6 +200,14 @@ components:
           $ref: '#/components/schemas/Category'
       required:
       - data
+    AdminCategoryDetailSerializersCategoryDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Category'
+      required:
+      - data
     AdminCategoryListSerializersCategoryPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -260,6 +276,14 @@ components:
       required:
       - name
     AdminLabelCreateSerializersLabelDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Label'
+      required:
+      - data
+    AdminLabelDetailSerializersLabelDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
@@ -361,6 +385,14 @@ components:
       - name
       - rank
     AdminPriorityCreateSerializersPriorityDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Priority'
+      required:
+      - data
+    AdminPriorityDetailSerializersPriorityDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
@@ -477,6 +509,14 @@ components:
           $ref: '#/components/schemas/Status'
       required:
       - data
+    AdminStatusDetailSerializersStatusDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Status'
+      required:
+      - data
     AdminStatusListSerializersStatusPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -566,6 +606,14 @@ components:
           $ref: '#/components/schemas/Team'
       required:
       - data
+    AdminTeamDetailSerializersTeamDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Team'
+      required:
+      - data
     AdminTeamListSerializersTeamPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -639,6 +687,14 @@ components:
       - from_status_id
       - to_status_id
     AdminTransitionCreateSerializersStatusTransitionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/StatusTransition'
+      required:
+      - data
+    AdminTransitionDetailSerializersStatusTransitionDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
@@ -33806,6 +33862,14 @@ components:
           $ref: '#/components/schemas/TicketAttachment'
       required:
       - data
+    TicketAttachmentDetailSerializersTicketAttachmentDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketAttachment'
+      required:
+      - data
     TicketComment:
       type: object
       properties:
@@ -33838,6 +33902,14 @@ components:
       - visibility
       x-embedded-resource: true
     TicketCommentCreateSerializersTicketCommentDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketComment'
+      required:
+      - data
+    TicketCommentDetailSerializersTicketCommentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
@@ -34310,6 +34382,14 @@ components:
       - ticket
       x-embedded-resource: true
     TicketLinkCreateSerializersTicketLinkDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketLink'
+      required:
+      - data
+    TicketLinkDetailSerializersTicketLinkDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:

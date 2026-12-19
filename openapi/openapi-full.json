@@ -49322,6 +49322,74 @@
       }
     },
     "/api/service-desk/admin/canned-responses/{response_id}": {
+      "get": {
+        "operationId": "service_desk_admin_canned_responses_retrieve_by_response_id",
+        "description": "Update or delete a canned response.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "response_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCannedResponseDetailSerializersCannedResponseDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Admin Canned Responses by Response ID"
+      },
       "patch": {
         "operationId": "service_desk_admin_canned_responses_partial_update_by_response_id",
         "description": "Update or delete a canned response.",
@@ -49816,6 +49884,74 @@
       }
     },
     "/api/service-desk/admin/transitions/{transition_id}": {
+      "get": {
+        "operationId": "service_desk_admin_transitions_retrieve_by_transition_id",
+        "description": "Update or remove a status transition.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transition_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTransitionDetailSerializersStatusTransitionDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Admin Transitions by Transition ID"
+      },
       "patch": {
         "operationId": "service_desk_admin_transitions_partial_update_by_transition_id",
         "description": "Update or remove a status transition.",
@@ -50348,6 +50484,74 @@
       }
     },
     "/api/service-desk/categories/{category_id}": {
+      "get": {
+        "operationId": "service_desk_categories_retrieve_by_category_id",
+        "description": "Update or delete a category.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCategoryDetailSerializersCategoryDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Categories by Category ID"
+      },
       "patch": {
         "operationId": "service_desk_categories_partial_update_by_category_id",
         "description": "Update or delete a category.",
@@ -50772,6 +50976,74 @@
       }
     },
     "/api/service-desk/labels/{label_id}": {
+      "get": {
+        "operationId": "service_desk_labels_retrieve_by_label_id",
+        "description": "Rename, recolour or delete a label.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "label_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLabelDetailSerializersLabelDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Labels by Label ID"
+      },
       "patch": {
         "operationId": "service_desk_labels_partial_update_by_label_id",
         "description": "Rename, recolour or delete a label.",
@@ -51286,6 +51558,74 @@
       }
     },
     "/api/service-desk/priorities/{priority_id}": {
+      "get": {
+        "operationId": "service_desk_priorities_retrieve_by_priority_id",
+        "description": "Update or delete a priority.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "priority_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPriorityDetailSerializersPriorityDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Priorities by Priority ID"
+      },
       "patch": {
         "operationId": "service_desk_priorities_partial_update_by_priority_id",
         "description": "Update or delete a priority.",
@@ -51788,6 +52128,74 @@
       }
     },
     "/api/service-desk/statuses/{status_id}": {
+      "get": {
+        "operationId": "service_desk_statuses_retrieve_by_status_id",
+        "description": "Update a workflow status.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "status_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatusDetailSerializersStatusDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Statuses by Status ID"
+      },
       "patch": {
         "operationId": "service_desk_statuses_partial_update_by_status_id",
         "description": "Update a workflow status.",
@@ -52166,6 +52574,74 @@
       }
     },
     "/api/service-desk/teams/{team_id}": {
+      "get": {
+        "operationId": "service_desk_teams_retrieve_by_team_id",
+        "description": "Update or delete a service desk team.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeamDetailSerializersTeamDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Teams by Team ID"
+      },
       "patch": {
         "operationId": "service_desk_teams_partial_update_by_team_id",
         "description": "Update or delete a service desk team.",
@@ -53736,9 +54212,85 @@
       }
     },
     "/api/service-desk/tickets/{key}/attachments/{attachment_id}": {
+      "get": {
+        "operationId": "service_desk_tickets_attachments_retrieve_by_key_attachment_id",
+        "description": "Read or soft-delete an attachment of a ticket.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketAttachmentDetailSerializersTicketAttachmentDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Tickets Attachments by Key Attachment ID"
+      },
       "delete": {
         "operationId": "service_desk_tickets_attachments_destroy_by_key_attachment_id",
-        "description": "Soft-delete an attachment from a ticket.",
+        "description": "Read or soft-delete an attachment of a ticket.",
         "parameters": [
           {
             "in": "path",
@@ -54018,6 +54570,82 @@
       }
     },
     "/api/service-desk/tickets/{key}/comments/{comment_id}": {
+      "get": {
+        "operationId": "service_desk_tickets_comments_retrieve_by_key_comment_id",
+        "description": "Edit or soft-delete a comment within the allowed edit window.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comment_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketCommentDetailSerializersTicketCommentDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Tickets Comments by Key Comment ID"
+      },
       "patch": {
         "operationId": "service_desk_tickets_comments_partial_update_by_key_comment_id",
         "description": "Edit or soft-delete a comment within the allowed edit window.",
@@ -54394,9 +55022,85 @@
       }
     },
     "/api/service-desk/tickets/{key}/links/{link_id}": {
+      "get": {
+        "operationId": "service_desk_tickets_links_retrieve_by_key_link_id",
+        "description": "Read or remove a ticket link.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketLinkDetailSerializersTicketLinkDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Tickets Links by Key Link ID"
+      },
       "delete": {
         "operationId": "service_desk_tickets_links_destroy_by_key_link_id",
-        "description": "Remove a ticket link.",
+        "description": "Read or remove a ticket link.",
         "parameters": [
           {
             "in": "path",
@@ -57121,6 +57825,18 @@
           "data"
         ]
       },
+      "AdminCannedResponseDetailSerializersCannedResponseDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CannedResponse"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "AdminCannedResponseListSerializersCannedResponsePaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -57249,6 +57965,18 @@
           "data"
         ]
       },
+      "AdminCategoryDetailSerializersCategoryDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Category"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "AdminCategoryListSerializersCategoryPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -57349,6 +58077,18 @@
         ]
       },
       "AdminLabelCreateSerializersLabelDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminLabelDetailSerializersLabelDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
@@ -57497,6 +58237,18 @@
         ]
       },
       "AdminPriorityCreateSerializersPriorityDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Priority"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminPriorityDetailSerializersPriorityDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
@@ -57667,6 +58419,18 @@
           "data"
         ]
       },
+      "AdminStatusDetailSerializersStatusDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "AdminStatusListSerializersStatusPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -57797,6 +58561,18 @@
           "data"
         ]
       },
+      "AdminTeamDetailSerializersTeamDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Team"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "AdminTeamListSerializersTeamPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -57901,6 +58677,18 @@
         ]
       },
       "AdminTransitionCreateSerializersStatusTransitionDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StatusTransition"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminTransitionDetailSerializersStatusTransitionDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
@@ -102644,6 +103432,18 @@
           "data"
         ]
       },
+      "TicketAttachmentDetailSerializersTicketAttachmentDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketAttachment"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "TicketComment": {
         "type": "object",
         "properties": {
@@ -102691,6 +103491,18 @@
         "x-embedded-resource": true
       },
       "TicketCommentCreateSerializersTicketCommentDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketComment"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TicketCommentDetailSerializersTicketCommentDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
@@ -103362,6 +104174,18 @@
         "x-embedded-resource": true
       },
       "TicketLinkCreateSerializersTicketLinkDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketLink"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TicketLinkDetailSerializersTicketLinkDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {

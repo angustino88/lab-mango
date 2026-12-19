@@ -166,6 +166,7 @@ from core.service_desk.features.tickets.application.policies import (
 from core.service_desk.features.tickets.application.viewer_scope import activities_for_viewer, visible_ticket_ids
 from core.service_desk.features.tickets.queries import (
     get_category_options,
+    get_config_record,
     get_label_options,
     get_priority_options,
     get_queue_stats,
@@ -173,7 +174,10 @@ from core.service_desk.features.tickets.queries import (
     get_service_desk_people_options,
     get_status_options,
     get_team_options,
+    get_ticket_attachment,
     get_ticket_by_key,
+    get_ticket_comment,
+    get_ticket_link,
     list_tickets,
 )
 from core.service_desk.models.attachment import TicketAttachment
@@ -451,8 +455,12 @@ class TicketCommentListCreateAPIView(ServiceDeskAPIView):
 class TicketCommentDetailAPIView(ServiceDeskAPIView):
     """Edit or soft-delete a comment within the allowed edit window."""
 
+    get_contract = operation("TicketCommentDetail", TicketCommentSerializer)
     patch_contract = operation("TicketCommentUpdate", TicketCommentSerializer, request=CommentUpdateRequestSerializer)
     delete_contract = operation(delete=True)
+
+    def handle_get(self, request: Request, key: str, comment_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(get_ticket_comment(key, comment_id, viewer=request.user))
 
     def handle_patch(self, request: Request, key: str, comment_id: int, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -526,9 +534,13 @@ class TicketAttachmentListCreateAPIView(ServiceDeskAPIView):
 
 
 class TicketAttachmentDetailAPIView(ServiceDeskAPIView):
-    """Soft-delete an attachment from a ticket."""
+    """Read or soft-delete an attachment of a ticket."""
 
+    get_contract = operation("TicketAttachmentDetail", TicketAttachmentSerializer)
     delete_contract = operation(delete=True)
+
+    def handle_get(self, request: Request, key: str, attachment_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(get_ticket_attachment(key, attachment_id, viewer=request.user))
 
     def handle_delete(self, request: Request, key: str, attachment_id: int, *args: Any, **kwargs: Any) -> Response:
         cmd = DeleteAttachmentInput(attachment_id=attachment_id, ticket_key=key)
@@ -797,9 +809,13 @@ class TicketLinkListCreateAPIView(ServiceDeskAPIView):
 
 
 class TicketLinkDetailAPIView(ServiceDeskAPIView):
-    """Remove a ticket link."""
+    """Read or remove a ticket link."""
 
+    get_contract = operation("TicketLinkDetail", TicketLinkSerializer)
     delete_contract = operation(delete=True)
+
+    def handle_get(self, request: Request, key: str, link_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(get_ticket_link(key, link_id, viewer=request.user))
 
     def handle_delete(self, request: Request, key: str, link_id: int, *args: Any, **kwargs: Any) -> Response:
         cmd = UnlinkTicketsInput(ticket_key=key, link_id=link_id)
@@ -904,8 +920,12 @@ class AdminCategoryListCreateAPIView(AdminServiceDeskAPIView):
 class AdminCategoryDetailAPIView(AdminServiceDeskAPIView):
     """Update or delete a category."""
 
+    get_contract = operation("AdminCategoryDetail", CategorySerializer)
     patch_contract = operation("AdminCategoryUpdate", CategorySerializer, request=AdminCategoryUpdateSerializer)
     delete_contract = operation(delete=True)
+
+    def handle_get(self, request: Request, category_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(get_config_record(TicketCategory, category_id))
 
     def handle_patch(self, request: Request, category_id: int, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -940,8 +960,12 @@ class AdminPriorityListCreateAPIView(AdminServiceDeskAPIView):
 class AdminPriorityDetailAPIView(AdminServiceDeskAPIView):
     """Update or delete a priority."""
 
+    get_contract = operation("AdminPriorityDetail", PrioritySerializer)
     patch_contract = operation("AdminPriorityUpdate", PrioritySerializer, request=AdminPriorityUpdateSerializer)
     delete_contract = operation(delete=True)
+
+    def handle_get(self, request: Request, priority_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(get_config_record(TicketPriority, priority_id))
 
     def handle_patch(self, request: Request, priority_id: int, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -974,7 +998,11 @@ class AdminStatusListCreateAPIView(AdminServiceDeskAPIView):
 class AdminStatusDetailAPIView(AdminServiceDeskAPIView):
     """Update a workflow status."""
 
+    get_contract = operation("AdminStatusDetail", StatusSerializer)
     patch_contract = operation("AdminStatusUpdate", StatusSerializer, request=AdminStatusUpdateSerializer)
+
+    def handle_get(self, request: Request, status_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(get_config_record(TicketStatus, status_id))
 
     def handle_patch(self, request: Request, status_id: int, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -1014,10 +1042,16 @@ class AdminTransitionListCreateAPIView(AdminServiceDeskAPIView):
 class AdminTransitionDetailAPIView(AdminServiceDeskAPIView):
     """Update or remove a status transition."""
 
+    get_contract = operation("AdminTransitionDetail", StatusTransitionSerializer)
     patch_contract = operation(
         "AdminTransitionUpdate", StatusTransitionSerializer, request=AdminTransitionUpdateSerializer
     )
     delete_contract = operation(delete=True)
+
+    def handle_get(self, request: Request, transition_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(
+            get_config_record(TicketStatusTransition, transition_id, select_related=("from_status", "to_status"))
+        )
 
     def handle_patch(self, request: Request, transition_id: int, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -1071,8 +1105,12 @@ class AdminTeamListCreateAPIView(AdminServiceDeskAPIView):
 class AdminTeamDetailAPIView(AdminServiceDeskAPIView):
     """Update or delete a service desk team."""
 
+    get_contract = operation("AdminTeamDetail", TeamSerializer)
     patch_contract = operation("AdminTeamUpdate", TeamSerializer, request=AdminTeamUpdateSerializer)
     delete_contract = operation(delete=True)
+
+    def handle_get(self, request: Request, team_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(get_config_record(ServiceDeskTeam, team_id, select_related=("lead",)))
 
     def handle_patch(self, request: Request, team_id: int, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -1105,8 +1143,12 @@ class AdminLabelListCreateAPIView(AdminServiceDeskAPIView):
 class AdminLabelDetailAPIView(AdminServiceDeskAPIView):
     """Rename, recolour or delete a label."""
 
+    get_contract = operation("AdminLabelDetail", LabelSerializer)
     patch_contract = operation("AdminLabelUpdate", LabelSerializer, request=AdminLabelUpdateSerializer)
     delete_contract = operation(delete=True)
+
+    def handle_get(self, request: Request, label_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(get_config_record(TicketLabel, label_id))
 
     def handle_patch(self, request: Request, label_id: int, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -1146,12 +1188,16 @@ class AdminCannedResponseListCreateAPIView(AdminServiceDeskAPIView):
 class AdminCannedResponseDetailAPIView(AdminServiceDeskAPIView):
     """Update or delete a canned response."""
 
+    get_contract = operation("AdminCannedResponseDetail", CannedResponseSerializer)
     patch_contract = operation(
         "AdminCannedResponseUpdate",
         CannedResponseSerializer,
         request=AdminCannedResponseUpdateSerializer,
     )
     delete_contract = operation(delete=True)
+
+    def handle_get(self, request: Request, response_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self.respond(get_config_record(CannedResponse, response_id, select_related=("team",)))
 
     def handle_patch(self, request: Request, response_id: int, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
