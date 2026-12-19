@@ -332,7 +332,7 @@ def battery_test_cabinet() -> Builder:
                 z = -0.18 + row * 0.12
                 b.box("bezel_dark", (x, y + 0.0115, z), (0.05, 0.003, 0.05))
                 if b.detail == "detail":
-                    b.cylinder("chrome", (x, y + 0.0135, z), 0.008, 0.001, segments=8)
+                    b.cylinder("chrome", (x, y + 0.0132, z), 0.008, 0.0006, segments=8)  # 0.5 mm proud of the pad
         # Bus bar along the back wall, behind the shelf's usable depth (which ends at z = -0.310).
         b.box("copper", (0, y + 0.1, -0.322), (inner_w - 0.1, 0.006, 0.012))
     b.box("light_grey", (0, top - 0.065, d / 2 - 0.005), (w - 0.044, 0.13, 0.01))

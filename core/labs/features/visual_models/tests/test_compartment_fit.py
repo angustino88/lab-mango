@@ -10,7 +10,7 @@ from core.labs.features.visual_models.reference_models import REFERENCE_MODELS, 
 MODELS = {model.key: model for model in REFERENCE_MODELS}
 # Geometry touching a compartment's walls, floor or ceiling is allowed: mats, rails, the shelf itself.
 SIDE_MARGIN_M, FLOOR_MARGIN_M, TOP_MARGIN_M = 0.006, 0.004, 0.004
-FLOAT, UINT16, UINT32 = 5126, 5123, 5125
+FLOAT, UINT16 = 5126, 5123
 
 
 def _rotate(q, v):
@@ -23,19 +23,18 @@ def _rotate(q, v):
     )
 
 
-def _world_vertices_and_nodes(content: bytes):
-    """Every vertex in model space (closed state), and each node's (rotation, translation) to model space."""
+def _world_triangles_and_nodes(content: bytes):
+    """Every triangle in model space (closed state), and each node's (rotation, translation) to model space."""
     length = struct.unpack_from("<I", content, 12)[0]
     gltf = json.loads(content[20 : 20 + length])
     blob = content[20 + length + 8 :]
-    vertices, nodes = [], {}
+    triangles, nodes = [], {}
 
-    def positions(index):
+    def read(index, fmt, size):
         accessor = gltf["accessors"][index]
-        assert accessor["componentType"] == FLOAT
         view = gltf["bufferViews"][accessor["bufferView"]]
         start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
-        return struct.iter_unpack("<3f", blob[start : start + 12 * accessor["count"]])
+        return list(struct.iter_unpack(fmt, blob[start : start + size * accessor["count"]]))
 
     def walk(index, parent_q, parent_t):
         node = gltf["nodes"][index]
@@ -54,15 +53,44 @@ def _world_vertices_and_nodes(content: bytes):
         nodes[node.get("name", str(index))] = (world_q, world_t)
         if "mesh" in node:
             for primitive in gltf["meshes"][node["mesh"]]["primitives"]:
-                for p in positions(primitive["attributes"]["POSITION"]):
+                accessor = gltf["accessors"][primitive["attributes"]["POSITION"]]
+                assert accessor["componentType"] == FLOAT
+                points = []
+                for p in read(primitive["attributes"]["POSITION"], "<3f", 12):
                     r = _rotate(world_q, p)
-                    vertices.append(tuple(r[k] + world_t[k] for k in range(3)))
+                    points.append(tuple(r[k] + world_t[k] for k in range(3)))
+                if "indices" in primitive:
+                    kind = gltf["accessors"][primitive["indices"]]["componentType"]
+                    fmt, size = ("<H", 2) if kind == UINT16 else ("<I", 4)
+                    order = [i for (i,) in read(primitive["indices"], fmt, size)]
+                else:
+                    order = list(range(len(points)))
+                triangles.extend(tuple(points[i] for i in order[k : k + 3]) for k in range(0, len(order), 3))
         for child in node.get("children", []):
             walk(child, world_q, world_t)
 
     for root in gltf["scenes"][gltf.get("scene", 0)]["nodes"]:
         walk(root, (0.0, 0.0, 0.0, 1.0), (0.0, 0.0, 0.0))
-    return vertices, nodes
+    return triangles, nodes
+
+
+# Points sampled on each triangle (barycentric grid), so a face crossing a compartment is caught even when all
+# three corners lie outside it: a rail, a runner, a shelf edge.
+_SAMPLES = [(a / 6, b / 6, 1 - a / 6 - b / 6) for a in range(7) for b in range(7 - a)]
+
+
+def _crossing(triangles, low, high):
+    """Triangles with any sampled point strictly inside the box."""
+    hits = 0
+    for tri in triangles:
+        if any(max(p[k] for p in tri) <= low[k] or min(p[k] for p in tri) >= high[k] for k in range(3)):
+            continue
+        for u, v, w in _SAMPLES:
+            point = [u * tri[0][k] + v * tri[1][k] + w * tri[2][k] for k in range(3)]
+            if all(low[k] < point[k] < high[k] for k in range(3)):
+                hits += 1
+                break
+    return hits
 
 
 def _interior(compartment, nodes):
@@ -97,18 +125,18 @@ def _interior(compartment, nodes):
         "fume-hood",
     ],
 )
-def test_no_model_geometry_inside_a_compartment(key):
-    content, spec = build_reference_asset(MODELS[key])
-    vertices, nodes = _world_vertices_and_nodes(content)
+@pytest.mark.parametrize("detail", ["room", "detail"])
+def test_no_model_geometry_inside_a_compartment(key, detail):
+    content, spec = build_reference_asset(MODELS[key], detail=detail)
+    triangles, nodes = _world_triangles_and_nodes(content)
     for compartment in spec["compartments"]:
-        low, high = _interior(compartment, nodes)
-        inside = [v for v in vertices if all(low[k] < v[k] < high[k] for k in range(3))]
-        assert inside == [], f"{key}:{compartment['id']} has {len(inside)} model vertices inside it"
+        hits = _crossing(triangles, *_interior(compartment, nodes))
+        assert hits == 0, f"{key}:{compartment['id']} ({detail}) has {hits} model triangles inside it"
 
 
 def test_embedded_test_rack_bottom_bay_stops_under_the_closed_lower_tray():
     content, spec = build_reference_asset(MODELS["embedded-test-rack"])
-    _, nodes = _world_vertices_and_nodes(content)
+    _, nodes = _world_triangles_and_nodes(content)
     bay = next(item for item in spec["compartments"] if item["id"] == "bay_base")
     _, (_, tray_y, _) = nodes["tray_lower"]
     assert bay["surface_origin_m"][1] + bay["height_mm"] / 1000 <= tray_y

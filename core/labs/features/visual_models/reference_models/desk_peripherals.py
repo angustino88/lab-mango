@@ -138,7 +138,7 @@ def _sculpted_keycaps(b: Builder, compact: bool, plate_y: float) -> None:
     def material(label: str) -> str:
         if label in _ACCENT_KEYS:
             return "red_terminal"
-        alpha = len(label) == 1 and label not in "◆─←↑→↓" or label.isdigit() or label == "─"
+        alpha = (len(label) == 1 and label not in "◆←↑→↓") or label.isdigit()
         return "plastic_matte_grey" if alpha else "moulded_slate"
 
     materials = [material(key[0]) for key in layout]

@@ -57,7 +57,7 @@ records the first peripheral refinements. The [scanner comparison](../../../../.
 
 Every compartment must hold what a user places in it: its floor, width, depth and clear height are free of the
 model's own geometry, it stays inside the model, and its drawer or door opens far enough to reach in.
-A review of all 241 compartments (room level, closed) found and fixed:
+A review of all 241 compartments (room level, closed) found these, now fixed:
 
 | Model | Finding | Change |
 |---|---|---|
@@ -70,10 +70,22 @@ A review of all 241 compartments (room level, closed) found and fixed:
 | `esd-stackable-tote` | The two floor runners stood inside the 576 mm-wide compartment. | Width 520 mm, between the runners. |
 | `battery-test-cabinet` | Twenty-four cells were drawn on each shelf, with a bus bar across the front. | Empty cell fixtures. The bus bar moved to the back wall. |
 
-The 9U bay width and the dry-cabinet geometry change no compartment ID. A saved position wider than 446 mm in the
-9U bay becomes out of bounds. Other changes are clear heights, which only raise `height_exceeded` warnings.
+Effect on saved placements, after `seed_reference_models` runs:
+
+- Can block a save (`out_of_bounds` or `invalid_compartment`): a footprint reaching past ±223 mm from the centre
+  of the 9U bay, past ±260 mm in the tote, or outside the battery-safe shelves' new depth; and any bench position
+  at level 1 of `hil-test-rack`, which was the rear bay. All four models' compartments are new in this pass:
+  none of them has a storage spec on `main`.
+- Warning only (`height_exceeded`): the clear heights of `embedded-test-rack`'s bottom bay and the lower reel
+  decks.
+- No effect: the dry-cabinet and battery-test-cabinet changes are geometry only.
+
+`test_compartment_fit.py` checks the fixed models at both levels: no triangle of the model crosses a compartment.
 Single-purpose slots stay small by design: key hooks, 50 mm organiser cells, laptop slots, louvre bins and
-keyboard trays.
+keyboard trays. Known gaps, all older than this pass: a 36 mm control crossbar along the front of
+`embedded-test-rack`'s top shelf (left as is, because a shallower tier could block saves on existing stations),
+and, at the close-up level only, rail hardware inside the bays of the server and network racks, the drawers of
+the drawer cabinets and the laptop slots.
 
 ## Keyboard and mouse
 

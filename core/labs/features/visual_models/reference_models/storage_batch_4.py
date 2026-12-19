@@ -548,7 +548,7 @@ def lithium_battery_safe_cabinet() -> Builder:
                 f"charge_{shelf + 1}",
                 f"Charging shelf {shelf + 1}",
                 "shelf",
-                # Clear of the outlet strip on the back wall (to z = -0.2455) and the front lip (from z = 0.259).
+                # Clear of the outlet pins on the back wall (to z = -0.242) and the front lip (from z = 0.259).
                 (565, 275, 490),
                 (0, y, 0.0075),
                 ["left", "right"],
