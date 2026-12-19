@@ -26,7 +26,12 @@ def _reject_constant(value: str) -> None:
 
 
 class StrictObjectJSONParser(JSONParser):
-    """Reject ambiguous encodings/keys and non-object request bodies."""
+    """Reject ambiguous encodings/keys and non-object request bodies.
+
+    ``max_body_bytes`` is the endpoint limit; a subclass raises it for an endpoint that takes bigger documents.
+    """
+
+    max_body_bytes = 262144
 
     def parse(self, stream: Any, media_type: str | None = None, parser_context: Any = None) -> dict[str, Any]:
         _, parameters = parse_header_parameters(media_type or "application/json")
@@ -37,8 +42,8 @@ class StrictObjectJSONParser(JSONParser):
         if encoding.lower() != "identity":
             raise UnsupportedMediaType(encoding)
         try:
-            raw = stream.read(262145)
-            if len(raw) > 262144:
+            raw = stream.read(self.max_body_bytes + 1)
+            if len(raw) > self.max_body_bytes:
                 raise ValueError("JSON body exceeds the endpoint limit.")
             depth, quoted, escaped = 0, False, False
             for character in raw.decode("utf-8"):

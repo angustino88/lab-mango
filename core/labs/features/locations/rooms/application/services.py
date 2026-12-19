@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from core.common.db.transactions import apply_fields, atomic_command
 from core.labs.features.base.immutable import drop_unchanged_immutable_fields
+from core.labs.features.base.references import require_existing_references
 from core.labs.features.equipment.public import close_placements_for_location, summarize_active_placements
 from core.labs.features.locations.application.lifecycle import apply_lifecycle, record_initial
 from core.labs.features.locations.rooms.application.policies import RoomConflict, grid_positions
@@ -48,6 +49,8 @@ ROOM_WRITE_FIELDS = (
     "network_port_capacity",
     "utilities",
 )
+# Relation inputs checked for REL-10 before the save; the foreign keys stay the integrity guard.
+ROOM_REFERENCE_FIELDS = ("department_id", "group_id", "owner_id", "country_id", "city_id", "building_id")
 OBSERVATION_WRITE_FIELDS = ("observed_at", "source", "temperature_c", "humidity_percent", "power_usage_w")
 
 _room_atomic_command = atomic_command(
@@ -114,6 +117,7 @@ def create_room(*, actor, **data):
     """
     room = Room()
     _apply(room, data, ROOM_WRITE_FIELDS)
+    require_existing_references(Room, data, ROOM_REFERENCE_FIELDS)
     room.save(actor=actor)
     record_initial(room, record_model=RoomStatusRecord, record_field="room", actor=actor)
     return room
@@ -124,6 +128,7 @@ def update_room(*, room_id, actor, **data):
     room = _lock_room(room_id)
     data = drop_unchanged_immutable_fields(room, data)
     _apply(room, data, ROOM_WRITE_FIELDS)
+    require_existing_references(Room, data, ROOM_REFERENCE_FIELDS)
     _check_layout_fits(room)
     room.save(actor=actor)
     return room

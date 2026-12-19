@@ -113,12 +113,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DowntimeCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DowntimeCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/DowntimeCreate'
         required: true
       security:
       - jwtAuth: []
@@ -243,12 +237,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/DowntimeChangeBookingAccess'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DowntimeChangeBookingAccess'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/DowntimeChangeBookingAccess'
         required: true

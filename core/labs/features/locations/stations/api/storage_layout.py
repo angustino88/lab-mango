@@ -5,6 +5,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from core.common.api.permissions import HasAPIKeyAccess, api_key_writes_enabled
+from core.common.api.strict_json import StrictObjectJSONParser
 from core.common.api.summary_serializers import choice_field, embedded_resource
 from core.common.cache import compute_strong_etag, etag_matches
 from core.common.domain.errors import InvalidQuery, ValidationFailed
@@ -139,6 +140,7 @@ class StationStorageLayoutSerializer(serializers.Serializer):
 class StationStorageLayoutAPIView(CommandAPIView):
     permission_classes = STATION_STORAGE_LAYOUT_ACCESS
     schema_tags = ("Stations",)
+    parser_classes = [StrictObjectJSONParser]
     get_contract = OperationContract(
         success=ResponseContract.success("StationStorageLayoutRead", StationStorageLayoutSerializer),
         bad_request=ResponseContract.bad_request(),

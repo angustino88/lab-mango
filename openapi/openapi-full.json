@@ -14915,16 +14915,6 @@
               "schema": {
                 "$ref": "#/components/schemas/DowntimeCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DowntimeCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DowntimeCreate"
-              }
             }
           },
           "required": true
@@ -15132,16 +15122,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DowntimeChangeBookingAccess"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DowntimeChangeBookingAccess"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/DowntimeChangeBookingAccess"
               }
@@ -38107,7 +38087,7 @@
     "/api/labs/rooms": {
       "get": {
         "operationId": "labs_rooms_retrieve",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "query",
@@ -38272,6 +38252,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -38297,23 +38297,13 @@
       },
       "post": {
         "operationId": "labs_rooms_create",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "tags": [
           "Rooms"
         ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RoomCreate"
               }
@@ -38335,6 +38325,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomCreateSerializersRoomDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -38521,7 +38531,7 @@
     "/api/labs/rooms/{room_id}": {
       "get": {
         "operationId": "labs_rooms_retrieve_by_room_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -38554,6 +38564,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -38569,7 +38599,7 @@
       },
       "put": {
         "operationId": "labs_rooms_update_by_room_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -38586,16 +38616,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RoomUpdate"
               }
@@ -38617,6 +38637,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomReplaceSerializersRoomDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -38667,7 +38707,7 @@
       },
       "patch": {
         "operationId": "labs_rooms_partial_update_by_room_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -38684,16 +38724,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedRoomUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedRoomUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedRoomUpdate"
               }
@@ -38714,6 +38744,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomUpdateSerializersRoomDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -38764,7 +38814,7 @@
       },
       "delete": {
         "operationId": "labs_rooms_destroy_by_room_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -38789,6 +38839,26 @@
         "responses": {
           "204": {
             "description": "No response body"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           },
           "404": {
             "content": {
@@ -38827,16 +38897,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RoomLifecycleWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomLifecycleWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomLifecycleWrite"
-              }
             }
           }
         },
@@ -38854,6 +38914,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomLifecycleChangeSerializersRoomDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -38926,16 +39006,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RoomForceDelete"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomForceDelete"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomForceDelete"
-              }
             }
           },
           "required": true
@@ -38954,6 +39024,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomForceDeletedSerializersRoomForceDeleteResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -39006,7 +39096,7 @@
     "/api/labs/rooms/{room_id}/actions/generate-slots": {
       "post": {
         "operationId": "labs_rooms_actions_generate_slots_create_by_room_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -39034,6 +39124,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomSlotGenerateSerializersRoomSlotPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -39086,16 +39196,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RoomSlotPlace"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomSlotPlace"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomSlotPlace"
-              }
             }
           },
           "required": true
@@ -39114,6 +39214,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomSlotPlaceSerializersRoomSlotListResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -40016,7 +40136,7 @@
     "/api/labs/rooms/{room_id}/history": {
       "get": {
         "operationId": "labs_rooms_history_retrieve_by_room_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "query",
@@ -40061,6 +40181,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomHistorySerializersRoomStatusRecordPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -40282,7 +40422,7 @@
     "/api/labs/rooms/{room_id}/observations": {
       "get": {
         "operationId": "labs_rooms_observations_retrieve_by_room_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "query",
@@ -40332,6 +40472,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -40357,7 +40517,7 @@
       },
       "post": {
         "operationId": "labs_rooms_observations_create_by_room_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -40374,16 +40534,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomObservationWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomObservationWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RoomObservationWrite"
               }
@@ -40405,6 +40555,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomObservationCreateSerializersRoomObservationDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -40552,7 +40722,7 @@
     "/api/labs/rooms/{room_id}/slots": {
       "get": {
         "operationId": "labs_rooms_slots_retrieve_by_room_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "query",
@@ -40597,6 +40767,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomSlotListSerializersRoomSlotPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -40670,6 +40860,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -40715,16 +40925,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RoomSlotReserve"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomSlotReserve"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomSlotReserve"
-              }
             }
           },
           "required": true
@@ -40743,6 +40943,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomSlotReserveSerializersRoomSlotDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -40832,6 +41052,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomFiltersFilteringFilterMetadataDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -41142,16 +41382,6 @@
               "schema": {
                 "$ref": "#/components/schemas/ServiceRecordCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ServiceRecordCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ServiceRecordCreate"
-              }
             }
           },
           "required": true
@@ -41222,7 +41452,7 @@
     "/api/labs/service-records/{service_record_id}": {
       "get": {
         "operationId": "labs_service_records_retrieve_by_service_record_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "JSON writes take one strict JSON object; the certificate upload keeps multipart.",
         "parameters": [
           {
             "in": "path",
@@ -41591,7 +41821,7 @@
     "/api/labs/station-types": {
       "get": {
         "operationId": "labs_station_types_retrieve",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "query",
@@ -41633,6 +41863,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -41658,23 +41908,13 @@
       },
       "post": {
         "operationId": "labs_station_types_create",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "tags": [
           "Stations"
         ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StationTypeWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationTypeWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StationTypeWrite"
               }
@@ -41696,6 +41936,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationTypeCreateSerializersStationTypeDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -41886,7 +42146,7 @@
     "/api/labs/station-types/{type_id}": {
       "get": {
         "operationId": "labs_station_types_retrieve_by_type_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -41919,6 +42179,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -41934,7 +42214,7 @@
       },
       "patch": {
         "operationId": "labs_station_types_partial_update_by_type_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -41951,16 +42231,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationTypeWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationTypeWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedStationTypeWrite"
               }
@@ -41981,6 +42251,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationTypeUpdateSerializersStationTypeDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -42031,7 +42321,7 @@
       },
       "delete": {
         "operationId": "labs_station_types_destroy_by_type_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -42056,6 +42346,26 @@
         "responses": {
           "204": {
             "description": "No response body"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           },
           "404": {
             "content": {
@@ -42156,7 +42466,7 @@
     "/api/labs/stations": {
       "get": {
         "operationId": "labs_stations_retrieve",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "query",
@@ -42312,6 +42622,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -42337,23 +42667,13 @@
       },
       "post": {
         "operationId": "labs_stations_create",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "tags": [
           "Stations"
         ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StationCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StationCreate"
               }
@@ -42375,6 +42695,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationCreateSerializersStationDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -42699,7 +43039,7 @@
     "/api/labs/stations/{station_id}": {
       "get": {
         "operationId": "labs_stations_retrieve_by_station_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -42732,6 +43072,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -42747,7 +43107,7 @@
       },
       "put": {
         "operationId": "labs_stations_update_by_station_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -42764,16 +43124,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StationUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StationUpdate"
               }
@@ -42795,6 +43145,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationReplaceSerializersStationDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -42845,7 +43215,7 @@
       },
       "patch": {
         "operationId": "labs_stations_partial_update_by_station_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -42862,16 +43232,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedStationUpdate"
               }
@@ -42892,6 +43252,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationUpdateSerializersStationDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -42942,7 +43322,7 @@
       },
       "delete": {
         "operationId": "labs_stations_destroy_by_station_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -42967,6 +43347,26 @@
         "responses": {
           "204": {
             "description": "No response body"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           },
           "404": {
             "content": {
@@ -43005,16 +43405,6 @@
               "schema": {
                 "$ref": "#/components/schemas/StationLifecycleWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationLifecycleWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/StationLifecycleWrite"
-              }
             }
           }
         },
@@ -43032,6 +43422,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationLifecycleChangeSerializersStationDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -43104,16 +43514,6 @@
               "schema": {
                 "$ref": "#/components/schemas/StationForceDelete"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationForceDelete"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/StationForceDelete"
-              }
             }
           },
           "required": true
@@ -43132,6 +43532,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationForceDeletedSerializersStationForceDeleteResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -43184,7 +43604,7 @@
     "/api/labs/stations/{station_id}/actions/place": {
       "post": {
         "operationId": "labs_stations_actions_place_create_by_station_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -43201,16 +43621,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StationPlacement"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationPlacement"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StationPlacement"
               }
@@ -43231,6 +43641,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationPlaceActionSerializersStationDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -43281,7 +43711,7 @@
       },
       "patch": {
         "operationId": "labs_stations_actions_place_partial_update_by_station_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -43298,16 +43728,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationPlacement"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationPlacement"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedStationPlacement"
               }
@@ -43328,6 +43748,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationPlacementSerializersStationDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -43380,7 +43820,7 @@
     "/api/labs/stations/{station_id}/history": {
       "get": {
         "operationId": "labs_stations_history_retrieve_by_station_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "query",
@@ -43425,6 +43865,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationHistorySerializersStationStatusRecordPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -43646,7 +44106,7 @@
     "/api/labs/stations/{station_id}/slots": {
       "get": {
         "operationId": "labs_stations_slots_retrieve_by_station_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "query",
@@ -43696,6 +44156,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -43721,7 +44201,7 @@
       },
       "post": {
         "operationId": "labs_stations_slots_create_by_station_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -43738,16 +44218,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StationSlotCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationSlotCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StationSlotCreate"
               }
@@ -43769,6 +44239,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationSlotCreateSerializersStationSlotDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -43821,7 +44311,7 @@
     "/api/labs/stations/{station_id}/slots/{slot_id}": {
       "get": {
         "operationId": "labs_stations_slots_retrieve_by_station_id_slot_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -43862,6 +44352,26 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -43877,7 +44387,7 @@
       },
       "put": {
         "operationId": "labs_stations_slots_update_by_station_id_slot_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -43905,16 +44415,6 @@
               "schema": {
                 "$ref": "#/components/schemas/StationSlotUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationSlotUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/StationSlotUpdate"
-              }
             }
           }
         },
@@ -43932,6 +44432,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationSlotReplaceSerializersStationSlotDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -43982,7 +44502,7 @@
       },
       "patch": {
         "operationId": "labs_stations_slots_partial_update_by_station_id_slot_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -44010,16 +44530,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedStationSlotUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationSlotUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationSlotUpdate"
-              }
             }
           }
         },
@@ -44037,6 +44547,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationSlotUpdateSerializersStationSlotDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -44087,7 +44617,7 @@
       },
       "delete": {
         "operationId": "labs_stations_slots_destroy_by_station_id_slot_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "parameters": [
           {
             "in": "path",
@@ -44120,6 +44650,26 @@
         "responses": {
           "204": {
             "description": "No response body"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           },
           "404": {
             "content": {
@@ -44233,16 +44783,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StorageLayoutWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StorageLayoutWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StorageLayoutWrite"
               }
@@ -44363,6 +44903,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationFiltersFilteringFilterMetadataDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -44493,7 +45053,7 @@
     "/api/labs/stations/reference-data": {
       "get": {
         "operationId": "labs_stations_reference_data_retrieve",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Room and station writes take one strict JSON object (SAF-3, HDR-1); image uploads keep their own parsers.",
         "tags": [
           "Stations"
         ],
@@ -44511,6 +45071,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StationReferenceDataSerializersStationReferenceDataDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
