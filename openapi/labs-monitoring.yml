@@ -71,12 +71,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Device Connections
   /api/labs/device-connections/{connection_id}:
     get:
@@ -100,6 +120,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/DeviceConnectionDetailConnectionsDeviceConnectionDetailDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -112,6 +145,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Device Connections by Connection ID
   /api/labs/device-connections/{connection_id}/actions/link:
     post:
@@ -148,6 +188,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/DeviceConnectionLinkActionConnectionsDeviceConnectionDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -160,18 +219,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Link Device Connections by Connection ID
   /api/labs/device-connections/summary:
     get:
@@ -202,6 +269,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Device Connections Summary
   /api/labs/expected-devices:
     get:
@@ -262,12 +349,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Expected Devices
     post:
       operationId: labs_expected_devices_create
@@ -297,6 +404,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/ExpectedDeviceCreateConnectionsExpectedDeviceDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -309,18 +435,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Expected Devices
   /api/labs/expected-devices/{expected_device_id}:
     patch:
@@ -356,6 +490,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/ExpectedDeviceUpdateConnectionsExpectedDeviceDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -368,18 +521,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Expected Devices by Expected Device ID
     delete:
       operationId: labs_expected_devices_destroy_by_expected_device_id
@@ -399,6 +560,19 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -411,6 +585,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Expected Devices by Expected Device ID
   /api/labs/monitoring-events:
     get:
@@ -480,12 +661,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Monitoring Events
     post:
       operationId: labs_monitoring_events_create
@@ -519,6 +720,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -531,12 +745,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Monitoring Events
   /api/labs/monitoring-events/{id}:
     get:
@@ -560,12 +788,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/MonitoringEventDetailSerializersMonitoringEventDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Monitoring Events by ID
   /api/labs/monitoring-events/export:
     get:
@@ -625,6 +873,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Monitoring Events Export
 components:
   schemas:

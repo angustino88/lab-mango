@@ -51,6 +51,13 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Missing, invalid, stale or replayed signature, or agent not
             active
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -109,6 +116,13 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Missing, invalid, stale or replayed signature, or agent not
             active
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -175,6 +189,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/AgentBookingExtendError'
           description: 'bench_not_free: another booking starts at details[0].limit_at'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -236,6 +257,13 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Missing, invalid, stale or replayed signature, or agent not
             active
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -288,25 +316,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '413':
+        '429':
           content:
             application/json:
               schema:
@@ -355,6 +390,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Enrollment conflict
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /agent/equipment/activity:
     patch:
       operationId: agent_report_activity
@@ -404,6 +453,13 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: The agent's computer was deleted or is no longer computing
             equipment
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -473,6 +529,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Snapshot exceeds 256 KiB
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -527,6 +590,13 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Missing, invalid, stale or replayed signature, or agent not
             active
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '429':
           content:
             application/json:
@@ -581,6 +651,12 @@ paths:
           description: ''
         '304':
           description: Checks unchanged
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '401':
           content:
             application/json:
@@ -588,12 +664,6 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
           content:
             application/json:
               schema:
@@ -652,25 +722,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '413':
+        '429':
           content:
             application/json:
               schema:
@@ -694,6 +771,12 @@ paths:
           description: ''
         '304':
           description: Policy unchanged
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '401':
           content:
             application/json:
@@ -701,12 +784,6 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
           content:
             application/json:
               schema:
@@ -740,18 +817,18 @@ paths:
       security:
       - agentSignatureAuth: []
       responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentSessionLogResponse'
-          description: Session stored
         '200':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AgentSessionLogResponse'
           description: Same event already stored; no change
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentSessionLogResponse'
+          description: Session stored
         '400':
           content:
             application/json:
@@ -772,6 +849,13 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Event id stored with different values, or the agent's computer
             is deleted
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -842,6 +926,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Report exceeds 256 KiB
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -956,6 +1047,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -1043,6 +1141,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -1101,6 +1206,13 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Missing, invalid, stale or replayed signature, or agent not
             active
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -1167,18 +1279,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Invalid page, page_size or filter value
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorEnvelope'
-          description: Page out of range
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Page out of range
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
     post:
       operationId: create_agent_grant
       description: List agent identities or issue an initial enrollment grant.
@@ -1237,6 +1363,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Equipment already has pending or active agent
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/agents/{id}:
     get:
       operationId: get_agent_detail
@@ -1266,12 +1406,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Agent not found
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/agents/{id}/actions/decommission:
     post:
       operationId: decommission_agent
@@ -1327,6 +1481,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/agents/{id}/actions/revoke:
     post:
       operationId: revoke_agent
@@ -1382,6 +1543,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/agents/{id}/enrollment-grants:
     get:
       operationId: list_agent_grants
@@ -1431,12 +1599,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Agent not found or page out of range
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
     post:
       operationId: create_agent_recovery_grant
       description: List an agent's enrollment grants, or issue a new or recovery grant
@@ -1501,6 +1683,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Enrollment conflict
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/agents/{id}/enrollment-grants/{grant_id}/actions/revoke:
     post:
       operationId: revoke_agent_grant
@@ -1555,6 +1751,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Grant was already redeemed
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
 components:
   schemas:
     AgentActivityData:

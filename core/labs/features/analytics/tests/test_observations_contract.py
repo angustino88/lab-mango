@@ -105,7 +105,8 @@ def test_get_runtime_matches_nested_polymorphic_envelope(schema, name, view_clas
 @pytest.mark.parametrize("name,view_class,query,component", CASES)
 def test_get_query_and_status_documentation_is_preserved(schema, name, view_class, query, component):
     operation = schema["paths"][BASE + name]["get"]
-    assert set(operation["responses"]) == {"200", "400"}
+    # 401/403/429: ProjectAutoSchema (resp DOC-2) adds the authentication, role-check and throttle responses.
+    assert set(operation["responses"]) == {"200", "400", "401", "403", "429"}
     assert operation["tags"] == ["Analytics"]
     parameters = {parameter["name"]: parameter for parameter in operation["parameters"]}
     assert set(parameters) == {"unit", "date_after", "date_before"}
@@ -174,7 +175,8 @@ def test_visit_post_body_status_and_validation_are_unchanged(schema, valid):
     else:
         record.assert_not_called()
         assert response.data["error"]["code"] == "validation_failed"
-    assert set(schema["paths"][endpoint]["post"]["responses"]) == {"200", "400", "422"}
+    # 401/403/415/429: ProjectAutoSchema (resp DOC-2) adds them for an authenticated, role-checked, throttled write with a body.
+    assert set(schema["paths"][endpoint]["post"]["responses"]) == {"200", "400", "401", "403", "415", "422", "429"}
 
 
 @pytest.mark.parametrize(

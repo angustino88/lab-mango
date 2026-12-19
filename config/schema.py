@@ -8,6 +8,8 @@ from rest_framework.generics import GenericAPIView
 from rest_framework.views import APIView
 
 from core.common.api.options import IncludeIDsField
+from core.common.openapi.problem_responses import DESCRIPTIONS as PROBLEM_DESCRIPTIONS
+from core.common.openapi.problem_responses import reachable_problem_statuses
 
 
 class ProjectAutoSchema(AutoSchema):
@@ -24,7 +26,24 @@ class ProjectAutoSchema(AutoSchema):
                 ),
                 "404",
             )
+        if operation:
+            self._document_problem_responses(operation)
         return operation
+
+    def _document_problem_responses(self, operation):
+        """resp DOC-2: add each reachable problem response the operation does not declare yet."""
+        responses = operation.setdefault("responses", {})
+        for status_code in reachable_problem_statuses(self.view, self.path, self.method, operation):
+            if status_code in responses or f"{status_code[0]}XX" in responses or "default" in responses:
+                continue
+            responses[status_code] = self._get_response_for_code(
+                OpenApiResponse(
+                    response=ResponseContract.problem(int(status_code)).document()[int(status_code)],
+                    description=PROBLEM_DESCRIPTIONS[status_code],
+                ),
+                status_code,
+            )
+        operation["responses"] = dict(sorted(responses.items(), key=lambda item: str(item[0])))
 
     def get_override_parameters(self):
         parameters = super().get_override_parameters()

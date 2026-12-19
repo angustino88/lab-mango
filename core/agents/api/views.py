@@ -145,6 +145,8 @@ class AgentListCreateAPIView(APIView):
 
     # Reads: any authenticated user. Writes (grants, revoke, decommission): lab coordinators and admins.
     permission_classes = [AGENT_ACCESS]
+    # An invalid payload is answered with 400 invalid_request, never 422.
+    openapi_unreachable_problems = frozenset({"422"})
 
     @extend_schema(
         operation_id="list_agents",
@@ -291,6 +293,8 @@ class AgentGrantCreateAPIView(APIView):
 
     # Reads: any authenticated user. Writes (grants, revoke, decommission): lab coordinators and admins.
     permission_classes = [AGENT_ACCESS]
+    # An invalid payload is answered with 400 invalid_request, never 422.
+    openapi_unreachable_problems = frozenset({"422"})
 
     @extend_schema(
         operation_id="list_agent_grants",
@@ -464,6 +468,8 @@ class AgentEnrollmentAPIView(APIView):
     """Redeem an enrollment grant with agent proof (POST /agent/enrollments)."""
 
     permission_classes = [AllowAny]
+    # An invalid payload is answered with 400 invalid_request, never 422.
+    openapi_unreachable_problems = frozenset({"422"})
 
     @extend_schema(
         operation_id="enroll_agent",
@@ -515,6 +521,8 @@ class AgentHeartbeatAPIView(APIView):
 
     authentication_classes = [AgentSignatureAuthentication]
     permission_classes = [IsAuthenticatedAgent]
+    # An invalid payload is answered with 400 invalid_request, never 422.
+    openapi_unreachable_problems = frozenset({"422"})
 
     @extend_schema(
         operation_id="agent_heartbeat",
