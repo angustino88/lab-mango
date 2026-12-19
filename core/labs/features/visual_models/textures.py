@@ -9,7 +9,11 @@ from __future__ import annotations
 import functools
 import io
 import math
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -30,12 +34,22 @@ _FONT_CANDIDATES_MONO = (
 
 
 @functools.lru_cache(maxsize=64)
-def _font(size: int, *, bold: bool = False, mono: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+def _font_px(size: int, *, bold: bool = False, mono: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = _FONT_CANDIDATES_MONO if mono else (_FONT_CANDIDATES_BOLD if bold else _FONT_CANDIDATES_REG)
     for path in candidates:
         if Path(path).is_file():
             return ImageFont.truetype(path, size)
     return ImageFont.load_default(size=size)
+
+
+def _font(size: int, *, bold: bool = False, mono: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """The font for ``size`` decal pixels, drawn at the current decal scale."""
+    return _font_px(_px(size), bold=bold, mono=mono)
+
+
+def _default_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """Pillow's bundled font for ``size`` decal pixels, drawn at the current decal scale."""
+    return ImageFont.load_default(size=_px(size))
 
 
 def _to_png(img: Image.Image) -> bytes:
@@ -44,18 +58,153 @@ def _to_png(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
+# --- Level-aware decals ---------------------------------------------------------------------------------------
+#
+# Every decal is drawn in its own pixel units ("decal pixels"). The room file draws them one to one, exactly as
+# it always has, so room bytes never move. The close-up file draws the same artwork scaled up until its long
+# edge is DETAIL_DECAL_LONG_EDGE pixels: the canvas, coordinates, line widths, radii and font sizes all scale,
+# so legends are re-rendered sharp rather than resampled.
+
+DECAL_LEVELS = ("room", "detail")
+DETAIL_DECAL_LONG_EDGE = 2048
+_DECAL_LEVEL: ContextVar[str] = ContextVar("labmango_decal_level", default="room")
+_DECAL_SCALE: ContextVar[float] = ContextVar("labmango_decal_scale", default=1.0)
+
+
+@contextmanager
+def decal_level(level: str) -> Iterator[None]:
+    """Draw every decal in this block for ``level``: "room" keeps today's pixels, "detail" scales up to 2048."""
+    if level not in DECAL_LEVELS:
+        raise ValueError(f"Unknown decal level: {level}")
+    token = _DECAL_LEVEL.set(level)
+    try:
+        yield
+    finally:
+        _DECAL_LEVEL.reset(token)
+
+
+def detail_scale(size: tuple[int, int]) -> float:
+    """How much a decal of ``size`` room pixels grows in the close-up file (never shrinks)."""
+    return max(1.0, DETAIL_DECAL_LONG_EDGE / max(size))
+
+
+def _decal(fn: Callable[..., bytes]) -> Callable[..., bytes]:
+    """Cache a decal per level; at "detail" draw it again with its long edge at ``DETAIL_DECAL_LONG_EDGE``."""
+    room = functools.lru_cache(maxsize=None)(fn)
+
+    @functools.lru_cache(maxsize=None)
+    def detail(*args: Any, **kwargs: Any) -> bytes:
+        scale = detail_scale(Image.open(io.BytesIO(room(*args, **kwargs))).size)
+        if scale == 1.0:
+            return room(*args, **kwargs)
+        token = _DECAL_SCALE.set(scale)
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _DECAL_SCALE.reset(token)
+
+    @functools.wraps(fn)
+    def drawn(*args: Any, **kwargs: Any) -> bytes:
+        return detail(*args, **kwargs) if _DECAL_LEVEL.get() == "detail" else room(*args, **kwargs)
+
+    return drawn
+
+
+def _px(value: float) -> int:
+    """A whole pixel size (font, line width) at the current decal scale; exact at scale 1."""
+    scale = _DECAL_SCALE.get()
+    if scale == 1.0:
+        return value  # type: ignore[return-value]
+    return max(1, round(value * scale))
+
+
+def _canvas(mode: str, size: tuple[int, int], color: Any = 0) -> Image.Image:
+    """``Image.new`` for a decal of ``size`` decal pixels."""
+    scale = _DECAL_SCALE.get()
+    if scale == 1.0:
+        return Image.new(mode, size, color)
+    return Image.new(mode, (round(size[0] * scale), round(size[1] * scale)), color)
+
+
+def _fit(img: Image.Image) -> Image.Image:
+    """Resample an image computed per decal pixel (a smooth heat map) to the current decal scale."""
+    scale = _DECAL_SCALE.get()
+    if scale == 1.0:
+        return img
+    return img.resize((round(img.width * scale), round(img.height * scale)), Image.Resampling.BICUBIC)
+
+
+def _scaled_xy(xy: Any, scale: float) -> Any:
+    if isinstance(xy, (int, float)):
+        return xy * scale
+    return [_scaled_xy(v, scale) if isinstance(v, (list, tuple)) else v * scale for v in xy]
+
+
+def _scaled_width(width: float, scale: float) -> int:
+    return max(1, round(max(width, 1) * scale))
+
+
+class _ScaledDraw:
+    """``ImageDraw`` taking decal-pixel coordinates on a canvas drawn ``scale`` times larger."""
+
+    def __init__(self, draw: ImageDraw.ImageDraw, scale: float) -> None:
+        self._d = draw
+        self._s = scale
+
+    def rectangle(self, xy: Any, fill: Any = None, outline: Any = None, width: float = 1) -> None:
+        self._d.rectangle(_scaled_xy(xy, self._s), fill, outline, _scaled_width(width, self._s))
+
+    def ellipse(self, xy: Any, fill: Any = None, outline: Any = None, width: float = 1) -> None:
+        self._d.ellipse(_scaled_xy(xy, self._s), fill, outline, _scaled_width(width, self._s))
+
+    def rounded_rectangle(
+        self, xy: Any, radius: float = 0, fill: Any = None, outline: Any = None, width: float = 1, **kwargs: Any
+    ) -> None:
+        self._d.rounded_rectangle(
+            _scaled_xy(xy, self._s), radius * self._s, fill, outline, _scaled_width(width, self._s), **kwargs
+        )
+
+    def polygon(self, xy: Any, fill: Any = None, outline: Any = None, width: float = 1) -> None:
+        self._d.polygon(_scaled_xy(xy, self._s), fill, outline, _scaled_width(width, self._s))
+
+    def line(self, xy: Any, fill: Any = None, width: float = 0, joint: str | None = None) -> None:
+        self._d.line(_scaled_xy(xy, self._s), fill, _scaled_width(width, self._s), joint)
+
+    def arc(self, xy: Any, start: float, end: float, fill: Any = None, width: float = 1) -> None:
+        self._d.arc(_scaled_xy(xy, self._s), start, end, fill, _scaled_width(width, self._s))
+
+    def text(self, xy: Any, text: str, fill: Any = None, font: Any = None, anchor: str | None = None, **kwargs: Any):
+        if font is None:
+            raise ValueError("A scaled decal needs an explicit font from _font().")
+        for key in ("spacing", "stroke_width"):
+            if key in kwargs:
+                kwargs[key] = round(kwargs[key] * self._s)
+        self._d.text(_scaled_xy(xy, self._s), text, fill, font, anchor, **kwargs)
+
+    def textbbox(self, xy: Any, text: str, font: Any = None, **kwargs: Any) -> tuple[float, float, float, float]:
+        box = self._d.textbbox(_scaled_xy(xy, self._s), text, font, **kwargs)
+        return tuple(v / self._s for v in box)  # type: ignore[return-value]
+
+
+def _draw(img: Image.Image) -> Any:
+    """``ImageDraw.Draw`` taking decal-pixel coordinates at the current decal scale."""
+    scale = _DECAL_SCALE.get()
+    draw = ImageDraw.Draw(img)
+    return draw if scale == 1.0 else _ScaledDraw(draw, scale)
+
+
 # --- Vector & Lauterbach automotive interfaces -------------------------------------------------------------
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn1630a_top() -> bytes:
     """Vector VN1630A white top faceplate with grey/crimson bands and 5 labeled LEDs."""
     w, h = 640, 500
-    img = Image.new("RGB", (w, h), (242, 244, 246))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (242, 244, 246))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
     d.rectangle([48, 134, w - 48, 236], fill=(122, 126, 132))
-    d.text((70, 152), "VN1630A", fill=(250, 251, 252), font=_font(62, bold=True))
+    d.text((70, 152), "CAN-LIN 2", fill=(250, 251, 252), font=_font(62, bold=True))
     d.rectangle([48, 236, w - 48, 314], fill=(196, 16, 46))
     d.text((70, 254), "CAN/LIN Interface", fill=(252, 252, 253), font=_font(38, bold=True))
     labels = ("CH1", "CH2", "CH3", "CH4", "Status")
@@ -70,12 +219,12 @@ def tex_vn1630a_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn1630a_front() -> bytes:
     """Vector VN1630A matte-black front plate with crisp CH2/4, CH1/3, Sync labels."""
     w, h = 640, 192
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(26, bold=True)
     d.text((132, 20), "CH2/4", fill=(232, 236, 240), font=f)
@@ -84,17 +233,17 @@ def tex_vn1630a_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn5620_top() -> bytes:
     """Vector VN5620 white top faceplate with bold crimson banner, BroadR-Reach specs & ETH/CAN legend."""
     w, h = 640, 620
-    img = Image.new("RGB", (w, h), (242, 244, 246))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (242, 244, 246))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
     d.rectangle([42, 134, w - 42, 314], fill=(196, 16, 46))
-    d.text((76, 162), "VN5620", fill=(252, 252, 253), font=_font(64, bold=True))
+    d.text((76, 162), "ETH-T1 4", fill=(252, 252, 253), font=_font(64, bold=True))
     d.text((76, 246), "Ethernet/CAN Interface", fill=(246, 238, 240), font=_font(30, bold=False))
-    specs = ("BroadR-Reach\u00ae", "100BASE-T1", "1000BASE-T1", "100BASE-TX", "1000BASE-T")
+    specs = ("Auto Ethernet", "100BASE-T1", "1000BASE-T1", "100BASE-TX", "1000BASE-T")
     f_spec = _font(21, bold=True)
     for i, line in enumerate(specs):
         d.text((72, 344 + i * 26), line, fill=(58, 64, 72), font=f_spec)
@@ -118,12 +267,12 @@ def tex_vn5620_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn5620_front() -> bytes:
     """Vector VN5620 matte-black front bezel with ETH 1..4 and CAN 5/6 silkscreen."""
     w, h = 640, 180
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(21, bold=True)
     for i in range(4):
@@ -132,29 +281,27 @@ def tex_vn5620_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vt_system_front() -> bytes:
     """Vector VT System VT8012A 3U modular HIL chassis faceplate with 8 labeled VT blades."""
     w, h = 960, 290
-    img = Image.new("RGB", (w, h), (28, 32, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (28, 32, 38))
+    d = _draw(img)
     # Top Vector header bar with crimson accent stripe.
     d.rectangle([0, 0, w, 46], fill=(22, 26, 32))
     d.rectangle([0, 46, w, 54], fill=(196, 16, 46))
-    d.text(
-        (220, 13), "VT SYSTEM  ·  VT8012A Modular HIL Test Chassis", fill=(208, 216, 226), font=_font(18, bold=True)
-    )
-    d.text((826, 15), "CANoe RT", fill=(240, 190, 60), font=_font(16, bold=True))
+    d.text((220, 13), "HIL SYSTEM  ·  12-SLOT Modular Test Chassis", fill=(208, 216, 226), font=_font(18, bold=True))
+    d.text((826, 15), "SIM RT", fill=(240, 190, 60), font=_font(16, bold=True))
     # 8 individual brushed-aluminum VT modular card blades.
     blades = (
-        ("VT6051A", "RT PC", (45, 215, 115)),
-        ("VT1004A", "LOAD", (45, 215, 115)),
-        ("VT2004A", "STIM", (45, 215, 115)),
-        ("VT2516A", "DIG I/O", (245, 180, 40)),
-        ("VT2848", "GP I/O", (45, 215, 115)),
-        ("VT6104B", "CAN-FD", (55, 205, 245)),
-        ("VT6306B", "ETH T1", (55, 205, 245)),
-        ("VT7001A", "POWER", (235, 75, 75)),
+        ("SLOT 1", "RT PC", (45, 215, 115)),
+        ("SLOT 2", "LOAD", (45, 215, 115)),
+        ("SLOT 3", "STIM", (45, 215, 115)),
+        ("SLOT 4", "DIG I/O", (245, 180, 40)),
+        ("SLOT 5", "GP I/O", (45, 215, 115)),
+        ("SLOT 6", "CAN-FD", (55, 205, 245)),
+        ("SLOT 7", "ETH T1", (55, 205, 245)),
+        ("SLOT 8", "POWER", (235, 75, 75)),
     )
     f_code = _font(15, bold=True)
     f_sub = _font(12, bold=True)
@@ -177,21 +324,21 @@ def tex_vt_system_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_lauterbach_top() -> bytes:
     """Lauterbach TRACE32 PowerDebug pearl-white top deck with crisp LED legends & port silkscreen."""
     w, h = 480, 920
-    img = Image.new("RGB", (w, h), (234, 236, 239))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (234, 236, 239))
+    d = _draw(img)
     d.rounded_rectangle([12, 12, w - 12, h - 12], radius=16, outline=(202, 206, 212), width=3)
     f_sm = _font(20, bold=True)
     f_xs = _font(17, bold=True)
     d.text((394, 42), "CE", fill=(72, 78, 86), font=f_sm)
     d.text((84, 72), "A", fill=(52, 58, 66), font=f_sm)
     d.text((84, 168), "B", fill=(52, 58, 66), font=f_sm)
-    d.text((126, 122), "TRACE32  DEBUG / TRACE", fill=(62, 68, 76), font=f_xs)
+    d.text((126, 122), "DEBUG / TRACE  PROBE", fill=(62, 68, 76), font=f_xs)
     d.rectangle([62, 286, w - 62, 620], fill=(208, 212, 218), outline=(172, 178, 186), width=2)
-    d.text((140, 678), "POWERDEBUG  USB 3.0", fill=(68, 74, 84), font=_font(17, bold=True))
+    d.text((140, 678), "DEBUG PROBE  USB 3.0", fill=(68, 74, 84), font=_font(17, bold=True))
     leds = (
         ("POWER", (32, 195, 92), 728),
         ("RUNNING", (235, 155, 20), 762),
@@ -213,16 +360,16 @@ def tex_lauterbach_top() -> bytes:
 # --- Debuggers & logic analyzers (Saleae Logic Pro 16, SEGGER J-Link PRO) ----------------------------------
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_saleae_logic_top() -> bytes:
     """Saleae Logic Pro 16 sleek anodized charcoal aluminum pod top silkscreen."""
     w, h = 640, 480
-    img = Image.new("RGB", (w, h), (34, 38, 44))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (34, 38, 44))
+    d = _draw(img)
     d.rounded_rectangle([12, 12, w - 12, h - 12], radius=24, fill=(38, 42, 50), outline=(66, 74, 86), width=3)
     # Subtle brushed diagonal highlight stripe.
     d.line([36, 98, w - 36, 98], fill=(64, 72, 84), width=2)
-    d.text((246, 48), "LOGIC PRO 16", fill=(95, 198, 245), font=_font(28, bold=True))
+    d.text((246, 48), "LOGIC 16", fill=(95, 198, 245), font=_font(28, bold=True))
     d.text((48, 124), "16-Channel Digital & Analog Logic Analyzer", fill=(176, 186, 200), font=_font(20, bold=False))
     d.text(
         (48, 156), "500 MS/s Digital  ·  50 MS/s Analog  ·  USB 3.0", fill=(132, 144, 160), font=_font(17, bold=True)
@@ -254,19 +401,22 @@ def tex_saleae_logic_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_segger_jlink_top() -> bytes:
-    """SEGGER J-Link PRO iconic emerald-green & white top label on matte-black debugger."""
+    """Debug probe with a signal trace above the interface and link legends."""
     w, h = 640, 420
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
-    # White & SEGGER emerald-green rounded decal inlay.
-    d.rounded_rectangle([24, 24, w - 24, h - 24], radius=24, fill=(244, 247, 249), outline=(42, 48, 56), width=4)
-    # Signature diagonal green upper banner.
-    d.rectangle([28, 28, w - 28, 178], fill=(14, 138, 68))
-    # Main J-Link PRO designation.
-    d.text((56, 206), "J-Link PRO", fill=(24, 30, 38), font=_font(52, bold=True))
-    d.text((58, 274), "JTAG / SWD  ·  USB & 100M Ethernet Debug Probe", fill=(72, 80, 92), font=_font(20, bold=True))
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
+    d.rounded_rectangle([24, 24, w - 24, h - 24], radius=24, fill=(226, 233, 236), outline=(42, 48, 56), width=4)
+    # Three clock pulses with a common baseline.
+    for x in (56, 232, 408):
+        d.line(
+            [(x, 146), (x + 44, 146), (x + 44, 78), (x + 132, 78), (x + 132, 146), (x + 176, 146)],
+            fill=(14, 138, 68),
+            width=9,
+        )
+    d.text((56, 206), "SWD PROBE", fill=(24, 30, 38), font=_font(52, bold=True))
+    d.text((58, 274), "JTAG / SWD  ·  USB + 100M Ethernet", fill=(72, 80, 92), font=_font(20, bold=True))
     # Bottom status LED legends.
     d.line([54, 326, w - 54, 326], fill=(195, 204, 212), width=2)
     d.ellipse([60, 344, 80, 364], fill=(42, 215, 110), outline=(72, 80, 88), width=2)
@@ -277,18 +427,16 @@ def tex_segger_jlink_top() -> bytes:
 # --- Power supplies, Electronic Load, DMM, Oscilloscope, AWG, RF Spectrum Analyzer -------------------------
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_keysight_psu_front() -> bytes:
     """Keysight E36312A triple-output programmable DC power supply front bezel & 4.3-inch TFT."""
     w, h = 840, 460
-    img = Image.new("RGB", (w, h), (38, 42, 48))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (38, 42, 48))
+    d = _draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=16, fill=(46, 51, 59), outline=(92, 98, 110), width=4)
     # Keysight signature top header with subtle crimson accent pulse bar.
     d.rectangle([28, 22, 168, 28], fill=(214, 28, 48))
-    d.text(
-        (178, 36), "E36312A   Triple Output Programmable DC Supply", fill=(184, 194, 208), font=_font(18, bold=True)
-    )
+    d.text((178, 36), "PS-3   Triple Output Programmable DC Supply", fill=(184, 194, 208), font=_font(18, bold=True))
     # Bright 4.3-inch color TFT bay.
     d.rounded_rectangle([28, 72, 476, 304], radius=8, fill=(8, 13, 22), outline=(22, 26, 32), width=4)
     d.rectangle([34, 78, 470, 102], fill=(22, 32, 48))
@@ -333,14 +481,14 @@ def tex_keysight_psu_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_rigol_dp831_front() -> bytes:
     """Rigol DP831A/DP831 triple-output programmable DC power supply front bezel & color TFT."""
     w, h = 800, 460
-    img = Image.new("RGB", (w, h), (42, 46, 54))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (42, 46, 54))
+    d = _draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=18, fill=(52, 57, 66), outline=(88, 95, 108), width=4)
-    d.text((152, 28), "DP831", fill=(245, 195, 45), font=_font(24, bold=True))
+    d.text((152, 28), "PSU-3", fill=(245, 195, 45), font=_font(24, bold=True))
     d.text((248, 31), "Programmable DC Power Supply", fill=(168, 178, 192), font=_font(18, bold=False))
     d.rounded_rectangle([32, 68, 434, 304], radius=8, fill=(10, 16, 26), outline=(22, 26, 32), width=4)
     d.rectangle([38, 74, 428, 100], fill=(24, 38, 60))
@@ -384,15 +532,15 @@ def tex_rigol_dp831_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_toellner_8952_front() -> bytes:
     """Toellner TOE 8952 low-profile German laboratory DC power supply front panel."""
     w, h = 960, 310
-    img = Image.new("RGB", (w, h), (222, 224, 226))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (222, 224, 226))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 6, h - 6], radius=10, fill=(216, 219, 222), outline=(145, 150, 158), width=4)
     d.rectangle([18, 16, w - 18, 56], fill=(38, 44, 54))
-    d.text((206, 26), "TOE 8952", fill=(248, 195, 45), font=_font(22, bold=True))
+    d.text((206, 26), "LPS 32V", fill=(248, 195, 45), font=_font(22, bold=True))
     d.text((352, 28), "Laboratory Power Supply   0 - 32 V / 0 - 5 A", fill=(190, 200, 212), font=_font(17, bold=False))
     d.rounded_rectangle([24, 72, 464, 228], radius=8, fill=(18, 22, 28), outline=(72, 78, 88), width=3)
     d.rectangle([38, 88, 232, 180], fill=(8, 18, 12), outline=(42, 54, 48), width=2)
@@ -422,16 +570,16 @@ def tex_toellner_8952_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_dc_load_front() -> bytes:
     """ITECH IT8511A+ / Rigol DL3021 Programmable DC Electronic Load front panel."""
     w, h = 840, 420
-    img = Image.new("RGB", (w, h), (34, 38, 44))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (34, 38, 44))
+    d = _draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=14, fill=(40, 45, 52), outline=(84, 92, 104), width=4)
     d.text(
         (132, 25),
-        "IT8512A+   Programmable DC Electronic Load   150V / 30A / 300W",
+        "EL-300   Programmable DC Electronic Load   150V / 30A / 300W",
         fill=(176, 188, 204),
         font=_font(17, bold=True),
     )
@@ -485,15 +633,15 @@ def tex_dc_load_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_awg_front() -> bytes:
     """Keysight 33500B / Rigol DG4000 dual-channel arbitrary waveform generator front panel."""
     w, h = 840, 400
-    img = Image.new("RGB", (w, h), (38, 43, 50))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (38, 43, 50))
+    d = _draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=16, fill=(46, 52, 60), outline=(92, 100, 114), width=4)
     d.rectangle([28, 20, 152, 25], fill=(214, 28, 48))
-    d.text((168, 32), "33522B   30 MHz Trueform Waveform Generator", fill=(186, 196, 210), font=_font(17, bold=True))
+    d.text((168, 32), "WG-2   30 MHz Arbitrary Waveform Generator", fill=(186, 196, 210), font=_font(17, bold=True))
     # Dual-channel waveform preview TFT.
     d.rounded_rectangle([28, 66, 464, 286], radius=8, fill=(9, 15, 26), outline=(24, 28, 36), width=4)
     # CH1 Yellow Sine panel.
@@ -527,17 +675,17 @@ def tex_awg_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_dmm_front() -> bytes:
     """Keysight 34461A / Fluke 8846A 6.5-Digit Benchtop Digital Multimeter front panel."""
     w, h = 860, 340
-    img = Image.new("RGB", (w, h), (40, 45, 52))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (40, 45, 52))
+    d = _draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=14, fill=(46, 52, 60), outline=(92, 100, 114), width=4)
     d.rectangle([28, 18, 146, 23], fill=(214, 28, 48))
     d.text(
         (156, 30),
-        "34461A   6\u00bd Digit Truevolt Digital Multimeter",
+        "DM-6   6\u00bd Digit Precision Digital Multimeter",
         fill=(186, 196, 210),
         font=_font(17, bold=True),
     )
@@ -593,12 +741,12 @@ def tex_dmm_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_fluke_dmm_front() -> bytes:
     """Fluke 87V industrial handheld True-RMS multimeter front face (LCD, keys, rotary dial & jacks)."""
     w, h = 420, 860
-    img = Image.new("RGB", (w, h), (52, 56, 62))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (52, 56, 62))
+    d = _draw(img)
     d.rounded_rectangle([14, 14, w - 14, h - 14], radius=28, fill=(58, 62, 70), outline=(36, 40, 46), width=4)
     # Iconic Fluke yellow brand badge top-left.
     d.rectangle([38, 38, 180, 74], fill=(245, 192, 18))
@@ -653,12 +801,12 @@ def tex_fluke_dmm_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_oscilloscope_screen() -> bytes:
     """4-channel mixed-signal oscilloscope display with graticule, real waveforms & CAN/SPI trigger bar."""
     w, h = 768, 480
-    img = Image.new("RGB", (w, h), (7, 13, 24))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (7, 13, 24))
+    d = _draw(img)
     d.rectangle([0, 0, w, 34], fill=(16, 28, 48))
     d.rectangle([10, 6, 68, 28], fill=(24, 155, 82))
     d.text((19, 9), "RUN", fill=(245, 252, 248), font=_font(15, bold=True))
@@ -710,12 +858,12 @@ def tex_oscilloscope_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_rf_spectrum_screen() -> bytes:
     """Rohde & Schwarz FSVA / Keysight EXA RF spectrum analyzer screen with carrier peak & markers."""
     w, h = 768, 480
-    img = Image.new("RGB", (w, h), (7, 12, 22))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (7, 12, 22))
+    d = _draw(img)
     d.rectangle([0, 0, w, 36], fill=(18, 30, 52))
     d.text(
         (14, 9),
@@ -766,12 +914,12 @@ def tex_rf_spectrum_screen() -> bytes:
 # --- Embedded boards, ECUs, Network, Soldering, HIL, Climatic, UPS, Furniture decals -----------------------
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_raspberry_pi_pcb() -> bytes:
     """Raspberry Pi 5/4B high-density green PCB top surface with copper traces, GPIO labels & silkscreen."""
     w, h = 640, 420
-    img = Image.new("RGB", (w, h), (22, 118, 56))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 118, 56))
+    d = _draw(img)
     for x in range(18, w - 18, 24):
         d.line([x, 18, x, h - 18], fill=(28, 134, 65), width=2)
     for y in range(24, h - 24, 26):
@@ -784,7 +932,7 @@ def tex_raspberry_pi_pcb() -> bytes:
         d.ellipse([mx - 12, my - 12, mx + 12, my + 12], fill=(16, 20, 24))
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=24, outline=(225, 242, 232), width=3)
     d.text((88, 32), "GPIO 40-PIN  J8", fill=(235, 246, 238), font=_font(16, bold=True))
-    d.text((70, 276), "Raspberry Pi 5", fill=(242, 250, 244), font=_font(24, bold=True))
+    d.text((70, 276), "Single-board PC", fill=(242, 250, 244), font=_font(24, bold=True))
     d.text((70, 306), "8GB  LPDDR4X   PCIe 2.0", fill=(208, 234, 218), font=_font(15, bold=True))
     d.text((84, 382), "PWR IN 5V   HDMI0   HDMI1   CAM/DISP", fill=(228, 244, 234), font=_font(14, bold=True))
     for px in range(120, 420, 34):
@@ -792,12 +940,12 @@ def tex_raspberry_pi_pcb() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_stm32_nucleo_pcb() -> bytes:
     """STM32 Nucleo-144 crisp white solder-mask evaluation board silkscreen & trace pattern."""
     w, h = 480, 760
-    img = Image.new("RGB", (w, h), (238, 241, 244))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (238, 241, 244))
+    d = _draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=16, outline=(188, 194, 202), width=3)
     # Subtle light-grey PCB trace routing under white solder mask.
     for i in range(14):
@@ -807,12 +955,12 @@ def tex_stm32_nucleo_pcb() -> bytes:
     for px in range(32, w - 24, 24):
         d.ellipse([px, 197, px + 10, 207], fill=(170, 176, 184))
     d.rectangle([28, 28, 108, 72], fill=(16, 68, 152))
-    d.text((40, 36), "ST", fill=(248, 250, 252), font=_font(28, bold=True))
-    d.text((126, 36), "ST-LINK/V3E", fill=(32, 42, 56), font=_font(24, bold=True))
-    d.text((126, 68), "MB1364  SWD / VCP", fill=(95, 104, 118), font=_font(15, bold=True))
+    d.text((40, 36), "EVB", fill=(248, 250, 252), font=_font(28, bold=True))
+    d.text((126, 36), "SWD-LINK", fill=(32, 42, 56), font=_font(24, bold=True))
+    d.text((126, 68), "EVB-144  SWD / VCP", fill=(95, 104, 118), font=_font(15, bold=True))
     # Main MCU section silkscreen (centered cleanly in open white PCB zone between Morpho headers).
-    d.text((132, 218), "NUCLEO-H743ZI2", fill=(22, 54, 128), font=_font(22, bold=True))
-    d.text((146, 246), "STM32H7  ·  480MHz", fill=(82, 92, 106), font=_font(15, bold=True))
+    d.text((132, 218), "MCU-EVB-144", fill=(22, 54, 128), font=_font(22, bold=True))
+    d.text((146, 246), "MCU-M7  ·  480MHz", fill=(82, 92, 106), font=_font(15, bold=True))
     # Header pin legends left & right.
     d.text((18, 286), "CN11", fill=(62, 70, 82), font=_font(13, bold=True))
     d.text((w - 58, 286), "CN12", fill=(62, 70, 82), font=_font(13, bold=True))
@@ -826,12 +974,12 @@ def tex_stm32_nucleo_pcb() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_eval_board_pcb() -> bytes:
     """Automotive SoC / ECU evaluation board (NXP S32G / AURIX style) green multi-layer PCB texture."""
     w, h = 640, 480
-    img = Image.new("RGB", (w, h), (16, 98, 52))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (16, 98, 52))
+    d = _draw(img)
     for x in range(20, w - 20, 22):
         d.line([x, 20, x, h - 20], fill=(22, 114, 62), width=2)
     for y in range(20, h - 20, 22):
@@ -857,12 +1005,12 @@ def tex_eval_board_pcb() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_eval_board_oled() -> bytes:
     """High-contrast diagnostic OLED screen for embedded dev kit."""
     w, h = 320, 200
-    img = Image.new("RGB", (w, h), (6, 12, 22))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (6, 12, 22))
+    d = _draw(img)
     d.rectangle([0, 0, w, 34], fill=(18, 52, 86))
     d.text((14, 8), "SOC-EVB  AUTOSAR OS", fill=(115, 228, 250), font=_font(16, bold=True))
     d.text((14, 48), "CPU: 400 MHz  38.4C", fill=(72, 238, 145), font=_font(18, bold=True, mono=True))
@@ -872,12 +1020,12 @@ def tex_eval_board_oled() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_ecu_dut_top() -> bytes:
     """Die-cast automotive ECU / ADAS domain controller top nameplate & data-matrix label."""
     w, h = 640, 420
-    img = Image.new("RGB", (w, h), (168, 174, 182))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (168, 174, 182))
+    d = _draw(img)
     # Brushed cast-aluminum subtle texture lines.
     for y in range(0, h, 6):
         d.line([0, y, w, y], fill=(160, 166, 174), width=2)
@@ -885,7 +1033,7 @@ def tex_ecu_dut_top() -> bytes:
     d.rounded_rectangle([54, 46, w - 54, h - 46], radius=14, fill=(242, 244, 246), outline=(56, 62, 72), width=4)
     d.rectangle([58, 50, w - 58, 114], fill=(28, 42, 64))
     d.text((80, 66), "AUTOMOTIVE ECU  ·  ADAS DOMAIN CTRL", fill=(245, 248, 252), font=_font(22, bold=True))
-    d.text((80, 134), "P/N: 0 261 S20 842   ·   HW Rev 3.2", fill=(32, 38, 46), font=_font(20, bold=True, mono=True))
+    d.text((80, 134), "P/N: ECU-0482-S20   ·   HW Rev 3.2", fill=(32, 38, 46), font=_font(20, bold=True, mono=True))
     d.text((80, 168), "12V DC  ·  4x CAN-FD  ·  1000BASE-T1", fill=(62, 70, 82), font=_font(18, bold=True))
     d.text((80, 200), "SW: AUTOSAR R22-11   DUT-BENCH", fill=(62, 70, 82), font=_font(17, bold=False))
     # Crisp 2D DataMatrix barcode block bottom-right.
@@ -906,16 +1054,16 @@ def tex_ecu_dut_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_switch_front() -> bytes:
     """Cisco Catalyst / Netgear 1U 24-Port Managed Ethernet + 4xSFP+ Switch faceplate."""
     w, h = 960, 108
-    img = Image.new("RGB", (w, h), (96, 106, 118))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (96, 106, 118))
+    d = _draw(img)
     d.rectangle([3, 3, w - 4, h - 4], outline=(142, 152, 166), width=3)
     d.rectangle([10, 10, 134, 96], fill=(18, 30, 48), outline=(56, 98, 146), width=2)
-    d.text((18, 18), "CATALYST", fill=(92, 212, 252), font=_font(18, bold=True))
-    d.text((18, 44), "9200L · 24G", fill=(230, 238, 246), font=_font(13, bold=True))
+    d.text((18, 18), "SWITCH", fill=(92, 212, 252), font=_font(18, bold=True))
+    d.text((18, 44), "L2+ · 24G", fill=(230, 238, 246), font=_font(13, bold=True))
     d.text((18, 68), "SYST  PoE  OK", fill=(82, 238, 142), font=_font(12, bold=True))
     # Dark recessed port-bank bezels & crisp numbering above/below the 3D RJ45 cages.
     d.rounded_rectangle([146, 22, 396, 86], radius=4, fill=(32, 38, 46))
@@ -932,15 +1080,15 @@ def tex_switch_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_soldering_front() -> bytes:
     """Weller WT / Quick ESD digital dual soldering & hot-air rework station faceplate."""
     w, h = 640, 400
-    img = Image.new("RGB", (w, h), (26, 52, 74))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 52, 74))
+    d = _draw(img)
     d.rounded_rectangle([8, 8, w - 8, h - 8], radius=16, fill=(22, 46, 68), outline=(72, 108, 138), width=4)
-    d.text((34, 22), "Weller", fill=(242, 248, 252), font=_font(30, bold=True))
-    d.text((168, 30), "WT2M  ESD Digital Rework Station", fill=(168, 206, 232), font=_font(18, bold=True))
+    d.text((34, 22), "REWORK", fill=(242, 248, 252), font=_font(30, bold=True))
+    d.text((168, 30), "RW-2   ESD Digital Rework Station", fill=(168, 206, 232), font=_font(18, bold=True))
     # Dual glowing red/amber 7-segment temperature windows.
     d.rounded_rectangle([32, 74, 308, 214], radius=10, fill=(14, 18, 24), outline=(64, 86, 108), width=3)
     d.text((48, 84), "CH1 SOLDER IRON", fill=(162, 184, 204), font=_font(15, bold=True))
@@ -958,16 +1106,16 @@ def tex_soldering_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_hil_screen() -> bytes:
     """dSPACE SCALEXIO / NI HIL real-time simulator live telemetry monitor screen."""
     w, h = 768, 420
-    img = Image.new("RGB", (w, h), (10, 18, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (10, 18, 30))
+    d = _draw(img)
     d.rectangle([0, 0, w, 34], fill=(20, 40, 66))
     d.text(
         (16, 8),
-        "HIL REAL-TIME SIMULATOR  ·  SCALEXIO ControlDesk  ·  1.0 kHz",
+        "HIL REAL-TIME SIMULATOR  ·  RT CONSOLE  ·  1.0 kHz",
         fill=(165, 216, 248),
         font=_font(15, bold=True),
     )
@@ -998,12 +1146,12 @@ def tex_hil_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_hil_patch_panel() -> bytes:
     """HIL Fault-Injection Unit (FIU) & ECU Breakout Patch Panel silkscreen."""
     w, h = 768, 320
-    img = Image.new("RGB", (w, h), (22, 42, 68))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 42, 68))
+    d = _draw(img)
     d.rectangle([6, 6, w - 7, h - 7], outline=(82, 118, 158), width=3)
     d.rectangle([10, 10, w - 10, 52], fill=(14, 26, 44))
     d.text(
@@ -1020,12 +1168,12 @@ def tex_hil_patch_panel() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_thermal_controller() -> bytes:
     """ESPEC / Weiss Technik environmental chamber PID touchscreen controller."""
     w, h = 480, 280
-    img = Image.new("RGB", (w, h), (14, 22, 34))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (14, 22, 34))
+    d = _draw(img)
     d.rectangle([0, 0, w, 38], fill=(24, 52, 86))
     d.text((14, 10), "CLIMATIC CHAMBER  ·  PROGRAM RUN", fill=(195, 228, 250), font=_font(16, bold=True))
     d.rounded_rectangle([16, 52, 234, 152], radius=8, fill=(10, 18, 30), outline=(52, 212, 245), width=2)
@@ -1047,15 +1195,15 @@ def tex_thermal_controller() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_ups_lcd() -> bytes:
     """APC Smart-UPS 3000VA backlit blue LCD telemetry screen."""
     w, h = 420, 240
-    img = Image.new("RGB", (w, h), (16, 62, 118))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (16, 62, 118))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(112, 186, 242), width=3)
     d.rectangle([8, 8, w - 8, 48], fill=(12, 46, 92))
-    d.text((18, 16), "ONLINE  ·  Smart-UPS 3000VA", fill=(224, 242, 255), font=_font(19, bold=True))
+    d.text((18, 16), "ONLINE  ·  UPS 3000VA", fill=(224, 242, 255), font=_font(19, bold=True))
     d.text((20, 62), "OUT: 230V  50.0Hz", fill=(238, 248, 255), font=_font(24, bold=True, mono=True))
     d.text((20, 102), "LOAD: 48%  1.44kW", fill=(135, 246, 185), font=_font(24, bold=True, mono=True))
     d.text((20, 142), "BATT: 100%  42min", fill=(252, 226, 95), font=_font(24, bold=True, mono=True))
@@ -1066,12 +1214,12 @@ def tex_ups_lcd() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_safety_placard() -> bytes:
     """Flammable Safety Cabinet red-and-white industrial hazard warning placard."""
     w, h = 512, 220
-    img = Image.new("RGB", (w, h), (242, 244, 246))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (242, 244, 246))
+    d = _draw(img)
     d.rectangle([8, 8, w - 8, h - 8], fill=(246, 246, 246), outline=(196, 20, 28), width=10)
     d.rectangle([20, 20, w - 20, 118], fill=(196, 20, 28))
     d.text((88, 36), "FLAMMABLE", fill=(252, 252, 252), font=_font(54, bold=True))
@@ -1079,12 +1227,12 @@ def tex_safety_placard() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_fume_hood_monitor() -> bytes:
     """Laboratory fume hood digital face-velocity airflow safety monitor."""
     w, h = 420, 160
-    img = Image.new("RGB", (w, h), (24, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (24, 30, 38))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 6, h - 6], radius=10, fill=(28, 36, 46), outline=(74, 88, 104), width=3)
     d.text((22, 18), "AIRFLOW MONITOR · SASH OK", fill=(176, 202, 226), font=_font(17, bold=True))
     d.rounded_rectangle([22, 52, 258, 136], radius=6, fill=(10, 18, 26), outline=(48, 72, 92), width=2)
@@ -1094,16 +1242,16 @@ def tex_fume_hood_monitor() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_monitor_screen() -> bytes:
     """Realistic dark automotive embedded IDE & CANoe/telemetry dashboard screen for lab monitors."""
     w, h = 768, 440
-    img = Image.new("RGB", (w, h), (13, 20, 32))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (13, 20, 32))
+    d = _draw(img)
     d.rectangle([0, 0, w, 28], fill=(20, 32, 50))
     d.text(
         (14, 6),
-        "TRACE32 / CANoe  ·  ECU Bench Telemetry  ·  1000BASE-T1",
+        "DEBUG / BUS SIM  ·  ECU Bench Telemetry  ·  1000BASE-T1",
         fill=(165, 205, 238),
         font=_font(14, bold=True),
     )
@@ -1132,12 +1280,12 @@ def tex_monitor_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_workstation_front() -> bytes:
     """Modern Dell Precision / Lenovo ThinkStation style honeycomb-mesh front bezel."""
     w, h = 256, 512
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 6, h - 6], radius=12, fill=(26, 30, 36), outline=(52, 58, 68), width=3)
     d.rectangle([18, 22, w - 18, 108], fill=(34, 39, 48), outline=(58, 66, 78), width=2)
     d.ellipse([36, 48, 64, 76], fill=(22, 26, 32), outline=(65, 205, 245), width=3)
@@ -1152,13 +1300,14 @@ def tex_workstation_front() -> bytes:
     return _to_png(img)
 
 
+@_decal
 def tex_embedded_badge(title: str, subtitle: str) -> bytes:
     """Unbranded panel legend with a bundled Pillow font for deterministic builds."""
-    badge = Image.new("RGB", (360, 132), (21, 32, 42))
-    draw = ImageDraw.Draw(badge)
+    badge = _canvas("RGB", (360, 132), (21, 32, 42))
+    draw = _draw(badge)
     draw.rectangle((0, 0, 12, 131), fill=(72, 203, 203))
-    draw.text((27, 23), title, font=ImageFont.load_default(size=29), fill=(235, 243, 249))
-    draw.text((28, 79), subtitle, font=ImageFont.load_default(size=20), fill=(164, 199, 211))
+    draw.text((27, 23), title, font=_default_font(29), fill=(235, 243, 249))
+    draw.text((28, 79), subtitle, font=_default_font(20), fill=(164, 199, 211))
     return _to_png(badge)
 
 
@@ -1198,10 +1347,11 @@ def _draw_centered_text(
     d.text((cx - (bbox[2] - bbox[0]) // 2, y), text, fill=fill, font=font)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_thermal_preview() -> bytes:
     """High-DPI illustrative ironbow thermal PCB heatmap with hotspot crosshair and scale bar."""
     w, h = 320, 240
+    # The heat map is computed per decal pixel, then resampled to the decal scale.
     image = Image.new("RGB", (w, h), (18, 16, 40))
     palette = (
         (22, 14, 64),
@@ -1229,7 +1379,8 @@ def tex_thermal_preview() -> bytes:
                 round(c0[1] + (c1[1] - c0[1]) * frac),
                 round(c0[2] + (c1[2] - c0[2]) * frac),
             )
-    d = ImageDraw.Draw(image)
+    image = _fit(image)
+    d = _draw(image)
     # Top HUD bar
     d.rectangle([0, 0, w - 1, 26], fill=(16, 20, 28))
     d.text((10, 5), "84.6 C", fill=(255, 240, 150), font=_font(16, bold=True, mono=True))
@@ -1271,15 +1422,15 @@ def tex_thermal_preview() -> bytes:
 # --- Vector VN1640A / VN5610A / VN7640 / VN4610 / VN8914 / VN5650 textures --------------------------------
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn1640a_top() -> bytes:
     """Vector VN1640A white top faceplate matching VN1630A design language with 5 labeled LEDs."""
     w, h = 640, 560
-    img = Image.new("RGB", (w, h), (242, 244, 246))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (242, 244, 246))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
     d.rectangle([48, 128, w - 48, 228], fill=(122, 126, 132))
-    d.text((70, 145), "VN1640A", fill=(250, 251, 252), font=_font(60, bold=True))
+    d.text((70, 145), "CAN-FD 4", fill=(250, 251, 252), font=_font(60, bold=True))
     d.rectangle([48, 228, w - 48, 304], fill=(196, 16, 46))
     d.text((70, 246), "CAN FD/LIN Interface", fill=(252, 252, 253), font=_font(36, bold=True))
     d.text((66, 326), "4 x Piggyback  ·  CAN FD  ·  LIN  ·  IO", fill=(72, 78, 86), font=_font(22, bold=True))
@@ -1295,12 +1446,12 @@ def tex_vn1640a_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn1640a_front() -> bytes:
     """Vector VN1640A matte-black front plate labeling the 4 single-channel DB9 connectors."""
     w, h = 640, 240
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(22, bold=True)
     _draw_centered_text(d, 192, 10, "CH1", fill=(232, 236, 240), font=f)
@@ -1310,12 +1461,12 @@ def tex_vn1640a_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn1640a_rear() -> bytes:
     """Vector VN1640A matte-black rear plate labeling USB host and Sync port."""
     w, h = 640, 240
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(24, bold=True)
     _draw_centered_text(d, 195, 22, "USB", fill=(232, 236, 240), font=f)
@@ -1323,17 +1474,17 @@ def tex_vn1640a_rear() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn5610a_top() -> bytes:
     """Vector VN5610A white top faceplate matching the VN5000 Ethernet family aesthetic."""
     w, h = 640, 580
-    img = Image.new("RGB", (w, h), (242, 244, 246))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (242, 244, 246))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
     d.rectangle([44, 126, w - 44, 294], fill=(196, 16, 46))
-    d.text((74, 150), "VN5610A", fill=(252, 252, 253), font=_font(62, bold=True))
+    d.text((74, 150), "ETH-T1 2", fill=(252, 252, 253), font=_font(62, bold=True))
     d.text((74, 232), "Ethernet/CAN Interface", fill=(246, 238, 240), font=_font(30, bold=False))
-    specs = ("100BASE-T1 (BroadR-Reach\u00ae)", "100BASE-TX  ·  1000BASE-T", "2 x CAN / CAN FD  ·  DoIP IO")
+    specs = ("100BASE-T1 (Auto Ethernet)", "100BASE-TX  ·  1000BASE-T", "2 x CAN / CAN FD  ·  DoIP IO")
     f_spec = _font(21, bold=True)
     for i, line in enumerate(specs):
         d.text((66, 320 + i * 28), line, fill=(58, 64, 72), font=f_spec)
@@ -1348,12 +1499,12 @@ def tex_vn5610a_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn5610a_front() -> bytes:
     """Vector VN5610A matte-black Ethernet front plate (ETH 1, 100BASE-T1 DB9, ETH 2)."""
     w, h = 640, 210
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(22, bold=True)
     _draw_centered_text(d, 128, 18, "ETH 1", fill=(232, 236, 240), font=f)
@@ -1362,12 +1513,12 @@ def tex_vn5610a_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn5610a_rear() -> bytes:
     """Vector VN5610A matte-black rear plate (USB, CAN 1/2, Sync/Pwr)."""
     w, h = 640, 210
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(22, bold=True)
     _draw_centered_text(d, 132, 18, "USB", fill=(232, 236, 240), font=f)
@@ -1376,15 +1527,15 @@ def tex_vn5610a_rear() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn7640_top() -> bytes:
     """Vector VN7640 white top faceplate for FlexRay / CAN FD / LIN multi-bus interface."""
     w, h = 640, 560
-    img = Image.new("RGB", (w, h), (242, 244, 246))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (242, 244, 246))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
     d.rectangle([48, 126, w - 48, 224], fill=(122, 126, 132))
-    d.text((70, 142), "VN7640", fill=(250, 251, 252), font=_font(60, bold=True))
+    d.text((70, 142), "FLX-CAN 4", fill=(250, 251, 252), font=_font(60, bold=True))
     d.rectangle([48, 224, w - 48, 300], fill=(196, 16, 46))
     d.text((70, 242), "FlexRay / CAN FD / LIN", fill=(252, 252, 253), font=_font(34, bold=True))
     d.text((64, 324), "4 x Piggyback  ·  CH5 DAIO  ·  ETH Host  ·  Sync", fill=(68, 74, 82), font=_font(20, bold=True))
@@ -1401,12 +1552,12 @@ def tex_vn7640_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn7640_front() -> bytes:
     """Vector VN7640 matte-black bus-side front plate labeling CH1..CH4."""
     w, h = 640, 240
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(21, bold=True)
     _draw_centered_text(d, 198, 10, "CH1 / FR", fill=(232, 236, 240), font=f)
@@ -1416,12 +1567,12 @@ def tex_vn7640_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn7640_rear() -> bytes:
     """Vector VN7640 matte-black rear plate labeling CH5 DAIO, USB, ETH, Sync and 12V Power."""
     w, h = 640, 240
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(19, bold=True)
     _draw_centered_text(d, 152, 12, "USB", fill=(232, 236, 240), font=f)
@@ -1432,15 +1583,15 @@ def tex_vn7640_rear() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn4610_top() -> bytes:
     """Vector VN4610 white top faceplate for 802.11p V2X / GNSS / CAN FD interface."""
     w, h = 640, 680
-    img = Image.new("RGB", (w, h), (242, 244, 246))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (242, 244, 246))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
     d.rectangle([48, 138, w - 48, 242], fill=(122, 126, 132))
-    d.text((70, 156), "VN4610", fill=(250, 251, 252), font=_font(62, bold=True))
+    d.text((70, 156), "V2X-RF 2", fill=(250, 251, 252), font=_font(62, bold=True))
     d.rectangle([48, 242, w - 48, 324], fill=(196, 16, 46))
     d.text((70, 260), "V2X / 802.11p / GNSS", fill=(252, 252, 253), font=_font(36, bold=True))
     specs = ("2 x IEEE 802.11p (5.9 GHz)", "Integrated GNSS Receiver", "2 x CAN / CAN FD  ·  DAIO")
@@ -1460,12 +1611,12 @@ def tex_vn4610_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn4610_front() -> bytes:
     """Vector VN4610 matte-black front plate labeling RF1, RF2, GNSS SMA jacks & CAN 1/2."""
     w, h = 640, 240
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(20, bold=True)
     _draw_centered_text(d, 110, 28, "RF 1", fill=(232, 236, 240), font=f)
@@ -1476,12 +1627,12 @@ def tex_vn4610_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn4610_rear() -> bytes:
     """Vector VN4610 matte-black rear plate labeling DAIO, USB, ETH and Sync/Pwr."""
     w, h = 640, 240
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(19, bold=True)
     _draw_centered_text(d, 152, 12, "USB", fill=(232, 236, 240), font=f)
@@ -1491,18 +1642,18 @@ def tex_vn4610_rear() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn8914_top() -> bytes:
     """Vector VN8914 white top faceplate seated forward of the extruded heatsink fins."""
     w, h = 720, 340
-    img = Image.new("RGB", (w, h), (242, 244, 246))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (242, 244, 246))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=4)
     d.text((430, 34), "RT MODULAR BASE", fill=(102, 108, 118), font=_font(20, bold=True))
     d.rectangle([40, 96, 310, 178], fill=(122, 126, 132))
-    d.text((62, 110), "VN8914", fill=(250, 251, 252), font=_font(48, bold=True))
+    d.text((62, 110), "RT BASE", fill=(250, 251, 252), font=_font(48, bold=True))
     d.rectangle([310, 96, w - 40, 178], fill=(196, 16, 46))
-    d.text((330, 114), "VN8970 Plug-In", fill=(252, 252, 253), font=_font(32, bold=True))
+    d.text((330, 114), "Bus Plug-In", fill=(252, 252, 253), font=_font(32, bold=True))
     d.text((44, 198), "FlexRay  ·  CAN FD  ·  LIN  ·  Standalone RT", fill=(64, 70, 78), font=_font(20, bold=True))
     leds = (
         ("PWR", (40, 210, 110)),
@@ -1516,19 +1667,19 @@ def tex_vn8914_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn8914_front() -> bytes:
     """Vector VN8914 two-zone front plate: upper brushed VN8970 plug-in blade + lower operator keypad."""
     w, h = 760, 260
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     # Upper brushed aluminum plug-in module fascia
     d.rectangle([8, 8, w - 9, 160], fill=(196, 202, 210), outline=(92, 98, 108), width=3)
     d.rectangle([10, 10, w - 11, 22], fill=(196, 16, 46))
     f_ch = _font(19, bold=True)
     for i, lbl in enumerate(("CH1", "CH2", "CH3", "CH4", "CH5")):
         _draw_centered_text(d, 112 + i * 134, 28, lbl, fill=(32, 36, 44), font=f_ch)
-    d.text((22, 134), "VN8970 PLUG-IN MODULE", fill=(52, 58, 68), font=_font(14, bold=True))
+    d.text((22, 134), "BUS PLUG-IN MODULE", fill=(52, 58, 68), font=_font(14, bold=True))
     # Lower matte-black operator keypad & status LED legends
     d.rectangle([8, 168, w - 9, h - 9], fill=(24, 28, 34), outline=(50, 56, 66), width=2)
     f_btn = _font(14, bold=True)
@@ -1539,12 +1690,12 @@ def tex_vn8914_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn8914_rear() -> bytes:
     """Vector VN8914 matte-black rear host/power plate."""
     w, h = 760, 260
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(18, bold=True)
     _draw_centered_text(d, 118, 24, "ETH 1", fill=(232, 236, 240), font=f)
@@ -1556,15 +1707,15 @@ def tex_vn8914_rear() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn5650_top() -> bytes:
     """Vector VN5650 flagship multi-channel Automotive Ethernet white top faceplate."""
     w, h = 840, 680
-    img = Image.new("RGB", (w, h), (242, 244, 246))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (242, 244, 246))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, h - 1], outline=(205, 210, 216), width=5)
     d.rectangle([48, 136, w - 48, 308], fill=(196, 16, 46))
-    d.text((80, 158), "VN5650", fill=(252, 252, 253), font=_font(68, bold=True))
+    d.text((80, 158), "ETH-T1 12", fill=(252, 252, 253), font=_font(68, bold=True))
     d.text((80, 244), "Multi-Channel Ethernet / CAN Interface", fill=(246, 238, 240), font=_font(31, bold=False))
     left_specs = ("100BASE-T1 / 1000BASE-T1", "100BASE-TX / 1000BASE-T", "10GBASE-T Host  ·  SFP+")
     right_specs = ("12 x Automotive Ethernet", "2 x CAN / CAN FD  ·  DAIO", "IEEE 802.1AS / PTP Sync")
@@ -1585,12 +1736,12 @@ def tex_vn5650_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn5650_front() -> bytes:
     """Vector VN5650 matte-black front plate labeling 12 Ethernet channels + 2 CAN FD ports."""
     w, h = 840, 160
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(17, bold=True)
     for i in range(6):
@@ -1601,12 +1752,12 @@ def tex_vn5650_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vn5650_rear() -> bytes:
     """Vector VN5650 matte-black rear host plate labeling 10G Host, SFP+, USB-C, Sync & 12V Power."""
     w, h = 840, 160
-    img = Image.new("RGB", (w, h), (22, 25, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 25, 30))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(42, 46, 54), width=3)
     f = _font(18, bold=True)
     _draw_centered_text(d, 118, 16, "HOST 10G", fill=(228, 232, 238), font=f)
@@ -1621,12 +1772,12 @@ def tex_vn5650_rear() -> bytes:
 # --- Upgraded high-DPI textures for existing instruments & bench accessories -------------------------------
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_smu_front() -> bytes:
     """Keithley 2450-style SourceMeter SMU front panel with live touchscreen readouts & I-V sweep."""
     w, h = 760, 310
-    img = Image.new("RGB", (w, h), (32, 36, 44))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (32, 36, 44))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 6, h - 6], radius=12, fill=(38, 42, 50), outline=(66, 72, 84), width=3)
     # Top brand header
     d.text((22, 14), "SOURCE MEASURE UNIT  ·  200V / 1A / 20W", fill=(208, 216, 228), font=_font(16, bold=True))
@@ -1684,12 +1835,12 @@ def tex_smu_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_rf_shield_box_front() -> bytes:
     """Industrial Rohde & Schwarz style RF shielded fixture nameplate."""
     w, h = 520, 180
-    img = Image.new("RGB", (w, h), (28, 34, 42))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (28, 34, 42))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(112, 124, 140), width=3)
     d.rectangle([4, 4, 20, h - 5], fill=(38, 148, 214))
     d.text((38, 22), "RF SHIELDED TEST BOX", fill=(240, 245, 250), font=_font(30, bold=True))
@@ -1700,12 +1851,12 @@ def tex_rf_shield_box_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_rf_shield_box_rear() -> bytes:
     """Rear bulkhead feedthrough silkscreen for RF shielded test box."""
     w, h = 640, 240
-    img = Image.new("RGB", (w, h), (26, 30, 36))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 36))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(78, 86, 98), width=3)
     f = _font(18, bold=True)
     for i, lbl in enumerate(("RF 1", "RF 2", "RF 3", "RF 4")):
@@ -1718,12 +1869,12 @@ def tex_rf_shield_box_rear() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_dry_cabinet_controller() -> bytes:
     """Glowing digital RH% / temperature controller display for ESD dry cabinet."""
     w, h = 480, 140
-    img = Image.new("RGB", (w, h), (14, 18, 24))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (14, 18, 24))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=8, fill=(14, 18, 24), outline=(74, 84, 98), width=2)
     d.text((18, 12), "DRY STORAGE  ·  ESD SAFE", fill=(150, 170, 190), font=_font(13, bold=True))
     d.rounded_rectangle([358, 10, 464, 30], radius=4, fill=(20, 92, 52))
@@ -1738,12 +1889,12 @@ def tex_dry_cabinet_controller() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_usb_can_fd_top() -> bytes:
     """Compact metallic-blue & silver top faceplate for USB-to-CAN FD bus interface."""
     w, h = 480, 280
-    img = Image.new("RGB", (w, h), (24, 52, 92))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (24, 52, 92))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 7, h - 7], radius=14, fill=(24, 52, 92), outline=(140, 178, 224), width=3)
     d.rectangle([16, 18, w - 16, 112], fill=(235, 240, 246))
     d.text((32, 26), "USB-CAN FD", fill=(18, 42, 78), font=_font(42, bold=True))
@@ -1755,12 +1906,12 @@ def tex_usb_can_fd_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_ble_devkit_pcb() -> bytes:
     """High-DPI royal-blue PCB silkscreen for Bluetooth LE radio evaluation kit."""
     w, h = 560, 360
-    img = Image.new("RGB", (w, h), (16, 54, 118))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (16, 54, 118))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, outline=(198, 214, 232), width=3)
     # Copper traces & ground stitch vias
     for i in range(12):
@@ -1783,12 +1934,12 @@ def tex_ble_devkit_pcb() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_current_profiler_pcb() -> bytes:
     """High-DPI dark-emerald PCB silkscreen for embedded current profiler (PPK2-style)."""
     w, h = 520, 340
-    img = Image.new("RGB", (w, h), (14, 78, 42))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (14, 78, 42))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, outline=(218, 232, 222), width=3)
     # Copper measurement traces
     for i in range(6):
@@ -1804,12 +1955,12 @@ def tex_current_profiler_pcb() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_industrial_usb_hub_top() -> bytes:
     """Crisp matte-anodized industrial top plate for 7-port metal USB hub."""
     w, h = 640, 260
-    img = Image.new("RGB", (w, h), (24, 28, 34))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (24, 28, 34))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(76, 84, 96), width=3)
     d.rectangle([4, 4, w - 5, 16], fill=(42, 148, 218))
     d.text((24, 28), "HOST USB 3.2", fill=(168, 182, 198), font=_font(15, bold=True))
@@ -1825,12 +1976,12 @@ def tex_industrial_usb_hub_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_differential_probe_top() -> bytes:
     """Active high-voltage differential probe top silkscreen with polarity & range markings."""
     w, h = 360, 440
-    img = Image.new("RGB", (w, h), (26, 30, 36))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 36))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 7, h - 7], radius=14, outline=(74, 82, 94), width=3)
     d.rectangle([14, 16, w - 14, 96], fill=(236, 186, 22))
     _draw_centered_text(d, w // 2, 26, "ACTIVE PROBE", fill=(22, 24, 28), font=_font(28, bold=True))
@@ -1847,12 +1998,12 @@ def tex_differential_probe_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_pcb_holder_board() -> bytes:
     """High-DPI populated DUT PCB silkscreen mounted inside the PCB assembly holder."""
     w, h = 560, 320
-    img = Image.new("RGB", (w, h), (16, 94, 44))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (16, 94, 44))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, outline=(204, 226, 208), width=3)
     # Copper trace fan-out from center MCU
     for i in range(10):
@@ -1863,7 +2014,7 @@ def tex_pcb_holder_board() -> bytes:
         x = 128 + i * 38
         d.line([(x, 38), (x, 268)], fill=(24, 114, 54), width=2)
     d.rectangle([196, 98, 310, 212], outline=(232, 242, 234), width=2)
-    d.text((208, 76), "U1 ARM-M7", fill=(236, 244, 238), font=_font(15, bold=True))
+    d.text((208, 76), "U1 MCU-M7", fill=(236, 244, 238), font=_font(15, bold=True))
     for i in range(6):
         tx = 82 + i * 74
         d.ellipse([tx - 6, 268, tx + 6, 280], fill=(218, 182, 68), outline=(140, 112, 34), width=1)
@@ -1876,12 +2027,12 @@ def tex_pcb_holder_board() -> bytes:
 # --- New lab hardware, instrument & IT 3D model textures ---------------------------------------------------
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_breakout_box_top() -> bytes:
     """Brushed-aluminum 32-channel automotive ECU harness breakout box panel."""
     w, h = 760, 420
-    img = Image.new("RGB", (w, h), (212, 218, 226))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (212, 218, 226))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(98, 108, 120), width=4)
     d.rectangle([4, 4, w - 5, 58], fill=(28, 34, 44))
     d.rectangle([4, 58, w - 5, 66], fill=(196, 16, 46))
@@ -1907,12 +2058,12 @@ def tex_breakout_box_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_ac_source_front() -> bytes:
     """4U programmable AC/DC power source front panel with OLED telemetry and output legends."""
     w, h = 840, 340
-    img = Image.new("RGB", (w, h), (26, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 38))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, fill=(30, 34, 42), outline=(68, 76, 88), width=3)
     d.rectangle([14, 14, w - 14, 48], fill=(20, 24, 30))
     d.text((24, 22), "PROGRAMMABLE AC/DC POWER SOURCE  ·  3 kVA", fill=(214, 222, 232), font=_font(17, bold=True))
@@ -1941,12 +2092,12 @@ def tex_ac_source_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vna_screen() -> bytes:
     """High-DPI RF Vector Network Analyzer dual display: Smith Chart + S11/S21 log magnitude."""
     w, h = 680, 420
-    img = Image.new("RGB", (w, h), (10, 14, 22))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (10, 14, 22))
+    d = _draw(img)
     # Top banner
     d.rectangle([0, 0, w - 1, 34], fill=(18, 28, 44))
     d.text(
@@ -2016,12 +2167,12 @@ def tex_vna_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_hot_air_front() -> bytes:
     """Digital hot-air SMD rework station front panel with temp & airflow readouts."""
     w, h = 520, 220
-    img = Image.new("RGB", (w, h), (24, 28, 36))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (24, 28, 36))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, fill=(26, 30, 38), outline=(66, 74, 88), width=3)
     d.text((22, 16), "HOT-AIR SMD REWORK  ·  1000W", fill=(208, 218, 228), font=_font(17, bold=True))
     # Dual glowing LED readout window
@@ -2044,12 +2195,12 @@ def tex_hot_air_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_bms_simulator_front() -> bytes:
     """2U 12-channel EV/BMS battery cell simulator front panel with cell-stack OLED bargraph."""
     w, h = 900, 200
-    img = Image.new("RGB", (w, h), (26, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 38))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(68, 76, 88), width=3)
     d.rectangle([4, 4, w - 5, 36], fill=(18, 22, 28))
     d.rectangle([4, 36, w - 5, 41], fill=(34, 178, 118))
@@ -2080,12 +2231,12 @@ def tex_bms_simulator_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_fume_extractor_panel() -> bytes:
     """Control panel display for benchtop ESD solder fume extractor."""
     w, h = 360, 180
-    img = Image.new("RGB", (w, h), (22, 32, 42))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 32, 42))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 7, h - 7], radius=8, outline=(74, 92, 110), width=3)
     d.text((20, 16), "HEPA / CARBON EXTRACTOR", fill=(214, 228, 240), font=_font(18, bold=True))
     d.rounded_rectangle([20, 48, 340, 128], radius=6, fill=(10, 18, 26), outline=(58, 86, 108), width=2)
@@ -2100,12 +2251,12 @@ def tex_fume_extractor_panel() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_kvm_screen() -> bytes:
     """17-inch rackmount KVM console dark Linux terminal display."""
     w, h = 640, 420
-    img = Image.new("RGB", (w, h), (14, 18, 24))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (14, 18, 24))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 32], fill=(28, 38, 54))
     d.text(
         (14, 7),
@@ -2115,11 +2266,11 @@ def tex_kvm_screen() -> bytes:
     )
     f_term = _font(15, bold=False, mono=True)
     lines = (
-        ("Ubuntu 24.04.2 LTS lab-hil-node-01 tty1", (210, 222, 236)),
+        ("Linux 6.8 LTS lab-hil-node-01 tty1", (210, 222, 236)),
         ("", (0, 0, 0)),
         ("[  OK  ] Started LabMango Telemetry Agent.", (72, 232, 138)),
         ("[  OK  ] Mounted /srv/hil-captures (NVMe RAID-1).", (72, 232, 138)),
-        ("[  OK  ] Reached target CANoe Real-Time Bridge.", (72, 232, 138)),
+        ("[  OK  ] Reached target Bus Real-Time Bridge.", (72, 232, 138)),
         ("", (0, 0, 0)),
         ("Host: 10.24.0.12   Load: 0.42   Temp: 38.2 C", (92, 208, 248)),
         ("IFACE  eth0 UP 10GbE  |  can0 UP 5M FD  |  can1 UP 2M", (244, 202, 74)),
@@ -2134,12 +2285,12 @@ def tex_kvm_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_edge_gateway_front() -> bytes:
     """Fanless rugged industrial edge PC & DIN gateway front silkscreen."""
     w, h = 680, 200
-    img = Image.new("RGB", (w, h), (22, 26, 32))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 26, 32))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(62, 70, 82), width=3)
     d.rectangle([4, 4, w - 5, 36], fill=(32, 38, 48))
     d.text(
@@ -2155,12 +2306,12 @@ def tex_edge_gateway_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_lidar_radar_label() -> bytes:
     """ADAS LiDAR & 77 GHz mmWave radar sensor DUT calibration baseplate label."""
     w, h = 420, 220
-    img = Image.new("RGB", (w, h), (26, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 38))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(84, 96, 112), width=3)
     d.rectangle([4, 4, w - 5, 42], fill=(20, 96, 152))
     d.text((18, 11), "ADAS SENSOR DUT RIG", fill=(242, 248, 254), font=_font(20, bold=True))
@@ -2175,12 +2326,12 @@ def tex_lidar_radar_label() -> bytes:
 # --- Precision test, EMC compliance, thermal & prototyping lab equipment -----------------------------------
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_lcr_meter_screen() -> bytes:
     """High-DPI Keysight E4980A / Hioki IM3536 style LCR & impedance analyzer TFT display."""
     w, h = 760, 400
-    img = Image.new("RGB", (w, h), (10, 14, 22))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (10, 14, 22))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 38], fill=(20, 32, 50))
     d.text((16, 9), "PRECISION LCR METER  ·  20 Hz – 2 MHz", fill=(218, 234, 248), font=_font(16, bold=True))
     d.rounded_rectangle([590, 6, 744, 32], radius=4, fill=(24, 134, 78))
@@ -2225,12 +2376,12 @@ def tex_lcr_meter_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_lcr_meter_panel() -> bytes:
     """Silkscreened 4-terminal Kelvin BNC bulkhead label strip for LCR meter."""
     w, h = 640, 120
-    img = Image.new("RGB", (w, h), (26, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 38))
+    d = _draw(img)
     d.rectangle([3, 3, w - 4, h - 4], outline=(76, 86, 100), width=2)
     labels = (("Hcur", (236, 94, 94)), ("Hpot", (246, 198, 68)), ("Lpot", (86, 212, 248)), ("Lcur", (92, 224, 148)))
     for i, (lbl, col) in enumerate(labels):
@@ -2249,12 +2400,12 @@ def tex_lcr_meter_panel() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_power_analyzer_screen() -> bytes:
     """High-DPI Yokogawa WT1800E / WT5000 style multi-channel precision power analyzer TFT."""
     w, h = 860, 440
-    img = Image.new("RGB", (w, h), (10, 14, 22))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (10, 14, 22))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 36], fill=(18, 30, 48))
     d.text((16, 8), "PRECISION POWER ANALYZER  ·  4-ELEMENT  ·  3P4W", fill=(218, 232, 248), font=_font(16, bold=True))
     d.rounded_rectangle([684, 6, 844, 30], radius=4, fill=(22, 128, 76))
@@ -2314,12 +2465,12 @@ def tex_power_analyzer_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_daq_mainframe_screen() -> bytes:
     """Keysight DAQ970A-style multi-channel data acquisition & switch unit scan display."""
     w, h = 760, 320
-    img = Image.new("RGB", (w, h), (10, 15, 24))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (10, 15, 24))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 36], fill=(18, 34, 54))
     d.text((16, 8), "DAQ SWITCH SYSTEM  ·  3-SLOT MAINFRAME", fill=(220, 236, 250), font=_font(16, bold=True))
     d.rounded_rectangle([586, 6, 746, 30], radius=4, fill=(26, 144, 84))
@@ -2367,12 +2518,12 @@ def tex_daq_mainframe_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_esd_simulator_front() -> bytes:
     """IEC 61000-4-2 ESD immunity simulator base station front display & hazard panel."""
     w, h = 620, 260
-    img = Image.new("RGB", (w, h), (24, 28, 36))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (24, 28, 36))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, fill=(26, 30, 38), outline=(74, 82, 94), width=3)
     # Yellow/black ESD compliance header stripe.
     d.rectangle([12, 12, w - 12, 46], fill=(228, 182, 18))
@@ -2406,12 +2557,12 @@ def tex_esd_simulator_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_esd_gun_rear() -> bytes:
     """Compact rear trigger-counter LCD on the back of the ESD discharge pistol."""
     w, h = 280, 160
-    img = Image.new("RGB", (w, h), (12, 18, 26))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (12, 18, 26))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=8, fill=(14, 20, 30), outline=(72, 92, 114), width=3)
     d.text((18, 14), "CONTACT  ·  150pF/330Ω", fill=(142, 186, 218), font=_font(15, bold=True))
     d.text((18, 44), "+8.0 kV", fill=(255, 194, 52), font=_font(48, bold=True, mono=True))
@@ -2421,12 +2572,12 @@ def tex_esd_gun_rear() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_hipot_front() -> bytes:
     """Chroma 19032 / Hioki ST5520 style AC/DC Hipot & insulation safety analyzer front panel."""
     w, h = 900, 280
-    img = Image.new("RGB", (w, h), (26, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 38))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(70, 78, 92), width=3)
     d.rectangle([4, 4, w - 5, 40], fill=(18, 22, 30))
     d.text(
@@ -2458,12 +2609,12 @@ def tex_hipot_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_rf_siggen_screen() -> bytes:
     """Rohde & Schwarz SMBV100B / Keysight MXG style RF Vector Signal Generator touchscreen."""
     w, h = 800, 420
-    img = Image.new("RGB", (w, h), (10, 14, 22))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (10, 14, 22))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 38], fill=(18, 30, 48))
     d.text((16, 9), "RF VECTOR SIGNAL GENERATOR  ·  8 kHz – 6.0 GHz", fill=(218, 234, 250), font=_font(16, bold=True))
     d.rounded_rectangle([588, 6, 682, 32], radius=4, fill=(24, 152, 84))
@@ -2525,12 +2676,12 @@ def tex_rf_siggen_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_ultrasonic_panel() -> bytes:
     """Digital dual-frequency benchtop ultrasonic PCB cleaner front fascia."""
     w, h = 640, 180
-    img = Image.new("RGB", (w, h), (22, 28, 36))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 28, 36))
+    d = _draw(img)
     d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, fill=(24, 30, 38), outline=(72, 86, 102), width=3)
     d.text(
         (22, 16), "ULTRASONIC PCB CLEANER  ·  37 / 80 kHz DUAL FREQ", fill=(214, 228, 240), font=_font(17, bold=True)
@@ -2558,12 +2709,12 @@ def tex_ultrasonic_panel() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_reflow_oven_screen() -> bytes:
     """Benchtop SMD reflow oven live SAC305 lead-free thermal profile touchscreen."""
     w, h = 440, 360
-    img = Image.new("RGB", (w, h), (12, 16, 24))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (12, 16, 24))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 36], fill=(22, 32, 48))
     d.text((14, 8), "SMD REFLOW  ·  SAC305 LEAD-FREE", fill=(220, 232, 246), font=_font(16, bold=True))
     # Live chamber temperature readout + phase pill.
@@ -2603,12 +2754,12 @@ def tex_reflow_oven_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_decade_box_front() -> bytes:
     """Precision programmable resistance decade & RTD sensor simulator front panel."""
     w, h = 780, 220
-    img = Image.new("RGB", (w, h), (28, 32, 40))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (28, 32, 40))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(76, 86, 100), width=3)
     d.rectangle([4, 4, w - 5, 38], fill=(18, 24, 34))
     d.text(
@@ -2635,12 +2786,12 @@ def tex_decade_box_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_3d_printer_screen() -> bytes:
     """Enclosed engineering CoreXY 3D printer top color touchscreen UI."""
     w, h = 540, 300
-    img = Image.new("RGB", (w, h), (14, 18, 26))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (14, 18, 26))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 38], fill=(22, 32, 48))
     d.text((16, 9), "CORE-XY PRO LAB PRINTER  ·  PA12-CF", fill=(224, 236, 248), font=_font(16, bold=True))
     d.rounded_rectangle([430, 7, 526, 31], radius=4, fill=(24, 148, 84))
@@ -2676,12 +2827,12 @@ def tex_3d_printer_screen() -> bytes:
 # --- Batch 2: Analytical, RF/GNSS, EV HV, vibration, PXIe HIL & prototyping lab equipment ------------------
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_analytical_balance_screen() -> bytes:
     """Mettler Toledo XPR / Sartorius Cubis II style analytical lab balance touchscreen."""
     w, h = 540, 300
-    img = Image.new("RGB", (w, h), (14, 20, 30))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (14, 20, 30))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 38], fill=(22, 36, 56))
     d.text((16, 9), "ANALYTICAL BALANCE  ·  0.1 mg · 220 g", fill=(220, 236, 250), font=_font(16, bold=True))
     d.rounded_rectangle([420, 7, 526, 31], radius=4, fill=(24, 146, 84))
@@ -2700,19 +2851,19 @@ def tex_analytical_balance_screen() -> bytes:
     d.rectangle([0, 270, w - 1, h - 1], fill=(22, 36, 56))
     d.text(
         (16, 277),
-        "PROFACT INTERNAL CAL OK   ·   22.4 °C   ·   RS232/USB",
+        "AUTO INTERNAL CAL OK   ·   22.4 °C   ·   RS232/USB",
         fill=(172, 200, 226),
         font=_font(12, bold=True),
     )
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_rf_amp_screen() -> bytes:
     """Broadband 3U RF power amplifier TFT displaying FWD/REV power, VSWR and gain telemetry."""
     w, h = 760, 320
-    img = Image.new("RGB", (w, h), (12, 16, 24))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (12, 16, 24))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 38], fill=(22, 32, 48))
     d.text(
         (16, 9),
@@ -2749,12 +2900,12 @@ def tex_rf_amp_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_gnss_simulator_screen() -> bytes:
     """Spirent GSS7000 style Multi-Constellation GNSS RF simulator TFT with live polar skyplot."""
     w, h = 800, 380
-    img = Image.new("RGB", (w, h), (10, 15, 24))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (10, 15, 24))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 36], fill=(18, 32, 50))
     d.text(
         (16, 8),
@@ -2815,12 +2966,12 @@ def tex_gnss_simulator_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_can_logger_top() -> bytes:
     """Rugged automotive multi-bus data logger (Vector GL / Intrepid neoVI ION style) top faceplate."""
     w, h = 680, 440
-    img = Image.new("RGB", (w, h), (26, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 38))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(76, 88, 104), width=3)
     d.rectangle([4, 4, w - 5, 62], fill=(18, 24, 34))
     d.rectangle([4, 62, w - 5, 70], fill=(26, 134, 204))
@@ -2864,12 +3015,12 @@ def tex_can_logger_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_hv_dc_supply_screen() -> bytes:
     """EA-PSB 10000 / Keysight RP7900 style 3U bidirectional 800V/30kW EV HV DC power supply TFT."""
     w, h = 800, 340
-    img = Image.new("RGB", (w, h), (10, 14, 22))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (10, 14, 22))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 38], fill=(24, 30, 42))
     d.rectangle([0, 38, w - 1, 44], fill=(238, 128, 24))
     d.text(
@@ -2913,12 +3064,12 @@ def tex_hv_dc_supply_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_vibration_shaker_panel() -> bytes:
     """Electrodynamic vibration shaker drive telemetry readout on trunnion base."""
     w, h = 480, 200
-    img = Image.new("RGB", (w, h), (20, 26, 36))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (20, 26, 36))
+    d = _draw(img)
     d.rounded_rectangle([5, 5, w - 6, h - 6], radius=8, fill=(22, 28, 38), outline=(72, 88, 108), width=3)
     d.text((18, 14), "ELECTRODYNAMIC SHAKER  ·  200 N", fill=(218, 232, 246), font=_font(18, bold=True))
     d.rounded_rectangle([18, 46, 462, 146], radius=6, fill=(10, 16, 24), outline=(58, 78, 100), width=2)
@@ -2933,17 +3084,17 @@ def tex_vibration_shaker_panel() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_pxie_chassis_header() -> bytes:
     """4U 8-slot PXIe modular HIL test chassis top silkscreen & slot numbering banner."""
     w, h = 960, 100
-    img = Image.new("RGB", (w, h), (24, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (24, 30, 38))
+    d = _draw(img)
     d.rectangle([2, 2, w - 3, h - 3], outline=(74, 86, 102), width=2)
     d.rectangle([2, 2, w - 3, 44], fill=(18, 24, 34))
     d.text(
         (18, 12),
-        "PXIe-1085  ·  8-SLOT HYBRID HIL CHASSIS  ·  24 GB/s  ·  100 MHz OCXO",
+        "HIL-8S  ·  8-SLOT HYBRID HIL CHASSIS  ·  24 GB/s  ·  100 MHz OCXO",
         fill=(224, 236, 248),
         font=_font(17, bold=True),
     )
@@ -2958,12 +3109,12 @@ def tex_pxie_chassis_header() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_pcb_mill_screen() -> bytes:
     """LPKF ProtoMat S104 style benchtop CNC PCB prototyping mill status touchscreen."""
     w, h = 540, 280
-    img = Image.new("RGB", (w, h), (12, 16, 24))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (12, 16, 24))
+    d = _draw(img)
     d.rectangle([0, 0, w - 1, 38], fill=(22, 34, 52))
     d.text((16, 9), "CNC PCB PROTOTYPING MILL  ·  60,000 RPM", fill=(222, 236, 250), font=_font(15, bold=True))
     d.rounded_rectangle([424, 7, 526, 31], radius=4, fill=(24, 146, 84))
@@ -2998,12 +3149,12 @@ def tex_pcb_mill_screen() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_usb_pd_analyzer_top() -> bytes:
     """Teledyne LeCroy Voyager / Total Phase Beagle style USB-C PD 3.1 & USB4 protocol analyzer top faceplate."""
     w, h = 640, 420
-    img = Image.new("RGB", (w, h), (22, 28, 36))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 28, 36))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(68, 92, 114), width=3)
     d.rectangle([4, 4, w - 5, 58], fill=(16, 44, 66))
     d.rectangle([4, 58, w - 5, 65], fill=(42, 186, 224))
@@ -3040,12 +3191,12 @@ def tex_usb_pd_analyzer_top() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_label_printer_screen() -> bytes:
     """Brady BBP37 / Brother PT-P950NW style industrial lab cable & asset QR label printer LCD."""
     w, h = 460, 240
-    img = Image.new("RGB", (w, h), (16, 24, 36))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (16, 24, 36))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=8, fill=(14, 20, 30), outline=(68, 90, 114), width=3)
     d.rectangle([8, 8, w - 9, 44], fill=(24, 62, 112))
     d.text((20, 14), "LAB CABLE & QR LABEL PRINTER", fill=(238, 246, 254), font=_font(18, bold=True))
@@ -3061,12 +3212,12 @@ def tex_label_printer_screen() -> bytes:
 # --- Studio-grade front/rear silkscreen fascias, compliance nameplates & specialty surface decals ----------
 
 
-@functools.lru_cache(maxsize=64)
+@_decal
 def tex_rear_compliance_plate(model_code: str, spec_line: str, rating: str, ports_line: str) -> bytes:
     """High-DPI rear industrial instrument compliance, calibration seal & port legend plate."""
     w, h = 640, 220
-    img = Image.new("RGB", (w, h), (26, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 38))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=8, fill=(22, 26, 34), outline=(74, 86, 102), width=3)
     d.rectangle([10, 10, w - 10, 48], fill=(32, 42, 56))
     d.text((22, 17), f"{model_code}  ·  {spec_line}", fill=(228, 238, 248), font=_font(17, bold=True))
@@ -3102,18 +3253,18 @@ def tex_rear_compliance_plate(model_code: str, spec_line: str, rating: str, port
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_lcr_front_fascia() -> bytes:
     """Full front bezel silkscreen framing the Keysight E4980A-style LCR meter operator deck."""
     w, h = 920, 350
-    img = Image.new("RGB", (w, h), (22, 26, 33))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 26, 33))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=12, fill=(24, 28, 36), outline=(62, 72, 86), width=3)
     d.rectangle([16, 12, w - 16, 40], fill=(18, 22, 28))
     d.rectangle([16, 40, w - 16, 44], fill=(42, 144, 214))
     d.text(
         (26, 16),
-        "LAB-LCR 4980A   ·   PRECISION LCR METER   20 Hz – 2 MHz",
+        "LCR-2M   ·   PRECISION LCR METER   20 Hz – 2 MHz",
         fill=(224, 234, 246),
         font=_font(16, bold=True),
     )
@@ -3127,18 +3278,18 @@ def tex_lcr_front_fascia() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_power_analyzer_front_fascia() -> bytes:
     """Full Yokogawa WT1800E-style front bezel silkscreen framing TFT, Element 1..4 & analysis keys."""
     w, h = 960, 380
-    img = Image.new("RGB", (w, h), (22, 26, 34))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 26, 34))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=12, fill=(24, 28, 36), outline=(64, 76, 92), width=3)
     d.rectangle([16, 12, w - 16, 42], fill=(18, 24, 34))
     d.rectangle([16, 42, w - 16, 46], fill=(38, 162, 218))
     d.text(
         (26, 17),
-        "WT-4000   ·   PRECISION POWER ANALYZER   ·   4-ELEMENT  5 MS/s",
+        "PA-4E   ·   PRECISION POWER ANALYZER   ·   4-ELEMENT  5 MS/s",
         fill=(226, 236, 248),
         font=_font(16, bold=True),
     )
@@ -3158,12 +3309,12 @@ def tex_power_analyzer_front_fascia() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_power_analyzer_rear_plate() -> bytes:
     """Rear 4-element high-current input bulkhead silkscreen for precision power analyzer."""
     w, h = 920, 320
-    img = Image.new("RGB", (w, h), (26, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 38))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(76, 86, 100), width=3)
     d.rectangle([4, 4, w - 5, 38], fill=(18, 24, 34))
     d.text(
@@ -3183,16 +3334,16 @@ def tex_power_analyzer_rear_plate() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_daq_front_fascia() -> bytes:
     """Half-rack 2U Keysight DAQ970A-style front bezel silkscreen."""
     w, h = 760, 290
-    img = Image.new("RGB", (w, h), (22, 26, 34))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 26, 34))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
     d.rectangle([14, 10, w - 14, 38], fill=(18, 24, 34))
     d.rectangle([14, 38, w - 14, 42], fill=(42, 178, 224))
-    d.text((24, 14), "DAQ-970A   ·   DATA ACQUISITION / SWITCH UNIT", fill=(224, 236, 248), font=_font(16, bold=True))
+    d.text((24, 14), "DAQ-3S   ·   DATA ACQUISITION / SWITCH UNIT", fill=(224, 236, 248), font=_font(16, bold=True))
     d.rounded_rectangle([556, 52, 742, 272], radius=8, outline=(66, 78, 94), width=2)
     _draw_centered_text(d, 649, 60, "CHANNEL / NAV", fill=(166, 194, 220), font=_font(13, bold=True))
     _draw_centered_text(d, 604, 192, "SCAN", fill=(94, 234, 152), font=_font(13, bold=True))
@@ -3202,16 +3353,14 @@ def tex_daq_front_fascia() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_daq_rear_slots() -> bytes:
     """Rear 3-slot multiplexer / matrix bulkhead silkscreen for DAQ mainframe."""
     w, h = 720, 280
-    img = Image.new("RGB", (w, h), (26, 30, 38))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (26, 30, 38))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(76, 86, 100), width=3)
-    d.text(
-        (20, 12), "DAQ970A MODULAR SWITCH BAYS  ·  CAT II 300V MAX", fill=(224, 236, 248), font=_font(15, bold=True)
-    )
+    d.text((20, 12), "DAQ MODULAR SWITCH BAYS  ·  CAT II 300V MAX", fill=(224, 236, 248), font=_font(15, bold=True))
     for idx, lbl in enumerate(("SLOT 300 · 4×8 MATRIX (DB37)", "SLOT 200 · 20-CH MUX", "SLOT 100 · 20-CH MUX")):
         ry = 44 + idx * 74
         d.text((22, ry), lbl, fill=(144, 210, 242), font=_font(13, bold=True))
@@ -3220,18 +3369,18 @@ def tex_daq_rear_slots() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_rf_siggen_front_fascia() -> bytes:
     """Full Rohde & Schwarz SMBV100B-style front bezel silkscreen framing touchscreen & RF ports."""
     w, h = 920, 380
-    img = Image.new("RGB", (w, h), (22, 26, 34))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 26, 34))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=12, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
     d.rectangle([16, 12, w - 16, 42], fill=(18, 24, 34))
     d.rectangle([16, 42, w - 16, 46], fill=(38, 178, 232))
     d.text(
         (26, 17),
-        "SMBV-6G   ·   RF VECTOR SIGNAL GENERATOR   8 kHz – 6 GHz",
+        "VSG-6G   ·   RF VECTOR SIGNAL GENERATOR   8 kHz – 6 GHz",
         fill=(224, 236, 248),
         font=_font(16, bold=True),
     )
@@ -3247,18 +3396,18 @@ def tex_rf_siggen_front_fascia() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_rf_amp_front_fascia() -> bytes:
     """Full 3U broadband RF power amplifier front bezel silkscreen."""
     w, h = 960, 290
-    img = Image.new("RGB", (w, h), (22, 26, 34))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 26, 34))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
     d.rectangle([12, 10, w - 12, 38], fill=(18, 22, 30))
     d.rectangle([12, 38, w - 12, 42], fill=(214, 52, 46))
     d.text(
         (22, 14),
-        "AR-250W1000   ·   BROADBAND RF POWER AMPLIFIER   ·   CLASS A",
+        "RFA-250   ·   BROADBAND RF POWER AMPLIFIER   ·   CLASS A",
         fill=(232, 238, 246),
         font=_font(16, bold=True),
     )
@@ -3271,18 +3420,18 @@ def tex_rf_amp_front_fascia() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_gnss_front_fascia() -> bytes:
     """Full 3U Spirent GSS7000-style GNSS RF simulator front bezel silkscreen."""
     w, h = 960, 290
-    img = Image.new("RGB", (w, h), (22, 26, 34))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 26, 34))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
     d.rectangle([12, 10, w - 12, 38], fill=(18, 24, 34))
     d.rectangle([12, 38, w - 12, 42], fill=(42, 194, 152))
     d.text(
         (22, 14),
-        "GSS-7000   ·   MULTI-CONSTELLATION GNSS RF SIMULATOR",
+        "GNSS-SIM   ·   MULTI-CONSTELLATION GNSS RF SIMULATOR",
         fill=(226, 238, 248),
         font=_font(16, bold=True),
     )
@@ -3294,17 +3443,17 @@ def tex_gnss_front_fascia() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_hv_dc_front_fascia() -> bytes:
     """Full 3U EA-PSB 10000 style EV bidirectional HV DC supply front bezel silkscreen."""
     w, h = 960, 290
-    img = Image.new("RGB", (w, h), (22, 26, 34))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 26, 34))
+    d = _draw(img)
     d.rounded_rectangle([4, 4, w - 5, h - 5], radius=10, fill=(24, 28, 36), outline=(66, 78, 94), width=3)
     d.rectangle([12, 10, w - 12, 38], fill=(18, 22, 30))
     d.text(
         (22, 14),
-        "PSB-1000/30   ·   BIDIRECTIONAL EV HV DC POWER SYSTEM",
+        "HVDC-30K   ·   BIDIRECTIONAL EV HV DC POWER SYSTEM",
         fill=(238, 242, 248),
         font=_font(16, bold=True),
     )
@@ -3317,12 +3466,12 @@ def tex_hv_dc_front_fascia() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_hv_dc_rear_warning() -> bytes:
     """High-contrast rear EV 1000V DC busbar safety & pinout warning plate."""
     w, h = 420, 240
-    img = Image.new("RGB", (w, h), (24, 28, 36))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (24, 28, 36))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(232, 124, 24), width=4)
     d.rectangle([8, 8, w - 9, 54], fill=(232, 124, 24))
     _draw_centered_text(d, w // 2, 18, "DANGER · 1000 V DC BUSBAR", fill=(18, 18, 22), font=_font(20, bold=True))
@@ -3334,21 +3483,21 @@ def tex_hv_dc_rear_warning() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_pxie_blades_fascia() -> bytes:
     """Composite 8-blade vertical silkscreen fascia for the 4U PXIe-1085 modular HIL chassis."""
     w, h = 1024, 340
-    img = Image.new("RGB", (w, h), (186, 192, 200))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (186, 192, 200))
+    d = _draw(img)
     blades = (
-        ("PXIe-8881", "XEON CTRL", (56, 86, 128), ("LAN1", "LAN2", "USB", "DP")),
-        ("PXIe-5172", "8-CH DIG", (36, 98, 132), ("CH0", "CH1", "CH2", "CH3")),
-        ("PXIe-5162", "5 GS/s", (36, 98, 132), ("CH0", "CH1", "CH2", "CH3")),
-        ("PXIe-5646", "RF VST", (142, 48, 56), ("RF IN", "RF OUT", "LO IN", "LO OUT")),
-        ("PXIe-8510", "CAN FD", (166, 92, 22), ("PORT 1", "", "PORT 2", "")),
-        ("PXIe-6570", "DIG I/O", (42, 114, 78), ("BANK A", "32-CH", "PPMU", "CLK")),
-        ("PXIe-2532", "FIU RELAY", (66, 78, 96), ("FAULT", "BUS", "ECU", "LOAD")),
-        ("PXIe-2567", "64-CH MUX", (66, 78, 96), ("BANK 1", "MUX", "BANK 2", "TRIG")),
+        ("SLOT 1", "CPU CTRL", (56, 86, 128), ("LAN1", "LAN2", "USB", "DP")),
+        ("SLOT 2", "8-CH DIG", (36, 98, 132), ("CH0", "CH1", "CH2", "CH3")),
+        ("SLOT 3", "5 GS/s", (36, 98, 132), ("CH0", "CH1", "CH2", "CH3")),
+        ("SLOT 4", "RF VST", (142, 48, 56), ("RF IN", "RF OUT", "LO IN", "LO OUT")),
+        ("SLOT 5", "CAN FD", (166, 92, 22), ("PORT 1", "", "PORT 2", "")),
+        ("SLOT 6", "DIG I/O", (42, 114, 78), ("BANK A", "32-CH", "PPMU", "CLK")),
+        ("SLOT 7", "FIU RELAY", (66, 78, 96), ("FAULT", "BUS", "ECU", "LOAD")),
+        ("SLOT 8", "64-CH MUX", (66, 78, 96), ("BANK 1", "MUX", "BANK 2", "TRIG")),
     )
     bw = w // 8
     for i, (code, sub, accent, labels) in enumerate(blades):
@@ -3366,12 +3515,12 @@ def tex_pxie_blades_fascia() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_decade_digits_strip() -> bytes:
     """Crisp 7-window recessed numeric thumbwheel digit readout (`0 0 1 0 0 0 0` = 10.0000 kOhm)."""
     w, h = 560, 76
-    img = Image.new("RGB", (w, h), (18, 22, 28))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (18, 22, 28))
+    d = _draw(img)
     digits = ("0", "0", "1", "0", "0", "0", "0")
     step = w // 7
     for i, dig in enumerate(digits):
@@ -3384,12 +3533,12 @@ def tex_decade_digits_strip() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_pei_buildplate() -> bytes:
     """Textured golden PEI engineering build plate with 20 mm calibration grid & orientation arrows."""
     w, h = 512, 512
-    img = Image.new("RGB", (w, h), (192, 146, 52))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (192, 146, 52))
+    d = _draw(img)
     d.rectangle([6, 6, w - 7, h - 7], outline=(112, 82, 24), width=4)
     # 10x10 precision calibration grid.
     for i in range(1, 10):
@@ -3407,12 +3556,12 @@ def tex_pei_buildplate() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_cable_label_tag() -> bytes:
     """Freshly printed yellow heat-shrink automotive wire tag with text and crisp miniature QR matrix."""
     w, h = 320, 130
-    img = Image.new("RGB", (w, h), (238, 196, 24))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (238, 196, 24))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(176, 138, 12), width=3)
     d.text((18, 18), "ECU-CAN1-HI", fill=(18, 20, 24), font=_font(28, bold=True, mono=True))
     d.text((18, 56), "J104 · PIN 06 · 500k", fill=(32, 34, 40), font=_font(17, bold=True, mono=True))
@@ -3441,12 +3590,12 @@ def tex_cable_label_tag() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_can_logger_front() -> bytes:
     """Brushed-aluminum front port silkscreen strip for automotive multi-bus data logger."""
     w, h = 640, 140
-    img = Image.new("RGB", (w, h), (186, 192, 200))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (186, 192, 200))
+    d = _draw(img)
     d.rectangle([3, 3, w - 4, h - 4], outline=(112, 120, 130), width=3)
     f = _font(18, bold=True)
     _draw_centered_text(d, 108, 12, "CAN 1/2", fill=(24, 28, 34), font=f)
@@ -3457,12 +3606,12 @@ def tex_can_logger_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def tex_usb_pd_front() -> bytes:
     """Charcoal front silkscreen strip for USB-C PD 3.1 & USB4 protocol analyzer."""
     w, h = 640, 130
-    img = Image.new("RGB", (w, h), (22, 26, 34))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (22, 26, 34))
+    d = _draw(img)
     d.rectangle([3, 3, w - 4, h - 4], outline=(62, 78, 96), width=3)
     f = _font(17, bold=True)
     _draw_centered_text(d, 132, 10, "USB-C HOST", fill=(94, 232, 154), font=f)
@@ -3472,13 +3621,13 @@ def tex_usb_pd_front() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=8)
+@_decal
 def tex_rack_perforated_door() -> bytes:
     """Industrial grey rear door panel with top/bottom 4x5 louvers and dual circular perforation matrices."""
     w, h = 360, 960
     # sRGB (114, 117, 119) matches linear embedded_rack_grey (0.17, 0.18, 0.185) seamlessly.
-    img = Image.new("RGB", (w, h), (114, 117, 119))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), (114, 117, 119))
+    d = _draw(img)
     d.rectangle([4, 4, w - 5, h - 5], outline=(86, 89, 92), width=2)
 
     # Top and bottom 4x5 stamped louver banks.
@@ -3501,11 +3650,11 @@ def tex_rack_perforated_door() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache
+@_decal
 def rack_scale(units: int) -> bytes:
     """Three cage nut holes and a pitch mark per numbered rack unit."""
-    img = Image.new("RGB", (22, 42 * units), "#788896")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (22, 42 * units), "#788896")
+    draw = _draw(img)
     for i in range(units):
         y = 42 * i
         draw.line((0, y, 21, y), fill="#dde3eb")
@@ -3528,12 +3677,12 @@ def _slots(draw: ImageDraw.ImageDraw, bounds: tuple[int, int, int, int], pitch: 
             )
 
 
-@functools.lru_cache
+@_decal
 def service_panel(kind: str) -> bytes:
     """Vented sheet metal with captive fasteners and recessed service handles."""
     silver = kind == "chassis"
-    img = Image.new("RGB", (1024, 2048), "#b3c1ce" if silver else "#293647")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (1024, 2048), "#b3c1ce" if silver else "#293647")
+    draw = _draw(img)
     for y in (22, 2026):
         for x in (24, 512, 1000):
             draw.ellipse((x - 10, y - 10, x + 10, y + 10), "#697583", "#d2ddea", 2)
@@ -3562,12 +3711,12 @@ def service_panel(kind: str) -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache
+@_decal
 def equipment_face(key: str, units: int, style: str) -> bytes:
     """2K face artwork. Keep legends clear of the modeled bezels and controls."""
     h = units * 210 - 50
-    img = Image.new("RGB", (2048, h), "#1c2734")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (2048, h), "#1c2734")
+    draw = _draw(img)
     color = {
         "gpu-server": "#b3ed47",
         "rack-battery": "#ef9652",
@@ -3649,11 +3798,11 @@ def bay_layout(key: str) -> tuple[int, int]:
     }[key]
 
 
-@functools.lru_cache
+@_decal
 def telemetry(label: str) -> bytes:
     """Instrument screen with original scope traces and channel readouts."""
-    img = Image.new("RGB", (1024, 544), "#081725")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (1024, 544), "#081725")
+    draw = _draw(img)
     draw.rectangle((0, 0, 1023, 66), "#1c374b")
     draw.text((35, 33), label.upper(), font=_font(32, bold=True), anchor="lm", fill="#eef6ff")
     draw.text((982, 33), "●  RUN", font=_font(26, bold=True), anchor="rm", fill="#63f3be")
@@ -3681,7 +3830,7 @@ def telemetry(label: str) -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache
+@_decal
 def board_silkscreen(key: str) -> bytes:
     """Solder mask, routed traces, vias and reference designators in board coordinates."""
     mask, trace, label = {
@@ -3689,8 +3838,8 @@ def board_silkscreen(key: str) -> bytes:
         "motor-control-development-board": ("#a52b42", "#d85564", "MOTOR   /   CTRL"),
         "sensor-development-kit": ("#125ba4", "#3887d3", "IMU   /   SENSOR"),
     }[key]
-    img = Image.new("RGB", (2048, 1408), mask)
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (2048, 1408), mask)
+    draw = _draw(img)
     for side in (-1, 1):
         for sign in (-1, 1):
             for n in range(22):
@@ -3723,11 +3872,11 @@ def board_silkscreen(key: str) -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache
+@_decal
 def desktop_display() -> bytes:
     """Layered contour wallpaper and a small desktop dock for the open notebooks."""
-    img = Image.new("RGB", (2048, 1280), "#11203d")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (2048, 1280), "#11203d")
+    draw = _draw(img)
     for i, color in enumerate(
         ("#233677", "#3446a7", "#3c67d4", "#4f9ff0", "#55dce0", "#118bae", "#10385b", "#0a213b")
     ):
@@ -3747,11 +3896,11 @@ def desktop_display() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache
+@_decal
 def notebook_keys() -> bytes:
     """Keyboard with staggered rows, key legends and a full space bar."""
-    img = Image.new("RGB", (2048, 748), "#0c1118")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (2048, 748), "#0c1118")
+    draw = _draw(img)
     rows = [
         "ESC F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12",
         "1 2 3 4 5 6 7 8 9 0 - = DEL",
@@ -3774,26 +3923,26 @@ def notebook_keys() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache
+@_decal
 def chip_marking(key: str) -> bytes:
     """Laser-etched part number on the controller package."""
-    img = Image.new("RGB", (320, 176), "#1b2028")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (320, 176), "#1b2028")
+    draw = _draw(img)
     code = {
         "fpga-development-kit": "FPGA  78K",
         "sensor-development-kit": "IMU  6AX",
-        "motor-control-development-board": "MC  32F",
+        "motor-control-development-board": "MC  M4F",
     }
     draw.text((20, 29), code[key], font=_font(42, mono=True), fill="#cad1d5")
     draw.text((22, 99), "LM    0248    A1", font=_font(25, mono=True), fill="#8f9ba7")
     return _to_png(img)
 
 
-@functools.lru_cache
+@_decal
 def fan_rotor() -> bytes:
     """Seven impeller blades under concentric wire finger guards."""
-    img = Image.new("RGB", (512, 512), "#222d3c")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (512, 512), "#222d3c")
+    draw = _draw(img)
     for radius, c in ((255, "#627286"), (249, "#131a25"), (236, "#080e17")):
         draw.ellipse((256 - radius, 256 - radius, 256 + radius, 256 + radius), c)
     for i in range(7):
@@ -3811,12 +3960,12 @@ def fan_rotor() -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache
+@_decal
 def facility_door(key: str) -> bytes:
     """Printed metering strip and powder-coated louver panels on a hinged door."""
     power = key == "power-distribution-cabinet"
-    img = Image.new("RGB", (820, 2048), "#d2dae1" if power else "#263445")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (820, 2048), "#d2dae1" if power else "#263445")
+    draw = _draw(img)
     draw.rounded_rectangle((56, 88, 764, 454), 18, "#121c29", "#768296", 6)
     draw.text((94, 125), "DISTRIBUTION" if power else "BATTERY SYSTEM", fill="#e2e8ef", font=_font(44, bold=True))
     for i, name in enumerate(("L1", "L2", "L3") if power else ("A", "B", "C")):
@@ -3844,7 +3993,7 @@ def legend_x(index: int, count: int) -> float:
     return 0.08 + 0.84 * (index + 0.5) / count - 0.5
 
 
-@functools.lru_cache(maxsize=64)
+@_decal
 def lab_panel(
     title: str,
     subtitle: str,
@@ -3863,8 +4012,8 @@ def lab_panel(
     bg, fg, muted, line = (
         ("#d6dce2", "#17212c", "#3c4a58", "#9aa7b4") if light else ("#18212c", "#e9f0f6", "#9fb1c2", "#324253")
     )
-    img = Image.new("RGB", (width, height), bg)
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (width, height), bg)
+    draw = _draw(img)
     band = max(48, height // 7)
     draw.rectangle((0, 0, width - 1, band), "#0f1720" if not light else "#c3cbd3")
     draw.rectangle((0, band, width - 1, band + 6), accent)
@@ -3883,12 +4032,12 @@ def lab_panel(
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=32)
+@_decal
 def lab_screen(title: str, rows: tuple[str, ...], accent: str) -> bytes:
     """1K display: header, readout rows and a deterministic trace."""
     w, h = 1024, 576
-    img = Image.new("RGB", (w, h), "#06121c")
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), "#06121c")
+    draw = _draw(img)
     draw.rectangle((0, 0, w - 1, 62), "#10283a")
     draw.text((28, 31), title.upper(), font=_font(30, bold=True), anchor="lm", fill="#eaf4fb")
     draw.text((w - 28, 31), "● LIVE", font=_font(24, bold=True), anchor="rm", fill="#5ff0b2")
@@ -3907,12 +4056,12 @@ def lab_screen(title: str, rows: tuple[str, ...], accent: str) -> bytes:
     return _to_png(img)
 
 
-@functools.lru_cache(maxsize=16)
+@_decal
 def lab_pcb(label: str, mask: str) -> bytes:
     """2K circuit board top: solder mask, routed traces, vias and an original silkscreen label."""
     w, h = 2048, 1280
-    img = Image.new("RGB", (w, h), mask)
-    draw = ImageDraw.Draw(img)
+    img = _canvas("RGB", (w, h), mask)
+    draw = _draw(img)
     trace = "#c9a64a"
     for i in range(18):
         y = 120 + i * 58
@@ -3939,23 +4088,24 @@ _SAFETY_ORANGE = (231, 108, 13)
 def _arc_text(img: Image.Image, text: str, centre: tuple[float, float], radius: float, *, top: bool, size: int) -> None:
     """Letters along a circle, reading left to right: over the top (``top``) or along the bottom."""
     font = _font(size, bold=True)
-    widths = [font.getlength(ch) for ch in text]
+    scale = _DECAL_SCALE.get()
+    widths = [font.getlength(ch) / scale for ch in text]
     spread = sum(widths) / radius  # radians the text spans
     angle = -spread / 2
     for ch, width in zip(text, widths, strict=True):
         mid = angle + width / (2 * radius)
-        glyph = Image.new("LA", (size * 2, size * 2), (0, 0))
-        ImageDraw.Draw(glyph).text((size, size), ch, fill=(0, 255), font=font, anchor="mm")
+        glyph = _canvas("LA", (size * 2, size * 2), (0, 0))
+        _draw(glyph).text((size, size), ch, fill=(0, 255), font=font, anchor="mm")
         # Over the top letters lean with the circle; along the bottom they stay upright, read from outside.
         theta = mid if top else -mid
         glyph = glyph.rotate(-math.degrees(theta), resample=Image.Resampling.BICUBIC)
         cx = centre[0] + radius * math.sin(mid)
         cy = centre[1] - radius * math.cos(mid) if top else centre[1] + radius * math.cos(mid)
-        img.paste(glyph.convert("RGBA"), (round(cx - size), round(cy - size)), glyph)
+        img.paste(glyph.convert("RGBA"), (round((cx - size) * scale), round((cy - size) * scale)), glyph)
         angle += width / radius
 
 
-@functools.lru_cache(maxsize=4)
+@_decal
 def tex_control_box_face(width_mm: int, height_mm: int, parts: tuple[tuple[str, float], ...]) -> bytes:
     """High-resolution printed front of an orange control box (8 px per mm).
 
@@ -3964,8 +4114,8 @@ def tex_control_box_face(width_mm: int, height_mm: int, parts: tuple[tuple[str, 
     """
     k = _CONTROL_BOX_PX_PER_MM
     w, h = width_mm * k, height_mm * k
-    img = Image.new("RGBA", (w, h), (*_SAFETY_ORANGE, 255))
-    d = ImageDraw.Draw(img)
+    img = _canvas("RGBA", (w, h), (*_SAFETY_ORANGE, 255))
+    d = _draw(img)
     # Lid seam 6 mm under the top edge, and a soft moulded edge.
     d.line([(6 * k, 6 * k), (w - 6 * k, 6 * k)], fill=(70, 32, 6, 255), width=max(2, k // 3))
     d.rectangle([0, 0, w - 1, h - 1], outline=(196, 88, 10, 255), width=k)

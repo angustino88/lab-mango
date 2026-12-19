@@ -90,6 +90,16 @@ MATERIALS: dict[str, tuple[tuple[float, float, float, float], float, float, tupl
     "start_green": ((0.01, 0.32, 0.07, 1), 0.05, 0.30, (0.0, 0.08, 0.015)),
     "caster_red": ((0.56, 0.014, 0.028, 1), 0.04, 0.58, (0.02, 0.0, 0.004)),
     "estop_red": ((0.50, 0.010, 0.010, 1), 0.05, 0.32, (0.015, 0.0, 0.0)),
+    # Library finishes (quality-pass brief, section 7): use these instead of a new colour per model. Base colours
+    # are the brief's sRGB values in linear light. Safety colours, brushed metals, glazing and most status LEDs
+    # are the existing yellow_safety / red_safety / start_green, stainless_brushed / aluminum_brushed,
+    # cabinet_glazing / smoked_glass and led_* entries above.
+    "powder_graphite": ((0.024, 0.028, 0.037, 1), 0.3, 0.55, (0, 0, 0)),  # #2b2f36: rack frames, instrument cases
+    "powder_light_grey": ((0.584, 0.604, 0.631, 1), 0.2, 0.6, (0, 0, 0)),  # #c9ccd0: cabinets, lockers, shelving
+    "powder_white": ((0.791, 0.807, 0.823, 1), 0.15, 0.6, (0, 0, 0)),  # #e6e8ea: cleanroom and lab furniture
+    "plastic_matte_black": ((0.011, 0.012, 0.015, 1), 0.0, 0.65, (0, 0, 0)),  # #1b1d21: peripherals, bezels
+    "plastic_matte_grey": ((0.102, 0.114, 0.133, 1), 0.0, 0.65, (0, 0, 0)),  # #5a5f66: peripherals, bezels
+    "led_blue": ((0.05, 0.25, 0.98, 1), 0.0, 0.35, (0.04, 0.2, 0.9)),  # identify
 }
 
 Vec = tuple[float, float, float]
@@ -160,7 +170,8 @@ def detail_level(level: str) -> Iterator[None]:
         raise ValueError(f"Unknown detail level: {level}")
     token = _DETAIL_LEVEL.set(level)
     try:
-        yield
+        with textures.decal_level(level):
+            yield
     finally:
         _DETAIL_LEVEL.reset(token)
 
@@ -1051,8 +1062,8 @@ class Builder:
             return surface_textures[kind]
 
         def bounds(pick: Callable[..., float], positions: list[Vec]) -> list[float]:
-            if not surfaced:
-                # Room files keep their bytes (rounded bounds; the validator flags them).
+            if not surfaced and not name.startswith("vector-vn") and name not in {"vector-vt-system", "segger-jlink"}:
+                # Preserve legacy rounding until each family is deliberately re-pinned.
                 return [round(pick(p[k] for p in positions), 6) for k in range(3)]
             # The exact float32 values stored, as the glTF validator requires.
             return [_float32(pick(p[k] for p in positions)) for k in range(3)]
@@ -1511,6 +1522,7 @@ def server_rack(dimensions: tuple[float, int, float] | None = None) -> Builder:
                 door.box("cavity", (latch, 0.084, face * 0.0101), (0.0012, 0.0062, 0.0002))
     if b.detail == "detail":
         _roof_cable_entries(b, w, h, d)
+        _rack_shell_interior(b, w, d, cap, span, units)
     _locker(b, 0.4826, span, d - 0.12, cap, doors, {"panel_left": -0.35, "panel_right": 0.35})
     return b
 
@@ -1568,6 +1580,44 @@ def _roof_cable_entries(b: Builder, w: float, h: float, d: float) -> None:
         for i in range(24):
             bx = x - (size_x - 0.02) / 2 + i * (size_x - 0.02) / 23
             b.box("rubber", (bx, h + 0.0002, z), (0.0018, 0.0003, size_z - 0.018))
+
+
+def _rack_shell_interior(b: Builder, w: float, d: float, cap: float, span: float, units: int) -> None:
+    """0U PDU channels, an earthing bar and, in 800 mm racks, vertical cable-management fingers.
+
+    A 0U PDU is a vertical outlet strip in the rear corner (about 55 mm wide, 1.6-1.8 m long for 42U, C13 outlets;
+    typical 0U PDU datasheets). The earthing bar is a drilled copper bar with M6 studs, and 800 mm racks carry
+    finger cable managers between the rails and the side panels, one finger per unit.
+    """
+    pdu_len = span - 0.12
+    y = cap + span / 2
+    z = -d / 2 + 0.12
+    for sign in (-1, 1):
+        x = sign * (0.268 if w < 0.7 else 0.33)
+        b.box("bezel_dark", (x, y, z), (0.012, pdu_len, 0.055))
+        outlets = max(6, round(pdu_len / 0.075))
+        for i in range(outlets):
+            oy = y - pdu_len / 2 + 0.06 + i * (pdu_len - 0.12) / (outlets - 1)
+            b.rounded_box("socket", (x - sign * 0.0062, oy, z), (0.0006, 0.026, 0.024), 0.003, axis="x")
+            b.box("cavity", (x - sign * 0.0066, oy + 0.004, z - 0.006), (0.0002, 0.008, 0.0024))
+            b.box("cavity", (x - sign * 0.0066, oy + 0.004, z + 0.006), (0.0002, 0.008, 0.0024))
+        b.box("led_green", (x - sign * 0.0064, y + pdu_len / 2 - 0.02, z), (0.0004, 0.004, 0.012))
+    bar_z = -d / 2 + 0.09
+    b.box("copper", (0, cap + 0.03, bar_z), (0.3, 0.025, 0.005))
+    for i in range(9):
+        bx = -0.13 + i * 0.0325
+        b.cylinder("chrome", (bx, cap + 0.03, bar_z + 0.004), 0.003, 0.004, "z", segments=10)
+    b.box("led_amber", (0.17, cap + 0.03, bar_z), (0.04, 0.025, 0.004))
+    if w < 0.7:
+        return
+    for sign in (-1, 1):
+        x = sign * 0.31
+        zf = d / 2 - 0.08
+        b.box("bezel_dark", (x, y, zf - 0.02), (0.08, span - 0.04, 0.004))
+        for unit in range(units):
+            fy = cap + (unit + 0.5) * U_PITCH
+            b.box("bezel_dark", (x - 0.025, fy, zf), (0.012, 0.012, 0.04))
+            b.box("bezel_dark", (x + 0.025, fy, zf), (0.012, 0.012, 0.04))
 
 
 def _rack_device_hardware(b: Builder, h: float, d: float) -> None:
@@ -1933,7 +1983,44 @@ def _legacy_server_rack() -> Builder:
         b.cylinder("cavity", (fan_x, h + 0.003, -0.15), 0.1, 0.006)
         b.cylinder("rail", (fan_x, h + 0.007, -0.15), 0.03, 0.004)
     b.box("rubber", (0, h + 0.002, 0.3), (0.3, 0.006, 0.08))
+    if b.detail == "detail":
+        _legacy_rack_hardware(b, w, h, d)
     return b
+
+
+def _legacy_rack_hardware(b: Builder, w: float, h: float, d: float) -> None:
+    """Close-up hardware for the original rack, all inside its room outline and clear of the open front.
+
+    The dashboard draws the rails and mounted units in the open front, so the rails are left to it. This adds
+    the rear door's swing handle and cylinder lock, the side-panel quarter-turn latches, fan guards with their
+    blades, the brush strip in the roof entry and the screws of the plinth and roof.
+    """
+    rz = -d / 2 - 0.0005
+    b.rounded_box("bezel_dark", (0.24, h / 2, rz + 0.0001), (0.034, 0.22, 0.0008), 0.01, axis="z")
+    b.box("aluminum_brushed", (0.24, h / 2 - 0.02, rz - 0.0004), (0.01, 0.13, 0.0006))
+    b.cylinder("chrome", (0.24, h / 2 + 0.08, rz - 0.0003), 0.0055, 0.0005, "z", segments=16)
+    b.box("cavity", (0.24, h / 2 + 0.08, rz - 0.0006), (0.0012, 0.006, 0.0002))
+    for y in (0.3, h / 2, h - 0.3):
+        b.cylinder("satin_alloy", (-0.27, y, rz + 0.0003), 0.0022, 0.06, "y", segments=12)
+    for x in (-1, 1):
+        for y in (0.4, h - 0.4):
+            b.cylinder("chrome", (x * (w / 2 - 0.0002), y, d / 2 - 0.2), 0.008, 0.0004, "x", segments=16)
+            b.box("cavity", (x * (w / 2 + 0.00005), y, d / 2 - 0.2), (0.0002, 0.0018, 0.011))
+    for fan_x in (-0.13, 0.13):
+        for i in range(7):
+            angle = math.radians(i * 360 / 7)
+            bx, bz = fan_x + 0.06 * math.cos(angle), -0.15 + 0.06 * math.sin(angle)
+            b.box("bezel_dark", (bx, h + 0.0045, bz), (0.05, 0.002, 0.018))
+        for r in (0.05, 0.075, 0.098):
+            for i in range(24):
+                a = math.radians(i * 15)
+                b.box("chrome", (fan_x + r * math.cos(a), h + 0.0085, -0.15 + r * math.sin(a)), (0.004, 0.001, 0.004))
+    for i in range(30):
+        b.box("bezel_dark", (-0.145 + i * 0.01, h + 0.0052, 0.3), (0.002, 0.0003, 0.07))
+    for x in (-1, 1):
+        for z in (-1, 1):
+            for y in (0.1 + 0.0001, h - 0.0001):
+                b.cylinder("chrome", (x * (w / 2 - 0.09), y, z * (d / 2 - 0.12)), 0.004, 0.0004, "y", segments=10)
 
 
 def lab_workbench() -> Builder:
@@ -2498,7 +2585,11 @@ def embedded_dev_kit() -> Builder:
 
 
 def network_switch() -> Builder:
-    """482 × 44 × 320 mm Cisco Catalyst-style 1U managed 24-port Gigabit Ethernet + 4×10G SFP+ switch."""
+    """482 × 44 × 320 mm 1U managed 24-port Gigabit Ethernet switch with 4×10G SFP+ uplinks.
+
+    Typical of 24-port 1U access switches: 44 mm high, 442 mm body plus ears, 250-350 mm deep; SFP+ cages
+    per SFF-8431/SFF-8432 (13.7 mm wide, 9.8 mm aperture).
+    """
     b = Builder()
     w, h, d = 0.442, 0.044, 0.32
     b.beveled_box("steel", (0, h / 2, 0), (w, h, d), bevel=0.0025)
@@ -2548,11 +2639,49 @@ def network_switch() -> Builder:
     for side in (-1, 1):
         for i in range(6):
             b.box("cavity", (side * (w / 2 + 0.0005), h / 2, -0.10 + i * 0.038), (0.002, 0.022, 0.016))
+    if b.detail == "detail":
+        # SFP+ cages: EMI spring fingers round the mouth, the latch tab inside and a dust plug in two of them.
+        for i in range(4):
+            sx = 0.090 + i * 0.0235
+            cy = h / 2 - 0.001
+            for k in range(5):
+                fx = sx - 0.006 + k * 0.003
+                for dy in (-1, 1):
+                    b.box("steel", (fx, cy + dy * 0.0071, fz + 0.0049), (0.0018, 0.0012, 0.0012))
+            b.box("satin_alloy", (sx, cy - 0.0035, fz + 0.0041), (0.005, 0.0015, 0.0004))
+            if i >= 2:
+                b.rounded_box("rubber", (sx, cy, fz + 0.0046), (0.0122, 0.0092, 0.0012), 0.001, axis="z")
+        # RJ45 latch notches.
+        for bank in range(2):
+            for col in range(6):
+                px = -0.145 + bank * 0.116 + col * 0.0176
+                for row in range(2):
+                    py = 0.014 + row * 0.016
+                    notch_y = py + (0.0045 if row == 0 else -0.0045)
+                    b.box("cavity", (px, notch_y, fz + 0.00385), (0.006, 0.0018, 0.0002))
+        # Rear: C14 inlet, earthing stud, two fan grilles and the lid screws.
+        rz = -d / 2 + 0.0002
+        b.rounded_box("bezel_dark", (0.17, h / 2, rz), (0.03, 0.024, 0.0004), 0.003, axis="z")
+        for dx in (-0.007, 0.0, 0.007):
+            b.box("cavity", (0.17 + dx, h / 2 + (0.003 if dx == 0 else -0.002), rz - 0.0003), (0.0016, 0.006, 0.0002))
+        b.cylinder("gold", (0.2, 0.01, rz), 0.003, 0.0004, "z", segments=10)
+        for fx in (-0.15, -0.09):
+            for r in (0.006, 0.011, 0.016):
+                b.cylinder("cavity", (fx, h / 2, rz - 0.0001), r, 0.0002, "z", segments=20)
+                b.cylinder("steel", (fx, h / 2, rz - 0.0002), r - 0.0015, 0.0002, "z", segments=20)
+        for x in (-0.2, 0.0, 0.2):
+            for z in (-0.14, 0.14):
+                b.cylinder("chrome", (x, h + 0.0001, z), 0.0022, 0.0003, segments=10)
     return b
 
 
 def hil_test_rack() -> Builder:
-    """800 × 2070 × 900 mm dSPACE SCALEXIO / NI PXI Hardware-in-the-Loop (HIL) simulator cabinet."""
+    """800 × 2070 × 900 mm Hardware-in-the-Loop (HIL) simulator cabinet on casters.
+
+    Typical of mobile HIL cabinets (800 mm wide 19-inch cabinets, 900 mm deep, about 2 m with casters; vendor
+    HIL rack datasheets): stacked 3U real-time and load chassis, a fault-injection patch panel, a DUT shelf on
+    full-extension slides and a rear service door.
+    """
     b = Builder()
     w, h, d = 0.80, 1.95, 0.90
     # Heavy locking swivel casters standing on y = 0 & industrial extruded corner posts.
@@ -2570,7 +2699,18 @@ def hil_test_rack() -> Builder:
     b.beveled_box("bezel_dark", (0, h - 0.04, 0), (w, 0.08, d), bevel=0.006)
     for side in (-1, 1):
         b.box("light_grey", (side * (w / 2 - 0.012), h / 2 + 0.04, 0), (0.022, h - 0.22, d - 0.12))
-    b.box("panel", (0, h / 2 + 0.04, -d / 2 + 0.015), (w - 0.06, h - 0.22, 0.03))
+    # Rear service door on three hinges (left), opening outward 110 degrees onto the cabling bay.
+    rear = b.part("door_rear", (-(w / 2 - 0.03), h / 2 + 0.04, -d / 2 + 0.015))
+    rear.box("panel", (w / 2 - 0.03, 0, 0), (w - 0.06, h - 0.22, 0.03))
+    rear.rounded_box("bezel_dark", (w - 0.11, 0.0, -0.017), (0.03, 0.22, 0.008), 0.01)
+    if b.detail == "detail":
+        for y in (-0.7, 0.0, 0.7):
+            rear.cylinder("satin_alloy", (0.0, y, -0.013), 0.006, 0.08, "y", segments=16)
+        rear.cylinder("chrome", (w - 0.11, 0.07, -0.0207), 0.0055, 0.001, "z", segments=16)
+        rear.box("cavity", (w - 0.11, 0.07, -0.0209), (0.0012, 0.006, 0.0004))
+        for row in range(30):
+            for col in range(12):
+                rear.box("cavity", (0.1 + col * 0.05, -0.75 + row * 0.052, -0.0152), (0.03, 0.004, 0.0006))
     # Lower 4× 3U real-time SCALEXIO / programmable load & power bank chassis with brushed aluminum faceplates.
     for idx in range(4):
         uy = 0.24 + idx * 0.17
@@ -2581,9 +2721,22 @@ def hil_test_rack() -> Builder:
         b.box("led_cyan", (w / 2 - 0.12, uy + 0.01, d / 2 - 0.024), (0.018, 0.006, 0.004))
         for hx in (-w / 2 + 0.09, w / 2 - 0.09):
             b.box("chrome", (hx, uy, d / 2 - 0.014), (0.012, 0.085, 0.010))
-    # Pull-out keyboard/DUT shelf at y = 0.96 m (ESD mat top = 0.983 m, preserving exact surface fraction).
-    b.beveled_box("aluminum_brushed", (0, 0.96, 0.10), (w - 0.10, 0.035, d - 0.12), bevel=0.003)
-    b.box("esd_mat", (0, 0.98, 0.14), (w - 0.16, 0.006, 0.38))
+    # Pull-out keyboard/DUT shelf at y = 0.96 m (ESD mat top = 0.983 m, preserving exact surface fraction). It runs on
+    # two full-extension slides and pulls out 0.35 m (typical of HIL cabinet DUT shelves, 350-400 mm travel).
+    dut = b.part("tray_dut")
+    dut.beveled_box("aluminum_brushed", (0, 0.96, 0.10), (w - 0.10, 0.035, d - 0.12), bevel=0.003)
+    dut.box("esd_mat", (0, 0.98, 0.14), (w - 0.16, 0.006, 0.38))
+    for sx in (-1, 1):
+        b.box("rail", (sx * (w / 2 - 0.054), 0.96, 0.10), (0.006, 0.028, d - 0.16))
+        dut.box("steel", (sx * (w / 2 - 0.0515), 0.96, 0.10), (0.003, 0.02, d - 0.14))
+    dut.rounded_box("aluminum_brushed", (0, 0.955, d / 2 - 0.014), (0.30, 0.012, 0.012), 0.004, axis="x")
+    if b.detail == "detail":
+        # ESD earthing press studs on the mat, a wrist-strap jack and the slides' ball retainers.
+        for sx in (-1, 1):
+            dut.cylinder("chrome", (sx * 0.30, 0.9845, 0.32), 0.005, 0.003, segments=14)
+            for i in range(10):
+                dut.cylinder("chrome", (sx * (w / 2 - 0.0515), 0.96, -0.2 + i * 0.05), 0.002, 0.004, "x", segments=8)
+        dut.cylinder("bezel_dark", (0.33, 0.955, d / 2 - 0.0075), 0.006, 0.004, "z", segments=14)
     # Mid Fault-Injection Unit (FIU) & ECU Breakout Patch Panel with crisp silkscreen + 24 gold/color banana jacks.
     b.box("light_grey", (0, 1.24, 0.05), (w - 0.12, 0.34, d - 0.16))
     b.decal(
@@ -2624,6 +2777,52 @@ def hil_test_rack() -> Builder:
     b.cylinder("aluminum_brushed", (w / 2 - 0.12, h + 0.03, 0.0), 0.018, 0.06, segments=16)
     b.cylinder("led_green", (w / 2 - 0.12, h + 0.072, 0.0), 0.024, 0.028, segments=16)
     b.cylinder("led_amber", (w / 2 - 0.12, h + 0.103, 0.0), 0.024, 0.034, segments=16)
+    if b.detail == "detail":
+        # Caster axles, brake pedals and swivel plates; an earthing stud and cable glands in the base.
+        for x in (-1, 1):
+            for z in (-1, 1):
+                cx, cz = x * (w / 2 - 0.08), z * (d / 2 - 0.08)
+                b.cylinder("chrome", (cx, 0.035, cz), 0.008, 0.04, axis="x", segments=14)
+                b.box("rail", (cx, 0.081, cz), (0.06, 0.003, 0.06))
+                b.box("red_safety", (cx, 0.03, cz + z * 0.03), (0.026, 0.006, 0.012))
+        b.cylinder("gold", (-(w / 2 - 0.1), 0.13, -d / 2 + 0.0005), 0.006, 0.012, "z", segments=12)
+        for gx in (-0.15, 0.0, 0.15):
+            b.cylinder("rubber", (gx, h - 0.0005 + 0.0003, -0.25), 0.018, 0.001, segments=18)
+            b.cylinder("cavity", (gx, h + 0.0006, -0.25), 0.008, 0.0004, segments=14)
+        for side in (-1, 1):
+            for row in range(16):
+                b.box("cavity", (side * (w / 2 - 0.0005), 0.35 + row * 0.08, 0.0), (0.0006, 0.006, 0.45))
+    b.storage_spec = {
+        "schema_version": 2,
+        "compartments": [
+            {
+                "id": "tray_dut",
+                "label": "DUT shelf",
+                "kind": "drawer",
+                "width_mm": 640,
+                "depth_mm": 380,
+                "height_mm": 300,
+                "attach_to_node": "tray_dut",
+                "surface_origin_m": [0.0, 0.983, 0.14],
+                "door_nodes": [],
+            },
+            {
+                "id": "rear_bay",
+                "label": "Rear cabling bay",
+                "kind": "locker",
+                "width_mm": 680,
+                "depth_mm": 150,
+                "height_mm": 1650,
+                "attach_to_node": None,
+                "surface_origin_m": [0.0, 0.16, -0.35],
+                "door_nodes": ["door_rear"],
+            },
+        ],
+        "actuators": [
+            {"node": "tray_dut", "kind": "slide", "axis": "z", "travel_m": 0.35, "compartment_id": "tray_dut"},
+            {"node": "door_rear", "kind": "hinge", "axis": "y", "open_angle_deg": -110.0, "covers_compartments": ["rear_bay"]},
+        ],
+    }
     return b
 
 
@@ -2720,7 +2919,11 @@ def thermal_chamber() -> Builder:
 
 
 def rack_ups_pdu() -> Builder:
-    """482 × 132 × 520 mm APC Smart-UPS 3000VA 3U rack/bench Uninterruptible Power Supply."""
+    """482 × 132 × 520 mm 3 kVA 3U rack/bench Uninterruptible Power Supply.
+
+    Sizes follow typical 3 kVA line-interactive rack UPS datasheets: 3U (132 mm), 432-482 mm wide with ears,
+    about 520 mm deep, C20 inlet, C13/C19 outputs and a network management card slot at the rear.
+    """
     b = Builder()
     w, h, d = 0.442, 0.132, 0.52
     b.beveled_box("bezel_dark", (0, h / 2, 0), (w, h, d), bevel=0.003)
@@ -2756,6 +2959,38 @@ def rack_ups_pdu() -> Builder:
     for i in range(6):
         b.box("socket", (-0.155 + i * 0.052, 0.066, -d / 2 - 0.003), (0.032, 0.026, 0.006))
         b.box("cavity", (-0.155 + i * 0.052, 0.066, -d / 2 - 0.0062), (0.022, 0.016, 0.0015))
+    if b.detail == "detail":
+        rz = -d / 2 - 0.0004
+        # Rear: C20 inlet with its retainer, input breaker, management-card slot, EPO terminal and two fans.
+        b.rounded_box("bezel_dark", (0.17, 0.11, rz), (0.034, 0.024, 0.0008), 0.003, axis="z")
+        for dx in (-0.007, 0.0, 0.007):
+            b.box("cavity", (0.17 + dx, 0.11, rz - 0.0005), (0.0024, 0.009, 0.0002))
+        b.box("bezel_dark", (0.12, 0.11, rz), (0.016, 0.022, 0.0008))
+        b.box("socket", (0.12, 0.113, rz - 0.0005), (0.008, 0.01, 0.0002))
+        b.box("frame", (-0.06, 0.112, rz), (0.09, 0.03, 0.0008))
+        b.box("cavity", (-0.075, 0.112, rz - 0.0005), (0.016, 0.013, 0.0002))
+        b.box("led_green", (-0.04, 0.12, rz - 0.0005), (0.003, 0.003, 0.0002))
+        b.box("led_amber", (-0.034, 0.12, rz - 0.0005), (0.003, 0.003, 0.0002))
+        b.box("socket", (-0.15, 0.112, rz), (0.03, 0.012, 0.0008))
+        for fx in (-0.17, 0.17):
+            for r in (0.012, 0.022, 0.03):
+                b.cylinder("cavity", (fx, 0.03, rz - 0.0001), r, 0.0002, "z", segments=24)
+                b.cylinder("frame", (fx, 0.03, rz - 0.0002), r - 0.002, 0.0002, "z", segments=24)
+        for x in (-0.2, 0.2):
+            for y in (0.012, 0.12):
+                b.cylinder("chrome", (x, y, rz - 0.0003), 0.0025, 0.0003, "z", segments=10)
+        # Front: bezel screws, ear screws and the battery-door seam.
+        for side in (-1, 1):
+            for y in (0.03, 0.102):
+                b.cylinder("chrome", (side * (w / 2 + 0.010), y, d / 2 - 0.0008), 0.004, 0.0004, "z", segments=12)
+        b.box("cavity", (-0.03, h / 2, d / 2 + 0.0092), (0.001, h - 0.02, 0.0004))
+        # Lid screws and side vents.
+        for x in (-0.18, 0.0, 0.18):
+            for z in (-0.22, 0.22):
+                b.cylinder("chrome", (x, h + 0.0001, z), 0.0024, 0.0003, segments=10)
+        for side in (-1, 1):
+            for i in range(10):
+                b.box("cavity", (side * (w / 2 + 0.0001), h / 2, -0.2 + i * 0.02), (0.0003, 0.07, 0.008))
     return b
 
 
@@ -3185,7 +3420,6 @@ def vector_vn1630a() -> Builder:
     for sz in (-1, 1):
         bz = sz * (d / 2 - 0.0075)
         b.rounded_collar("vector_red", (0, cy, bz), (collar_w, collar_h, 0.009), 0.004, 0.010, axis="z", corner_segs=7)
-    # Crisp printed white top faceplate decal (VECTOR >, VN1630A grey band, CAN/LIN crimson band, 5 labeled LEDs).
     top_y = cy + (h - 0.002) / 2 + 0.0005
     b.decal(
         "vn1630a_top",
@@ -3263,7 +3497,6 @@ def vector_vn5620() -> Builder:
         b.rounded_collar(
             "vector_red", (0, cy, bz), (collar_w, collar_h, 0.0095), 0.0042, 0.010, axis="z", corner_segs=7
         )
-    # High-DPI white top faceplate decal matching real VN5620 photo (VECTOR >, crimson VN5620 banner, BroadR-Reach, ETH/CAN).
     top_y = cy + (h - 0.002) / 2 + 0.0005
     b.decal(
         "vn5620_top",
@@ -3982,7 +4215,7 @@ def vector_vt_system() -> Builder:
 
 
 def segger_jlink() -> Builder:
-    """112 × 28 × 72 mm SEGGER J-Link PRO JTAG/SWD Ethernet debug probe with iconic green/white top decal."""
+    """112 × 28 × 72 mm SEGGER J-Link PRO JTAG/SWD Ethernet debug probe with clock trace top decal."""
     b = Builder()
     w, h, d = 0.112, 0.028, 0.072
     # Low rubber pad feet standing on y = 0.
@@ -3993,8 +4226,9 @@ def segger_jlink() -> Builder:
     body_cy = 0.003 + body_h / 2
     # Matte-black sleek rounded-corner SEGGER debugger body.
     b.rounded_box("bezel_dark", (0, body_cy, 0), (w, body_h, d), 0.008, axis="y", corner_segs=7)
-    b.rounded_box("segger_green", (0, body_cy, 0), (w + 0.0012, 0.0035, d + 0.0012), 0.0082, axis="y", corner_segs=7)
-    # Crisp SEGGER J-Link PRO green & white top label decal.
+    b.rounded_box(
+        "plastic_matte_grey", (0, body_cy, 0), (w + 0.0012, 0.0035, d + 0.0012), 0.0082, axis="y", corner_segs=7
+    )
     b.decal(
         "segger_top",
         textures.tex_segger_jlink_top(),
@@ -4608,7 +4842,26 @@ def open_frame_rack_12u() -> Builder:
     b.box("panel", (0, 0.30, -0.309), (0.45, 0.035, 0.022))  # rear cable tie bar
     for x in (-0.17, -0.085, 0, 0.085, 0.17):
         b.box("cavity", (x, 0.30, -0.2978), (0.022, 0.010, 0.0004))
+    if b.detail == "detail":
+        for side in (-1, 1):
+            for end in (-1, 1):
+                _rail_cage_nuts(b, side * 0.254, end * 0.3292, bottom, units, end, step=2)
+            # Base and top-frame bolts, and the levelling feet's lock nuts above each pad.
+            for end in (-1, 1):
+                for dz in (-0.015, 0.015):
+                    b.cylinder("chrome", (side * 0.246, 0.0451, end * 0.303 + dz), 0.005, 0.0004, segments=12)
+                b.cylinder("satin_alloy", (side * 0.29, 0.0128, end * 0.303), 0.0075, 0.0076, segments=6)
     return b
+
+
+def _rail_cage_nuts(b: Builder, x: float, z_face: float, bottom: float, units: int, face: int, step: int) -> None:
+    """Cage nuts and M6 pan-head screws, flush with a rail face, on the middle hole of every ``step`` units."""
+    for unit in range(0, units, step):
+        y = bottom + unit * U_PITCH + EIA_HOLE_OFFSETS[1]
+        b.box("steel", (x, y, z_face + face * 0.0001), (0.0112, 0.0112, 0.0003))
+        b.cylinder("chrome", (x, y, z_face + face * 0.0003), 0.0045, 0.0003, "z", segments=14)
+        b.box("cavity", (x, y, z_face + face * 0.00046), (0.005, 0.0011, 0.0001))
+        b.box("cavity", (x, y, z_face + face * 0.00046), (0.0011, 0.005, 0.0001))
 
 
 _ASSEMBLY_TABLE_SIZE = (1.600, 0.750, 0.900)  # width, depth, surface height in metres
@@ -5915,47 +6168,109 @@ def esd_fume_extractor() -> Builder:
 
 
 def rack_kvm_console() -> Builder:
-    """442 × 325 × 450 mm 1U rackmount sliding KVM console with open 17-inch LCD, keyboard & trackpad."""
+    """1U rackmount LCD console drawer: 482.6 mm flange, 43.65 mm high closed, 17-inch screen folded flat.
+
+    Size and mechanism typical of the class (1U 17-inch LCD consoles: 482.6 mm wide with ears, 43.65-44 mm high,
+    about 560-610 mm deep; datasheets of single-rail 17-inch console drawers; the fold-flat lid of US 6,142,590):
+    the drawer slides out of the fixed sleeve on ball-bearing slides (about 480 mm), then the 17-inch 4:3 LCD,
+    hinged at the rear of the drawer and lying face down over the keyboard, lifts to about 105 degrees. The
+    keyboard (about 18 mm key pitch, as on 1U consoles) and the touchpad sit in the drawer. Freestanding model,
+    centred on z; the flange is at the front.
+    """
     b = Builder()
-    w, base_h, d = 0.442, 0.044, 0.450
-    # 1U base tray resting cleanly on y = 0 with rack ears & side rails.
-    b.beveled_box("bezel_dark", (0, base_h / 2, 0), (w, base_h, d), bevel=0.002)
-    for side in (-1, 1):
-        b.box("aluminum_brushed", (side * (w / 2 + 0.010), base_h / 2, d / 2 - 0.006), (0.020, base_h - 0.004, 0.008))
-        b.box("rail", (side * (w / 2 + 0.003), base_h / 2, 0), (0.006, 0.022, d - 0.04))
-    # Front recessed pull handle & latch.
-    b.rounded_box("aluminum_brushed", (0, base_h / 2, d / 2 + 0.010), (0.140, 0.016, 0.014), 0.004, axis="x")
-    # Integrated compact keyboard bed + keycap rows + recessed trackpad on upper tray deck.
-    b.beveled_box("panel", (0, base_h + 0.002, 0.050), (0.340, 0.004, 0.220), bevel=0.001)
-    for row in range(5):
-        kz = -0.026 + row * 0.021
-        for col in range(14):
-            kx = -0.142 + col * 0.0215
-            b.box("bezel_dark", (kx, base_h + 0.006, kz), (0.017, 0.004, 0.016))
-    b.box("bezel_dark", (0.0, base_h + 0.005, 0.118), (0.088, 0.002, 0.052))  # trackpad
-    for bx in (-0.022, 0.022):
-        b.box("steel", (bx, base_h + 0.0055, 0.150), (0.038, 0.003, 0.012))  # mouse buttons
-    # Twin rear hinges + open 17-inch LCD lid tilted slightly back (~10 deg).
-    hinge_z = -0.092
-    for hx in (-0.150, 0.150):
-        b.cylinder("chrome", (hx, base_h + 0.010, hinge_z), 0.010, 0.044, axis="x", segments=14)
-    lid_w, lid_h = 0.402, 0.278
-    tilt = 0.16
-    lid_y = base_h + 0.010 + (lid_h / 2) * math.cos(tilt)
-    lid_z = hinge_z - (lid_h / 2) * math.sin(tilt)
-    b.rotated_box("bezel_dark", (0, lid_y, lid_z), (lid_w, lid_h, 0.014), rx=-tilt)
-    b.decal(
-        "kvm_screen",
-        textures.tex_kvm_screen(),
-        (0, lid_y + 0.004 * math.sin(tilt), lid_z + 0.008 * math.cos(tilt)),
-        lid_w - 0.032,
-        lid_h - 0.034,
-        face="+z",
-        rx=-tilt,
-        metallic=0.05,
-        roughness=0.22,
-        emissive=0.46,
+    w, h, d = 0.4826, 0.04365, 0.56
+    body_w, sheet = 0.430, 0.0012
+    front = d / 2
+    detail = b.detail == "detail"
+    # Fixed sleeve: floor, side walls and lid in powder-coated steel, rear panel, rack ears at the front.
+    b.box("powder_graphite", (0, sheet / 2, 0), (body_w, sheet, d - 0.02))
+    b.box("powder_graphite", (0, h - sheet / 2, -0.01), (body_w, sheet, d - 0.04))
+    for sx in (-1, 1):
+        b.beveled_box("powder_graphite", (sx * (body_w / 2 - sheet / 2), h / 2, -0.01), (sheet, h, d - 0.04), 0.0004)
+        # Rack ear: 1.5 mm flange with two slotted holes, its face 6 mm behind the drawer front.
+        b.beveled_box("powder_graphite", (sx * (w / 2 - 0.0263 / 2), h / 2, front - 0.016), (0.0263, h, 0.0025), 0.0005)
+        b.box("powder_graphite", (sx * (body_w / 2 + 0.002), h / 2, front - 0.03), (0.004, h, 0.03))
+        for y in (0.0111, h - 0.0111):
+            b.rounded_box("cavity", (sx * (w / 2 - 0.0079), y, front - 0.0146), (0.0103, 0.0071, 0.0005), 0.0035)
+        # Ball-bearing slide: outer member on the sleeve wall.
+        b.box("rail", (sx * (body_w / 2 - 0.004), 0.022, -0.02), (0.0035, 0.012, d - 0.08))
+    b.box("powder_graphite", (0, h / 2, -d / 2 + sheet / 2), (body_w, h, sheet))
+    b.decal("kvm_rear", textures.tex_rear_compliance_plate(
+        "KVM-1U17", "17-inch LCD · 8-PORT KVM", "100-240V~ 50/60Hz 30W", "VGA · USB · PS/2 · LAN"
+    ), (0, h / 2, -d / 2 - 0.0003), 0.20, 0.034, face="-z")
+    _iec_inlet(b, 0.15, h / 2, -d / 2, face=-1)
+    if detail:
+        for x in (-0.18, -0.06, 0.06):
+            b.box("cavity", (x, h / 2, -d / 2 - 0.0002), (0.05, 0.02, 0.0004))
+        for sx in (-1, 1):
+            for z in (-0.2, 0.0, 0.2):
+                b.cylinder("chrome", (sx * 0.15, h + 0.0001, z), 0.0024, 0.0004, "y", segments=10)
+        # Vent slots in the lid over the electronics at the rear.
+        for i in range(18):
+            b.box("cavity", (-0.17 + i * 0.02, h + 0.00005, -0.22), (0.004, 0.0001, 0.05))
+
+    # The drawer: tray, front bezel with handle and latch, keyboard and touchpad; slides 480 mm.
+    drawer = b.part("drawer")
+    tray_d = d - 0.05
+    tray_z = front - tray_d / 2
+    drawer.box("powder_graphite", (0, 0.0035, tray_z), (body_w - 0.02, 0.002, tray_d))
+    for sx in (-1, 1):
+        drawer.box("powder_graphite", (sx * (body_w / 2 - 0.011), 0.016, tray_z), (0.002, 0.024, tray_d))
+        drawer.box("aluminum_brushed", (sx * (body_w / 2 - 0.0075), 0.022, tray_z), (0.003, 0.009, tray_d - 0.02))
+    drawer.beveled_box("plastic_matte_black", (0, h / 2, front - 0.006), (body_w - 0.004, h - 0.004, 0.012), 0.002)
+    drawer.rounded_box("aluminum_brushed", (0, 0.009, front + 0.004), (0.18, 0.008, 0.008), 0.003, axis="x")
+    for sx in (-1, 1):
+        drawer.rounded_box("aluminum_brushed", (sx * 0.19, h / 2, front + 0.002), (0.012, 0.03, 0.004), 0.002)
+        drawer.box("led_green" if sx < 0 else "led_amber", (sx * 0.16, 0.034, front + 0.0004), (0.003, 0.003, 0.001))
+    # Keyboard: a dark well with the legends decal; touchpad and buttons in front of it.
+    kb_z = 0.0
+    drawer.box("plastic_matte_black", (0, 0.006, kb_z), (0.36, 0.003, 0.14))
+    drawer.decal("kvm_keys", textures.notebook_keys(), (0, 0.0094, kb_z), 0.35, 0.128, face="+y", roughness=0.6)
+    drawer.box("plastic_matte_grey", (0, 0.0068, 0.13), (0.09, 0.0016, 0.06))
+    for bx in (-0.023, 0.023):
+        drawer.box("plastic_matte_black", (bx, 0.0072, 0.168), (0.044, 0.002, 0.012))
+    if detail:
+        # Individual keycaps over the legends, as raised tiles at about 18 mm pitch.
+        for row in range(6):
+            for col in range(18):
+                drawer.box("bezel_dark", (-0.170 + col * 0.02, 0.00805, kb_z - 0.055 + row * 0.022), (0.016, 0.0006, 0.016))
+        # Drawer latch and the slide's inner member with its ball retainer.
+        drawer.box("cavity", (0, 0.034, front + 0.0002), (0.04, 0.004, 0.0004))
+        for sx in (-1, 1):
+            for i in range(12):
+                drawer.cylinder("chrome", (sx * (body_w / 2 - 0.0075), 0.022, -0.2 + i * 0.04), 0.0018, 0.003, "x", segments=8)
+    # 17-inch 4:3 LCD lid on two friction hinges at the rear of the tray. Drawn standing, face +z; it rests folded
+    # flat, face down over the keyboard, and lifts 105 degrees to lean 15 degrees back.
+    hinge_y, hinge_z = 0.0175, -0.20
+    for sx in (-1, 1):
+        drawer.cylinder("satin_alloy", (sx * 0.16, hinge_y, hinge_z), 0.006, 0.03, "x", segments=14)
+    lid = drawer.part("drawer_screen", (0, hinge_y, hinge_z), rotation_deg=(90.0, 0.0, 0.0))
+    lid_w, lid_h, lid_t = 0.402, 0.33, 0.011
+    lid.beveled_box("plastic_matte_black", (0, lid_h / 2 + 0.004, -lid_t / 2), (lid_w, lid_h, lid_t), 0.0025)
+    lid.decal(
+        "kvm_screen", textures.tex_kvm_screen(), (0, lid_h / 2 + 0.008, 0.0004), 0.345, 0.276,
+        metallic=0.05, roughness=0.22, emissive=0.46,
     )
+    if detail:
+        lid.box("led_white", (0.17, 0.012, 0.0004), (0.004, 0.002, 0.0006))
+        for x in (-0.12, 0.0, 0.12):
+            lid.box("cavity", (x, 0.015, 0.0003), (0.012, 0.004, 0.0004))
+    b.storage_spec = {
+        "schema_version": 2,  # the screen lifts only once the drawer is out, and with it
+        "compartments": [],
+        "actuators": [
+            {"node": "drawer", "kind": "slide", "axis": "z", "travel_m": 0.48},
+            {
+                "node": "drawer_screen",
+                "kind": "hinge",
+                "axis": "x",
+                "open_angle_deg": -105.0,
+                "covers_compartments": [],
+                "requires": ["drawer"],
+                "linked": True,
+            },
+        ],
+    }
     return b
 
 
@@ -6295,7 +6610,7 @@ def lcr_impedance_meter() -> Builder:
     b.decal(
         "lcr_rear_plate",
         textures.tex_rear_compliance_plate(
-            "LAB-LCR 4980A", "20 Hz – 2 MHz", "100-240V~ 50/60Hz 150VA", "GPIB · 1GbE LAN · USB-B"
+            "LCR-2M", "20 Hz – 2 MHz", "100-240V~ 50/60Hz 150VA", "GPIB · 1GbE LAN · USB-B"
         ),
         (0.036, 0.116, rz - 0.0010),
         0.132,
@@ -6783,7 +7098,7 @@ def rf_signal_generator() -> Builder:
     b.decal(
         "rf_siggen_rear_plate",
         textures.tex_rear_compliance_plate(
-            "SMBV-6G", "8 kHz – 6 GHz VECTOR", "100-240V~ 50/60Hz 180VA", "10MHz REF · 1GbE LAN · USB-B"
+            "VSG-6G", "8 kHz – 6 GHz VSG", "100-240V~ 50/60Hz 180VA", "10MHz REF · 1GbE LAN · USB-B"
         ),
         (0.052, 0.128, rz - 0.0010),
         0.150,
@@ -6906,7 +7221,7 @@ def benchtop_ultrasonic_cleaner() -> Builder:
     b.decal(
         "ultrasonic_rear_plate",
         textures.tex_rear_compliance_plate(
-            "ELMA-P60H", "37 / 80 kHz DUAL-FREQ", "230V~ 50/60Hz 550W", '3/8" BALL DRAIN · AC INLET'
+            "USC-60H", "37 / 80 kHz DUAL-FREQ", "230V~ 50/60Hz 550W", '3/8" BALL DRAIN · AC INLET'
         ),
         (0.0, 0.156, rz - 0.0010),
         0.154,
@@ -7380,7 +7695,7 @@ def precision_analytical_balance() -> Builder:
     b.decal(
         "balance_rear_plate",
         textures.tex_rear_compliance_plate(
-            "XPR-205 ANALYTICAL", "220 g × 0.01 mg · OIML E2", "12V DC 2.5A EXTERNAL", "RS-232 · USB-B · IONIZER"
+            "BAL-220 ANALYTICAL", "220 g × 0.01 mg · OIML E2", "12V DC 2.5A EXTERNAL", "RS-232 · USB-B · IONIZER"
         ),
         (0.0, 0.220, ch_z - ch_d / 2 - 0.0010),
         0.146,
@@ -7463,7 +7778,7 @@ def rf_power_amplifier() -> Builder:
     b.decal(
         "rf_amp_rear_plate",
         textures.tex_rear_compliance_plate(
-            "AR-250W1000", "80 MHz – 1 GHz · 250W CW", "100-240V~ 50/60Hz 1200VA", "INTERLOCK DB9 · LAN · EARTH"
+            "RFA-250", "80 MHz – 1 GHz · 250W CW", "100-240V~ 50/60Hz 1200VA", "INTERLOCK DB9 · LAN · EARTH"
         ),
         (0.106, 0.114, rz - 0.0010),
         0.136,
@@ -7546,7 +7861,7 @@ def gnss_rf_simulator() -> Builder:
     b.decal(
         "gnss_rear_plate",
         textures.tex_rear_compliance_plate(
-            "GSS-7000", "GPS/GAL/GLO/BDS L1/L2/L5", "100-240V~ 50/60Hz 120VA", "4×ANT SMA · OCXO · 1GbE"
+            "GNSS-SIM", "GPS/GAL/GLO/BDS L1/L2/L5", "100-240V~ 50/60Hz 120VA", "4×ANT SMA · OCXO · 1GbE"
         ),
         (0.124, 0.112, rz - 0.0010),
         0.136,
@@ -7814,7 +8129,7 @@ def benchtop_vibrating_shaker() -> Builder:
     b.decal(
         "shaker_rear_plate",
         textures.tex_rear_compliance_plate(
-            "SHAKER-500N", "5 Hz – 6.5 kHz · 500 N pk", "DRIVE COIL: 32 Arms MAX", "COOLING DUCT · SPEAKON"
+            "SHAKER-500N", "5 Hz – 6.5 kHz · 500 N pk", "DRIVE COIL: 32 Arms MAX", "COOLING DUCT · DRIVE OUT"
         ),
         (-0.036, 0.043, rz - 0.0010),
         0.132,
@@ -7923,7 +8238,7 @@ def pxie_modular_chassis() -> Builder:
     b.decal(
         "pxie_rear_plate",
         textures.tex_rear_compliance_plate(
-            "PXIe-1085", "8-SLOT 24 GB/s GEN3", "100-240V~ 50/60Hz 1200W", "3×FAN · 10MHz REF · AC"
+            "HIL-8S", "8-SLOT 24 GB/s GEN3", "100-240V~ 50/60Hz 1200W", "3×FAN · 10MHz REF · AC"
         ),
         (-0.026, 0.034, rz - 0.0010),
         0.148,
@@ -8060,7 +8375,7 @@ def pcb_milling_router() -> Builder:
     b.decal(
         "pcb_mill_rear_plate",
         textures.tex_rear_compliance_plate(
-            "PROTOMAT-S104", "60k RPM · 10-POS ATC", "100-240V~ 50/60Hz 450W", "VAC DUST · USB-B · LAN"
+            "PCB-MILL-60K", "60k RPM · 10-POS ATC", "100-240V~ 50/60Hz 450W", "VAC DUST · USB-B · LAN"
         ),
         (0.0, 0.264, rz - 0.0010),
         0.156,
@@ -8228,7 +8543,7 @@ def lab_label_printer() -> Builder:
     b.decal(
         "label_printer_rear_plate",
         textures.tex_rear_compliance_plate(
-            "LABEL-P950", "300 DPI THERMAL TRANSFER", "100-240V~ 50/60Hz 90W", "USB-B · 1GbE LAN · AC"
+            "LABEL-300", "300 DPI THERMAL TRANSFER", "100-240V~ 50/60Hz 90W", "USB-B · 1GbE LAN · AC"
         ),
         (0.0, 0.136, rz - 0.0010),
         0.146,
@@ -8995,7 +9310,10 @@ def _rack_posts(b: Builder, units: int, bottom: float, depth: float, *, post_x: 
 
 
 def tabletop_rack_6u() -> Builder:
-    """530 × 400 × 400 mm benchtop 6U open frame with carry handles, for interfaces and power next to a DUT."""
+    """530 × 400 × 400 mm benchtop 6U open frame with carry handles, for interfaces and power next to a DUT.
+
+    Typical of 6U benchtop 19-inch frames (EIA-310 rails, 400 mm deep, carry handles on the top frame).
+    """
     b = Builder()
     units, depth = 6, 0.40
     bottom = 0.05
@@ -9035,6 +9353,15 @@ def tabletop_rack_6u() -> Builder:
     )
     for i in range(12):
         b.box("cavity", (-0.2 + i * 0.0364, top + 0.0402, 0), (0.012, 0.0004, depth - 0.12))
+    if b.detail == "detail":
+        for sx in (-1, 1):
+            for face in (-1, 1):
+                _rail_cage_nuts(b, sx * 0.2365, face * (depth / 2 - 0.021), bottom, units, face, step=1)
+            # Rubber grip sleeve on each handle and the frame's corner screws.
+            b.cylinder("rubber", (sx * 0.25, top + 0.0745, 0), 0.0093, 0.11, "z", segments=16)
+            for sz in (-1, 1):
+                for y in (0.0452, top + 0.0402):
+                    b.cylinder("chrome", (sx * 0.25, y, sz * (depth / 2 - 0.02)), 0.0045, 0.0004, segments=10)
     return b
 
 
@@ -9084,7 +9411,20 @@ def mobile_hil_rack_cart() -> Builder:
             segments=14,
         )
     _rack_posts(b, units, bottom, d)
-    b.beveled_box("frame", (0, top + 0.015, 0), (w, 0.03, d), 0.004)
+    # The 30 mm top frame is a top plate on side and rear rails, leaving a slot for a 16 mm keyboard/laptop tray on
+    # full-extension slides (pull-out keyboard trays for 600 mm cabinets: 16-20 mm thick, 300-400 mm travel).
+    b.beveled_box("frame", (0, top + 0.027, 0), (w, 0.006, d), 0.002)
+    for sx in (-1, 1):
+        b.beveled_box("frame", (sx * (w / 2 - 0.02), top + 0.012, 0), (0.04, 0.024, d), 0.003)
+    b.beveled_box("frame", (0, top + 0.012, -d / 2 + 0.02), (w - 0.08, 0.024, 0.04), 0.003)
+    tray = b.part("tray_keyboard")
+    tray.box("steel", (0, top + 0.007, 0.03), (w - 0.084, 0.004, d - 0.1))
+    tray.box("rubber", (0, top + 0.0095, 0.03), (w - 0.12, 0.001, d - 0.16))
+    tray.beveled_box("bezel_dark", (0, top + 0.011, d / 2 - 0.008), (w - 0.084, 0.02, 0.016), 0.002)
+    tray.rounded_box("aluminum_brushed", (0, top + 0.011, d / 2 - 0.0005), (0.2, 0.008, 0.001), 0.003, axis="x")
+    for sx in (-1, 1):
+        b.box("steel", (sx * (w / 2 - 0.0435), top + 0.012, -0.02), (0.006, 0.014, d - 0.12))
+        tray.box("steel", (sx * (w / 2 - 0.0445), top + 0.012, 0.03), (0.003, 0.01, d - 0.1))
     # The ESD mat and its edge trims end at the same height: the cart's top is its work surface.
     b.beveled_box("esd_mat_green", (0, top + 0.033, 0.0), (w - 0.04, 0.006, d - 0.04), 0.001)
     for sz in (-1, 1):
@@ -9101,6 +9441,51 @@ def mobile_hil_rack_cart() -> Builder:
             b.rounded_collar(
                 "bezel_dark", (sx * 0.27, y, d / 2 - 0.03), (0.05, 0.012, 0.05), 0.006, 0.02, axis="y", corner_segs=6
             )
+    if b.detail == "detail":
+        # Caster swivel plates and brakes, the strip's breaker and earthing stud, and the worktop's press studs.
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                cx, cz = sx * (w / 2 - 0.06), sz * (d / 2 - 0.06)
+                for bx in (-0.026, 0.026):
+                    for bz in (-0.026, 0.026):
+                        b.cylinder("chrome", (cx + bx, 0.1025, cz + bz), 0.004, 0.001, segments=10)
+        b.rounded_box("red_safety", (0.2, top - 0.02, -d / 2 + 0.083), (0.026, 0.014, 0.002), 0.002, axis="z")
+        b.cylinder("gold", (0.2, bottom + 0.02, -d / 2 + 0.0835), 0.005, 0.002, "z", segments=12)
+        for sx in (-1, 1):
+            b.cylinder("chrome", (sx * 0.24, top + 0.036, d / 2 - 0.06), 0.005, 0.0004, segments=14)
+        for i in range(12):
+            tray.cylinder("chrome", (-(w / 2 - 0.0445), top + 0.012, -0.3 + i * 0.05), 0.002, 0.004, "x", segments=8)
+            tray.cylinder("chrome", (w / 2 - 0.0445, top + 0.012, -0.3 + i * 0.05), 0.002, 0.004, "x", segments=8)
+    b.storage_spec = {
+        "schema_version": 2,
+        "compartments": [
+            {
+                "id": "worktop",
+                "label": "ESD worktop",
+                "kind": "shelf",
+                "width_mm": 560,
+                "depth_mm": 760,
+                "height_mm": 400,
+                "attach_to_node": None,
+                "surface_origin_m": [0.0, round(top + 0.036, 4), 0.0],
+                "door_nodes": [],
+            },
+            {
+                "id": "tray_keyboard",
+                "label": "Keyboard tray",
+                "kind": "tray",
+                "width_mm": 480,
+                "depth_mm": 640,
+                "height_mm": 60,
+                "attach_to_node": "tray_keyboard",
+                "surface_origin_m": [0.0, round(top + 0.01, 4), 0.03],
+                "door_nodes": [],
+            },
+        ],
+        "actuators": [
+            {"node": "tray_keyboard", "kind": "slide", "axis": "z", "travel_m": 0.4, "compartment_id": "tray_keyboard"},
+        ],
+    }
     return b
 
 

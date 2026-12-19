@@ -247,10 +247,31 @@ Every reference model is built at two levels from the same model function:
   the same.
 - `detail`: the close-up file for the rack, bench and storage inspectors. Round parts get enough
   segments that a facet sits at most 0.05 mm inside the true circle, up to 64 segments
-  (`adaptive_segments`). Boxes, decals, textures and `storage_spec` are the same as in `room`.
+  (`adaptive_segments`). Every procedural decal is drawn again with its long edge at 2048 px
+  (`textures.DETAIL_DECAL_LONG_EDGE`); a decal already 2048 px or larger stays as it is. Boxes and
+  `storage_spec` are the same as in `room`.
 
 How it is built: `detail_level("detail")` sets a context variable that every `Builder` reads when it is
 created, so model functions need no change. `build_reference_asset(model, detail="detail")` wraps this.
+
+Decals are level-aware the same way: `detail_level` also enters `textures.decal_level`. Each decal function
+draws in its own pixel units through `_canvas`, `_draw` and `_font`. In `room` these are plain Pillow
+calls, so room decals keep their bytes. In `detail` the canvas, coordinates, line widths, radii and font
+sizes are multiplied by `2048 / long edge`, so legends are re-rendered sharp, not resampled. Both levels
+are cached separately (`textures._decal`). The test that the close-up decals grow is part of
+`test_detail_file_is_valid_deterministic_and_within_budget`.
+
+Decal text is original: `tests/test_decal_text.py` scans every string `textures.py` can print (and the
+strings `reference_models.py` passes to it) for vendor, brand and product names. The library *names* of
+the older models (for example "Reference · Vector VN1630A") are existing data that the seed matches on,
+and are left as they are.
+The automotive interfaces retain their crimson collars and red legends. The green probe label
+shows a clock trace. Connector and status colours retain their functional meanings.
+Both levels of these models use exact float32 position bounds. Other room files retain their legacy rounding.
+
+Library finishes: `MATERIALS` carries the section 7 palette of the quality-pass brief as named entries
+(`powder_graphite`, `powder_light_grey`, `powder_white`, `plastic_matte_black`, `plastic_matte_grey`,
+`led_blue`). New and reworked models use these instead of a new colour per model.
 
 Storage choice: one `VisualModelAsset` row keeps both files. `file`, `sha256` and `size` stay the room
 file, so every existing reader, unique hash and upload keeps working. `detail_file`, `detail_sha256` and

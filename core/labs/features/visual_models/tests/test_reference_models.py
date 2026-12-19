@@ -8,7 +8,7 @@ import pytest
 from django.core.management import call_command
 from PIL import Image
 
-from core.labs.features.visual_models import surface_maps
+from core.labs.features.visual_models import surface_maps, textures
 from core.labs.features.visual_models.application.reference import match_reference, seed_reference_models
 from core.labs.features.visual_models.reference_models import (
     BOARDS,
@@ -793,6 +793,30 @@ def test_detail_file_is_valid_deterministic_and_within_budget(model):
     assert all(abs(a - b) < 0.0005 for a, b in zip(room_low + room_high, detail_low + detail_high, strict=True))
     room_rack = room_data["asset"].get("extras", {}).get("labmango_rack")
     assert detail_data["asset"].get("extras", {}).get("labmango_rack") == room_rack
+    # Decals are level-aware: the close-up draws every room decal again with its long edge at 2048 px, and its
+    # own close-up decals at 2048 px too.
+    room_decals, detail_decals = _decal_sizes(room, room_data), _decal_sizes(detail, detail_data)
+    assert set(room_decals) <= set(detail_decals)
+    assert all(max(size) >= textures.DETAIL_DECAL_LONG_EDGE for size in detail_decals.values())
+    for name, (width, height) in room_decals.items():
+        scale = textures.detail_scale((width, height))
+        assert detail_decals[name] == (round(width * scale), round(height * scale)), name
+        assert max(detail_decals[name]) == max(textures.DETAIL_DECAL_LONG_EDGE, width, height), name
+
+
+def _decal_sizes(content: bytes, data) -> dict[str, tuple[int, int]]:
+    """Pixel size of each procedural decal, by image name; the tiling surface maps are left out."""
+    offset = 28 + struct.unpack_from("<I", content, 12)[0]
+    surface_names = {f"{kind}_{suffix}" for kind in surface_maps.SURFACES for suffix in ("normal", "orm")}
+    sizes = {}
+    for image in data.get("images", []):
+        if image["name"] in surface_names:
+            continue
+        view = data["bufferViews"][image["bufferView"]]
+        start = offset + view.get("byteOffset", 0)
+        with Image.open(io.BytesIO(content[start : start + view["byteLength"]])) as png:
+            sizes[image["name"]] = png.size
+    return sizes
 
 
 # --- Close-up finish and hardware (detail level only) ---------------------------------------------------------
