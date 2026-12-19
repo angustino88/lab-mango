@@ -11,7 +11,7 @@ most common ones:
 
 | Files you touch | Read first |
 |---|---|
-| `**/api/**`, `serializers*.py`, `views*.py`, `urls*.py`, `openapi/**` | `api-design.instructions.md`, then the sections of `docs/api/request-standard.md` / `docs/api/response-standard.md` it points to |
+| `**/api/**`, `serializers*.py`, `views*.py`, `urls*.py`, `openapi/**` | `api-design.instructions.md`, then the sections of `docs/api/request-standard.md` / `docs/api/response-standard.md` it points to, and the registry and preflight in `docs/api/mechanisms.md` |
 | `**/queries/**`, `selectors*.py` | `query-performance.instructions.md`, `database.instructions.md` |
 | `**/models/**`, `**/migrations/**` | `database.instructions.md` |
 | `**/application/**`, `tasks*.py`, `handlers*.py` | `write-safety.instructions.md` |

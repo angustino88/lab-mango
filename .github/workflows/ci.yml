@@ -61,9 +61,9 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
-      # Scoped to the users domain until the repo-wide Ruff backlog is cleared.
-      - name: Ruff (users feature and architecture tests)
-        run: uv run ruff check core/users config/settings/base.py config/urls.py tests/architecture
+      # Scoped to the users domain and the API standards gates until the repo-wide Ruff backlog is cleared.
+      - name: Ruff (users feature, API standards gates and architecture tests)
+        run: uv run ruff check core/users core/common/openapi scripts/openapi/check_baselines_shrink.py config/settings/base.py config/urls.py tests/architecture
 
       - name: Migrations are in sync with models
         run: uv run python manage.py makemigrations --check --dry-run

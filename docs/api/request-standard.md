@@ -284,6 +284,7 @@ This standard covers everything a client sends: methods, headers, path and query
 - TST-2 Request examples in the docs are valid against the schema and validated in CI (response standard DOC-3).
 - TST-3 Contract tests send one invalid request per rule and assert both the status and the `details[].code`: each of the VAL-4 codes, wrong `Content-Type`, body on `GET`, duplicate keys, oversize body, stale `If-Match`, missing `If-Match`, idempotency replay and mismatch.
 - TST-4 Property or fuzz tests send random JSON, oversized and deeply nested bodies, and invalid Unicode, and assert that no request returns `5xx` or partially writes.
+  The part of TST-3 and TST-4 that needs no fixtures runs for every `/api/` operation in the runtime probes (wrong `Content-Type`, XML, bare array, malformed JSON, duplicate keys, unknown field, unknown query key, no credentials; no `5xx`): [mechanisms.md](mechanisms.md) "Gates".
 - TST-5 Authorization tests cover every id in a request: a caller outside the tenant or role gets `404` or `does_not_exist`, never data.
 - TST-6 Breaking-change classification (CMP-2) is checked in CI by comparing schema versions.
 

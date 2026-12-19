@@ -8,6 +8,8 @@ on:
       - "config/**"
       - "packages/drf-api-contracts/**"
       - "tests/unit/test_openapi*.py"
+      - "tests/architecture/**"
+      - "scripts/openapi/**"
       - "conftest.py"
       - "manage.py"
       - "pyproject.toml"
@@ -22,6 +24,8 @@ on:
       - "config/**"
       - "packages/drf-api-contracts/**"
       - "tests/unit/test_openapi*.py"
+      - "tests/architecture/**"
+      - "scripts/openapi/**"
       - "conftest.py"
       - "manage.py"
       - "pyproject.toml"
@@ -65,6 +69,28 @@ jobs:
 
       - name: Verify generated OpenAPI files and schemas without writes
         run: uv run python manage.py spectacular_modules --output-dir openapi --check --settings=config.settings.test
+
+  baselines:
+    # Standards gates (contract, runtime probes, mechanisms) keep known drift in shrink-only baseline files.
+    # Regenerating a baseline would hide new violations from those gates, so a pull request may only remove
+    # entries. Growing one needs the standard changed first and owner approval, recorded with the label
+    # `standards-baseline-approved` (docs/api/mechanisms.md "Baselines").
+    name: Standards baselines only shrink
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'standards-baseline-approved')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the base branch
+        run: git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Compare baselines with the base branch
+        run: python scripts/openapi/check_baselines_shrink.py "origin/${{ github.base_ref }}"
 
   spectral:
     name: Spectral (docs/api/response-standard.md)

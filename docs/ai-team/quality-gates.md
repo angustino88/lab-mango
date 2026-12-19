@@ -19,6 +19,9 @@ root with the project virtualenv (`uv run ...`, or `.venv/Scripts/python.exe` on
 | OpenAPI parity + validation | `uv run python manage.py spectacular_modules --output-dir openapi --check --settings=config.settings.test` | API/schema sources, generator, contracts package, dependencies, or generated files changed | `.github/workflows/api-lint.yml` |
 | API contract gate | `uv run python -m core.common.openapi.contract_rules openapi/openapi-full.json` (CI runs it as `core/common/openapi/tests/test_contract_rules.py`) | API, serializer, or schema touched | `.github/workflows/api-lint.yml` (OpenAPI tests step) |
 | API response contract (DOC-4) | runs inside every test via `conftest.py` (`openapi_response_contract`); report instead of failing with `RESPONSE_CONTRACT_REPORT=<file> uv run pytest -q` | API, serializer, view or schema touched | `.github/workflows/ci.yml` (Tests step, full suite) |
+| API runtime probes | `uv run pytest tests/architecture/test_runtime_conformance.py -q` (baseline `core/common/openapi/runtime_baseline.json`, prune with `RUNTIME_PROBES_PRUNE=1`) | API, serializer, view, parser, middleware or schema touched | `.github/workflows/ci.yml` (Tests step, full suite) |
+| API mechanism gate | `uv run pytest tests/architecture/test_api_mechanisms.py -q` (baseline `tests/architecture/api_mechanism_baseline.json`, prune with `API_MECHANISMS_PRUNE=1`) | any `core/` Python change | `.github/workflows/ci.yml` (Tests step) |
+| Standards baselines only shrink | `python scripts/openapi/check_baselines_shrink.py origin/main` | any baseline file changed | `.github/workflows/api-lint.yml` (pull requests; skipped with the owner label `standards-baseline-approved`) |
 | Spectral | see `.github/instructions/api-design.instructions.md` step 5 | `openapi/` or API/schema sources changed | `.github/workflows/api-lint.yml` |
 
 The API workflow runs from `.github/workflows/` and retains bundling and Spectral's error threshold.

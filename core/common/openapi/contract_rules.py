@@ -40,6 +40,8 @@ RELATION_SHAPES = (
 SERVER_MANAGED_WRITE_NAMES = frozenset({"id", "uid", "created_at", "updated_at", "created_by", "updated_by"})
 """BDY-7 / WRT-1: keys a request body never writes."""
 
+_RANGE_NAME = re.compile(r"^(from|to|since|until)$|^(from|to)_|_(from|to)$")
+"""QRY-5: range filter names that are not `_after` / `_before` / `_min` / `_max`."""
 _BOOLEAN_NAME = re.compile(r"^(is|has|can)_[a-z0-9_]+$")
 _MONEY_NAME = re.compile(r"(^|_)(amount|price|cost|total|budgeted|paid|pending|refunded|net)(_|$)")
 """FMT-2: names that carry money when their value is a decimal."""
@@ -214,6 +216,15 @@ def _check_operations(document: dict[str, Any], found: set[Violation]) -> None:
             for parameter in operation.get("parameters", []):
                 if parameter.get("in") == "query" and parameter.get("name") == "search":
                     found.add(Violation("QRY-7", where, "free-text search is `q`; `search` is not a query parameter"))
+                if parameter.get("in") == "query" and _RANGE_NAME.search(str(parameter.get("name", ""))):
+                    found.add(
+                        Violation(
+                            "QRY-5",
+                            f"{where} ?{parameter['name']}",
+                            "range filters are `<field>_after` / `<field>_before` (dates, datetimes) or "
+                            "`<field>_min` / `<field>_max` (numbers)",
+                        )
+                    )
             responses = operation.get("responses", {})
             if (
                 method.lower() == "post"
@@ -229,6 +240,92 @@ def _check_operations(document: dict[str, Any], found: set[Violation]) -> None:
                         "a POST on a resource that creates nothing is an action: `POST /<collection>/{id}/actions/<verb>`",
                     )
                 )
+            if method.lower() in _HTTP_METHODS:
+                _check_operation_contract(document, path, method.lower(), operation, found)
+
+
+_HTTP_METHODS = frozenset({"get", "put", "post", "patch", "delete"})
+JSON_REQUEST_TYPES = frozenset({"application/json", "application/merge-patch+json"})
+"""Request standard SAF-3, WRT-3: the media types a JSON body may declare."""
+UPLOAD_REQUEST_TYPES = frozenset({"multipart/form-data", "application/octet-stream"})
+"""Request standard UPL: upload media types, allowed only when the body carries a binary part."""
+
+
+def _documents(responses: dict[str, Any], status: str) -> bool:
+    return status in responses or f"{status[0]}XX" in responses or "default" in responses
+
+
+def _has_binary_part(document: dict[str, Any], node: Any) -> bool:
+    schema = _Schema(document)
+    stack: list[Any] = [node]
+    seen: set[str] = set()
+    while stack:
+        current = stack.pop()
+        if isinstance(current, dict):
+            if current.get("format") == "binary":
+                return True
+            ref = schema.ref_name(current)
+            if ref is not None and ref not in seen:
+                seen.add(ref)
+                stack.append(schema.components.get(ref, {}))
+            stack.extend(current.values())
+        elif isinstance(current, list):
+            stack.extend(current)
+    return False
+
+
+def required_problem_statuses(path: str, method: str, operation: dict[str, Any], is_public: bool) -> dict[str, str]:
+    """Error statuses the standards say this operation can return, so DOC-2 requires it to document them.
+
+    Each value names the rule that makes the status reachable.
+    """
+    required = {"400": "QRY-1 unknown query parameter", "429": "SEC-10 every endpoint is rate limited"}
+    if not is_public:
+        required["401"] = "SEC-1 missing or invalid credentials"
+        required["403"] = "SEC-16 credential lacks the scope or role"
+    if "{" in path:
+        required["404"] = "CHK-1 step 8, the path identifier matches no readable object"
+    content = (operation.get("requestBody") or {}).get("content", {})
+    if method in {"post", "put", "patch"} and set(content) & JSON_REQUEST_TYPES:
+        required["415"] = "SAF-3 a body that is not JSON"
+        required["422"] = "BDY-6, VAL-7 validation"
+    return required
+
+
+def _check_operation_contract(
+    document: dict[str, Any], path: str, method: str, operation: dict[str, Any], found: set[Violation]
+) -> None:
+    """DOC-2, HTTP-4, SAF-3, SAF-4: what a documented operation must declare for its runtime behavior."""
+    where = f"{method.upper()} {path}"
+    responses = operation.get("responses", {})
+    security = operation.get("security", document.get("security"))
+    is_public = security is not None and (security == [] or {} in security)
+
+    content = (operation.get("requestBody") or {}).get("content", {})
+    for media_type, media in content.items():
+        if media_type in JSON_REQUEST_TYPES:
+            continue
+        if media_type in UPLOAD_REQUEST_TYPES and _has_binary_part(document, media.get("schema")):
+            continue
+        rule = "SAF-4" if "xml" in media_type or "yaml" in media_type else "SAF-3"
+        found.add(
+            Violation(
+                rule,
+                f"{where} <- {media_type}",
+                "request bodies are JSON; form and upload media types only on uploads with a binary part (UPL)",
+            )
+        )
+
+    for status in ("201", "202"):
+        headers = (responses.get(status) or {}).get("headers") or {}
+        if status in responses and not any(name.lower() == "location" for name in headers):
+            found.add(
+                Violation("HTTP-4", f"{where} -> {status}", f"a {status} response documents its `Location` header")
+            )
+
+    for status, reason in required_problem_statuses(path, method, operation, is_public).items():
+        if not _documents(responses, status):
+            found.add(Violation("DOC-2", f"{where} -> {status}", f"document the {status} response ({reason})"))
 
 
 def _check_response_object(schema: _Schema, location: str, node: dict[str, Any], found: set[Violation]) -> None:
