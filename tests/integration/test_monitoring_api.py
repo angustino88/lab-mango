@@ -30,6 +30,19 @@ def monitoring_client(monitoring_user):
     return client
 
 
+@pytest.fixture
+def recorder_client(settings, db):
+    """Recording an event is closed to users (audit F-24); only an API key in a write-enabled test setting may."""
+    from rest_framework_api_key.models import APIKey
+
+    settings.API_KEY_ACCESS_ENABLED = True
+    settings.API_KEY_WRITE_ACCESS_ENABLED = True
+    _, key = APIKey.objects.create_key(name="monitoring recorder")
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Api-Key {key}")
+    return client
+
+
 @pytest.mark.django_db
 class TestListMonitoringEvents:
     def test_unauthenticated_returns_401_or_403(self):
@@ -52,9 +65,9 @@ class TestListMonitoringEvents:
 
 @pytest.mark.django_db
 class TestCreateMonitoringEvent:
-    def test_create_heartbeat_event(self, monitoring_client):
+    def test_create_heartbeat_event(self, recorder_client):
         computer = ComputingEquipmentFactory(sku="COMP-EVENT-001")
-        response = monitoring_client.post(
+        response = recorder_client.post(
             "/api/labs/monitoring-events",
             {
                 "computer_sku": computer.sku,
@@ -68,7 +81,7 @@ class TestCreateMonitoringEvent:
         assert data["action"]["value"] == "heartbeat"
         assert data["computer"]["id"] == computer.id
 
-    def test_create_event_duplicate_conflict(self, monitoring_client):
+    def test_create_event_duplicate_conflict(self, recorder_client):
         computer = ComputingEquipmentFactory(sku="COMP-EVENT-002")
         event_id = str(uuid.uuid4())
         payload = {
@@ -77,14 +90,14 @@ class TestCreateMonitoringEvent:
             "agent_id": "test-agent-unique",
             "event_id": event_id,
         }
-        res1 = monitoring_client.post("/api/labs/monitoring-events", payload, format="json")
+        res1 = recorder_client.post("/api/labs/monitoring-events", payload, format="json")
         assert res1.status_code == 201
 
-        res2 = monitoring_client.post("/api/labs/monitoring-events", payload, format="json")
+        res2 = recorder_client.post("/api/labs/monitoring-events", payload, format="json")
         assert res2.status_code == 409
 
-    def test_create_missing_computer_returns_404(self, monitoring_client):
-        response = monitoring_client.post(
+    def test_create_missing_computer_returns_404(self, recorder_client):
+        response = recorder_client.post(
             "/api/labs/monitoring-events",
             {
                 "computer_sku": "NONEXISTENT-SKU-404",

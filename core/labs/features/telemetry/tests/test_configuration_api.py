@@ -459,3 +459,28 @@ def test_bench_placed_in_a_station_slot_can_be_measured(coord, admin, layout):
     )
     overview = coord.get(f"{BASE}/targets/bench/{bench.pk}")
     assert len(overview.body["channels"]) == 1
+
+
+def test_modbus_settings_patch_merges_with_the_current_ones(coord, layout):
+    """Audit F-03: a PATCH with one Modbus field was a 500 (KeyError); it now changes only that field."""
+    source = _source(coord, installed_at={"type": "station", "id": layout["station"].pk})
+    url = f"{BASE}/sources/{source.body['id']}"
+
+    port = coord.patch(url, {"modbus": {"port": 503}}, format="json")
+    assert port.status_code == 200, port.data
+    modbus = port.body["modbus"]
+    assert modbus["port"] == 503
+    assert modbus["network_host"] == "192.168.50.21"
+    assert modbus["serial_interface"]["value"] == "rs485"
+    assert (modbus["baud_rate"], modbus["data_bits"], modbus["stop_bits"]) == (9600, 8, 1)
+    assert modbus["has_shared_bus"] is True
+
+    bus = coord.patch(url, {"modbus": {"has_shared_bus": False}}, format="json")
+    assert bus.status_code == 200, bus.data
+    assert bus.body["modbus"]["has_shared_bus"] is False
+    assert bus.body["modbus"]["port"] == 503
+
+    invalid = coord.patch(url, {"modbus": {"serial_interface": ""}}, format="json")
+    assert invalid.status_code == 422
+    fields = {detail["field"] for detail in invalid.data["error"]["details"]}
+    assert "modbus.serial_interface" in fields

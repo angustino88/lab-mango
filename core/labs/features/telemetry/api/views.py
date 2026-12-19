@@ -249,8 +249,9 @@ class SourceDetailAPIView(TelemetryAPIView):
         if error is not None:
             return error
         installed_at = optional_target(values, "install_location")
+        modbus_changes = values.pop("modbus", None)
         command = commands.UpdateSourceInput(
-            device_id=device_id, installed_at=installed_at, **{**values, "modbus": _modbus(values.get("modbus"))}
+            device_id=device_id, installed_at=installed_at, modbus_changes=modbus_changes, **values
         )
         return self._execute(lambda: commands.update_source(command, actor=self.acting_user), project=_device)
 

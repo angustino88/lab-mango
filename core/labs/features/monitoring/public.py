@@ -13,9 +13,10 @@ from .exceptions import (
     ComputerNotFound,
     MonitoringEventConflict,
     MonitoringEventNotFound,
+    MonitoringExportTooLarge,
     ObservationSnapshotRequired,
 )
-from .queries import get_monitoring_event, list_monitoring_events
+from .queries import MAX_EXPORT_EVENTS, export_monitoring_events, get_monitoring_event, list_monitoring_events
 from .queries.connections import FRESHNESS_WINDOW, connected_equipment_ids, list_device_connections
 from .queries.expected import expected_device_watch_list
 
@@ -38,7 +39,10 @@ __all__ = [
     "CreateMonitoringEventInput",
     "MonitoringEventConflict",
     "MonitoringEventNotFound",
+    "MonitoringExportTooLarge",
+    "MAX_EXPORT_EVENTS",
     "create_monitoring_event",
+    "export_monitoring_events",
     "get_monitoring_event",
     "list_monitoring_events",
 ]
