@@ -84,7 +84,7 @@ def bind_gateway_scope(command: BindGatewayScopeInput, *, actor) -> GatewayScope
     if gateway.role != TelemetryDeviceRole.GATEWAY or gateway.state != TelemetryDeviceState.CLAIMED:
         raise DeviceStateConflict()
     ensure_scope_fits_gateway(gateway_kind=gateway.kind, target_type=command.target.type)
-    target = ensure_target(command.target)
+    target = ensure_target(command.target, field="target_id")
     require_placement(target)
     current = gateway.scope_bindings.filter(valid_to__isnull=True).first()
     if current is not None and current.target_id == target.pk:

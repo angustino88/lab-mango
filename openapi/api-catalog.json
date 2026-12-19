@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 678,
+  "total_endpoints": 677,
   "generated_at": "2026-12-19",
   "endpoints": [
     {
@@ -103865,7 +103865,7 @@
       "method": "GET",
       "operation_id": "labs_license_checks_runs_retrieve_by_check_id",
       "summary": "Get License Checks Runs by Check ID",
-      "description": "The newest run of a check on each computer it reached.",
+      "description": "The newest run of a check on each computer it reached, one page at a time.",
       "tags": [
         "License Checks"
       ],
@@ -103878,6 +103878,27 @@
           "schema": {
             "type": "integer"
           }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
         }
       ],
       "request_body": null,
@@ -103889,31 +103910,170 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
-              "data": {
+              "meta": {
                 "type": "object",
                 "properties": {
-                  "items": {
-                    "type": "array",
-                    "items": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     }
                   }
                 },
                 "required": [
-                  "items"
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Newest run of the check on one computer.",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "computing": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "revision": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "error_code": {
+                      "type": "string"
+                    },
+                    "error_message": {
+                      "type": "string"
+                    },
+                    "license_count": {
+                      "type": "integer"
+                    },
+                    "is_applied": {
+                      "type": "boolean"
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "duration_ms": {
+                      "type": "integer"
+                    },
+                    "received_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "computing",
+                    "duration_ms",
+                    "error_code",
+                    "error_message",
+                    "id",
+                    "is_applied",
+                    "license_count",
+                    "received_at",
+                    "revision",
+                    "started_at",
+                    "status"
+                  ],
+                  "x-embedded-resource": true
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "computing": {},
+                "revision": 1,
+                "status": {},
+                "error_code": "string",
+                "error_message": "string",
+                "license_count": 1,
+                "is_applied": true,
+                "started_at": "2026-10-20T12:00:00Z",
+                "duration_ms": 1,
+                "received_at": "2026-10-20T12:00:00Z"
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
                 ]
               }
             },
             "required": [
-              "data"
+              "error"
             ]
           },
           "example_payload": {
-            "data": {
-              "items": [
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
                 {}
-              ]
+              ],
+              "request_id": "string"
             }
           }
         },
@@ -112304,7 +112464,7 @@
       "method": "POST",
       "operation_id": "labs_licenses_actions_assign_create_by_license_id",
       "summary": "Assign Licenses by License ID",
-      "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
+      "description": "Assign a license to an equipment item. Release it with ``POST .../actions/unassign``.",
       "tags": [
         "Licenses"
       ],
@@ -112573,195 +112733,6 @@
           }
         },
         "409": {
-          "description": "",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        }
-      }
-    },
-    {
-      "endpoint": "/api/labs/licenses/{license_id}/actions/assign",
-      "method": "DELETE",
-      "operation_id": "labs_licenses_actions_assign_destroy_by_license_id",
-      "summary": "Assign Licenses by License ID",
-      "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
-      "tags": [
-        "Licenses"
-      ],
-      "parameters": [
-        {
-          "name": "license_id",
-          "in": "path",
-          "required": true,
-          "description": "",
-          "schema": {
-            "type": "integer"
-          }
-        }
-      ],
-      "request_body": null,
-      "responses": {
-        "204": {
-          "description": "No response body",
-          "content_type": null,
-          "schema": null,
-          "example_payload": null
-        },
-        "400": {
-          "description": "",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        },
-        "422": {
-          "description": "",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        },
-        "404": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -113295,7 +113266,7 @@
       "method": "POST",
       "operation_id": "labs_licenses_actions_unassign_create_by_license_id",
       "summary": "Unassign Licenses by License ID",
-      "description": "Release a license from equipment.\n\nReplaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send.",
+      "description": "Release a license from equipment.",
       "tags": [
         "Licenses"
       ],
@@ -116796,10 +116767,28 @@
           "name": "from_date",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Deprecated, use occurred_at_after. Events at or after this time.",
           "schema": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        {
+          "name": "occurred_at_after",
+          "in": "query",
+          "required": false,
+          "description": "Events at or after this time (RFC 3339 with offset).",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "occurred_at_before",
+          "in": "query",
+          "required": false,
+          "description": "Events before this time (exclusive, RFC 3339 with offset).",
+          "schema": {
+            "type": "string"
           }
         },
         {
@@ -116837,7 +116826,7 @@
           "name": "to_date",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Deprecated, use occurred_at_before. Events at or before this time (inclusive).",
           "schema": {
             "type": "string",
             "format": "date-time"
@@ -117693,10 +117682,28 @@
           "name": "from_date",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Deprecated, use occurred_at_after. Events at or after this time.",
           "schema": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        {
+          "name": "occurred_at_after",
+          "in": "query",
+          "required": false,
+          "description": "Events at or after this time (RFC 3339 with offset).",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "occurred_at_before",
+          "in": "query",
+          "required": false,
+          "description": "Events before this time (exclusive, RFC 3339 with offset).",
+          "schema": {
+            "type": "string"
           }
         },
         {
@@ -117713,7 +117720,7 @@
           "name": "to_date",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Deprecated, use occurred_at_before. Events at or before this time (inclusive).",
           "schema": {
             "type": "string",
             "format": "date-time"
@@ -178637,7 +178644,7 @@
           "name": "from",
           "in": "query",
           "required": false,
-          "description": "Start; default 7 local days ago.",
+          "description": "Deprecated, use observed_at_after.",
           "schema": {
             "type": "string",
             "format": "date-time"
@@ -178681,6 +178688,24 @@
           }
         },
         {
+          "name": "observed_at_after",
+          "in": "query",
+          "required": false,
+          "description": "Start; default 7 local days ago. RFC 3339 with offset.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "observed_at_before",
+          "in": "query",
+          "required": false,
+          "description": "End (exclusive); default now. RFC 3339 with offset.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "name": "resource_id",
           "in": "path",
           "required": true,
@@ -178702,7 +178727,7 @@
           "name": "to",
           "in": "query",
           "required": false,
-          "description": "End (exclusive); default now.",
+          "description": "Deprecated, use observed_at_before.",
           "schema": {
             "type": "string",
             "format": "date-time"
@@ -179000,7 +179025,7 @@
           "name": "from",
           "in": "query",
           "required": false,
-          "description": "Start (inclusive); default 24 h ago.",
+          "description": "Deprecated, use observed_at_after.",
           "schema": {
             "type": "string",
             "format": "date-time"
@@ -179024,6 +179049,24 @@
           "schema": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        {
+          "name": "observed_at_after",
+          "in": "query",
+          "required": false,
+          "description": "Start (inclusive); default 24 h ago. RFC 3339 with offset.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "observed_at_before",
+          "in": "query",
+          "required": false,
+          "description": "End (exclusive); default now. RFC 3339 with offset.",
+          "schema": {
+            "type": "string"
           }
         },
         {
@@ -179063,7 +179106,7 @@
           "name": "to",
           "in": "query",
           "required": false,
-          "description": "End (exclusive); default now.",
+          "description": "Deprecated, use observed_at_before.",
           "schema": {
             "type": "string",
             "format": "date-time"

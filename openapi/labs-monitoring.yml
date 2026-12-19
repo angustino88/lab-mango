@@ -451,6 +451,17 @@ paths:
         schema:
           type: string
           format: date-time
+        description: Deprecated, use occurred_at_after. Events at or after this time.
+      - in: query
+        name: occurred_at_after
+        schema:
+          type: string
+        description: Events at or after this time (RFC 3339 with offset).
+      - in: query
+        name: occurred_at_before
+        schema:
+          type: string
+        description: Events before this time (exclusive, RFC 3339 with offset).
       - in: query
         name: page
         schema:
@@ -472,6 +483,8 @@ paths:
         schema:
           type: string
           format: date-time
+        description: Deprecated, use occurred_at_before. Events at or before this
+          time (inclusive).
       tags:
       - Monitoring
       security:
@@ -628,6 +641,17 @@ paths:
         schema:
           type: string
           format: date-time
+        description: Deprecated, use occurred_at_after. Events at or after this time.
+      - in: query
+        name: occurred_at_after
+        schema:
+          type: string
+        description: Events at or after this time (RFC 3339 with offset).
+      - in: query
+        name: occurred_at_before
+        schema:
+          type: string
+        description: Events before this time (exclusive, RFC 3339 with offset).
       - in: query
         name: subject_type
         schema:
@@ -638,6 +662,8 @@ paths:
         schema:
           type: string
           format: date-time
+        description: Deprecated, use occurred_at_before. Events at or before this
+          time (inclusive).
       tags:
       - Monitoring
       security:

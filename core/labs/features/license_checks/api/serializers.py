@@ -172,8 +172,8 @@ class LicenseCheckRunSerializer(serializers.Serializer):
     received_at = serializers.DateTimeField()
 
 
-class LicenseCheckRunListSerializer(serializers.Serializer):
-    items = LicenseCheckRunSerializer(many=True)
+class LicenseCheckRunQuerySerializer(PageNumberQuerySerializer):
+    """Paging only."""
 
 
 @embedded_resource

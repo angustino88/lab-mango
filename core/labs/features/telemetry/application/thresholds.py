@@ -73,7 +73,7 @@ def create_threshold(command: CreateThresholdInput, *, actor) -> TelemetryThresh
         raise_invalid({"metric": "Select an existing metric."})
     threshold = TelemetryThreshold(
         metric_id=command.metric,
-        target=ensure_target(command.target) if command.target is not None else None,
+        target=ensure_target(command.target, field="target_id") if command.target is not None else None,
         relative_to=command.relative_to,
         **{name: getattr(command, name) for name in _BOUNDS},
     )

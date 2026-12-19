@@ -278,10 +278,12 @@ def test_unplaced_targets_cannot_host_devices(coord):
     assert response.data["error"]["code"] == "telemetry_target_not_located"
 
 
-def test_unknown_target_is_not_found(coord):
+def test_unknown_install_location_is_a_field_error(coord):
+    """A missing resource named in the body is 422 does_not_exist on that field, not 404 (VAL-6)."""
     response = _source(coord, installed_at={"type": "room", "id": 999999})
-    assert response.status_code == 404
-    assert response.data["error"]["code"] == "telemetry_target_not_found"
+    assert response.status_code == 422
+    [detail] = response.data["error"]["details"]
+    assert (detail["field"], detail["code"]) == ("install_location_id", "does_not_exist")
 
 
 def test_modbus_settings_are_validated_field_by_field(coord, layout):
@@ -407,19 +409,18 @@ def test_discovered_source_is_claimed(coord, layout):
     )
     assert response.status_code == 200, response.data
     assert response.body["state"]["value"] == "claimed"
-    assert (
-        coord.post(
-            f"{BASE}/devices/{discovered.pk}/actions/claim",
-            {
-                "equipment_id": _asset(),
-                "install_location_type": "room",
-                "install_location_id": layout["room"].pk,
-                "modbus": {"network_host": "192.168.50.41"},
-            },
-            format="json",
-        ).status_code
-        == 409
+    again = coord.post(
+        f"{BASE}/devices/{discovered.pk}/actions/claim",
+        {
+            "equipment_id": _asset(),
+            "install_location_type": "room",
+            "install_location_id": layout["room"].pk,
+            "modbus": {"network_host": "192.168.50.41"},
+        },
+        format="json",
     )
+    assert again.status_code == 409
+    assert again.data["error"]["code"] == "invalid_state_transition"  # ACT-3
 
 
 def test_device_list_query_count_is_constant(coord, layout, django_assert_max_num_queries):

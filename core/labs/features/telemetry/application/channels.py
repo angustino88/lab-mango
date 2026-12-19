@@ -129,7 +129,7 @@ def create_channels_from_profile(command: CreateChannelsFromProfileInput, *, act
     if missing := sorted(set(metrics) - active):
         raise_invalid({"metrics": f"Unknown or inactive metrics: {', '.join(missing)}."})
 
-    target = ensure_target(command.target) if command.target is not None else None
+    target = ensure_target(command.target, field="target_id") if command.target is not None else None
     measured = ensure_same_room(measured=target, installed=installed_at) if target is not None else None
     channels = []
     try:
@@ -186,7 +186,7 @@ def bind_channel_target(command: BindChannelTargetInput, *, actor) -> ChannelTar
     """From now on, readings of this channel are about `target` (in the source's room)."""
     channel = TelemetryChannel.objects.select_for_update().get(pk=command.channel_id)
     source, installed_at = _claimed_source(channel.source_id)
-    target = ensure_target(command.target)
+    target = ensure_target(command.target, field="target_id")
     measured = ensure_same_room(measured=target, installed=installed_at)
     binding = _bind(channel, target, actor=actor)
     bump_gateways([placement_of(source.installed_at_id), measured])
@@ -209,7 +209,7 @@ def unbind_channel(command: UnbindChannelInput, *, actor) -> TelemetryChannel:
 def bind_source_target(command: BindSourceTargetInput, *, actor) -> list[ChannelTargetBinding]:
     """Link every channel of a source to one target in one step."""
     source, installed_at = _claimed_source(command.source_id)
-    target = ensure_target(command.target)
+    target = ensure_target(command.target, field="target_id")
     measured = ensure_same_room(measured=target, installed=installed_at)
     channels = list(source.channels.select_for_update().order_by("pk"))
     bindings = [_bind(channel, target, actor=actor) for channel in channels]

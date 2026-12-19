@@ -1250,7 +1250,7 @@ paths:
         schema:
           type: string
           format: date-time
-        description: Start; default 7 local days ago.
+        description: Deprecated, use observed_at_after.
       - in: query
         name: include_descendants
         schema:
@@ -1276,6 +1276,16 @@ paths:
           pattern: ^[-a-zA-Z0-9_]+$
           minLength: 1
         description: A counter metric key.
+      - in: query
+        name: observed_at_after
+        schema:
+          type: string
+        description: Start; default 7 local days ago. RFC 3339 with offset.
+      - in: query
+        name: observed_at_before
+        schema:
+          type: string
+        description: End (exclusive); default now. RFC 3339 with offset.
       - in: path
         name: resource_id
         schema:
@@ -1291,7 +1301,7 @@ paths:
         schema:
           type: string
           format: date-time
-        description: End (exclusive); default now.
+        description: Deprecated, use observed_at_before.
       tags:
       - Telemetry
       security:
@@ -1334,7 +1344,7 @@ paths:
         schema:
           type: string
           format: date-time
-        description: Start (inclusive); default 24 h ago.
+        description: Deprecated, use observed_at_after.
       - in: query
         name: include_descendants
         schema:
@@ -1347,6 +1357,16 @@ paths:
           type: string
           minLength: 1
         description: Comma-separated metric keys, e.g. power_w,temperature_c.
+      - in: query
+        name: observed_at_after
+        schema:
+          type: string
+        description: Start (inclusive); default 24 h ago. RFC 3339 with offset.
+      - in: query
+        name: observed_at_before
+        schema:
+          type: string
+        description: End (exclusive); default now. RFC 3339 with offset.
       - in: query
         name: resolution
         schema:
@@ -1374,7 +1394,7 @@ paths:
         schema:
           type: string
           format: date-time
-        description: End (exclusive); default now.
+        description: Deprecated, use observed_at_before.
       tags:
       - Telemetry
       security:

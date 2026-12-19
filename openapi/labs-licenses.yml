@@ -956,11 +956,7 @@ paths:
   /api/labs/licenses/{license_id}/actions/assign:
     post:
       operationId: labs_licenses_actions_assign_create_by_license_id
-      description: 'Assign a license to an equipment via action endpoint.
-
-
-        DELETE on this route still releases a license for existing callers; use ``POST
-        .../actions/unassign``.'
+      description: Assign a license to an equipment item. Release it with ``POST .../actions/unassign``.
       parameters:
       - in: path
         name: license_id
@@ -1010,46 +1006,6 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Assign Licenses by License ID
-    delete:
-      operationId: labs_licenses_actions_assign_destroy_by_license_id
-      description: 'Assign a license to an equipment via action endpoint.
-
-
-        DELETE on this route still releases a license for existing callers; use ``POST
-        .../actions/unassign``.'
-      parameters:
-      - in: path
-        name: license_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - Licenses
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '204':
-          description: No response body
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '404':
           content:
             application/json:
               schema:
@@ -1112,11 +1068,7 @@ paths:
   /api/labs/licenses/{license_id}/actions/unassign:
     post:
       operationId: labs_licenses_actions_unassign_create_by_license_id
-      description: 'Release a license from equipment.
-
-
-        Replaces ``DELETE .../actions/assign``, whose JSON body generated clients
-        cannot send.'
+      description: Release a license from equipment.
       parameters:
       - in: path
         name: license_id

@@ -48,7 +48,7 @@ class DeviceAlreadyRegistered(Conflict):
 class DeviceStateConflict(Conflict):
     """The device is in a state that does not allow this action (e.g. retired, or not a source)."""
 
-    code = "telemetry_device_state_conflict"
+    code = "invalid_state_transition"
     default_message = "This action is not allowed for the device in its current state."
 
 

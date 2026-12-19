@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import choice_field
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.common.api.wire_names import relation_object
 from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.models.monitoring.monitoring import MonitoringEventAction
@@ -89,14 +90,38 @@ class MonitoringEventCreateSerializer(serializers.Serializer):
         return attrs
 
 
-class MonitoringEventQuerySerializer(serializers.Serializer):
+class MonitoringEventQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    """Event filters. The time window is ``[occurred_at_after, occurred_at_before)`` (QRY-5, ADR 003)."""
+
+    temporal_range_fields = ("occurred_at_after", "occurred_at_before")
+
     computing_id = serializers.IntegerField(required=False, min_value=1)
     computer_sku = serializers.CharField(required=False)
     action = serializers.CharField(required=False)
     subject_type = serializers.CharField(required=False)
     bench_id = serializers.IntegerField(required=False, min_value=1)
-    from_date = serializers.DateTimeField(required=False)
-    to_date = serializers.DateTimeField(required=False)
+    occurred_at_after = TemporalBoundField(
+        mode="datetime", required=False, help_text="Events at or after this time (RFC 3339 with offset)."
+    )
+    occurred_at_before = TemporalBoundField(
+        mode="datetime", required=False, help_text="Events before this time (exclusive, RFC 3339 with offset)."
+    )
+    from_date = serializers.DateTimeField(
+        required=False, help_text="Deprecated, use occurred_at_after. Events at or after this time."
+    )
+    to_date = serializers.DateTimeField(
+        required=False, help_text="Deprecated, use occurred_at_before. Events at or before this time (inclusive)."
+    )
+
+    def validate(self, attrs: dict) -> dict:
+        attrs = super().validate(attrs)
+        errors = {}
+        for old, new in (("from_date", "occurred_at_after"), ("to_date", "occurred_at_before")):
+            if attrs.get(old) is not None and (attrs.get("occurred_at_after") or attrs.get("occurred_at_before")):
+                errors[old] = [serializers.ErrorDetail(f"Use {new} instead; do not mix the two.", code="invalid")]
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
 
 
 class MonitoringEventListQuerySerializer(PageNumberQuerySerializer, MonitoringEventQuerySerializer):
