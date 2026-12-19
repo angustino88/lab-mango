@@ -42,7 +42,15 @@ def _read(ref: str | None, path: str) -> dict[str, Any] | None:
     return json.loads(result.stdout) if result.returncode == 0 else None
 
 
+def _ref_exists(ref: str) -> bool:
+    result = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], capture_output=True)
+    return result.returncode == 0
+
+
 def grown_entries(base_ref: str) -> list[str]:
+    if not _ref_exists(base_ref):
+        # Fail closed: an unknown base would make every baseline look new and skip the comparison.
+        raise SystemExit(f"Base ref {base_ref!r} does not exist; fetch it first.")
     problems = []
     for path, key in BASELINES.items():
         head = _read(None, path)

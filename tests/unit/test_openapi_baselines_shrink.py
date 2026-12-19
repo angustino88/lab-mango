@@ -13,6 +13,7 @@ MECHANISMS = "tests/architecture/api_mechanism_baseline.json"
 
 
 def _install(monkeypatch, base, head):
+    monkeypatch.setattr(guard, "_ref_exists", lambda ref: True)
     monkeypatch.setattr(guard, "_read", lambda ref, path: (head if ref is None else base).get(path))
 
 
@@ -40,3 +41,10 @@ def test_shrinking_passes(monkeypatch):
 def test_a_baseline_new_on_this_branch_is_left_to_its_gate(monkeypatch):
     _install(monkeypatch, {}, {MECHANISMS: {"drift": {"MECH-QUERY": {"core/a.py": 5}}}})
     assert guard.grown_entries("base") == []
+
+
+def test_unknown_base_ref_fails_closed():
+    import pytest
+
+    with pytest.raises(SystemExit, match="does not exist"):
+        guard.grown_entries("origin/no-such-branch-for-the-guard")

@@ -40,7 +40,7 @@ RELATION_SHAPES = (
 SERVER_MANAGED_WRITE_NAMES = frozenset({"id", "uid", "created_at", "updated_at", "created_by", "updated_by"})
 """BDY-7 / WRT-1: keys a request body never writes."""
 
-_RANGE_NAME = re.compile(r"^(from|to|since|until)$|^(from|to)_|_(from|to)$")
+_RANGE_NAME = re.compile(r"^(from|to|since|until)$|^(from|to|start|end|min|max)_|_(from|to|start|end|gte|lte|gt|lt)$")
 """QRY-5: range filter names that are not `_after` / `_before` / `_min` / `_max`."""
 _BOOLEAN_NAME = re.compile(r"^(is|has|can)_[a-z0-9_]+$")
 _MONEY_NAME = re.compile(r"(^|_)(amount|price|cost|total|budgeted|paid|pending|refunded|net)(_|$)")
@@ -247,8 +247,8 @@ def _check_operations(document: dict[str, Any], found: set[Violation]) -> None:
 _HTTP_METHODS = frozenset({"get", "put", "post", "patch", "delete"})
 JSON_REQUEST_TYPES = frozenset({"application/json", "application/merge-patch+json"})
 """Request standard SAF-3, WRT-3: the media types a JSON body may declare."""
-UPLOAD_REQUEST_TYPES = frozenset({"multipart/form-data", "application/octet-stream"})
-"""Request standard UPL: upload media types, allowed only when the body carries a binary part."""
+UPLOAD_REQUEST_TYPES = frozenset({"multipart/form-data"})
+"""Request standard HDR-1, UPL-1: the upload media type, allowed only when the body carries a binary part."""
 
 
 def _documents(responses: dict[str, Any], status: str) -> bool:
@@ -303,7 +303,7 @@ def _check_operation_contract(
 
     content = (operation.get("requestBody") or {}).get("content", {})
     for media_type, media in content.items():
-        if media_type in JSON_REQUEST_TYPES:
+        if media_type == "application/json" or (media_type == "application/merge-patch+json" and method == "patch"):
             continue
         if media_type in UPLOAD_REQUEST_TYPES and _has_binary_part(document, media.get("schema")):
             continue

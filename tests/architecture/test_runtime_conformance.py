@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 from types import SimpleNamespace
 from urllib.parse import urlencode
 
@@ -57,8 +58,29 @@ def _sender():
     return send
 
 
-def test_every_api_operation_passes_the_runtime_probes(settings):
+class _OutboundBlocked(OSError):
+    pass
+
+
+def _refuse_outbound(original):
+    def connect(sock, address):
+        host = address[0] if isinstance(address, tuple) else address
+        if isinstance(host, str) and (host in LOCAL_SERVICES or host.startswith("/")):
+            return original(sock, address)
+        raise _OutboundBlocked(f"runtime probes refuse outbound connections ({address!r})")
+
+    return connect
+
+
+LOCAL_SERVICES = frozenset({"localhost", "127.0.0.1", "::1"})
+"""PostgreSQL and Redis of the test run; every other host is refused while probing."""
+
+
+def test_every_api_operation_passes_the_runtime_probes(settings, monkeypatch):
     settings.DEBUG_PROPAGATE_EXCEPTIONS = False
+    # Probes run real writes as a superuser. The savepoint undoes database changes; this keeps a probe from
+    # reaching anything outside the test run (mail, webhooks, identity providers).
+    monkeypatch.setattr(socket.socket, "connect", _refuse_outbound(socket.socket.connect))
     document = json.loads(runtime_probes.SCHEMA_PATH.read_text(encoding="utf-8"))
     report = runtime_probes.run(document, _sender())
     found = {violation.key: violation.message for violation in sorted(report.violations)}
@@ -72,6 +94,7 @@ def test_every_api_operation_passes_the_runtime_probes(settings):
         pytest.skip(f"wrote {len(found)} entries to {runtime_probes.BASELINE_PATH.name}")
     if os.environ.get("RUNTIME_PROBES_PRUNE"):
         runtime_probes.write_baseline(set(found) & baseline)
+        baseline = runtime_probes.load_baseline()
 
     new = sorted(f"{key}: {message}" for key, message in found.items() if key not in baseline)
     fixed = sorted(baseline - set(found))

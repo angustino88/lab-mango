@@ -97,7 +97,7 @@ def test_server_error_html_error_and_missing_headers_are_reported():
         return _answer(500)
 
     found = _rules(_document(method="get"), send)
-    assert ("ERR-9", "GET /api/things [unknown_query]") in found
+    assert ("HTTP-3", "GET /api/things [unknown_query]") in found
     assert ("ERR-8", "GET /api/things -> 401") in found
     assert ("CCH-1", "GET /api/things -> 401") in found
     assert ("OBS-1", "GET /api/things") in found
@@ -131,3 +131,44 @@ def test_path_parameters_match_nothing():
     assert operation.concrete_path() == (
         "/api/things/2147000123/parts/00000000-0000-4000-8000-00000000c0de/zz-conformance-missing"
     )
+
+
+def _with(status_for, base=_compliant):
+    def send(method, path, **kwargs):
+        override = status_for(kwargs)
+        return base(method, path, **kwargs) if override is None else override
+
+    return send
+
+
+def test_anonymous_lookup_before_authentication_breaks_check_order():
+    send = _with(lambda kw: _answer(404) if not kw["authenticated"] else None)
+    found = _rules(_document(method="get", path="/api/things/{id}"), send)
+    assert ("CHK-1", "GET /api/things/{id} [anonymous]") in found
+
+
+def test_anonymous_403_instead_of_401_is_reported():
+    send = _with(lambda kw: _answer(403) if not kw["authenticated"] else None)
+    assert ("SEC-1", "GET /api/things") in _rules(_document(method="get"), send)
+
+
+def test_unknown_field_must_be_a_422_that_names_it():
+    unknown_field_body = json.dumps({UNKNOWN_QUERY_KEY: 1}).encode()
+
+    def answering(status, details):
+        body = json.dumps({"error": {"code": "v", "message": "v", "details": details, "request_id": "0"}}).encode()
+        return _with(lambda kw: _answer(status, body) if kw.get("body") == unknown_field_body else None)
+
+    document = _document(requestBody={"content": {"application/json": {}}})
+    assert ("BDY-6", "POST /api/things") in _rules(document, answering(400, []))
+    assert ("BDY-6", "POST /api/things") in _rules(document, answering(422, [{"field": "name", "code": "required"}]))
+    assert ("BDY-6", "POST /api/things") not in _rules(document, answering(404, []))
+
+
+def test_a_probe_that_raises_is_reported():
+    def send(method, path, **kwargs):
+        raise RuntimeError("boom")
+
+    report = run(_document(method="get"), send)
+    assert {(v.rule, v.location) for v in report.violations} == {("HTTP-3", "GET /api/things")}
+    assert report.errors == ["GET /api/things: RuntimeError: boom"]

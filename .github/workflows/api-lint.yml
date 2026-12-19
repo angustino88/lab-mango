@@ -2,6 +2,8 @@ name: api-lint
 
 on:
   pull_request:
+    # labeled/unlabeled re-run the baseline guard when `standards-baseline-approved` is added or removed.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - "openapi/**"
       - "core/**"

@@ -34,7 +34,8 @@ CORE_ROOT = PROJECT_ROOT / "core"
 SHARED_ROOTS = ("core/common/",)
 BASELINE_PATH = Path(__file__).with_name("api_mechanism_baseline.json")
 
-IDEMPOTENCY_LITERALS = frozenset({"Idempotency-Key", "Idempotency-Replayed", "HTTP_IDEMPOTENCY_KEY"})
+IDEMPOTENCY_LITERALS = frozenset({"idempotency-key", "idempotency-replayed", "http_idempotency_key"})
+"""Compared case-insensitively: header names are case-insensitive (req HDR-2)."""
 ERROR_BODY_KEYS = frozenset({"error", "detail"})
 RESPONSE_CALLS = frozenset({"Response", "JsonResponse"})
 
@@ -73,12 +74,24 @@ def _findings(tree: ast.AST) -> Counter[str]:
         elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
             if node.attr == "query_params" or (node.attr == "GET" and (_name(node.value) or "").endswith("request")):
                 found["MECH-QUERY"] += 1
-        elif isinstance(node, ast.Constant) and node.value in IDEMPOTENCY_LITERALS:
+        elif (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and node.value.lower() in IDEMPOTENCY_LITERALS
+        ):
             found["MECH-IDEMPOTENCY"] += 1
         if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Store):
-            if isinstance(node.slice, ast.Constant) and node.slice.value == "ETag":
+            if isinstance(node.slice, ast.Constant) and str(node.slice.value).lower() == "etag":
                 found["MECH-ETAG"] += 1
-        elif isinstance(node, ast.Dict) and "ETag" in _dict_keys(node):
+        elif isinstance(node, ast.Dict) and "etag" in {key.lower() for key in _dict_keys(node)}:
+            found["MECH-ETAG"] += 1
+        elif (
+            isinstance(node, ast.Call)
+            and _name(node.func) == "setdefault"
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+            and str(node.args[0].value).lower() == "etag"
+        ):
             found["MECH-ETAG"] += 1
     return found
 
@@ -155,8 +168,10 @@ def view(request):
     request.query_params.get("x")
     response = Response({"error": {"code": "x"}}, status=400)
     response["ETag"] = '"1"'
+    response.setdefault("etag", '"2"')
     key = request.headers.get("Idempotency-Key")
+    replayed = {"idempotency-replayed": "true"}
 """
     assert _findings(ast.parse(source)) == Counter(
-        {"MECH-PARSER": 1, "MECH-QUERY": 1, "MECH-ERROR": 1, "MECH-ETAG": 1, "MECH-IDEMPOTENCY": 1}
+        {"MECH-PARSER": 1, "MECH-QUERY": 1, "MECH-ERROR": 1, "MECH-ETAG": 2, "MECH-IDEMPOTENCY": 2}
     )

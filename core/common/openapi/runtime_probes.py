@@ -8,7 +8,9 @@ reports the answers that break a rule. A new endpoint is covered the moment it i
 remember to write the test.
 
 Probes. Every check cites a rule of the request standard (``req``) or the response standard (``resp``); a probe that
-cannot decide (for example a ``404`` because the path id matches nothing) reports nothing:
+cannot decide reports nothing. A ``403``/``404`` from the object lookup is not "undecided" for the body probes: req CHK-1
+puts content negotiation and parsing (steps 6, 7) before authorization and lookup (step 8), so it is reported as CHK-1,
+and the body rule behind it is then not observed for that operation:
 
 * ``anonymous``: no credentials on a non-public operation answers ``401`` with ``WWW-Authenticate`` (resp SEC-1),
   never a ``2xx`` and never ``403``.
@@ -17,7 +19,7 @@ cannot decide (for example a ``404`` because the path id matches nothing) report
   ``form_body`` and ``text_body`` are refused with ``415`` (req SAF-3), ``xml_body`` too (req SAF-4);
   ``bare_array`` is ``400`` (req BDY-2); ``malformed_json`` is ``400`` (req BDY-3); ``duplicate_key`` is ``400``
   (req BDY-4); ``unknown_field`` is never ignored, and a ``422`` names it with ``unknown_field`` (req BDY-6, VAL-3).
-* every probe answer: never ``5xx`` (resp ERR-9, HTTP-3); every ``4xx`` is the JSON error envelope
+* every probe answer: never ``5xx`` (resp HTTP-3, req TST-4); every ``4xx`` is the JSON error envelope
   (resp ERR-1, ERR-8), states ``Cache-Control: no-store`` (resp CCH-1) and is documented for the operation
   (resp DOC-2); every answer carries ``X-Request-ID`` (resp OBS-1, ERR-4).
 
@@ -134,6 +136,9 @@ BEFORE_NEGOTIATION_ONLY = frozenset({405, 413, 429})
 LATER_STEPS = frozenset({403, 404, 409, 412, 428})
 """Authorization, object lookup, idempotency and preconditions: req CHK-1 steps 8 to 10, after steps 6 and 7."""
 
+UNKNOWN_FIELD_UNDECIDED = BEFORE_NEGOTIATION_ONLY | LATER_STEPS
+"""Answers from steps before validation (req CHK-1 steps 1 to 10): BDY-6 cannot be observed behind them."""
+
 # (probe, content type, raw body, rule, the status the rule requires)
 BODY_PROBES: tuple[tuple[str, str, bytes, str, str], ...] = (
     ("form_body", "application/x-www-form-urlencoded", f"{UNKNOWN_QUERY_KEY}=1".encode(), "SAF-3", "415"),
@@ -177,7 +182,7 @@ def check_answer(operation: Operation, answer: _Answer, found: set[Violation]) -
     """Rules every probe answer follows, whatever the probe."""
     where = operation.where
     if answer.status >= 500:
-        found.add(Violation("ERR-9", f"{where} [{answer.probe}]", f"caused a {answer.status}; bad input is a 4xx"))
+        found.add(Violation("HTTP-3", f"{where} [{answer.probe}]", f"caused a {answer.status}; bad input is a 4xx"))
         return
     if answer.status >= 400:
         if not _is_error_envelope(answer.body()):
@@ -251,8 +256,12 @@ def probe_operation(
             body=json.dumps({UNKNOWN_QUERY_KEY: 1}).encode(),
             content_type="application/json",
         )
-        if answer.status < 400 or (answer.status == 422 and not _names_unknown_field(answer.body())):
-            found.add(Violation("BDY-6", where, f"unknown body key not reported as `unknown_field` ({answer.status})"))
+        if answer.status not in UNKNOWN_FIELD_UNDECIDED and not (
+            answer.status == 422 and _names_unknown_field(answer.body())
+        ):
+            found.add(
+                Violation("BDY-6", where, f"unknown body key not reported as 422 `unknown_field` ({answer.status})")
+            )
     return found
 
 
@@ -261,8 +270,8 @@ def run(document: dict[str, Any], send: Send, prefixes: Iterable[str] = ("/api/"
     for operation in operations(document, prefixes):
         try:
             report.violations |= probe_operation(operation, send, report.statuses)
-        except Exception as exc:  # a probe that raises past the handler is itself an ERR-8/ERR-9 failure
-            report.violations.add(Violation("ERR-9", operation.where, f"probe raised {type(exc).__name__}"))
+        except Exception as exc:  # a probe that raises past the handler is an HTTP-3 / req TST-4 failure
+            report.violations.add(Violation("HTTP-3", operation.where, f"probe raised {type(exc).__name__}"))
             report.errors.append(f"{operation.where}: {type(exc).__name__}: {exc}")
     return report
 

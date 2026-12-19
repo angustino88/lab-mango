@@ -25,10 +25,10 @@ return") so the shared one is built first.
 
 | Concern | Rules | Mechanism | Status | Gate |
 |---|---|---|---|---|
-| Error envelope, all failure paths | resp ERR-1 to ERR-9, CCH-1 | raise a domain or DRF exception; `core/common/api/exceptions.py` renders it; `core/common/api/error_views.py` for routes outside DRF | exists | runtime ERR-8, ERR-9, CCH-1; MECH-ERROR; Spectral `lm-error-*` |
+| Error envelope, all failure paths | resp ERR-1 to ERR-9, CCH-1 | raise a domain or DRF exception; `core/common/api/exceptions.py` renders it; `core/common/api/error_views.py` for routes outside DRF | exists | runtime ERR-8, HTTP-3, CCH-1; MECH-ERROR; Spectral `lm-error-*` |
 | Request id | resp OBS-1, ERR-4; req TRC | `core/common/api/correlation.py` (first middleware) | exists | runtime OBS-1 |
 | JSON body parsing | req SAF-3, SAF-4, BDY-2 to BDY-4 | `core/common/api/strict_json.py` `StrictObjectJSONParser` as the view's `parser_classes` (uploads: multipart with a binary part, req UPL) | opt-in | schema SAF-3, SAF-4; runtime SAF-3, SAF-4, BDY-2 to BDY-4, CHK-1; MECH-PARSER |
-| Unknown and read-only body keys | req BDY-6, BDY-7; resp RW-3 | `AppAPIView` strict input (`_strict_input_errors`); server-set keys in the write serializer's `server_managed_fields` | exists | runtime BDY-6; schema BDY-7 |
+| Unknown and read-only body keys | req BDY-6, BDY-7; resp RW-3 | `AppAPIView` strict input (`_strict_input_errors` in `core/common/api/api_views.py`): unknown keys and fields declared `read_only=True` on the write serializer are refused | exists | runtime BDY-6; schema BDY-7 |
 | Query parameters | req QRY-1 to QRY-4, QRY-12; resp COL-4 | the operation's `query_serializer` read through `AppAPIView.validate_query`; field types in `core/common/api/filtering.py` | opt-in | runtime QRY-1; MECH-QUERY |
 | Date and time ranges | req QRY-4, QRY-5 | `core/common/api/temporal_query.py` (`TemporalBoundField`, `TemporalRangeQueryMixin`) | exists | schema QRY-5 |
 | Search | req QRY-7; resp OPT-9 | `core/common/api/search.py` `SearchQueryMixin` | exists | schema QRY-7 |
@@ -79,9 +79,16 @@ All run in CI; commands in [`quality-gates.md`](../ai-team/quality-gates.md).
 | Mechanism gate | production code that hand-builds what a mechanism owns (MECH-PARSER, MECH-ERROR, MECH-QUERY, MECH-IDEMPOTENCY, MECH-ETAG) | `tests/architecture/test_api_mechanisms.py`, baseline `api_mechanism_baseline.json` |
 | Baseline guard | a pull request that adds a baseline entry or raises a count | `scripts/openapi/check_baselines_shrink.py`, `.github/workflows/api-lint.yml` |
 
-Limits of the runtime probes (report, do not assume): path ids match nothing, so on item routes the probes check
-what must come before the object lookup (req CHK-1 steps 4, 6, 7) and the status of the lookup itself, not the
-success path. Rate limiting is reset between probes. Only `/api/` is probed; `/agent/` and `/internal/` are not.
+Limits of the runtime probes (report, do not assume):
+- Path ids match nothing. On item routes the probes see authentication (req CHK-1 step 4) and whether content
+  negotiation and parsing (steps 6, 7) answer before the object lookup (step 8). Where the lookup answers first,
+  the route is reported once as CHK-1 and the body rules behind it (SAF-3, SAF-4, BDY-2 to BDY-4) are not observed
+  there; BDY-6 and QRY-1 are never decided on item routes. Feature tests cover those, and the mechanism gate
+  checks the code side.
+- The success path is not exercised. Probes run as a superuser inside a savepoint that is always rolled back, with
+  outbound network connections refused, so a write that gets through persists nothing and calls nothing outside.
+- Rate limiting is reset between probes (SEC-10 is not probed). Only `/api/` is probed; `/agent/` and `/internal/`
+  are not.
 
 ## Baselines
 Each gate lists the drift that existed when it was introduced. A baseline only shrinks:
