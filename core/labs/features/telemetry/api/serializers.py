@@ -167,7 +167,41 @@ class DeviceProfileSerializer(AppModelSerializer):
         return to_choice_reference(obj.status, DeviceProfileStatus.choices)
 
 
+_DEVICE_SERVER_MANAGED = (
+    "id",
+    "role",
+    "state",
+    "connectivity",
+    "config_version",
+    "config_version_applied",
+    "first_seen_at",
+    "last_seen_at",
+    "last_seen_address",
+    "last_probe",
+    "last_probe_at",
+    "scan_requested_at",
+    "channel_count",
+    "channels",
+    "reported_by",
+    "created_at",
+    "updated_at",
+)
+
+
 class DeviceProfileCreateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = (
+        "id",
+        "status",
+        "version",
+        "approved_at",
+        "channel_count",
+        "created_at",
+        "updated_at",
+        "created_by",
+        "updated_by",
+    )
+
     key = serializers.CharField(max_length=64, help_text="Model code; an existing key gets a new version.")
     protocol = serializers.ChoiceField(choices=DeviceProtocol.choices)
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
@@ -282,6 +316,9 @@ class ChannelsFromProfileSerializer(serializers.Serializer):
 
 
 class ChannelUpdateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = ("id", "created_at", "updated_at")
+
     is_enabled = serializers.BooleanField(required=False)
     field_device_equipment_id = serializers.IntegerField(required=False, allow_null=True)
 
@@ -478,16 +515,25 @@ class DeviceListQuerySerializer(serializers.Serializer):
 
 
 class GatewayCreateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = _DEVICE_SERVER_MANAGED
+
     equipment_id = serializers.IntegerField(min_value=1, help_text="The gateway PC's inventory asset.")
     kind = serializers.ChoiceField(choices=[(kind.value, kind.label) for kind in GATEWAY_KINDS])
 
 
 class GatewayUpdateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = _DEVICE_SERVER_MANAGED
+
     poll_interval_s = serializers.IntegerField(min_value=1, max_value=3600, required=False)
     push_interval_s = serializers.IntegerField(min_value=1, max_value=3600, required=False)
 
 
 class _SourceWriteSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = _DEVICE_SERVER_MANAGED
+
     modbus = ModbusSettingsInputSerializer(required=False, allow_null=True, default=None)
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
     model = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
@@ -509,6 +555,9 @@ class SourceClaimSerializer(_SourceWriteSerializer):
 
 
 class SourceUpdateSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = _DEVICE_SERVER_MANAGED
+
     modbus = ModbusSettingsInputSerializer(
         required=False,
         help_text="Merge patch: only the fields sent change; the others keep their current values.",
@@ -576,7 +625,13 @@ class _ObservedWindowQueryMixin(TemporalRangeQueryMixin):
         if new_used and old_used:
             field = "from" if attrs.get("from") is not None else "to"
             raise serializers.ValidationError(
-                {field: [serializers.ErrorDetail("Use observed_at_after and observed_at_before instead; do not mix the two.", code="invalid")]}
+                {
+                    field: [
+                        serializers.ErrorDetail(
+                            "Use observed_at_after and observed_at_before instead; do not mix the two.", code="invalid"
+                        )
+                    ]
+                }
             )
         start = attrs.pop("observed_at_after", None) or attrs.pop("from", None)
         end = attrs.pop("observed_at_before", None) or attrs.pop("to", None)
@@ -819,6 +874,9 @@ class ThresholdSerializer(AppModelSerializer):
 
 
 class _ThresholdBoundsSerializer(serializers.Serializer):
+    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
+    server_managed_fields = ("id", "created_at", "updated_at")
+
     relative_to = serializers.ChoiceField(
         choices=ThresholdRelativeTo.choices, required=False, allow_blank=True, help_text="Empty: absolute."
     )

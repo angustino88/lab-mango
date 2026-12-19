@@ -59,7 +59,10 @@ def test_history_serves_raw_and_combined_rollups_within_bounds(setup):
         )
     roll_up(resolution="1m", since=timezone.now() - timedelta(minutes=5))
     coord, station = setup["coord"], setup["station"]
-    window = {"observed_at_after": (base - timedelta(minutes=5)).isoformat(), "observed_at_before": (base + timedelta(minutes=5)).isoformat()}
+    window = {
+        "observed_at_after": (base - timedelta(minutes=5)).isoformat(),
+        "observed_at_before": (base + timedelta(minutes=5)).isoformat(),
+    }
 
     raw = coord.get(f"{BASE}/targets/station/{station.pk}/history", {**window, "resolution": "raw"})
     assert raw.status_code == 200, raw.body
@@ -80,7 +83,11 @@ def test_history_serves_raw_and_combined_rollups_within_bounds(setup):
     inside = coord.get(f"{BASE}/targets/room/{room}/history", {**window, "include_descendants": "true"})
     assert len(inside.body["series"]) == 1
 
-    too_long = {"observed_at_after": (base - timedelta(days=3)).isoformat(), "observed_at_before": base.isoformat(), "resolution": "raw"}
+    too_long = {
+        "observed_at_after": (base - timedelta(days=3)).isoformat(),
+        "observed_at_before": base.isoformat(),
+        "resolution": "raw",
+    }
     refused = coord.get(f"{BASE}/targets/station/{station.pk}/history", too_long)
     assert refused.status_code == 422 and refused.data["error"]["code"] == "telemetry_history_too_large"
 

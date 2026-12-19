@@ -1,4 +1,5 @@
 """The monitoring event time window: ``occurred_at_after`` / ``occurred_at_before`` (QRY-5, ADR 003)."""
+
 from __future__ import annotations
 
 import uuid
@@ -65,8 +66,11 @@ class TestOccurredAtWindow:
     @pytest.mark.parametrize(
         ("query", "field", "code"),
         [
-            ({"occurred_at_after": "2026-12-01T13:00:00Z", "occurred_at_before": "2026-12-01T12:00:00Z"},
-             "occurred_at_before", "invalid_range"),
+            (
+                {"occurred_at_after": "2026-12-01T13:00:00Z", "occurred_at_before": "2026-12-01T12:00:00Z"},
+                "occurred_at_before",
+                "invalid_range",
+            ),
             ({"occurred_at_after": "2026-12-01T12:00:00"}, "occurred_at_after", "invalid_format"),
             ({"occurred_at_after": "2026-12-01"}, "occurred_at_after", "invalid_format"),
             ({"occurred_at_after": ""}, "occurred_at_after", "blank"),

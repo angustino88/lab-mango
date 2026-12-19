@@ -1,4 +1,5 @@
 """Group F audit fixes on the monitoring event API: strict query (F-01), bounded export (F-02), closed writes (F-24)."""
+
 from __future__ import annotations
 
 import uuid

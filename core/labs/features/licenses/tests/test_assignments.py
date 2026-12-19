@@ -149,4 +149,3 @@ def test_missing_equipment_in_the_body_is_a_field_error(license_record, test_use
     assert resp.status_code == 422, resp.data
     [detail] = resp.data["error"]["details"]
     assert (detail["field"], detail["code"]) == ("equipment_id", "does_not_exist")
-

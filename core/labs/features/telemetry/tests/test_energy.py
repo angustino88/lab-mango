@@ -71,7 +71,13 @@ def test_counter_rollups_count_every_rise_once_and_survive_a_meter_reset(setup):
     )
     assert deltas == [Decimal("150"), Decimal("50"), Decimal("50")]
 
-    query = urlencode({"interval": "hour", "observed_at_after": base.isoformat(), "observed_at_before": (base + timedelta(hours=4)).isoformat()})
+    query = urlencode(
+        {
+            "interval": "hour",
+            "observed_at_after": base.isoformat(),
+            "observed_at_before": (base + timedelta(hours=4)).isoformat(),
+        }
+    )
     response = setup["coord"].get(f"{BASE}/targets/station/{setup['station'].pk}/energy?{query}")
     assert response.status_code == 200, response.body
     body = response.body

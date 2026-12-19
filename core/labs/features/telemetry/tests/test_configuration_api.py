@@ -286,6 +286,19 @@ def test_unknown_install_location_is_a_field_error(coord):
     assert (detail["field"], detail["code"]) == ("install_location_id", "does_not_exist")
 
 
+def test_server_managed_fields_in_a_write_are_read_only_not_unknown(coord, layout):
+    """BDY-7: a key the server sets, like a device's state, is 422 read_only_field; a stray key stays unknown_field."""
+    source = _source(coord, installed_at={"type": "room", "id": layout["room"].pk})
+    url = f"{BASE}/sources/{source.body['id']}"
+
+    managed = coord.patch(url, {"state": "active"}, format="json")
+    stray = coord.patch(url, {"colour": "red"}, format="json")
+
+    assert managed.status_code == 422 and stray.status_code == 422
+    assert [(d["field"], d["code"]) for d in managed.data["error"]["details"]] == [("state", "read_only_field")]
+    assert [(d["field"], d["code"]) for d in stray.data["error"]["details"]] == [("colour", "unknown_field")]
+
+
 def test_modbus_settings_are_validated_field_by_field(coord, layout):
     payload = {
         "kind": "modbus_tcp",
