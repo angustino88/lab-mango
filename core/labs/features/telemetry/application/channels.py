@@ -12,7 +12,12 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.labs.features.telemetry.contracts import TargetRef
-from core.labs.features.telemetry.exceptions import ChannelAddressInUse, DeviceStateConflict, ProfileNotApproved
+from core.labs.features.telemetry.exceptions import (
+    ChannelAddressInUse,
+    DeviceRoleMismatch,
+    DeviceStateConflict,
+    ProfileNotApproved,
+)
 from core.labs.models import Equipment
 from core.labs.models.telemetry import (
     ChannelTargetBinding,
@@ -74,11 +79,9 @@ class BindSourceTargetInput:
 def _claimed_source(source_id: int) -> tuple[TelemetryDevice, TelemetryTarget]:
     """The locked claimed source and its install location (claimed sources always have one: DB check)."""
     source = TelemetryDevice.objects.select_for_update().get(pk=source_id)
-    if (
-        source.role != TelemetryDeviceRole.SOURCE
-        or source.state != TelemetryDeviceState.CLAIMED
-        or source.installed_at is None
-    ):
+    if source.role != TelemetryDeviceRole.SOURCE:
+        raise DeviceRoleMismatch("Channels belong to a source, not a gateway.")
+    if source.state != TelemetryDeviceState.CLAIMED or source.installed_at is None:
         raise DeviceStateConflict("Channels belong to a claimed source.")
     return source, source.installed_at
 

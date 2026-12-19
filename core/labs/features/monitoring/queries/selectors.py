@@ -35,13 +35,10 @@ def list_monitoring_events(
     bench_id: int | None = None,
     occurred_after: datetime | None = None,
     occurred_before: datetime | None = None,
-    from_date: datetime | str | None = None,
-    to_date: datetime | str | None = None,
 ) -> QuerySet[MonitoringEvent]:
     """Query list of MonitoringEvent records with optional filters.
 
-    ``occurred_after`` is inclusive and ``occurred_before`` exclusive. ``from_date`` and ``to_date`` are the
-    deprecated inclusive pair, kept for one release.
+    ``occurred_after`` is inclusive and ``occurred_before`` is exclusive.
     """
     qs = _events()
 
@@ -62,10 +59,6 @@ def list_monitoring_events(
         qs = qs.filter(occurred_at__gte=occurred_after)
     if occurred_before is not None:
         qs = qs.filter(occurred_at__lt=occurred_before)
-    if from_date:
-        qs = qs.filter(occurred_at__gte=from_date)
-    if to_date:
-        qs = qs.filter(occurred_at__lte=to_date)
 
     return qs.order_by("-occurred_at", "-id")
 

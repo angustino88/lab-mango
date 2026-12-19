@@ -68,6 +68,11 @@ def _equipment(equipment_id: int, *, field: str | None) -> Equipment:
 
 @transaction.atomic
 def assign_license(command: AssignLicenseInput, *, actor):
+    if (
+        command.equipment_field is not None
+        and not License.objects.filter(id=command.license_id, deleted_at__isnull=True).exists()
+    ):
+        raise License.DoesNotExist()
     equipment = _equipment(command.equipment_id, field=command.equipment_field)
     license_record = License.objects.select_for_update().get(id=command.license_id, deleted_at__isnull=True)
     assignment = LicenseAssignment.objects.select_for_update().filter(
@@ -112,6 +117,8 @@ def assign_license(command: AssignLicenseInput, *, actor):
 
 @transaction.atomic
 def unassign_license(command: UnassignLicenseInput, *, actor):
+    if command.equipment_field is not None and not License.objects.filter(id=command.license_id).exists():
+        return None
     # Same lock order as assign (equipment, then license) so the seat count read below is stable.
     equipment = Equipment.objects.select_for_update().filter(id=command.equipment_id).first()
     if equipment is None and command.equipment_field is not None:

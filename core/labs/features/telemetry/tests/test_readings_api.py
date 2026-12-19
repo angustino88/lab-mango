@@ -92,23 +92,21 @@ def test_history_serves_raw_and_combined_rollups_within_bounds(setup):
     assert refused.status_code == 422 and refused.data["error"]["code"] == "telemetry_history_too_large"
 
 
-def test_history_window_keeps_the_deprecated_names_for_one_release(setup):
-    """``from`` and ``to`` still work, but cannot be mixed with the QRY-5 names (ADR 003)."""
+def test_history_window_uses_qry5_bounds_and_refuses_removed_names(setup):
+    """``observed_at_after`` / ``observed_at_before`` are the only window parameters; ``from`` / ``to`` are removed."""
     base = timezone.now().replace(second=0, microsecond=0) + timedelta(minutes=1)
     _ingest(setup, setup["meter_uid"], [IngestReading(setup["power"], Decimal("100"))], at=base + timedelta(seconds=5))
     coord, station = setup["coord"], setup["station"]
     url = f"{BASE}/targets/station/{station.pk}/history"
     start, end = (base - timedelta(minutes=5)).isoformat(), (base + timedelta(minutes=5)).isoformat()
 
-    old = coord.get(url, {"from": start, "to": end, "resolution": "raw"})
-    new = coord.get(url, {"observed_at_after": start, "observed_at_before": end, "resolution": "raw"})
-    assert old.status_code == new.status_code == 200, (old.body, new.body)
-    assert old.body["series"] == new.body["series"]
-    assert (old.body["starts_at"], old.body["ends_at"]) == (new.body["starts_at"], new.body["ends_at"])
+    ok = coord.get(url, {"observed_at_after": start, "observed_at_before": end, "resolution": "raw"})
+    assert ok.status_code == 200, ok.body
 
-    mixed = coord.get(url, {"observed_at_after": start, "to": end})
-    assert mixed.status_code == 400
-    assert [item["field"] for item in mixed.data["error"]["details"]] == ["to"]
+    for legacy in ({"from": start}, {"to": end}):
+        refused = coord.get(url, legacy)
+        assert refused.status_code == 400
+        assert refused.data["error"]["code"] == "invalid_query"
 
     reversed_window = coord.get(url, {"observed_at_after": end, "observed_at_before": start})
     assert reversed_window.status_code == 400

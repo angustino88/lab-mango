@@ -317,7 +317,19 @@ class ChannelsFromProfileSerializer(serializers.Serializer):
 
 class ChannelUpdateSerializer(serializers.Serializer):
     # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
-    server_managed_fields = ("id", "created_at", "updated_at")
+    server_managed_fields = (
+        "id",
+        "label",
+        "source",
+        "metric",
+        "unit",
+        "unit_id",
+        "profile",
+        "measures",
+        "field_device",
+        "created_at",
+        "updated_at",
+    )
 
     is_enabled = serializers.BooleanField(required=False)
     field_device_equipment_id = serializers.IntegerField(required=False, allow_null=True)
@@ -611,45 +623,11 @@ class _MeasurementQuerySerializer(serializers.Serializer):
         return keys
 
 
-class _ObservedWindowQueryMixin(TemporalRangeQueryMixin):
-    """The window ``[observed_at_after, observed_at_before)`` (QRY-5, ADR 003).
-
-    ``from`` and ``to`` are the deprecated names for the same bounds, kept for one release. Validated values
-    carry ``start`` and ``end`` whichever pair was sent.
-    """
-
-    def validate(self, attrs):
-        attrs = super().validate(attrs)
-        new_used = attrs.get("observed_at_after") is not None or attrs.get("observed_at_before") is not None
-        old_used = attrs.get("from") is not None or attrs.get("to") is not None
-        if new_used and old_used:
-            field = "from" if attrs.get("from") is not None else "to"
-            raise serializers.ValidationError(
-                {
-                    field: [
-                        serializers.ErrorDetail(
-                            "Use observed_at_after and observed_at_before instead; do not mix the two.", code="invalid"
-                        )
-                    ]
-                }
-            )
-        start = attrs.pop("observed_at_after", None) or attrs.pop("from", None)
-        end = attrs.pop("observed_at_before", None) or attrs.pop("to", None)
-        attrs.pop("from", None)
-        attrs.pop("to", None)
-        if start is not None and end is not None and start >= end:
-            raise serializers.ValidationError(
-                {"to": [serializers.ErrorDetail("Must be later than from.", code="invalid_range")]}
-            )
-        attrs["start"], attrs["end"] = start, end
-        return attrs
-
-
 class LatestQuerySerializer(_MeasurementQuerySerializer):
     pass
 
 
-class HistoryQuerySerializer(_ObservedWindowQueryMixin, _MeasurementQuerySerializer):
+class HistoryQuerySerializer(TemporalRangeQueryMixin, _MeasurementQuerySerializer):
     temporal_range_fields = ("observed_at_after", "observed_at_before")
 
     observed_at_after = TemporalBoundField(
@@ -663,13 +641,6 @@ class HistoryQuerySerializer(_ObservedWindowQueryMixin, _MeasurementQuerySeriali
         required=False,
         help_text="raw (≤ 24 h), 1m (≤ 30 d) or 1h (≤ 2 y); default 1m up to 2 days, else 1h.",
     )
-
-    def get_fields(self):
-        # The deprecated `from` and `to` are Python keywords, so they are declared here.
-        fields = super().get_fields()
-        fields["from"] = serializers.DateTimeField(required=False, help_text="Deprecated, use observed_at_after.")
-        fields["to"] = serializers.DateTimeField(required=False, help_text="Deprecated, use observed_at_before.")
-        return fields
 
 
 _METRIC_RELATION = serializers.DictField(help_text="Relation `{id, name}`; `id` is the metric key.")
@@ -761,7 +732,7 @@ class HistorySerializer(serializers.Serializer):
 ENERGY_INTERVALS = [("hour", "Per hour"), ("day", "Per day")]
 
 
-class EnergyQuerySerializer(_ObservedWindowQueryMixin, serializers.Serializer):
+class EnergyQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
     temporal_range_fields = ("observed_at_after", "observed_at_before")
 
     observed_at_after = TemporalBoundField(
@@ -777,13 +748,6 @@ class EnergyQuerySerializer(_ObservedWindowQueryMixin, serializers.Serializer):
     include_descendants = serializers.BooleanField(
         required=False, default=True, help_text="Include what is placed inside (default yes)."
     )
-
-    def get_fields(self):
-        # The deprecated `from` and `to` are Python keywords, so they are declared here.
-        fields = super().get_fields()
-        fields["from"] = serializers.DateTimeField(required=False, help_text="Deprecated, use observed_at_after.")
-        fields["to"] = serializers.DateTimeField(required=False, help_text="Deprecated, use observed_at_before.")
-        return fields
 
 
 class EnergyBucketSerializer(serializers.Serializer):
@@ -875,7 +839,7 @@ class ThresholdSerializer(AppModelSerializer):
 
 class _ThresholdBoundsSerializer(serializers.Serializer):
     # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
-    server_managed_fields = ("id", "created_at", "updated_at")
+    server_managed_fields: tuple[str, ...] = ("id", "metric", "target", "created_at", "updated_at")
 
     relative_to = serializers.ChoiceField(
         choices=ThresholdRelativeTo.choices, required=False, allow_blank=True, help_text="Empty: absolute."
@@ -896,7 +860,12 @@ class ThresholdCreateSerializer(_ThresholdBoundsSerializer):
 
 
 class ThresholdUpdateSerializer(_ThresholdBoundsSerializer):
-    pass
+    server_managed_fields = (
+        *_ThresholdBoundsSerializer.server_managed_fields,
+        "metric_id",
+        "target_type",
+        "target_id",
+    )
 
 
 class ThresholdListQuerySerializer(serializers.Serializer):

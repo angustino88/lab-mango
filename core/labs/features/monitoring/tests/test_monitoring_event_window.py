@@ -59,9 +59,12 @@ class TestOccurredAtWindow:
         query = urlencode({"occurred_at_after": "2026-12-01T12:00:00Z", "occurred_at_before": "2026-12-01T13:00:00Z"})
         assert _ids(coordinator.get(f"{path}?{query}")) == {events["start"].pk}
 
-    def test_deprecated_names_keep_their_inclusive_end_for_one_release(self, coordinator, events, path):
-        query = urlencode({"from_date": "2026-12-01T12:00:00Z", "to_date": "2026-12-01T13:00:00Z"})
-        assert _ids(coordinator.get(f"{path}?{query}")) == {events["start"].pk, events["end"].pk}
+    @pytest.mark.parametrize("legacy_param", ["from_date", "to_date"])
+    def test_removed_legacy_names_are_refused(self, coordinator, events, path, legacy_param):
+        query = urlencode({legacy_param: "2026-12-01T12:00:00Z"})
+        response = coordinator.get(f"{path}?{query}")
+        assert response.status_code == 400, response.json()
+        assert response.json()["error"]["code"] == "invalid_query"
 
     @pytest.mark.parametrize(
         ("query", "field", "code"),
@@ -74,7 +77,6 @@ class TestOccurredAtWindow:
             ({"occurred_at_after": "2026-12-01T12:00:00"}, "occurred_at_after", "invalid_format"),
             ({"occurred_at_after": "2026-12-01"}, "occurred_at_after", "invalid_format"),
             ({"occurred_at_after": ""}, "occurred_at_after", "blank"),
-            ({"occurred_at_after": "2026-12-01T12:00:00Z", "to_date": "2026-12-01T13:00:00Z"}, "to_date", "invalid"),
         ],
     )
     def test_bad_windows_are_refused(self, coordinator, events, path, query, field, code):

@@ -335,7 +335,7 @@ def test_event_list_accepts_its_filters_including_computing(staff, scope):
     assert ids({}) == {computing.pk, other.pk}
     assert ids({"computing_id": computing.pk}) == {computing.pk}
     assert ids({"bench_id": bench.pk}) == {computing.pk}
-    assert ids({"from_date": (timezone.now() - timedelta(hours=1)).isoformat(), "page": 1, "page_size": 10}) == {
+    assert ids({"occurred_at_after": (timezone.now() - timedelta(hours=1)).isoformat(), "page": 1, "page_size": 10}) == {
         computing.pk,
         other.pk,
     }

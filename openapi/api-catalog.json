@@ -116764,16 +116764,6 @@
           }
         },
         {
-          "name": "from_date",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated, use occurred_at_after. Events at or after this time.",
-          "schema": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        {
           "name": "occurred_at_after",
           "in": "query",
           "required": false,
@@ -116820,16 +116810,6 @@
           "schema": {
             "type": "string",
             "minLength": 1
-          }
-        },
-        {
-          "name": "to_date",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated, use occurred_at_before. Events at or before this time (inclusive).",
-          "schema": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       ],
@@ -117679,16 +117659,6 @@
           }
         },
         {
-          "name": "from_date",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated, use occurred_at_after. Events at or after this time.",
-          "schema": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        {
           "name": "occurred_at_after",
           "in": "query",
           "required": false,
@@ -117714,16 +117684,6 @@
           "schema": {
             "type": "string",
             "minLength": 1
-          }
-        },
-        {
-          "name": "to_date",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated, use occurred_at_before. Events at or before this time (inclusive).",
-          "schema": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       ],
@@ -178641,16 +178601,6 @@
       ],
       "parameters": [
         {
-          "name": "from",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated, use observed_at_after.",
-          "schema": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        {
           "name": "include_descendants",
           "in": "query",
           "required": false,
@@ -178721,16 +178671,6 @@
           "description": "",
           "schema": {
             "type": "string"
-          }
-        },
-        {
-          "name": "to",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated, use observed_at_before.",
-          "schema": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       ],
@@ -179022,16 +178962,6 @@
       ],
       "parameters": [
         {
-          "name": "from",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated, use observed_at_after.",
-          "schema": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        {
           "name": "include_descendants",
           "in": "query",
           "required": false,
@@ -179100,16 +179030,6 @@
           "description": "",
           "schema": {
             "type": "string"
-          }
-        },
-        {
-          "name": "to",
-          "in": "query",
-          "required": false,
-          "description": "Deprecated, use observed_at_before.",
-          "schema": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       ],

@@ -18,6 +18,7 @@ from core.labs.features.telemetry.contracts import TargetRef
 from core.labs.features.telemetry.exceptions import (
     ChannelsStillBound,
     DeviceAlreadyRegistered,
+    DeviceRoleMismatch,
     DeviceStateConflict,
     ModbusAddressInUse,
     NoGatewayForSource,
@@ -207,7 +208,7 @@ def _save_device(device: TelemetryDevice, *, actor) -> None:
 def _lock_source(device_id: int) -> TelemetryDevice:
     device = TelemetryDevice.objects.select_for_update().get(pk=device_id)
     if device.role != TelemetryDeviceRole.SOURCE:
-        raise DeviceStateConflict("This device is a gateway, not a source.")
+        raise DeviceRoleMismatch("This device is a gateway, not a source.")
     return device
 
 

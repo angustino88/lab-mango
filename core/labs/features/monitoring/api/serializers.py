@@ -106,22 +106,6 @@ class MonitoringEventQuerySerializer(TemporalRangeQueryMixin, serializers.Serial
     occurred_at_before = TemporalBoundField(
         mode="datetime", required=False, help_text="Events before this time (exclusive, RFC 3339 with offset)."
     )
-    from_date = serializers.DateTimeField(
-        required=False, help_text="Deprecated, use occurred_at_after. Events at or after this time."
-    )
-    to_date = serializers.DateTimeField(
-        required=False, help_text="Deprecated, use occurred_at_before. Events at or before this time (inclusive)."
-    )
-
-    def validate(self, attrs: dict) -> dict:
-        attrs = super().validate(attrs)
-        errors = {}
-        for old, new in (("from_date", "occurred_at_after"), ("to_date", "occurred_at_before")):
-            if attrs.get(old) is not None and (attrs.get("occurred_at_after") or attrs.get("occurred_at_before")):
-                errors[old] = [serializers.ErrorDetail(f"Use {new} instead; do not mix the two.", code="invalid")]
-        if errors:
-            raise serializers.ValidationError(errors)
-        return attrs
 
 
 class MonitoringEventListQuerySerializer(PageNumberQuerySerializer, MonitoringEventQuerySerializer):

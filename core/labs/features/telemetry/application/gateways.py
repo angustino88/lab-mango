@@ -12,7 +12,12 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.labs.features.telemetry.contracts import TargetRef
-from core.labs.features.telemetry.exceptions import DeviceAlreadyRegistered, DeviceStateConflict, RoomGatewayExists
+from core.labs.features.telemetry.exceptions import (
+    DeviceAlreadyRegistered,
+    DeviceRoleMismatch,
+    DeviceStateConflict,
+    RoomGatewayExists,
+)
 from core.labs.models import Equipment
 from core.labs.models.telemetry import (
     GATEWAY_KINDS,
@@ -81,7 +86,9 @@ def register_gateway(command: RegisterGatewayInput, *, actor) -> TelemetryDevice
 def bind_gateway_scope(command: BindGatewayScopeInput, *, actor) -> GatewayScopeBinding:
     """Make the gateway cover `target` from now on; its previous scope ends now."""
     gateway = TelemetryDevice.objects.select_for_update().get(pk=command.gateway_id)
-    if gateway.role != TelemetryDeviceRole.GATEWAY or gateway.state != TelemetryDeviceState.CLAIMED:
+    if gateway.role != TelemetryDeviceRole.GATEWAY:
+        raise DeviceRoleMismatch("This device is a source, not a gateway.")
+    if gateway.state != TelemetryDeviceState.CLAIMED:
         raise DeviceStateConflict()
     ensure_scope_fits_gateway(gateway_kind=gateway.kind, target_type=command.target.type)
     target = ensure_target(command.target, field="target_id")
@@ -110,7 +117,9 @@ def bind_gateway_scope(command: BindGatewayScopeInput, *, actor) -> GatewayScope
 def update_gateway(command: UpdateGatewayInput, *, actor) -> TelemetryDevice:
     """Change how often the gateway polls and pushes; a real change is a new configuration version."""
     gateway = TelemetryDevice.objects.select_for_update().get(pk=command.gateway_id)
-    if gateway.role != TelemetryDeviceRole.GATEWAY or gateway.state == TelemetryDeviceState.RETIRED:
+    if gateway.role != TelemetryDeviceRole.GATEWAY:
+        raise DeviceRoleMismatch("This device is a source, not a gateway.")
+    if gateway.state == TelemetryDeviceState.RETIRED:
         raise DeviceStateConflict()
     errors = {
         name: "Must be between 1 and 3600 seconds."

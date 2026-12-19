@@ -149,3 +149,17 @@ def test_missing_equipment_in_the_body_is_a_field_error(license_record, test_use
     assert resp.status_code == 422, resp.data
     [detail] = resp.data["error"]["details"]
     assert (detail["field"], detail["code"]) == ("equipment_id", "does_not_exist")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("action", ["assign", "unassign"])
+def test_missing_license_in_the_url_is_404_even_when_equipment_is_also_missing(test_user, action):
+    """The URL resource is checked before the body field, so a missing license is 404, not 422."""
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    grant_labs_role(test_user, "coord")
+    client.force_authenticate(user=test_user)
+
+    resp = client.post(f"/api/labs/licenses/999999/actions/{action}", {"equipment_id": 999999}, format="json")
+    assert resp.status_code == 404, resp.data

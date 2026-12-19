@@ -1246,12 +1246,6 @@ paths:
         per hour or day (metering, no cost).
       parameters:
       - in: query
-        name: from
-        schema:
-          type: string
-          format: date-time
-        description: Deprecated, use observed_at_after.
-      - in: query
         name: include_descendants
         schema:
           type: boolean
@@ -1296,12 +1290,6 @@ paths:
         schema:
           type: string
         required: true
-      - in: query
-        name: to
-        schema:
-          type: string
-          format: date-time
-        description: Deprecated, use observed_at_before.
       tags:
       - Telemetry
       security:
@@ -1339,12 +1327,6 @@ paths:
       description: "Series per target and metric; raw \u2264 24 h, 1m \u2264 30 d,\
         \ 1h \u2264 2 y, \u2264 50 series, else 422."
       parameters:
-      - in: query
-        name: from
-        schema:
-          type: string
-          format: date-time
-        description: Deprecated, use observed_at_after.
       - in: query
         name: include_descendants
         schema:
@@ -1389,12 +1371,6 @@ paths:
         schema:
           type: string
         required: true
-      - in: query
-        name: to
-        schema:
-          type: string
-          format: date-time
-        description: Deprecated, use observed_at_before.
       tags:
       - Telemetry
       security:

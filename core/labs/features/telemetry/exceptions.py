@@ -46,10 +46,17 @@ class DeviceAlreadyRegistered(Conflict):
 
 
 class DeviceStateConflict(Conflict):
-    """The device is in a state that does not allow this action (e.g. retired, or not a source)."""
+    """The device is in a state that does not allow this action (e.g. retired, or already claimed)."""
 
     code = "invalid_state_transition"
     default_message = "This action is not allowed for the device in its current state."
+
+
+class DeviceRoleMismatch(Conflict):
+    """The action belongs to a source, not a gateway (or vice versa)."""
+
+    code = "telemetry_device_role_mismatch"
+    default_message = "This action does not apply to a device with this role."
 
 
 class NoGatewayForSource(Conflict):
@@ -98,6 +105,7 @@ __all__ = [
     "ChannelAddressInUse",
     "ChannelsStillBound",
     "DeviceAlreadyRegistered",
+    "DeviceRoleMismatch",
     "DeviceStateConflict",
     "GatewayKindMismatch",
     "HistoryTooLarge",

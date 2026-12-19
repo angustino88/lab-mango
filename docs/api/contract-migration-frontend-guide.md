@@ -274,7 +274,7 @@ no longer in the schema and a request that sends it is rejected as an invalid qu
 | `POST /api/service-desk/tickets/{key}/csat` | `POST /api/service-desk/tickets/{key}/actions/submit-csat` |
 | `POST /api/labs/equipment/{id}/assignment` (sets the assignment) | `PUT /api/labs/equipment/{id}/assignment` |
 | `POST /api/labs/benches/{bench_id}/actions/unfavorite` | `DELETE /api/labs/benches/{bench_id}/actions/favorite` |
-| `POST /api/labs/licenses/{license_id}/actions/unassign` | `DELETE /api/labs/licenses/{license_id}/actions/assign` |
+| `DELETE /api/labs/licenses/{license_id}/actions/assign` | `POST /api/labs/licenses/{license_id}/actions/unassign` (same `{equipment_id}` body; DELETE is removed, 405) |
 | `GET/POST/DELETE /api/labs/equipment/{id}/actions/assign` | `GET/PUT/DELETE /api/labs/equipment/{id}/assignment` |
 | `GET/POST /api/labs/lab-monitoring` | `GET/POST /api/labs/monitoring-events` |
 | `GET /api/labs/lab-monitoring/export` | `GET /api/labs/monitoring-events/export` |
@@ -288,4 +288,29 @@ no longer in the schema and a request that sends it is rejected as an invalid qu
 | `GET /api/labs/users/weekly-usage/{id}` | `GET /api/labs/leaderboard/users/{id}/weekly-usage` |
 
 The old routes are **removed**: they are no longer routed or in the schema, so calls to them fail (404, or 405
-for `POST /api/labs/equipment/{id}/assignment`). Request and response bodies of the new routes are unchanged.
+for `POST /api/labs/equipment/{id}/assignment` and `DELETE /api/labs/licenses/{license_id}/actions/assign`).
+Request and response bodies of the new routes are unchanged.
+
+### Time-window query parameters
+
+Monitoring events and telemetry reads use `[<field>_after, <field>_before)` (start inclusive, end exclusive,
+RFC 3339 with offset, QRY-5). The old parameter names are **removed**: sending them returns `400`
+(`invalid_query`).
+
+| Endpoints | Removed | Replacement |
+| --- | --- | --- |
+| `GET /api/labs/monitoring-events`, `/export` | `from_date`, `to_date` (inclusive end) | `occurred_at_after`, `occurred_at_before` (exclusive end) |
+| `GET /api/labs/telemetry/targets/{type}/{id}/history`, `/energy` | `from`, `to` | `observed_at_after`, `observed_at_before` |
+
+### Licenses, license checks, and telemetry breaking fixes
+
+- `GET /api/labs/license-checks/{check_id}/runs` is now paginated (`meta.pagination` + `data: LicenseCheckRun[]`,
+  accepting `page` and `page_size`) instead of returning `{data: {items: [...]}}` capped at 500 rows.
+- Missing resource IDs sent in request bodies (`equipment_id` on license assign/unassign, `target_id` /
+  `install_location_id` on telemetry configuration) now return `422` `does_not_exist` on that field instead of
+  `404` (VAL-6). Missing URL path IDs still return `404`.
+- Sending server-managed / read-only keys (e.g. `id`, `status`, `state`, `created_at`) in license,
+  license-check, or telemetry write bodies now returns `422` `read_only_field` instead of `unknown_field` (BDY-7).
+- Telemetry device conflicts distinguish disallowed state transitions (`409` `invalid_state_transition`, ACT-3)
+  from role mismatches (`409` `telemetry_device_role_mismatch`, e.g. calling a source route with a gateway ID),
+  replacing `telemetry_device_state_conflict`.

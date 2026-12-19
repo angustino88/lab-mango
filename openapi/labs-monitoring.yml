@@ -447,12 +447,6 @@ paths:
           type: integer
           minimum: 1
       - in: query
-        name: from_date
-        schema:
-          type: string
-          format: date-time
-        description: Deprecated, use occurred_at_after. Events at or after this time.
-      - in: query
         name: occurred_at_after
         schema:
           type: string
@@ -478,13 +472,6 @@ paths:
         schema:
           type: string
           minLength: 1
-      - in: query
-        name: to_date
-        schema:
-          type: string
-          format: date-time
-        description: Deprecated, use occurred_at_before. Events at or before this
-          time (inclusive).
       tags:
       - Monitoring
       security:
@@ -637,12 +624,6 @@ paths:
           type: integer
           minimum: 1
       - in: query
-        name: from_date
-        schema:
-          type: string
-          format: date-time
-        description: Deprecated, use occurred_at_after. Events at or after this time.
-      - in: query
         name: occurred_at_after
         schema:
           type: string
@@ -657,13 +638,6 @@ paths:
         schema:
           type: string
           minLength: 1
-      - in: query
-        name: to_date
-        schema:
-          type: string
-          format: date-time
-        description: Deprecated, use occurred_at_before. Events at or before this
-          time (inclusive).
       tags:
       - Monitoring
       security:
