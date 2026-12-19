@@ -88748,15 +88748,6 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "resource_kind": {
-                      "allOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ],
-                      "readOnly": true
-                    },
                     "resource": {
                       "allOf": [
                         {
@@ -88791,11 +88782,13 @@
                     },
                     "supplier": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "reference": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "cost": {
                       "allOf": [
@@ -88828,7 +88821,8 @@
                     },
                     "notes": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "created_at": {
                       "type": "string",
@@ -88852,7 +88846,6 @@
                     "notes",
                     "reference",
                     "resource",
-                    "resource_kind",
                     "room",
                     "start_date",
                     "supplier",
@@ -88876,7 +88869,6 @@
             "data": [
               {
                 "id": 1,
-                "resource_kind": {},
                 "resource": {},
                 "room": {},
                 "name": "string",
@@ -89348,15 +89340,6 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "resource_kind": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "readOnly": true
-                  },
                   "resource": {
                     "allOf": [
                       {
@@ -89391,11 +89374,13 @@
                   },
                   "supplier": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "reference": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "cost": {
                     "allOf": [
@@ -89428,7 +89413,8 @@
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "created_at": {
                     "type": "string",
@@ -89452,7 +89438,6 @@
                   "notes",
                   "reference",
                   "resource",
-                  "resource_kind",
                   "room",
                   "start_date",
                   "supplier",
@@ -89467,7 +89452,6 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "resource_kind": {},
               "resource": {},
               "room": {},
               "name": "string",
@@ -90631,10 +90615,14 @@
                       "readOnly": true
                     },
                     "supplier": {
-                      "type": "string"
+                      "type": "string",
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "reference": {
-                      "type": "string"
+                      "type": "string",
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "start_date": {
                       "type": "string",
@@ -90644,15 +90632,6 @@
                       "type": "string",
                       "format": "date",
                       "nullable": true
-                    },
-                    "resource_kind": {
-                      "allOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ],
-                      "readOnly": true
                     },
                     "resource": {
                       "allOf": [
@@ -90686,7 +90665,6 @@
                     "pending",
                     "reference",
                     "resource",
-                    "resource_kind",
                     "room",
                     "start_date",
                     "supplier"
@@ -90721,7 +90699,6 @@
                 "reference": "string",
                 "start_date": "2026-10-20",
                 "end_date": "2026-10-20",
-                "resource_kind": {},
                 "resource": {},
                 "room": {}
               }
@@ -91099,11 +91076,13 @@
                     },
                     "reference": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "notes": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "created_at": {
                       "type": "string",
@@ -91582,11 +91561,13 @@
                   },
                   "reference": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "created_at": {
                     "type": "string",
@@ -92039,7 +92020,8 @@
           "description": "",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -92146,19 +92128,23 @@
                     "received_by_name": {
                       "type": "string",
                       "readOnly": true,
+                      "nullable": true,
                       "description": "Person who physically took delivery, if not the recording user."
                     },
                     "carrier": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "delivery_note_number": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "notes": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "recorded_by": {
                       "allOf": [
@@ -92197,7 +92183,8 @@
                     },
                     "void_reason": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "lines": {
                       "type": "array",
@@ -92675,19 +92662,23 @@
                     "received_by_name": {
                       "type": "string",
                       "readOnly": true,
+                      "nullable": true,
                       "description": "Person who physically took delivery, if not the recording user."
                     },
                     "carrier": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "delivery_note_number": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "notes": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "recorded_by": {
                       "allOf": [
@@ -92726,7 +92717,8 @@
                     },
                     "void_reason": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "lines": {
                       "type": "array",
@@ -119859,21 +119851,13 @@
                       "readOnly": true
                     },
                     "resource": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "nullable": true,
-                      "readOnly": true
-                    },
-                    "resource_kind": {
                       "allOf": [
                         {
                           "type": "object",
                           "description": "(max nesting depth reached)"
                         }
                       ],
+                      "nullable": true,
                       "readOnly": true
                     },
                     "acquisition_price": {
@@ -119900,8 +119884,7 @@
                     "created_at",
                     "id",
                     "requisition_item",
-                    "resource",
-                    "resource_kind"
+                    "resource"
                   ]
                 }
               }
@@ -119923,7 +119906,6 @@
                 "id": 1,
                 "requisition_item": {},
                 "resource": {},
-                "resource_kind": {},
                 "acquisition_price": {
                   "type": null,
                   "description": null
@@ -120353,29 +120335,13 @@
                     "readOnly": true
                   },
                   "resource": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
-                    "nullable": true,
-                    "readOnly": true
-                  },
-                  "resource_kind": {
                     "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "acquisition_price": {
@@ -120414,8 +120380,7 @@
                   "created_at",
                   "id",
                   "requisition_item",
-                  "resource",
-                  "resource_kind"
+                  "resource"
                 ]
               }
             },
@@ -120428,7 +120393,6 @@
               "id": 1,
               "requisition_item": {},
               "resource": {},
-              "resource_kind": {},
               "acquisition_price": {
                 "amount": {},
                 "currency": {}
@@ -121343,7 +121307,8 @@
           "description": "",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -122184,7 +122149,8 @@
           "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -124501,7 +124467,8 @@
           "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -130721,7 +130688,8 @@
           "properties": {
             "returned_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "RFC 3339 with a UTC offset; a naive time is refused."
             },
             "document_ids": {
               "type": "array",
@@ -135826,7 +135794,8 @@
           "description": "Matches username or name.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -136975,7 +136944,8 @@
           "description": "Matches username or name.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -138618,6 +138588,7 @@
                     "reference_number": {
                       "type": "string",
                       "readOnly": true,
+                      "nullable": true,
                       "description": "Number printed on the document (invoice no., delivery note no., ...)."
                     },
                     "document_date": {
@@ -138628,9 +138599,10 @@
                     },
                     "description": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
-                    "original_filename": {
+                    "name": {
                       "type": "string",
                       "readOnly": true
                     },
@@ -138638,12 +138610,26 @@
                       "type": "string",
                       "readOnly": true
                     },
-                    "size": {
+                    "size_bytes": {
                       "type": "integer",
                       "readOnly": true
                     },
-                    "sha256": {
-                      "type": "string",
+                    "checksum": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "readOnly": true
                     },
                     "receipt": {
@@ -138674,10 +138660,6 @@
                       "format": "date-time",
                       "readOnly": true
                     },
-                    "is_voided": {
-                      "type": "boolean",
-                      "readOnly": true
-                    },
                     "voided_at": {
                       "type": "string",
                       "format": "date-time",
@@ -138696,7 +138678,8 @@
                     },
                     "void_reason": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "download_url": {
                       "type": "string",
@@ -138704,18 +138687,18 @@
                     }
                   },
                   "required": [
+                    "checksum",
                     "content_type",
                     "description",
                     "document_date",
                     "document_type",
                     "download_url",
                     "id",
-                    "is_voided",
-                    "original_filename",
+                    "name",
                     "receipt",
                     "reference_number",
-                    "sha256",
-                    "size",
+                    "size_bytes",
+                    "status",
                     "uploaded_at",
                     "uploaded_by",
                     "void_reason",
@@ -138744,17 +138727,17 @@
                 "reference_number": "string",
                 "document_date": "2026-10-20",
                 "description": "string",
-                "original_filename": "string",
+                "name": "string",
                 "content_type": "string",
-                "size": 1,
-                "sha256": "string",
+                "size_bytes": 1,
+                "checksum": {},
+                "status": {},
                 "receipt": {
                   "type": null,
                   "description": null
                 },
                 "uploaded_by": {},
                 "uploaded_at": "2026-10-20T12:00:00Z",
-                "is_voided": true,
                 "voided_at": "2026-10-20T12:00:00Z",
                 "voided_by": {},
                 "void_reason": "string",
@@ -139157,6 +139140,7 @@
                   "reference_number": {
                     "type": "string",
                     "readOnly": true,
+                    "nullable": true,
                     "description": "Number printed on the document (invoice no., delivery note no., ...)."
                   },
                   "document_date": {
@@ -139167,9 +139151,10 @@
                   },
                   "description": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
-                  "original_filename": {
+                  "name": {
                     "type": "string",
                     "readOnly": true
                   },
@@ -139177,12 +139162,26 @@
                     "type": "string",
                     "readOnly": true
                   },
-                  "size": {
+                  "size_bytes": {
                     "type": "integer",
                     "readOnly": true
                   },
-                  "sha256": {
-                    "type": "string",
+                  "checksum": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "receipt": {
@@ -139225,10 +139224,6 @@
                     "format": "date-time",
                     "readOnly": true
                   },
-                  "is_voided": {
-                    "type": "boolean",
-                    "readOnly": true
-                  },
                   "voided_at": {
                     "type": "string",
                     "format": "date-time",
@@ -139247,7 +139242,8 @@
                   },
                   "void_reason": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "download_url": {
                     "type": "string",
@@ -139255,18 +139251,18 @@
                   }
                 },
                 "required": [
+                  "checksum",
                   "content_type",
                   "description",
                   "document_date",
                   "document_type",
                   "download_url",
                   "id",
-                  "is_voided",
-                  "original_filename",
+                  "name",
                   "receipt",
                   "reference_number",
-                  "sha256",
-                  "size",
+                  "size_bytes",
+                  "status",
                   "uploaded_at",
                   "uploaded_by",
                   "void_reason",
@@ -139286,17 +139282,17 @@
               "reference_number": "string",
               "document_date": "2026-10-20",
               "description": "string",
-              "original_filename": "string",
+              "name": "string",
               "content_type": "string",
-              "size": 1,
-              "sha256": "string",
+              "size_bytes": 1,
+              "checksum": {},
+              "status": {},
               "receipt": {
                 "id": {},
                 "name": {}
               },
               "uploaded_by": {},
               "uploaded_at": "2026-10-20T12:00:00Z",
-              "is_voided": true,
               "voided_at": "2026-10-20T12:00:00Z",
               "voided_by": {},
               "void_reason": "string",
@@ -139772,6 +139768,7 @@
                   "reference_number": {
                     "type": "string",
                     "readOnly": true,
+                    "nullable": true,
                     "description": "Number printed on the document (invoice no., delivery note no., ...)."
                   },
                   "document_date": {
@@ -139782,9 +139779,10 @@
                   },
                   "description": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
-                  "original_filename": {
+                  "name": {
                     "type": "string",
                     "readOnly": true
                   },
@@ -139792,12 +139790,26 @@
                     "type": "string",
                     "readOnly": true
                   },
-                  "size": {
+                  "size_bytes": {
                     "type": "integer",
                     "readOnly": true
                   },
-                  "sha256": {
-                    "type": "string",
+                  "checksum": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "receipt": {
@@ -139840,10 +139852,6 @@
                     "format": "date-time",
                     "readOnly": true
                   },
-                  "is_voided": {
-                    "type": "boolean",
-                    "readOnly": true
-                  },
                   "voided_at": {
                     "type": "string",
                     "format": "date-time",
@@ -139862,7 +139870,8 @@
                   },
                   "void_reason": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "download_url": {
                     "type": "string",
@@ -139870,18 +139879,18 @@
                   }
                 },
                 "required": [
+                  "checksum",
                   "content_type",
                   "description",
                   "document_date",
                   "document_type",
                   "download_url",
                   "id",
-                  "is_voided",
-                  "original_filename",
+                  "name",
                   "receipt",
                   "reference_number",
-                  "sha256",
-                  "size",
+                  "size_bytes",
+                  "status",
                   "uploaded_at",
                   "uploaded_by",
                   "void_reason",
@@ -139901,17 +139910,17 @@
               "reference_number": "string",
               "document_date": "2026-10-20",
               "description": "string",
-              "original_filename": "string",
+              "name": "string",
               "content_type": "string",
-              "size": 1,
-              "sha256": "string",
+              "size_bytes": 1,
+              "checksum": {},
+              "status": {},
               "receipt": {
                 "id": {},
                 "name": {}
               },
               "uploaded_by": {},
               "uploaded_at": "2026-10-20T12:00:00Z",
-              "is_voided": true,
               "voided_at": "2026-10-20T12:00:00Z",
               "voided_by": {},
               "void_reason": "string",
@@ -141460,11 +141469,12 @@
                       "readOnly": true
                     },
                     "priority": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
                       "readOnly": true
                     },
@@ -141475,7 +141485,8 @@
                     },
                     "notes": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "quantity_accepted": {
                       "type": "integer",
@@ -141491,9 +141502,14 @@
                       "description": "Units closed as never coming."
                     },
                     "close_reason": {
-                      "type": "string",
-                      "readOnly": true,
-                      "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     },
                     "replaces_id": {
                       "type": "integer",
@@ -141584,7 +141600,7 @@
                 "quantity_accepted": 1,
                 "quantity_rejected": 1,
                 "quantity_closed": 1,
-                "close_reason": "string",
+                "close_reason": {},
                 "replaces_id": 1,
                 "replaced_by": [
                   {}
@@ -142076,19 +142092,12 @@
                     "readOnly": true
                   },
                   "priority": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "nullable": true,
                     "readOnly": true
                   },
@@ -142099,7 +142108,8 @@
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "quantity_accepted": {
                     "type": "integer",
@@ -142115,9 +142125,14 @@
                     "description": "Units closed as never coming."
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "replaces_id": {
                     "type": "integer",
@@ -142198,7 +142213,7 @@
               "quantity_accepted": 1,
               "quantity_rejected": 1,
               "quantity_closed": 1,
-              "close_reason": "string",
+              "close_reason": {},
               "replaces_id": 1,
               "replaced_by": [
                 1
@@ -142666,11 +142681,12 @@
                       "readOnly": true
                     },
                     "priority": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
                       "readOnly": true
                     },
@@ -142681,7 +142697,8 @@
                     },
                     "notes": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "quantity_accepted": {
                       "type": "integer",
@@ -142697,9 +142714,14 @@
                       "description": "Units closed as never coming."
                     },
                     "close_reason": {
-                      "type": "string",
-                      "readOnly": true,
-                      "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     },
                     "replaces_id": {
                       "type": "integer",
@@ -142783,7 +142805,7 @@
                 "quantity_accepted": 1,
                 "quantity_rejected": 1,
                 "quantity_closed": 1,
-                "close_reason": "string",
+                "close_reason": {},
                 "replaces_id": 1,
                 "replaced_by": [
                   {}
@@ -143240,19 +143262,12 @@
                     "readOnly": true
                   },
                   "priority": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "nullable": true,
                     "readOnly": true
                   },
@@ -143263,7 +143278,8 @@
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "quantity_accepted": {
                     "type": "integer",
@@ -143279,9 +143295,14 @@
                     "description": "Units closed as never coming."
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "replaces_id": {
                     "type": "integer",
@@ -143362,7 +143383,7 @@
               "quantity_accepted": 1,
               "quantity_rejected": 1,
               "quantity_closed": 1,
-              "close_reason": "string",
+              "close_reason": {},
               "replaces_id": 1,
               "replaced_by": [
                 1
@@ -143952,19 +143973,12 @@
                     "readOnly": true
                   },
                   "priority": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "nullable": true,
                     "readOnly": true
                   },
@@ -143975,7 +143989,8 @@
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "quantity_accepted": {
                     "type": "integer",
@@ -143991,9 +144006,14 @@
                     "description": "Units closed as never coming."
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "replaces_id": {
                     "type": "integer",
@@ -144074,7 +144094,7 @@
               "quantity_accepted": 1,
               "quantity_rejected": 1,
               "quantity_closed": 1,
-              "close_reason": "string",
+              "close_reason": {},
               "replaces_id": 1,
               "replaced_by": [
                 1
@@ -144534,19 +144554,12 @@
                     "readOnly": true
                   },
                   "priority": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "nullable": true,
                     "readOnly": true
                   },
@@ -144557,7 +144570,8 @@
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "quantity_accepted": {
                     "type": "integer",
@@ -144573,9 +144587,14 @@
                     "description": "Units closed as never coming."
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "replaces_id": {
                     "type": "integer",
@@ -144656,7 +144675,7 @@
               "quantity_accepted": 1,
               "quantity_rejected": 1,
               "quantity_closed": 1,
-              "close_reason": "string",
+              "close_reason": {},
               "replaces_id": 1,
               "replaced_by": [
                 1
@@ -147143,19 +147162,23 @@
                     "received_by_name": {
                       "type": "string",
                       "readOnly": true,
+                      "nullable": true,
                       "description": "Person who physically took delivery, if not the recording user."
                     },
                     "carrier": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "delivery_note_number": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "notes": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "recorded_by": {
                       "allOf": [
@@ -147194,7 +147217,8 @@
                     },
                     "void_reason": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "lines": {
                       "type": "array",
@@ -147600,7 +147624,8 @@
           "properties": {
             "received_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "RFC 3339 with a UTC offset; a naive time is refused."
             },
             "received_by_name": {
               "type": "string",
@@ -147752,19 +147777,23 @@
                   "received_by_name": {
                     "type": "string",
                     "readOnly": true,
+                    "nullable": true,
                     "description": "Person who physically took delivery, if not the recording user."
                   },
                   "carrier": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "delivery_note_number": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "recorded_by": {
                     "allOf": [
@@ -147803,7 +147832,8 @@
                   },
                   "void_reason": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "lines": {
                     "type": "array",
@@ -148431,19 +148461,23 @@
                   "received_by_name": {
                     "type": "string",
                     "readOnly": true,
+                    "nullable": true,
                     "description": "Person who physically took delivery, if not the recording user."
                   },
                   "carrier": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "delivery_note_number": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "recorded_by": {
                     "allOf": [
@@ -148482,7 +148516,8 @@
                   },
                   "void_reason": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "lines": {
                     "type": "array",
@@ -148945,19 +148980,23 @@
                   "received_by_name": {
                     "type": "string",
                     "readOnly": true,
+                    "nullable": true,
                     "description": "Person who physically took delivery, if not the recording user."
                   },
                   "carrier": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "delivery_note_number": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "recorded_by": {
                     "allOf": [
@@ -148996,7 +149035,8 @@
                   },
                   "void_reason": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "lines": {
                     "type": "array",
@@ -150067,11 +150107,13 @@
                     "reference": {
                       "type": "string",
                       "readOnly": true,
+                      "nullable": true,
                       "description": "Invoice, receipt, bank transaction, or refund reference."
                     },
                     "notes": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "created_at": {
                       "type": "string",
@@ -150479,7 +150521,8 @@
             },
             "settled_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "RFC 3339 with a UTC offset; a naive time is refused (audit E-20)."
             },
             "reference": {
               "type": "string",
@@ -150565,11 +150608,13 @@
                   "reference": {
                     "type": "string",
                     "readOnly": true,
+                    "nullable": true,
                     "description": "Invoice, receipt, bank transaction, or refund reference."
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "created_at": {
                     "type": "string",
@@ -161106,15 +161151,6 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "resource_kind": {
-                      "allOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ],
-                      "readOnly": true
-                    },
                     "resource": {
                       "allOf": [
                         {
@@ -161149,11 +161185,13 @@
                     },
                     "supplier": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "reference": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "cost": {
                       "allOf": [
@@ -161186,7 +161224,8 @@
                     },
                     "notes": {
                       "type": "string",
-                      "readOnly": true
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "created_at": {
                       "type": "string",
@@ -161210,7 +161249,6 @@
                     "notes",
                     "reference",
                     "resource",
-                    "resource_kind",
                     "room",
                     "start_date",
                     "supplier",
@@ -161234,7 +161272,6 @@
             "data": [
               {
                 "id": 1,
-                "resource_kind": {},
                 "resource": {},
                 "room": {},
                 "name": "string",
@@ -161690,15 +161727,6 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "resource_kind": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "readOnly": true
-                  },
                   "resource": {
                     "allOf": [
                       {
@@ -161733,11 +161761,13 @@
                   },
                   "supplier": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "reference": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "cost": {
                     "allOf": [
@@ -161770,7 +161800,8 @@
                   },
                   "notes": {
                     "type": "string",
-                    "readOnly": true
+                    "readOnly": true,
+                    "nullable": true
                   },
                   "created_at": {
                     "type": "string",
@@ -161794,7 +161825,6 @@
                   "notes",
                   "reference",
                   "resource",
-                  "resource_kind",
                   "room",
                   "start_date",
                   "supplier",
@@ -161809,7 +161839,6 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "resource_kind": {},
               "resource": {},
               "room": {},
               "name": "string",
@@ -162991,10 +163020,14 @@
                       "readOnly": true
                     },
                     "supplier": {
-                      "type": "string"
+                      "type": "string",
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "reference": {
-                      "type": "string"
+                      "type": "string",
+                      "readOnly": true,
+                      "nullable": true
                     },
                     "start_date": {
                       "type": "string",
@@ -163004,15 +163037,6 @@
                       "type": "string",
                       "format": "date",
                       "nullable": true
-                    },
-                    "resource_kind": {
-                      "allOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ],
-                      "readOnly": true
                     },
                     "resource": {
                       "allOf": [
@@ -163046,7 +163070,6 @@
                     "pending",
                     "reference",
                     "resource",
-                    "resource_kind",
                     "room",
                     "start_date",
                     "supplier"
@@ -163081,7 +163104,6 @@
                 "reference": "string",
                 "start_date": "2026-10-20",
                 "end_date": "2026-10-20",
-                "resource_kind": {},
                 "resource": {},
                 "room": {}
               }

@@ -278,10 +278,10 @@ class TestFinancialReportAPI:
 
         rows = admin_client.get("/api/labs/expenses/report/items").json()["data"]
         by_name = {item["name"]: item for item in rows}
-        assert by_name["CANalyzer Annual Fee"]["resource_kind"] == {"value": "license", "label": "License"}
-        assert by_name["CANalyzer Annual Fee"]["resource"] == {"id": lic.pk, "name": "CANalyzer Pro"}
+        assert "resource_kind" not in by_name["CANalyzer Annual Fee"]
+        assert by_name["CANalyzer Annual Fee"]["resource"] == {"id": lic.pk, "name": "CANalyzer Pro", "type": "license"}
         assert by_name["CANalyzer Annual Fee"]["room"] is None
-        assert by_name["Room Rent"]["resource_kind"] == {"value": "room", "label": "Room"}
+        assert by_name["Room Rent"]["resource"]["type"] == "room"
         assert by_name["Room Rent"]["room"] == {"id": room.id, "name": room.name}
 
         lic_resp = admin_client.get("/api/labs/expenses/report", {"resource_kind": "license", "resource_id": lic.pk})

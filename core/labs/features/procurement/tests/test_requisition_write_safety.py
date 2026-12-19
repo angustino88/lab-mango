@@ -31,7 +31,11 @@ def create(client, **headers):
 
 
 def settle(client, rid, kind, amount, **headers):
-    body = {"transaction_type": kind, "total": {"amount": amount, "currency": "EUR"}, "settled_at": "2026-12-02"}
+    body = {
+        "transaction_type": kind,
+        "total": {"amount": amount, "currency": "EUR"},
+        "settled_at": "2026-12-02T09:00:00+07:00",
+    }
     return client.post(f"{ROOT}/{rid}/transactions", body, format="json", **headers)
 
 

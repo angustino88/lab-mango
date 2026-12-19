@@ -8,6 +8,7 @@ from core.common.api.money import MoneyField
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
+from core.labs.features.base.blank_as_null import BlankAsNullMixin
 from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.features.currencies.public import get_default_currency
 from core.labs.models import Expense, ExpensePayment, PaymentTransactionType
@@ -82,6 +83,14 @@ class ExpenseCreateSerializer(ExpenseWriteSerializer):
         fields = ("resource_kind", "resource_id") + ExpenseWriteSerializer.Meta.fields
 
 
+class ExpenseResourceReferenceSerializer(serializers.Serializer):
+    """The resource an expense belongs to: ``{id, name, type}`` (REL-13)."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    type = serializers.ChoiceField(choices=[value for value, _ in RESOURCE_KIND_CHOICES])
+
+
 def _resource_label(obj: Expense) -> str:
     resource = obj.resource
     if resource is not None:
@@ -92,14 +101,13 @@ def _resource_label(obj: Expense) -> str:
     return f"{kind.capitalize()} #{obj.resource_id}"
 
 
-class ExpenseSerializer(AppModelSerializer):
+class ExpenseSerializer(BlankAsNullMixin, AppModelSerializer):
     """Read shape for expenses."""
 
     expense_type = choice_field(EXPENSE_TYPE_CHOICES)
     billing_period = choice_field(BILLING_PERIOD_CHOICES)
     start_date = serializers.DateField(source="valid_from", read_only=True)
     end_date = serializers.DateField(source="valid_until", read_only=True, allow_null=True)
-    resource_kind = serializers.SerializerMethodField(read_only=True)
     resource = serializers.SerializerMethodField(read_only=True)
     room = serializers.SerializerMethodField(read_only=True)
     cost = MoneyField(read_only=True)
@@ -107,19 +115,16 @@ class ExpenseSerializer(AppModelSerializer):
     class Meta:
         model = Expense
         fields = (
-            "id", "resource_kind", "resource", "room", "name", "expense_type", "supplier", "reference", "cost",
+            "id", "resource", "room", "name", "expense_type", "supplier", "reference", "cost",
             "billing_period", "start_date", "end_date", "notes",
             "created_at", "updated_at",
         )
         read_only_fields = fields
 
-    @extend_schema_field(ChoiceSerializer)
-    def get_resource_kind(self, obj: Expense) -> dict[str, str] | None:
-        return to_choice(obj.resource_type.model, RESOURCE_KIND_CHOICES)
-
-    @extend_schema_field(NamedReferenceSerializer)
+    @extend_schema_field(ExpenseResourceReferenceSerializer)
     def get_resource(self, obj: Expense) -> dict[str, int | str]:
-        return {"id": obj.resource_id, "name": _resource_label(obj)}
+        """One polymorphic reference with its kind as ``type`` (REL-13, audit E-14)."""
+        return {"id": obj.resource_id, "name": _resource_label(obj), "type": obj.resource_type.model}
 
     @extend_schema_field(NamedReferenceSerializer(allow_null=True))
     def get_room(self, obj: Expense) -> dict[str, int | str] | None:
@@ -140,7 +145,7 @@ class ExpensePaymentWriteSerializer(serializers.ModelSerializer):
         fields = ("transaction_type", "total", "paid_date", "reference", "notes")
 
 
-class ExpensePaymentSerializer(AppModelSerializer):
+class ExpensePaymentSerializer(BlankAsNullMixin, AppModelSerializer):
     """Read shape for payments; ``paid_date`` is a calendar date (NAM-3)."""
 
     transaction_type = choice_field(PaymentTransactionType.choices)
@@ -272,7 +277,7 @@ class FinancialReportItemsQuerySerializer(FinancialReportQuerySerializer, PageNu
 
 
 @embedded_resource
-class FinancialReportItemSerializer(serializers.Serializer):
+class FinancialReportItemSerializer(BlankAsNullMixin, serializers.Serializer):
     """One expense row of the report (REL-15), from ``list_financial_report_items``."""
 
     id = serializers.IntegerField()
@@ -283,21 +288,20 @@ class FinancialReportItemSerializer(serializers.Serializer):
     pending = MoneyField(amount="pending", read_only=True)
     payment_status = choice_field(PAYMENT_STATUS_CHOICES)
     billing_period = choice_field(BILLING_PERIOD_CHOICES)
-    supplier = serializers.CharField(allow_blank=True)
-    reference = serializers.CharField(allow_blank=True)
+    supplier = serializers.CharField(read_only=True)
+    reference = serializers.CharField(read_only=True)
     start_date = serializers.DateField(source="valid_from")
     end_date = serializers.DateField(source="valid_until", allow_null=True)
-    resource_kind = serializers.SerializerMethodField()
     resource = serializers.SerializerMethodField()
     room = serializers.SerializerMethodField()
 
-    @extend_schema_field(ChoiceSerializer)
-    def get_resource_kind(self, obj: Expense) -> dict[str, str] | None:
-        return to_choice(obj.resource_type.model, RESOURCE_KIND_CHOICES)
+    class Meta:
+        model = Expense  # BlankAsNullMixin reads which text fields may be blank
 
-    @extend_schema_field(NamedReferenceSerializer)
+    @extend_schema_field(ExpenseResourceReferenceSerializer)
     def get_resource(self, obj: Expense) -> dict[str, int | str]:
-        return {"id": obj.resource_id, "name": _resource_label(obj)}
+        """One polymorphic reference with its kind as ``type`` (REL-13, audit E-14)."""
+        return {"id": obj.resource_id, "name": _resource_label(obj), "type": obj.resource_type.model}
 
     @extend_schema_field(NamedReferenceSerializer(allow_null=True))
     def get_room(self, obj: Expense) -> dict[str, int | str] | None:

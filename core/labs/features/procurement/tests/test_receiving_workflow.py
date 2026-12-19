@@ -277,7 +277,7 @@ def test_document_download_verifies_its_fingerprint(client):
     ok = client.get(document["download_url"])
     assert ok.status_code == 200
     assert b"".join(ok.streaming_content) == PDF
-    assert ok["X-Content-SHA256"] == document["sha256"]
+    assert ok["X-Content-SHA256"] == document["checksum"]["value"]
     # Served as an opaque, uncached attachment (E-04).
     assert ok["Content-Type"] == "application/octet-stream"
     assert ok["Cache-Control"] == "private, no-store"
@@ -344,7 +344,7 @@ def test_void_document_requires_reason_and_protects_sole_receipt_evidence(client
         format="json",
     )
     assert voided.status_code == 200, voided.content
-    assert voided.json()["data"]["is_voided"] is True
+    assert voided.json()["data"]["status"]["value"] == "voided"
     listed = client.get(f"{BASE}/{requisition_id}/documents").json()["data"]
     assert {document_id, spare, correction, spare_note} <= {row["id"] for row in listed}  # voided ones stay visible
 

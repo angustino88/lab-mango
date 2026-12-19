@@ -25602,7 +25602,8 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             }
           },
           {
@@ -34275,7 +34276,8 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             }
           },
           {
@@ -34534,7 +34536,8 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
             "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
           },
@@ -36656,7 +36659,8 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
             "description": "Matches username or name."
           },
@@ -36952,7 +36956,8 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
             "description": "Matches username or name."
           },
@@ -40187,7 +40192,8 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
             "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
           },
@@ -61458,6 +61464,13 @@
           "data"
         ]
       },
+      "AlgorithmEnum": {
+        "enum": [
+          "sha256"
+        ],
+        "type": "string",
+        "description": "* `sha256` - sha256"
+      },
       "AllResourceAuditListSerializersResourceAuditItemPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -79438,18 +79451,10 @@
             "type": "integer",
             "readOnly": true
           },
-          "resource_kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Choice"
-              }
-            ],
-            "readOnly": true
-          },
           "resource": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/ExpenseResourceReference"
               }
             ],
             "readOnly": true
@@ -79477,11 +79482,13 @@
           },
           "supplier": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "reference": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "cost": {
             "allOf": [
@@ -79512,7 +79519,8 @@
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "created_at": {
             "type": "string",
@@ -79536,7 +79544,6 @@
           "notes",
           "reference",
           "resource",
-          "resource_kind",
           "room",
           "start_date",
           "supplier",
@@ -79701,11 +79708,13 @@
           },
           "reference": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "created_at": {
             "type": "string",
@@ -79834,6 +79843,37 @@
           "paid_date",
           "total"
         ]
+      },
+      "ExpenseResourceReference": {
+        "type": "object",
+        "description": "The resource an expense belongs to: ``{id, name, type}`` (REL-13).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ExpenseResourceReferenceTypeEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
+      "ExpenseResourceReferenceTypeEnum": {
+        "enum": [
+          "room",
+          "station",
+          "bench",
+          "equipment",
+          "license"
+        ],
+        "type": "string",
+        "description": "* `room` - room\n* `station` - station\n* `bench` - bench\n* `equipment` - equipment\n* `license` - license"
       },
       "ExpenseSerializersExpenseDetailResponse": {
         "type": "object",
@@ -80353,10 +80393,14 @@
             "readOnly": true
           },
           "supplier": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
           },
           "reference": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
           },
           "start_date": {
             "type": "string",
@@ -80367,18 +80411,10 @@
             "format": "date",
             "nullable": true
           },
-          "resource_kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Choice"
-              }
-            ],
-            "readOnly": true
-          },
           "resource": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/ExpenseResourceReference"
               }
             ],
             "readOnly": true
@@ -80405,7 +80441,6 @@
           "pending",
           "reference",
           "resource",
-          "resource_kind",
           "room",
           "start_date",
           "supplier"
@@ -81085,19 +81120,23 @@
           "received_by_name": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "Person who physically took delivery, if not the recording user."
           },
           "carrier": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "delivery_note_number": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "recorded_by": {
             "allOf": [
@@ -81134,7 +81173,8 @@
           },
           "void_reason": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "lines": {
             "type": "array",
@@ -81191,7 +81231,8 @@
         "properties": {
           "received_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused."
           },
           "received_by_name": {
             "type": "string",
@@ -81273,7 +81314,8 @@
           },
           "condition_notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "discrepancy": {
             "allOf": [
@@ -81286,6 +81328,7 @@
           "received_description": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "What actually arrived (brand, model, specification) when it differs from the ordered line."
           }
         },
@@ -81441,19 +81484,23 @@
           "received_by_name": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "Person who physically took delivery, if not the recording user."
           },
           "carrier": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "delivery_note_number": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "recorded_by": {
             "allOf": [
@@ -81490,7 +81537,8 @@
           },
           "void_reason": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "lines": {
             "type": "array",
@@ -88075,7 +88123,8 @@
         "properties": {
           "returned_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused."
           },
           "document_ids": {
             "type": "array",
@@ -92263,6 +92312,26 @@
           "value"
         ]
       },
+      "PolymorphicReference": {
+        "type": "object",
+        "description": "A relation to one of several resource kinds: ``{id, name, type}`` (REL-13).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/Type97aEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
       "PowerFeedEnum": {
         "enum": [
           "none",
@@ -94339,6 +94408,7 @@
           "reference_number": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "Number printed on the document (invoice no., delivery note no., ...)."
           },
           "document_date": {
@@ -94349,9 +94419,10 @@
           },
           "description": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
-          "original_filename": {
+          "name": {
             "type": "string",
             "readOnly": true
           },
@@ -94359,12 +94430,24 @@
             "type": "string",
             "readOnly": true
           },
-          "size": {
+          "size_bytes": {
             "type": "integer",
             "readOnly": true
           },
-          "sha256": {
-            "type": "string",
+          "checksum": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/_Checksum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "readOnly": true
           },
           "receipt": {
@@ -94398,10 +94481,6 @@
             "format": "date-time",
             "readOnly": true
           },
-          "is_voided": {
-            "type": "boolean",
-            "readOnly": true
-          },
           "voided_at": {
             "type": "string",
             "format": "date-time",
@@ -94419,7 +94498,8 @@
           },
           "void_reason": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "download_url": {
             "type": "string",
@@ -94427,18 +94507,18 @@
           }
         },
         "required": [
+          "checksum",
           "content_type",
           "description",
           "document_date",
           "document_type",
           "download_url",
           "id",
-          "is_voided",
-          "original_filename",
+          "name",
           "receipt",
           "reference_number",
-          "sha256",
-          "size",
+          "size_bytes",
+          "status",
           "uploaded_at",
           "uploaded_by",
           "void_reason",
@@ -94940,17 +95020,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -94961,7 +95035,8 @@
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "quantity_accepted": {
             "type": "integer",
@@ -94977,9 +95052,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -95153,17 +95232,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -95174,7 +95247,8 @@
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "quantity_accepted": {
             "type": "integer",
@@ -95190,9 +95264,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -95273,26 +95351,12 @@
             "readOnly": true
           },
           "resource": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "nullable": true,
-            "readOnly": true
-          },
-          "resource_kind": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Choice"
+                "$ref": "#/components/schemas/PolymorphicReference"
               }
             ],
+            "nullable": true,
             "readOnly": true
           },
           "acquisition_price": {
@@ -95325,8 +95389,7 @@
           "created_at",
           "id",
           "requisition_item",
-          "resource",
-          "resource_kind"
+          "resource"
         ]
       },
       "RequisitionItemResourceCreate": {
@@ -95336,7 +95399,7 @@
           "resource_kind": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionItemResourceCreateResourceKindEnum"
+                "$ref": "#/components/schemas/ResourceKind97aEnum"
               }
             ],
             "writeOnly": true,
@@ -95360,16 +95423,6 @@
           "resource_id",
           "resource_kind"
         ]
-      },
-      "RequisitionItemResourceCreateResourceKindEnum": {
-        "enum": [
-          "bench",
-          "equipment",
-          "license",
-          "station"
-        ],
-        "type": "string",
-        "description": "* `bench` - bench\n* `equipment` - equipment\n* `license` - license\n* `station` - station"
       },
       "RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponse": {
         "type": "object",
@@ -95864,17 +95917,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -95885,7 +95932,8 @@
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "quantity_accepted": {
             "type": "integer",
@@ -95901,9 +95949,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -96100,11 +96152,13 @@
           "reference": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "Invoice, receipt, bank transaction, or refund reference."
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "created_at": {
             "type": "string",
@@ -96214,7 +96268,8 @@
           },
           "settled_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused (audit E-20)."
           },
           "reference": {
             "type": "string",
@@ -96474,6 +96529,16 @@
         "required": [
           "file"
         ]
+      },
+      "ResourceKind97aEnum": {
+        "enum": [
+          "bench",
+          "equipment",
+          "license",
+          "station"
+        ],
+        "type": "string",
+        "description": "* `bench` - bench\n* `equipment` - equipment\n* `license` - license\n* `station` - station"
       },
       "ResourceLastAudit": {
         "type": "object",
@@ -106120,6 +106185,16 @@
         "type": "string",
         "description": "* `payment` - Payment\n* `refund` - Refund"
       },
+      "Type97aEnum": {
+        "enum": [
+          "bench",
+          "equipment",
+          "license",
+          "station"
+        ],
+        "type": "string",
+        "description": "* `bench` - bench\n* `equipment` - equipment\n* `license` - license\n* `station` - station"
+      },
       "UnreadCount": {
         "type": "object",
         "properties": {
@@ -107335,6 +107410,21 @@
         ],
         "type": "string",
         "description": "* `cold_aisle` - Cold aisle containment\n* `hot_aisle` - Hot aisle containment\n* `ambient` - Ambient room zone"
+      },
+      "_Checksum": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "$ref": "#/components/schemas/AlgorithmEnum"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "value"
+        ]
       }
     },
     "securitySchemes": {

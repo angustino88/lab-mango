@@ -1330,13 +1330,9 @@ components:
         id:
           type: integer
           readOnly: true
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         resource:
           allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
+          - $ref: '#/components/schemas/ExpenseResourceReference'
           readOnly: true
         room:
           allOf:
@@ -1353,9 +1349,11 @@ components:
         supplier:
           type: string
           readOnly: true
+          nullable: true
         reference:
           type: string
           readOnly: true
+          nullable: true
         cost:
           allOf:
           - $ref: '#/components/schemas/Money'
@@ -1376,6 +1374,7 @@ components:
         notes:
           type: string
           readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -1395,7 +1394,6 @@ components:
       - notes
       - reference
       - resource
-      - resource_kind
       - room
       - start_date
       - supplier
@@ -1524,9 +1522,11 @@ components:
         reference:
           type: string
           readOnly: true
+          nullable: true
         notes:
           type: string
           readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -1618,6 +1618,37 @@ components:
       required:
       - paid_date
       - total
+    ExpenseResourceReference:
+      type: object
+      description: 'The resource an expense belongs to: ``{id, name, type}`` (REL-13).'
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/ExpenseResourceReferenceTypeEnum'
+      required:
+      - id
+      - name
+      - type
+    ExpenseResourceReferenceTypeEnum:
+      enum:
+      - room
+      - station
+      - bench
+      - equipment
+      - license
+      type: string
+      description: '* `room` - room
+
+        * `station` - station
+
+        * `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license'
     ExpenseSerializersExpenseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -1725,8 +1756,12 @@ components:
           readOnly: true
         supplier:
           type: string
+          readOnly: true
+          nullable: true
         reference:
           type: string
+          readOnly: true
+          nullable: true
         start_date:
           type: string
           format: date
@@ -1734,13 +1769,9 @@ components:
           type: string
           format: date
           nullable: true
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         resource:
           allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
+          - $ref: '#/components/schemas/ExpenseResourceReference'
           readOnly: true
         room:
           allOf:
@@ -1759,7 +1790,6 @@ components:
       - pending
       - reference
       - resource
-      - resource_kind
       - room
       - start_date
       - supplier
