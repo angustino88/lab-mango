@@ -7,7 +7,7 @@
 30d8fbf18c9f1dfa6621096bf93b3ee455b29172:core/service_desk/tests/test_commands.py:generic-api-key:94
 cbfd46eef8e5bed4384c0e48a404f9005f16662e:core/support_desk/tests/test_commands.py:generic-api-key:89
 cbfd46eef8e5bed4384c0e48a404f9005f16662e:core/support_desk/tests/test_commands.py:generic-api-key:94
-# Layer-direction text ("api -> application/queries -> models") in a docstring and an example config.
+# Layer-direction text (the import order of the feature layers) in a docstring and an example config.
 cbfd46eef8e5bed4384c0e48a404f9005f16662e:core/labs/features/equipment/tests/test_public_boundary.py:generic-api-key:210
 cbfd46eef8e5bed4384c0e48a404f9005f16662e:docs/ai-team/templates/importlinter.example.ini:generic-api-key:34
 # Type annotations of a dataclass in the agent stub (field names, no values).

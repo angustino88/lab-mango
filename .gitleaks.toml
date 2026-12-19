@@ -15,3 +15,7 @@ condition = "AND"
 paths = ['''^core/labs/features/visual_models/tests/room_level_sha256\.json$''']
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{64}$''']
+
+[[allowlists]]
+description = "The ignore file describes reviewed findings; it holds fingerprints and reasons, never values"
+paths = ['''^\.gitleaksignore$''']
