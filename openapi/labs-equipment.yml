@@ -9203,6 +9203,14 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        calibration_interval_months:
+          type: integer
+          maximum: 120
+          minimum: 1
+          nullable: true
+          description: 'How often the unit is calibrated; proposes the next due date
+            when a calibration is recorded. Empty: calibrated when needed. Only set
+            while calibration is required.'
         lifecycle_state:
           allOf:
           - $ref: '#/components/schemas/EquipmentLifecycleStateEnum'
@@ -9409,6 +9417,12 @@ components:
         is_calibration_required:
           type: boolean
           readOnly: true
+        calibration_interval_months:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Months between calibrations; null when calibrated only when
+            needed or not required.
         last_calibrated_at:
           type: string
           format: date-time
@@ -9530,6 +9544,7 @@ components:
       required:
       - acquisition_price
       - activity
+      - calibration_interval_months
       - calibration_status
       - category
       - channels
@@ -10169,6 +10184,12 @@ components:
         is_calibration_required:
           type: boolean
           readOnly: true
+        calibration_interval_months:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Months between calibrations; null when calibrated only when
+            needed or not required.
         last_calibrated_at:
           type: string
           format: date-time
@@ -10281,6 +10302,7 @@ components:
           nullable: true
       required:
       - acquisition_price
+      - calibration_interval_months
       - calibration_status
       - category
       - channels
@@ -12931,6 +12953,14 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        calibration_interval_months:
+          type: integer
+          maximum: 120
+          minimum: 1
+          nullable: true
+          description: 'How often the unit is calibrated; proposes the next due date
+            when a calibration is recorded. Empty: calibrated when needed. Only set
+            while calibration is required.'
         mac_address:
           oneOf:
           - type: string

@@ -128,7 +128,7 @@ The full design and its rationale are in `docs/proposals/equipment-management-re
   Create and update refuse a typed field the category does not use (422). Moving a unit to another category is
   refused while it still holds a value the new category does not use.
 - `EquipmentCategory` flags, checked by the commands: `bookable` (lend and reserve), `placeable_on_bench`
-  (bench assignment), `calibratable` (`calibration_required` allowed), `monitored` (computing profile, agent,
+  (bench assignment), `calibratable` (`calibration_required` and `calibration_interval_months` allowed), `monitored` (computing profile, agent,
   activity). Seeded categories: all flags on except `monitored`, which is on for Computing only.
 - `ComputingProfile` (`core.labs.models`): one-to-one with `Equipment`, primary key = equipment id,
   `related_name="computing_profile"`. Columns `hostname`, `ip_address`, `os_name`, `disk_usage`, `system_info`,
