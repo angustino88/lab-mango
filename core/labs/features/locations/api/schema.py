@@ -27,7 +27,12 @@ def operation(
         if many
         else ResponseContract.success(name, payload)
     )
-    responses = {"not_found": ResponseContract.not_found()}
+    # Every location route needs a signed-in Labs role (DOC-2): 401 without a session, 403 without the role.
+    responses = {
+        "unauthorized": ResponseContract.unauthorized(),
+        "forbidden": ResponseContract.forbidden(),
+        "not_found": ResponseContract.not_found(),
+    }
     if many and query is not None:
         responses["bad_request"] = ResponseContract.bad_request()
     if request is not None and bad_request:

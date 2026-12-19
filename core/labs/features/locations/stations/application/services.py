@@ -12,6 +12,7 @@ from django.core.exceptions import ValidationError
 
 from core.common.db.transactions import apply_fields, atomic_command
 from core.labs.features.base.immutable import drop_unchanged_immutable_fields
+from core.labs.features.base.references import does_not_exist, require_existing_references
 from core.labs.features.equipment.public import (
     close_placements_for_location,
     highest_rack_unit,
@@ -72,6 +73,8 @@ STATION_WRITE_FIELDS = (
     "utilities",
     "safety_classification",
 )
+# Relation inputs checked for REL-10 before the save; room and slot are checked where they are locked.
+STATION_REFERENCE_FIELDS = ("department_id", "group_id", "owner_id", "type_id")
 PLACEMENT_FIELDS = ("room_id", "slot_id", "position", "orientation_degrees")
 SLOT_WRITE_FIELDS = (
     "position_index",
@@ -103,7 +106,8 @@ def _lock_rooms(room_ids):
     ids = sorted({pk for pk in room_ids if pk is not None})
     rooms = {room.pk: room for room in Room.all_objects.select_for_update().filter(pk__in=ids).order_by("pk")}
     if set(ids) != rooms.keys():
-        raise Room.DoesNotExist
+        # Only a requested room can be missing: a station's current room is kept by its foreign key.
+        raise does_not_exist("room_id", "Select an existing room.")
     return rooms
 
 
@@ -144,11 +148,11 @@ def _placement(station, rooms, *, old_slot_id, actor, footprint_changed=True):
     ids = sorted({pk for pk in (old_slot_id, station.slot_id) if pk is not None})
     slots = {slot.pk: slot for slot in RoomSlot.objects.select_for_update().filter(pk__in=ids).order_by("pk")}
     if set(ids) != slots.keys():
-        raise RoomSlot.DoesNotExist
+        raise does_not_exist("slot_id", "Select an existing room slot.")
     if station.room_id is not None:
         room = rooms[station.room_id]
         if room.deleted_at is not None:
-            raise Room.DoesNotExist
+            raise does_not_exist("room_id", "Select an existing room.")
         if room.lifecycle_status == ResourceLifecycleStatus.RETIRED:
             raise LocationConflict("The room is retired.")
         station.room = room
@@ -179,6 +183,7 @@ def create_station(*, actor, **data):
     """
     station = Station()
     _apply(station, data, STATION_WRITE_FIELDS)
+    require_existing_references(Station, data, STATION_REFERENCE_FIELDS)
     _default_rack_units(station)
     rooms = _lock_rooms((station.room_id,))
     station = _placement(station, rooms, old_slot_id=None, actor=actor)
@@ -194,6 +199,7 @@ def update_station(*, station_id, actor, **data):
     old_footprint = tuple(getattr(station, field) for field in FOOTPRINT_FIELDS)
     data = drop_unchanged_immutable_fields(station, data)
     _apply(station, data, STATION_WRITE_FIELDS)
+    require_existing_references(Station, data, STATION_REFERENCE_FIELDS)
     footprint_changed = tuple(getattr(station, field) for field in FOOTPRINT_FIELDS) != old_footprint
     if "type_id" in data and "rack_units" not in data:
         _default_rack_units(station)

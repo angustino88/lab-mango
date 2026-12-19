@@ -9,10 +9,11 @@ from django.http import FileResponse, Http404
 from drf_api_contracts import ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import BaseParser, FormParser, MultiPartParser
 
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PAGE_QUERY_PARAMS, with_page_query
+from core.common.api.strict_json import StrictObjectJSONParser
 from core.labs.features.base import CommandAPIView, operation
 from core.labs.features.maintenance import queries
 from core.labs.features.maintenance.application import (
@@ -33,7 +34,10 @@ from .serializers import (
 
 
 class ServiceRecordAPIView(AppListAPIView, CommandAPIView):
+    """JSON writes take one strict JSON object; the certificate upload keeps multipart."""
+
     schema_tags = ("Maintenance",)
+    parser_classes: list[type[BaseParser]] = [StrictObjectJSONParser]
 
 
 def _project(record):

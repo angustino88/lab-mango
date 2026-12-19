@@ -1025,7 +1025,8 @@ paths:
   /api/labs/rooms:
     get:
       operationId: labs_rooms_retrieve
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: query
         name: access_policy
@@ -1131,6 +1132,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomListSerializersRoomPaginatedResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1146,18 +1159,13 @@ paths:
       summary: Get Rooms
     post:
       operationId: labs_rooms_create
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       tags:
       - Rooms
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RoomCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RoomCreate'
         required: true
@@ -1170,6 +1178,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomCreateSerializersRoomDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1199,7 +1219,8 @@ paths:
   /api/labs/rooms/{room_id}:
     get:
       operationId: labs_rooms_retrieve_by_room_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: room_id
@@ -1218,6 +1239,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomDetailSerializersRoomDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1227,7 +1260,8 @@ paths:
       summary: Get Rooms by Room ID
     put:
       operationId: labs_rooms_update_by_room_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: room_id
@@ -1241,12 +1275,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomUpdate'
         required: true
       security:
       - jwtAuth: []
@@ -1257,6 +1285,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomReplaceSerializersRoomDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1285,7 +1325,8 @@ paths:
       summary: Update Rooms by Room ID
     patch:
       operationId: labs_rooms_partial_update_by_room_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: room_id
@@ -1299,12 +1340,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedRoomUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedRoomUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedRoomUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1314,6 +1349,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomUpdateSerializersRoomDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1342,7 +1389,8 @@ paths:
       summary: Update Rooms by Room ID
     delete:
       operationId: labs_rooms_destroy_by_room_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: room_id
@@ -1357,6 +1405,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1382,12 +1442,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomLifecycleWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomLifecycleWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomLifecycleWrite'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1397,6 +1451,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomLifecycleChangeSerializersRoomDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1441,12 +1507,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomForceDelete'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomForceDelete'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomForceDelete'
         required: true
       security:
       - jwtAuth: []
@@ -1457,6 +1517,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomForceDeletedSerializersRoomForceDeleteResultDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1486,7 +1558,8 @@ paths:
   /api/labs/rooms/{room_id}/actions/generate-slots:
     post:
       operationId: labs_rooms_actions_generate_slots_create_by_room_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: room_id
@@ -1504,6 +1577,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomSlotGenerateSerializersRoomSlotPaginatedResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1536,12 +1621,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomSlotPlace'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomSlotPlace'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomSlotPlace'
         required: true
       security:
       - jwtAuth: []
@@ -1552,6 +1631,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomSlotPlaceSerializersRoomSlotListResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1581,7 +1672,8 @@ paths:
   /api/labs/rooms/{room_id}/history:
     get:
       operationId: labs_rooms_history_retrieve_by_room_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: query
         name: page
@@ -1610,6 +1702,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomHistorySerializersRoomStatusRecordPaginatedResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1741,7 +1845,8 @@ paths:
   /api/labs/rooms/{room_id}/observations:
     get:
       operationId: labs_rooms_observations_retrieve_by_room_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: query
         name: page
@@ -1771,6 +1876,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomObservationListSerializersRoomObservationPaginatedResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1786,7 +1903,8 @@ paths:
       summary: Get Rooms Observations by Room ID
     post:
       operationId: labs_rooms_observations_create_by_room_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: room_id
@@ -1800,12 +1918,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomObservationWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomObservationWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomObservationWrite'
         required: true
       security:
       - jwtAuth: []
@@ -1816,6 +1928,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomObservationCreateSerializersRoomObservationDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1903,7 +2027,8 @@ paths:
   /api/labs/rooms/{room_id}/slots:
     get:
       operationId: labs_rooms_slots_retrieve_by_room_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: query
         name: page
@@ -1932,6 +2057,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomSlotListSerializersRoomSlotPaginatedResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1973,6 +2110,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomSlotReleaseSerializersRoomSlotDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2003,12 +2152,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomSlotReserve'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomSlotReserve'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomSlotReserve'
         required: true
       security:
       - jwtAuth: []
@@ -2019,6 +2162,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomSlotReserveSerializersRoomSlotDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2072,6 +2227,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoomFiltersFilteringFilterMetadataDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2177,7 +2344,8 @@ paths:
   /api/labs/station-types:
     get:
       operationId: labs_station_types_retrieve
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: query
         name: page
@@ -2202,6 +2370,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationTypeListSerializersStationTypePaginatedResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2217,18 +2397,13 @@ paths:
       summary: Get Station Types
     post:
       operationId: labs_station_types_create
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       tags:
       - Stations
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/StationTypeWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationTypeWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/StationTypeWrite'
         required: true
@@ -2241,6 +2416,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationTypeCreateSerializersStationTypeDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2270,7 +2457,8 @@ paths:
   /api/labs/station-types/{type_id}:
     get:
       operationId: labs_station_types_retrieve_by_type_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: type_id
@@ -2289,6 +2477,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationTypeDetailSerializersStationTypeDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2298,7 +2498,8 @@ paths:
       summary: Get Station Types by Type ID
     patch:
       operationId: labs_station_types_partial_update_by_type_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: type_id
@@ -2312,12 +2513,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedStationTypeWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationTypeWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedStationTypeWrite'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2327,6 +2522,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationTypeUpdateSerializersStationTypeDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2355,7 +2562,8 @@ paths:
       summary: Update Station Types by Type ID
     delete:
       operationId: labs_station_types_destroy_by_type_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: type_id
@@ -2370,6 +2578,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2435,7 +2655,8 @@ paths:
   /api/labs/stations:
     get:
       operationId: labs_stations_retrieve
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: query
         name: access_policy
@@ -2535,6 +2756,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationListSerializersStationPaginatedResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2550,18 +2783,13 @@ paths:
       summary: Get Stations
     post:
       operationId: labs_stations_create
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       tags:
       - Stations
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/StationCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/StationCreate'
         required: true
@@ -2574,6 +2802,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationCreateSerializersStationDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2603,7 +2843,8 @@ paths:
   /api/labs/stations/{station_id}:
     get:
       operationId: labs_stations_retrieve_by_station_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: station_id
@@ -2622,6 +2863,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationDetailSerializersStationDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2631,7 +2884,8 @@ paths:
       summary: Get Stations by Station ID
     put:
       operationId: labs_stations_update_by_station_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: station_id
@@ -2645,12 +2899,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationUpdate'
         required: true
       security:
       - jwtAuth: []
@@ -2661,6 +2909,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationReplaceSerializersStationDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2689,7 +2949,8 @@ paths:
       summary: Update Stations by Station ID
     patch:
       operationId: labs_stations_partial_update_by_station_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: station_id
@@ -2703,12 +2964,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedStationUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedStationUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2718,6 +2973,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationUpdateSerializersStationDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2746,7 +3013,8 @@ paths:
       summary: Update Stations by Station ID
     delete:
       operationId: labs_stations_destroy_by_station_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: station_id
@@ -2761,6 +3029,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2786,12 +3066,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationLifecycleWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationLifecycleWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationLifecycleWrite'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2801,6 +3075,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationLifecycleChangeSerializersStationDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2845,12 +3131,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationForceDelete'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationForceDelete'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationForceDelete'
         required: true
       security:
       - jwtAuth: []
@@ -2861,6 +3141,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationForceDeletedSerializersStationForceDeleteResultDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2890,7 +3182,8 @@ paths:
   /api/labs/stations/{station_id}/actions/place:
     post:
       operationId: labs_stations_actions_place_create_by_station_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: station_id
@@ -2904,12 +3197,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationPlacement'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationPlacement'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationPlacement'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2919,6 +3206,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationPlaceActionSerializersStationDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2947,7 +3246,8 @@ paths:
       summary: Place Stations by Station ID
     patch:
       operationId: labs_stations_actions_place_partial_update_by_station_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: station_id
@@ -2961,12 +3261,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedStationPlacement'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationPlacement'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedStationPlacement'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2976,6 +3270,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationPlacementSerializersStationDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3005,7 +3311,8 @@ paths:
   /api/labs/stations/{station_id}/history:
     get:
       operationId: labs_stations_history_retrieve_by_station_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: query
         name: page
@@ -3034,6 +3341,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationHistorySerializersStationStatusRecordPaginatedResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3165,7 +3484,8 @@ paths:
   /api/labs/stations/{station_id}/slots:
     get:
       operationId: labs_stations_slots_retrieve_by_station_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: query
         name: page
@@ -3195,6 +3515,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationSlotListSerializersStationSlotPaginatedResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3210,7 +3542,8 @@ paths:
       summary: Get Stations Slots by Station ID
     post:
       operationId: labs_stations_slots_create_by_station_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: station_id
@@ -3224,12 +3557,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationSlotCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationSlotCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationSlotCreate'
         required: true
       security:
       - jwtAuth: []
@@ -3240,6 +3567,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationSlotCreateSerializersStationSlotDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3269,7 +3608,8 @@ paths:
   /api/labs/stations/{station_id}/slots/{slot_id}:
     get:
       operationId: labs_stations_slots_retrieve_by_station_id_slot_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: slot_id
@@ -3293,6 +3633,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationSlotDetailSerializersStationSlotDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3302,7 +3654,8 @@ paths:
       summary: Get Stations Slots by Station ID Slot ID
     put:
       operationId: labs_stations_slots_update_by_station_id_slot_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: slot_id
@@ -3321,12 +3674,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationSlotUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationSlotUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationSlotUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -3336,6 +3683,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationSlotReplaceSerializersStationSlotDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3364,7 +3723,8 @@ paths:
       summary: Update Stations Slots by Station ID Slot ID
     patch:
       operationId: labs_stations_slots_partial_update_by_station_id_slot_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: slot_id
@@ -3383,12 +3743,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedStationSlotUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationSlotUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedStationSlotUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -3398,6 +3752,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationSlotUpdateSerializersStationSlotDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3426,7 +3792,8 @@ paths:
       summary: Update Stations Slots by Station ID Slot ID
     delete:
       operationId: labs_stations_slots_destroy_by_station_id_slot_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       parameters:
       - in: path
         name: slot_id
@@ -3446,6 +3813,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3514,12 +3893,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/StorageLayoutWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StorageLayoutWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/StorageLayoutWrite'
         required: true
@@ -3591,6 +3964,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationFiltersFilteringFilterMetadataDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3673,7 +4058,8 @@ paths:
   /api/labs/stations/reference-data:
     get:
       operationId: labs_stations_reference_data_retrieve
-      description: HTTP mapping for domain commands and selector projections.
+      description: Room and station writes take one strict JSON object (SAF-3, HDR-1);
+        image uploads keep their own parsers.
       tags:
       - Stations
       security:
@@ -3685,6 +4071,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationReferenceDataSerializersStationReferenceDataDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
