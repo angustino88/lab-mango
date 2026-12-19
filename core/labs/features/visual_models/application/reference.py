@@ -337,7 +337,11 @@ def match_reference(name: str, words: Iterable[tuple[frozenset[str], str]]) -> s
 
 
 def category_size_mm(name: str) -> tuple[int, int, int] | None:
-    """Use the same alias precedence as the category seed for placement estimates."""
+    """Typical size for a category name, from the batch-4 alias table (``BATCH_4_WORDS``) only.
+
+    The category seed checks earlier alias tables first, so a name matching both (for example "KVM console
+    keyboard") can be seeded with one model and sized from another. Used for placement estimates only.
+    """
     key = match_reference(name, BATCH_4_WORDS)
     return SIZE_BY_KEY[key] if key else None
 

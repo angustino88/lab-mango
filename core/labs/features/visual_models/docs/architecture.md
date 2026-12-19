@@ -240,7 +240,7 @@ The dashboard draws mounted rack units over any rack model, and bench contents o
 
 ### Batch 4 catalogue
 
-The [quality pass handoff](quality-pass.md) records the updated models, comparisons and checks.
+The [quality pass record](quality-pass.md) records the updated models, comparisons and checks.
 
 **Desk peripherals and power**
 

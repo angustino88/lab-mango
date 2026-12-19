@@ -203,6 +203,27 @@ def _quaternion_xyz(degrees: Vec) -> list[float]:
     ]
 
 
+# Room files that write exact float32 accessor bounds (the glTF validator's rule). Every other room file keeps the
+# legacy 6-decimal rounding so its pinned bytes stay put; a model joins this set when it is re-pinned on purpose.
+EXACT_ROOM_BOUNDS = frozenset(
+    {
+        "vector-vt-system",
+        "segger-jlink",
+        "battery-test-cabinet",
+        "compact-keyboard",
+        "electronics-dry-cabinet",
+        "embedded-test-rack",
+        "esd-stackable-tote",
+        "full-size-keyboard",
+        "hil-test-rack",
+        "lithium-battery-safe-cabinet",
+        "optical-mouse",
+        "smd-reel-tower",
+        "wall-mount-rack-9u",
+    }
+)
+
+
 class Builder:
     """Collects boxes, rounded extrusions, collars, cylinders and textured decals into a single GLB v2."""
 
@@ -1065,7 +1086,7 @@ class Builder:
             return surface_textures[kind]
 
         def bounds(pick: Callable[..., float], positions: list[Vec]) -> list[float]:
-            if not surfaced and not name.startswith("vector-vn") and name not in {"vector-vt-system", "segger-jlink"}:
+            if not surfaced and not name.startswith("vector-vn") and name not in EXACT_ROOM_BOUNDS:
                 # Preserve legacy rounding until each family is deliberately re-pinned.
                 return [round(pick(p[k] for p in positions), 6) for k in range(3)]
             # The exact float32 values stored, as the glTF validator requires.
@@ -3267,17 +3288,6 @@ def hil_test_rack() -> Builder:
                 "surface_origin_m": [0.0, 0.983, 0.14],
                 "door_nodes": [],
             },
-            {
-                "id": "rear_bay",
-                "label": "Rear cabling bay",
-                "kind": "locker",
-                "width_mm": 680,
-                "depth_mm": 70,
-                "height_mm": 1650,
-                "attach_to_node": None,
-                "surface_origin_m": [0.0, 0.15, -0.385],
-                "door_nodes": ["door_rear"],
-            },
         ],
         "actuators": [
             {"node": "tray_dut", "kind": "slide", "axis": "z", "travel_m": 0.35, "compartment_id": "tray_dut"},
@@ -3286,7 +3296,8 @@ def hil_test_rack() -> Builder:
                 "kind": "hinge",
                 "axis": "y",
                 "open_angle_deg": 110.0,
-                "covers_compartments": ["rear_bay"],
+                # The 70 mm cabling space behind the door holds harnesses, not equipment: it is no compartment.
+                "covers_compartments": [],
             },
         ],
     }
@@ -4755,7 +4766,8 @@ def embedded_test_rack() -> Builder:
     b.storage_spec = {
         "schema_version": 2,  # the monitors' tilt hinges require (and are linked to) their carriages
         "compartments": [
-            shelf("bay_base", "Bottom Bay", wall, 500),
+            # Clear height up to the closed lower ESD tray (its deck at 0.440 m above the base).
+            shelf("bay_base", "Bottom Bay", wall, 385),
             tray("tray_lower", "Lower ESD Tray", "tray_lower", 0.007, 500, 93),
             shelf("shelf_mid_lower", "Lower Shelf", 0.59, 180),
             tray("tray_esd", "Upper ESD Tray", "tray_esd", 0.007, 500, 93),
@@ -6236,9 +6248,10 @@ def electronics_dry_cabinet() -> Builder:
             b.box("panel", (x, 0.062, z), (0.037, 0.031, 0.039))
         b.box("light_grey", (x * 1.15, 0.925, 0.0), (0.026, 1.690, 0.600))
     b.box("light_grey", (0.0, 0.925, -0.287), (0.930, 1.690, 0.025))
-    # Rear interior desiccant dehumidifier module visible through glazing.
-    b.beveled_box("panel", (0.0, 1.28, -0.240), (0.26, 0.34, 0.065), 0.004)
-    b.box("led_green", (0.08, 1.40, -0.205), (0.014, 0.010, 0.003))
+    # Rear interior desiccant dehumidifier module visible through glazing: a flat 12 mm unit on the back wall
+    # (front face at z = -0.2745) between the 1.185 m and 1.455 m shelves, behind the usable depth of shelf 5.
+    b.beveled_box("panel", (0.0, 1.32, -0.2685), (0.26, 0.23, 0.012), 0.003)
+    b.box("led_green", (0.08, 1.41, -0.2615), (0.014, 0.010, 0.002))
     for y in (0.098, 0.899, 1.754):
         b.box("light_grey", (0.0, y, 0.0), (0.930, 0.036, 0.592))
     # 4 removable steel shelves (2 per bay) creating 6 spacious dry-storage levels including the 2 deck floors.
@@ -6272,7 +6285,7 @@ def electronics_dry_cabinet() -> Builder:
             for i in range(28):
                 b.cylinder("cavity", (-0.432 + i * 0.032, y + 0.0107, 0.235), 0.005, 0.0004, segments=10)
         for i in range(16):
-            b.box("cavity", (0, 1.225 + i * 0.01, -0.207), (0.208, 0.004, 0.001))
+            b.box("cavity", (0, 1.235 + i * 0.01, -0.2623), (0.208, 0.004, 0.001))
 
     # Digital glowing RH% / °C humidity controller header.
     b.rounded_box("bezel_dark", (0.285, 1.742, 0.289), (0.310, 0.060, 0.024), 0.005, axis="z")
@@ -10537,17 +10550,16 @@ def battery_test_cabinet() -> Builder:
     inner_w = w - 0.044
     for y in shelf_ys:
         b.box("steel", (0, y, 0.01), (inner_w, 0.02, d - 0.06))
+        # Empty cell fixtures: 3 mm pads with sprung contacts. The cells are what users place on the shelf.
         for col in range(8):
             for row in range(3):
                 x = -0.33 + col * 0.094
                 z = -0.18 + row * 0.12
-                b.cylinder("dark_blue", (x, y + 0.049, z), 0.018, 0.062, segments=10 if b.detail == "detail" else 6)
+                b.box("bezel_dark", (x, y + 0.0115, z), (0.05, 0.003, 0.05))
                 if b.detail == "detail":
-                    b.cylinder("chrome", (x, y + 0.083, z), 0.008, 0.006, segments=8)
-                else:
-                    b.box("chrome", (x, y + 0.083, z), (0.012, 0.006, 0.012))
-                b.box("bezel_dark", (x, y + 0.014, z), (0.05, 0.008, 0.05))
-        b.box("copper", (0, y + 0.1, 0.2), (inner_w - 0.1, 0.006, 0.02))
+                    b.cylinder("chrome", (x, y + 0.0135, z), 0.008, 0.001, segments=8)
+        # Bus bar along the back wall, behind the shelf's usable depth (which ends at z = -0.310).
+        b.box("copper", (0, y + 0.1, -0.322), (inner_w - 0.1, 0.006, 0.012))
     b.box("light_grey", (0, top - 0.065, d / 2 - 0.005), (w - 0.044, 0.13, 0.01))
     b.decal(
         "cab_header",
@@ -11051,18 +11063,123 @@ def _keyboard_keycaps(
         cap.uvs[-4:] = [((i % 16 + u) / 16, (i // 16 + v) / 7) for u, v in cap.uvs[-4:]]
 
 
+def _srgb_hex(material: str) -> str:
+    """The sRGB hex of a material's linear base colour, for texture cells that must match it."""
+
+    def channel(value: float) -> int:
+        encoded = 12.92 * value if value <= 0.0031308 else 1.055 * value ** (1 / 2.4) - 0.055
+        return round(min(1.0, max(0.0, encoded)) * 255)
+
+    red, green, blue = (channel(value) for value in MATERIALS[material][0][:3])
+    return f"#{red:02x}{green:02x}{blue:02x}"
+
+
+def _cap_quad(mesh: _Mesh, a: Vec, b: Vec, c: Vec, d: Vec) -> None:
+    """One flat-shaded quad, counter-clockwise seen from outside."""
+    u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    v = (d[0] - a[0], d[1] - a[1], d[2] - a[2])
+    nx, ny, nz = u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]
+    length = math.hypot(nx, ny, nz) or 1.0
+    base = len(mesh.positions)
+    mesh.positions.extend((a, b, c, d))
+    mesh.normals.extend([(nx / length, ny / length, nz / length)] * 4)
+    mesh.indices.extend((base, base + 1, base + 2, base, base + 2, base + 3))
+
+
+def _tapered_keycap(
+    b: Builder, material: str, cx: float, cz: float, y0: float, y1: float, w: float, d: float
+) -> float:
+    """A keycap whose walls draw in 2.1 mm towards the top, with a rounded top edge at the close-up level.
+
+    Returns the width of the flat top face, which carries the legend.
+    """
+    mesh = b._mesh(material)
+
+    def ring(y: float, inset: float) -> list[Vec]:
+        x0, x1, z0, z1 = cx - w / 2 + inset, cx + w / 2 - inset, cz - d / 2 + inset, cz + d / 2 - inset
+        return [(x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0)]
+
+    rings = [ring(y0, 0.0)]
+    if b.detail == "detail":
+        rings += [ring(y1 - 0.0009, 0.0021), ring(y1, 0.0028)]
+    else:
+        rings.append(ring(y1, 0.0024))
+    for lower, upper in zip(rings, rings[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            _cap_quad(mesh, lower[i], lower[j], upper[j], upper[i])
+    _cap_quad(mesh, *rings[-1])
+    return min(w, d) - 2 * (0.0028 if b.detail == "detail" else 0.0024)
+
+
+# Height of each row's cap tops above the switch plate: a gentle OEM-like sculpt, tallest at the back.
+_SCULPT_TOPS_M = (0.0185, 0.0185, 0.0170, 0.0160, 0.0165, 0.0175)
+_ACCENT_KEYS = frozenset({"Esc", "Enter"})
+
+
+def _sculpted_keycaps(b: Builder, compact: bool, plate_y: float) -> None:
+    """Desk keyboard caps on visible switch housings, two-tone, sculpted by row, legends matched to each cap."""
+    units = 18.25 if compact else 22.5
+    layout = list(_keyboard_layout(compact))
+    pitch = 0.01905
+
+    def material(label: str) -> str:
+        if label in _ACCENT_KEYS:
+            return "red_terminal"
+        alpha = len(label) == 1 and label not in "◆─←↑→↓" or label.isdigit() or label == "─"
+        return "plastic_matte_grey" if alpha else "moulded_slate"
+
+    materials = [material(key[0]) for key in layout]
+    # One atlas per cap finish, holding only that finish's keys, in layout order.
+    groups = {m: [i for i, other in enumerate(materials) if other == m] for m in dict.fromkeys(materials)}
+    atlases = {
+        m: textures.keycap_legends(tuple(layout[i][0] for i in keys), (_srgb_hex(m),) * len(keys))
+        for m, keys in groups.items()
+    }
+    cell = {i: keys.index(i) for keys in groups.values() for i in keys}
+    cap_bottom = plate_y + 0.006
+    for i, (label, col, row, width, depth) in enumerate(layout):
+        cx, cz = (col - units / 2) * pitch, (row - 3.175) * pitch
+        # The two double-height keypad keys take their upper row's sculpt.
+        top = plate_y + _SCULPT_TOPS_M[int(row - depth / 2)]
+        if b.detail == "detail":
+            b.box("plastic_matte_black", (cx, plate_y + 0.003, cz), (0.014, 0.006, 0.014))
+        face = _tapered_keycap(b, materials[i], cx, cz, cap_bottom, top, width * pitch - 0.002, depth * pitch - 0.002)
+        size = min(face, 0.0125) - 0.0002
+        # One legend material per cap finish, so the legend face shines exactly like the cap around it.
+        _, metallic, roughness, _ = MATERIALS[materials[i]]
+        name = f"legends_{materials[i]}"
+        atlas = atlases[materials[i]]
+        b.decal(name, atlas, (cx, top + 0.0002, cz), size, size, face="+y", metallic=metallic, roughness=roughness)
+        cap, k = b.textured[name], cell[i]
+        cap.uvs[-4:] = [((k % 16 + u) / 16, (k // 16 + v) / 7) for u, v in cap.uvs[-4:]]
+
+
 def desk_keyboard(*, compact: bool) -> Builder:
-    """Typical ANSI 19.05 mm pitch, 440 × 35 × 135 mm full or 355 × 35 × 130 mm tenkeyless."""
+    """Typical ANSI 19.05 mm pitch, 440 × 35 × 135 mm full or 355 × 35 × 130 mm tenkeyless.
+
+    A moulded tray, a 5 mm top bezel round the key well, a dark switch plate with the switch housings showing
+    between tapered two-tone caps sculpted by row, three lock LEDs, a cable strain relief and flip-out feet.
+    """
     b = Builder()
     w, d = (0.355, 0.130) if compact else (0.440, 0.135)
+    plate_y = 0.0165
     b.rounded_box("plastic_matte_black", (0, 0.009, 0), (w, 0.014, d), 0.005, axis="y", corner_segs=3)
-    b.rounded_box("powder_graphite", (0, 0.0165, 0), (w - 0.003, 0.001, d - 0.003), 0.004, axis="y", corner_segs=3)
+    b.rounded_box("powder_graphite", (0, plate_y, 0), (w - 0.003, 0.001, d - 0.003), 0.004, axis="y", corner_segs=3)
+    # Top bezel: its inner edge clears the key field (6.35 rows deep) by 0.8 mm on the narrower side.
+    key_w, key_d = (18.25 if compact else 22.5) * 0.01905, 6.35 * 0.01905
+    wall = min(w - key_w, d - key_d) / 2 - 0.0008
+    b.rounded_collar(
+        "plastic_matte_black", (0, plate_y + 0.0025, 0), (w, 0.005, d), wall, 0.005, axis="y", corner_segs=3
+    )
     _desk_feet(b, w / 2 - 0.010, d / 2 - 0.009)
-    _keyboard_keycaps(b, compact, 0.017, 0.018, 0.0015)
+    _sculpted_keycaps(b, compact, plate_y)
+    # Lock LEDs sit on the bezel above the navigation cluster.
     for i in range(3):
-        x = w / 2 - 0.045 + i * 0.012 if not compact else w / 2 - 0.045 + i * 0.010
-        z = -d / 2 + (0.015 if not compact else 0.073)
-        b.cylinder("led_white" if i == 0 else "glass", (x, 0.0174, z), 0.0014, 0.0008, segments=8)
+        x = w / 2 - 0.045 + i * (0.010 if compact else 0.012)
+        b.cylinder(
+            "led_white" if i == 0 else "glass", (x, plate_y + 0.0052, -d / 2 + wall / 2), 0.0012, 0.0006, segments=8
+        )
     b.cylinder("rubber", (0, 0.010, -d / 2 + 0.001), 0.0045, 0.002, axis="z", segments=12)
     b.cylinder("cavity", (0, 0.010, -d / 2 - 0.0002), 0.0025, 0.0004, axis="z", segments=12)
     hinges = []
@@ -11116,6 +11233,93 @@ def optical_mouse() -> Builder:
     def ramp(value: float) -> float:
         t = min(1.0, max(0.0, value))
         return t * t * (3 - 2 * t)
+
+    def section(z: float) -> tuple[float, float]:
+        """Half-width and crown height (mm) at ``z`` mm, on the same Hermite curve as the shell rows."""
+        i = max(0, min(len(profile) - 2, next(k for k in range(len(profile) - 1) if z <= profile[k + 1][0])))
+        left, right = profile[i], profile[i + 1]
+        span = right[0] - left[0]
+        t = (z - left[0]) / span
+        w, h = (
+            (2 * t**3 - 3 * t**2 + 1) * left[k]
+            + (t**3 - 2 * t**2 + t) * span * slope(i, k)
+            + (-2 * t**3 + 3 * t**2) * right[k]
+            + (t**3 - t**2) * span * slope(i + 1, k)
+            for k in (1, 2)
+        )
+        return w, h
+
+    def surface(z: float, a: float) -> Vec:
+        """A point of the upper shell in metres, ``a`` radians round from the crown (+x is the thumb side)."""
+        w, crown = section(z)
+        x = w * math.sin(a)
+        split = 0.95 * ramp((z - 8) / 6) * ramp((49 - z) / 6) * (1 - ramp(abs(x) / 0.9))
+        well = 7.4 * ramp((z - 13) / 5) * ramp((37 - z) / 5) * (1 - ramp((abs(x) - 3.4) / 1.5))
+        y = 8 + (crown - 8) * math.cos(a) - max(split, well)
+        return x * 0.001, y * 0.001, z * 0.001
+
+    def patch(material: str, z0: float, z1: float, a0: float, a1: float, lift: float, nz: int, na: int) -> None:
+        """A raised or inlaid piece that follows the shell (button, grip, seam), ``lift`` metres proud of it."""
+        mesh = b._mesh(material)
+
+        def outward(z: float, a: float) -> Vec:
+            p0, p1 = surface(z - 0.05, a), surface(z + 0.05, a)
+            q0, q1 = surface(z, a - 0.002), surface(z, a + 0.002)
+            u = tuple(p1[i] - p0[i] for i in range(3))
+            v = tuple(q1[i] - q0[i] for i in range(3))
+            n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+            length = math.hypot(*n) or 1.0
+            n = (n[0] / length, n[1] / length, n[2] / length)
+            # Outward means away from the mouse's long axis (x = 0, y = 8 mm).
+            p = surface(z, a)
+            return n if n[0] * p[0] + n[1] * (p[1] - 0.008) >= 0 else (-n[0], -n[1], -n[2])
+
+        grid: list[list[tuple[Vec, Vec]]] = []
+        for i in range(nz + 1):
+            z = z0 + (z1 - z0) * i / nz
+            row = []
+            for j in range(na + 1):
+                a = a0 + (a1 - a0) * j / na
+                row.append((surface(z, a), outward(z, a)))
+            grid.append(row)
+
+        def lifted(i: int, j: int) -> Vec:
+            (x, y, z), (nx, ny, nz_) = grid[i][j]
+            return x + nx * lift, y + ny * lift, z + nz_ * lift
+
+        def facing(quad: list[Vec], direction: Vec) -> list[Vec]:
+            """The quad wound counter-clockwise as seen from ``direction``."""
+            a, b_, _, d = quad
+            u = (b_[0] - a[0], b_[1] - a[1], b_[2] - a[2])
+            v = (d[0] - a[0], d[1] - a[1], d[2] - a[2])
+            g = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+            return quad if sum(g[k] * direction[k] for k in range(3)) >= 0 else quad[::-1]
+
+        for i in range(nz):
+            for j in range(na):
+                cells = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                n = grid[i][j][1]
+                order = facing([lifted(*c) for c in cells], n)
+                if order[0] != lifted(*cells[0]):
+                    cells = cells[::-1]
+                base = len(mesh.positions)
+                for c in cells:
+                    mesh.positions.append(lifted(*c))
+                    mesh.normals.append(grid[c[0]][c[1]][1])
+                mesh.indices.extend((base, base + 1, base + 2, base, base + 2, base + 3))
+        # Side walls from the shell up to the raised face, all round the outline, facing away from its middle.
+        mid = grid[nz // 2][na // 2][0]
+        outline = [(i, 0) for i in range(nz)] + [(nz, j) for j in range(na)]
+        outline += [(i, na) for i in range(nz, 0, -1)] + [(0, j) for j in range(na, 0, -1)]
+        for k, (i, j) in enumerate(outline):
+            i2, j2 = outline[(k + 1) % len(outline)]
+            quad = [grid[i][j][0], grid[i2][j2][0], lifted(i2, j2), lifted(i, j)]
+            away = (
+                sum(q[0] for q in quad) / 4 - mid[0],
+                sum(q[1] for q in quad) / 4 - mid[1],
+                sum(q[2] for q in quad) / 4 - mid[2],
+            )
+            _cap_quad(mesh, *facing(quad, away))
 
     steps = 4 if b.detail == "detail" else 1
     rows: list[tuple[float, float, float]] = []
@@ -11201,6 +11405,16 @@ def optical_mouse() -> Builder:
     for i in range(1, count - 1):
         base.indices.extend((floor, floor + i, floor + i + 1))
 
+    # Two thumb buttons and a rubber grip on the thumb side, a DPI button behind the wheel, and the parting seam
+    # where the two main buttons end and the palm rest begins.
+    fine = b.detail == "detail"
+    patch("plastic_matte_black", -6.0, 7.0, 1.02, 1.30, 0.0011, 4 if fine else 2, 3 if fine else 1)
+    patch("plastic_matte_black", 9.0, 21.0, 1.02, 1.30, 0.0011, 4 if fine else 2, 3 if fine else 1)
+    patch("rubber", -38.0, 20.0, 1.36, 1.52, 0.0004, 12 if fine else 3, 2 if fine else 1)
+    patch("rubber", -38.0, 20.0, -1.52, -1.36, 0.0004, 12 if fine else 3, 2 if fine else 1)
+    patch("plastic_matte_black", 7.0, 10.5, -0.10, 0.10, 0.0006, 2 if fine else 1, 2 if fine else 1)
+    if fine:
+        patch("cavity", 3.2, 4.0, -1.0, 1.0, 0.00005, 1, 24)
     b.cylinder("moulded_charcoal", (0, 0.020, 0.025), 0.008, 0.006, "x", 24)
     b.knurled_cylinder("rubber", (0, 0.020, 0.025), 0.0084, 0.005, axis="x", flutes=28, depth=0.00036)
     b.cylinder("rubber", (0, 0.008, 0.050), 0.0028, 0.005, "z", 16)
@@ -12006,7 +12220,8 @@ def wall_mount_rack_9u() -> Builder:
         # Copper bonding strip on the rear wall with a row of clamping studs.
         b.beveled_box("copper", (0, 0.079, -0.21), (0.28, 0.022, 0.006))
         _chassis_screws(b, [(i * 0.021, 0.079, -0.207) for i in range(-6, 7)])
-    _locker(b, 0.4826, span, 0.348, bottom, {"door_front": -110}, {"panel_left": -0.28, "panel_right": 0.28})
+    # The bay is the opening between the rails' inner faces (x = ±0.224 m), not the 19-inch flange width.
+    _locker(b, 0.446, span, 0.348, bottom, {"door_front": -110}, {"panel_left": -0.28, "panel_right": 0.28})
     return b
 
 
@@ -12707,7 +12922,8 @@ def esd_stackable_tote() -> Builder:
     ids = ["contents"]
     _batch4_storage(
         b,
-        [_batch4_compartment("contents", "Tote", "tray", (576, 194, 376), (0, 0.011, 0), ["lid_left", "lid_right"])],
+        # Usable floor between the two 25 mm runners (inner faces at x = ±0.2615).
+        [_batch4_compartment("contents", "Tote", "tray", (520, 194, 376), (0, 0.011, 0), ["lid_left", "lid_right"])],
         [_batch4_hinge("lid_left", "z", 108, ids), _batch4_hinge("lid_right", "z", -108, ids)],
     )
     return b
@@ -12751,7 +12967,10 @@ def esd_component_organizer() -> Builder:
 
 
 def smd_reel_tower() -> Builder:
-    """400 × 1200 × 400 mm ESD tower with slotted 7- and 13-inch reel decks."""
+    """400 × 1200 × 400 mm ESD tower with slotted 7- and 13-inch reel decks.
+
+    The decks are drawn empty: the reels are what users place there, so none is modelled inside a compartment.
+    """
     b = Builder()
     for x in (-0.185, 0.185):
         for z in (-0.185, 0.185):
@@ -12767,26 +12986,12 @@ def smd_reel_tower() -> Builder:
             if b.detail == "detail":
                 for z in (-0.15, -0.075, 0.0, 0.075, 0.15):
                     b.cylinder("chrome", (x, y + 0.044, z), 0.0024, 0.001, "y", 8)
-        for j in (0, 2, 5, 7):
-            x = (j - 3.5) * 0.039
-            radius = 0.165 if tier == 0 else 0.0889
-            cy = y + radius + 0.004
-            for side in (-1, 1):
-                xx = x + side * 0.007
-                b.cylinder("steel", (xx, cy, -0.003), radius, 0.0025, "x", 24)
-                b.decal(
-                    "carrier_tape",
-                    textures.tex_storage_reel(),
-                    (xx + side * 0.0017, cy, -0.003),
-                    radius * 1.55,
-                    radius * 1.22,
-                    face="+x" if side > 0 else "-x",
-                )
-            b.cylinder("bezel_dark", (x, cy, -0.003), radius * 0.76, 0.013, "x", 24)
-            b.cylinder("powder_graphite", (x, cy, -0.003), radius * 0.20, 0.020, "x", 16)
+        # Reels stand in the slots; anything else rests on the 44 mm dividers, up to the underside of the next
+        # deck (0.313 m clear) or, on the top deck, the frame height.
+        clear_mm = 310 if tier < 2 else 355
         compartments.append(
             _batch4_compartment(
-                f"reels_{tier + 1}", f"Reel deck {tier + 1}", "shelf", (340, 355, 348), (0, y + 0.044, -0.002), []
+                f"reels_{tier + 1}", f"Reel deck {tier + 1}", "shelf", (340, clear_mm, 348), (0, y + 0.044, -0.002), []
             )
         )
     _batch4_storage(b, compartments, [])
@@ -12873,8 +13078,9 @@ def lithium_battery_safe_cabinet() -> Builder:
                 f"charge_{shelf + 1}",
                 f"Charging shelf {shelf + 1}",
                 "shelf",
-                (565, 275, 515),
-                (0, y, 0.0),
+                # Clear of the outlet strip on the back wall (to z = -0.2455) and the front lip (from z = 0.259).
+                (565, 275, 490),
+                (0, y, 0.0075),
                 ["left", "right"],
             )
         )

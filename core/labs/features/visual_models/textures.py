@@ -1977,22 +1977,6 @@ def tex_storage_foam() -> bytes:
 
 
 @_decal
-def tex_storage_reel() -> bytes:
-    """Carrier tape peeking through the reel flange with a small identification label."""
-    img = _canvas("RGB", (640, 514), "#22313d")
-    draw = _draw(img)
-    for y in range(18, 500, 40):
-        draw.rectangle((15, y, 625, y + 26), fill="#334658")
-        for x in range(26, 620, 36):
-            draw.rounded_rectangle((x, y + 4, x + 22, y + 22), 3, fill="#17242e")
-            draw.ellipse((x + 2, y - 6, x + 6, y - 2), fill="#b7bec6")
-    draw.rounded_rectangle((193, 160, 447, 356), 15, fill="#fff9df")
-    draw.text((320, 224), "SMD REEL", font=_font(37, bold=True), fill="#212a33", anchor="mm")
-    draw.text((320, 288), "CARRIER TAPE", font=_font(22, mono=True), fill="#212a33", anchor="mm")
-    return _to_png(img)
-
-
-@_decal
 def tex_dry_cabinet_controller() -> bytes:
     """Glowing digital RH% / temperature controller display for ESD dry cabinet."""
     w, h = 480, 140
@@ -4346,13 +4330,18 @@ def relay_rack_scale(units: int, holes_left: bool) -> bytes:
 
 
 @_decal
-def keycap_legends(labels: tuple[str, ...]) -> bytes:
-    """One 16-column texture atlas for every key, sampled independently on its raised cap."""
+def keycap_legends(labels: tuple[str, ...], backgrounds: tuple[str, ...] | None = None) -> bytes:
+    """One 16-column texture atlas for every key, sampled independently on its raised cap.
+
+    ``backgrounds`` gives each cell the colour of its own cap, so a legend shows no square on the key top.
+    """
     img = _canvas("RGB", (1024, 448), "#343840")
     d = _draw(img)
     for i, label in enumerate(labels):
         x, y = 64 * (i % 16) + 32, 64 * (i // 16) + 32
-        if label in {"Esc", "Enter"}:
+        if backgrounds is not None:
+            d.rectangle((x - 32, y - 32, x + 31, y + 31), fill=backgrounds[i])
+        elif label in {"Esc", "Enter"}:
             d.rectangle((x - 31, y - 31, x + 31, y + 31), fill="#943648")
         d.text((x, y), label, anchor="mm", fill="#f6f7f9", font=_font(min(32, 77 // len(label)), bold=True))
     return _to_png(img)

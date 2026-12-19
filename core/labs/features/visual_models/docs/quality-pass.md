@@ -46,12 +46,52 @@ envelope (width × height × depth). The catalogue matches DS2278 product names 
 
 | Model | Room triangles | Close-up triangles | Longest close-up texture edge |
 |---|---:|---:|---:|
-| Optical mouse | 1,914 | 8,016 | 2,048 px |
+| Optical mouse | 2,000 | 8,500 | 2,048 px |
 | Monitor webcam | 1,570 | 2,498 | 2,048 px |
 | Barcode scanner | 2,390 | 3,614 | 2,048 px |
 
 The [comparison sheet](../../../../../docs/screenshots/visual-models/quality-pass/desk-peripheral-refinement.jpg)
 records the first peripheral refinements. The [scanner comparison](../../../../../docs/screenshots/visual-models/quality-pass/zebra-ds2278-scanner.jpg) shows the subsequent DS2278-inspired model.
+
+## Physical fit of compartments
+
+Every compartment must hold what a user places in it: its floor, width, depth and clear height are free of the
+model's own geometry, it stays inside the model, and its drawer or door opens far enough to reach in.
+A review of all 241 compartments (room level, closed) found and fixed:
+
+| Model | Finding | Change |
+|---|---|---|
+| `hil-test-rack` | The 70 mm rear cabling bay was a compartment and became bench tier 1. | No longer a compartment. The rear door still opens. |
+| `smd-reel-tower` | Reels were drawn inside the decks, and the lower decks claimed 355 mm clear under a 313 mm gap. | Decks drawn empty. Clear height 310 mm on the lower decks. |
+| `lithium-battery-safe-cabinet` | The outlet strip and front lip cut 12 mm into each shelf. | Shelf depth 490 mm, moved 7.5 mm forward. |
+| `wall-mount-rack-9u` | The bay used the 482.6 mm flange width, through the rails. | Bay width 446 mm, between the rails. |
+| `embedded-test-rack` | The bottom bay's 500 mm clear height ran into the closed lower ESD tray. | Clear height 385 mm. Width and depth unchanged. |
+| `electronics-dry-cabinet` | The 65 mm desiccant module stood in shelves 4 and 5 and crossed a steel shelf. | A 12 mm module on the back wall between the shelves. |
+| `esd-stackable-tote` | The two floor runners stood inside the 576 mm-wide compartment. | Width 520 mm, between the runners. |
+| `battery-test-cabinet` | Twenty-four cells were drawn on each shelf, with a bus bar across the front. | Empty cell fixtures. The bus bar moved to the back wall. |
+
+The 9U bay width and the dry-cabinet geometry change no compartment ID. A saved position wider than 446 mm in the
+9U bay becomes out of bounds. Other changes are clear heights, which only raise `height_exceeded` warnings.
+Single-purpose slots stay small by design: key hooks, 50 mm organiser cells, laptop slots, louvre bins and
+keyboard trays.
+
+## Keyboard and mouse
+
+The keyboards have a 5 mm top bezel round the key well, switch housings visible between the caps (close-up),
+and tapered two-tone caps sculpted by row. Each legend is drawn on its cap's own colour and finish. The mouse
+has two thumb buttons and a rubber grip on the thumb side, a grip on the other side, a DPI button behind the wheel
+and, at the close-up level, the seam where the main buttons end. Its shell is unchanged.
+
+| Model | Room triangles | Close-up triangles |
+|---|---:|---:|
+| Full-size keyboard | 2,328 | 5,264 |
+| Compact keyboard | 2,124 | 4,720 |
+| Optical mouse | 2,000 | 8,500 |
+
+These eleven room files were re-pinned and now write exact float32 accessor bounds (`EXACT_ROOM_BOUNDS`).
+They pass the Khronos validator with zero errors at both levels: `battery-test-cabinet`, `compact-keyboard`,
+`electronics-dry-cabinet`, `embedded-test-rack`, `esd-stackable-tote`, `full-size-keyboard`, `hil-test-rack`,
+`lithium-battery-safe-cabinet`, `optical-mouse`, `smd-reel-tower`, `wall-mount-rack-9u`.
 
 ## Verification commands
 
