@@ -23,7 +23,7 @@
 | 7 | Conflict policy clarified: the Router **fails closed** on a double claim and alerts; "existing owner wins" (old O3) is withdrawn | The Router has no reliable cross-backend ordering to decide who was first |
 | 8 | Normative text separated from implementation status and history. Equipment/`agent_keys` material moved to Appendix D | The previous draft mixed requirements with status notes and superseded designs |
 | 9 | Requirement IDs, error catalog, limits, reference sizing, threat model, consumer contract | Testable and reviewable |
-| 10 | AUTH-4 and AUTH-5: plain `http://` is allowed for a backend on the **Router's own host** (Docker bridge or loopback), and the backend never redirects `/internal/*` | A backend that shares the Router's server is reached over the host's Docker bridge, which never leaves the host. **Proposed 2026-12-19; needs Security approval** |
+| 10 | AUTH-4 and AUTH-5: plain `http://` is allowed for a backend on the **Router's own host** (Docker bridge or loopback), and the backend never redirects `/internal/*` | A backend that shares the Router's server is reached over the host's Docker bridge, which never leaves the host. **Confirmed 2026-12-19 by the repository owner** |
 
 ## 0. How to read this document
 
