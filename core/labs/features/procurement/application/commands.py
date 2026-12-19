@@ -8,8 +8,9 @@ from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db.models import Q, Sum
 
-from core.common.domain.money import check_currency
+from core.common.domain.money import check_currency, check_settlement
 from core.labs.features.currencies.public import resolve_new_record_currency
 from core.labs.features.procurement.application.audit import record_requisition_audit
 from core.labs.features.procurement.application.collaboration import (
@@ -1039,6 +1040,20 @@ def create_requisition_transaction(
 ) -> RequisitionTransaction:
     requisition = Requisition.objects.select_for_update().get(pk=command.requisition_id)
     check_currency(command.currency, requisition.currency, field="total")
+    # The requisition row lock above serializes every settlement of this requisition, so the sums are current.
+    totals = RequisitionTransaction.objects.filter(requisition=requisition).aggregate(
+        paid=Sum("amount", filter=Q(transaction_type="payment"), default=Decimal("0.00")),
+        refunded=Sum("amount", filter=Q(transaction_type="refund"), default=Decimal("0.00")),
+    )
+    check_settlement(
+        transaction_type=command.transaction_type,
+        amount=command.amount,
+        paid=totals["paid"],
+        refunded=totals["refunded"],
+        owed=requisition.total_amount,
+        currency=requisition.currency,
+        field="total",
+    )
     record = RequisitionTransaction(
         requisition=requisition,
         transaction_type=command.transaction_type,

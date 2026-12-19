@@ -82,7 +82,7 @@ def test_stable_kind_post_creates_allocation_through_endpoint(api_client, user):
         )
 
     assert response.status_code == 201, response.content
-    assert response.data["data"]["resource_kind"]["value"] == "bench"
+    assert response.data["data"]["resource"]["type"] == "bench"
     command = create_allocation.call_args.args[0]
     assert isinstance(command, CreateRequisitionItemResourceInput)
     assert command.resource_type_id == ContentType.objects.get_for_model(Bench).pk
@@ -182,8 +182,8 @@ def test_resource_kind_is_read_only_output_with_stable_enum(user):
     output_fields = output_serializer.fields
     write_fields = RequisitionItemResourceCreateSerializer().fields
 
-    assert output_fields["resource_kind"].read_only
-    assert output_serializer.data["resource_kind"]["value"] == "bench"
+    assert "resource_kind" not in output_fields  # REL-13: the kind is resource.type
+    assert output_serializer.data["resource"]["type"] == "bench"
     assert write_fields["resource_kind"].write_only
     assert set(write_fields["resource_kind"].choices) == {"bench", "equipment", "license", "station"}
     assert "resource_type_id" not in write_fields
@@ -228,6 +228,6 @@ def test_resource_allocation_list_query_budget(django_assert_num_queries, user):
     with django_assert_num_queries(3):
         allocations = list(list_requisition_item_resources(requisition_item_id=item.pk))
         assert [
-            RequisitionItemResourceSerializer(instance=allocation).data["resource_kind"]["value"]
+            RequisitionItemResourceSerializer(instance=allocation).data["resource"]["type"]
             for allocation in allocations
         ] == ["bench", "bench", "bench"]

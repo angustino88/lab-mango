@@ -2,13 +2,14 @@
 
 from datetime import date
 
-from django.db.models import F, IntegerField, Q, QuerySet
+from django.db.models import F, IntegerField, QuerySet
 from django.db.models.expressions import ExpressionWrapper
 from django.utils import timezone
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.procurement.queries.date_ranges import window_q
 from core.labs.features.procurement.queries.receiving import with_receiving_progress
-from core.labs.features.procurement.queries.selectors import AWAITING_STATUSES
+from core.labs.features.procurement.queries.selectors import AWAITING_STATUSES, requisition_number_q
 from core.labs.features.procurement.queries.visibility import visible_requisitions, with_receive_access
 from core.labs.models import RequisitionItem
 
@@ -48,18 +49,19 @@ def list_outstanding_lines(
     if overdue:
         lines = lines.filter(requisition__needed_by_date__lt=timezone.localdate())
     lines = lines.filter(window_q("requisition__needed_by_date", needed_by_date_after, needed_by_date_before))
-    term = search.strip()
-    if term:
-        matches = (
-            Q(description__icontains=term)
-            | Q(requisition__supplier__icontains=term)
-            | Q(requisition__purchase_order_number__icontains=term)
-            | Q(requisition__company_request_number__icontains=term)
+    # The shared matcher (QRY-7, audit E-24); a requisition number also finds its lines.
+    lines = lines.filter(
+        text_search_q(
+            search,
+            (
+                "description",
+                "requisition__supplier",
+                "requisition__purchase_order_number",
+                "requisition__company_request_number",
+            ),
+            also=lambda token: requisition_number_q(token, path="requisition_id"),
         )
-        digits = term.upper().removeprefix("RQN-")
-        if digits.isdigit() and len(digits) <= 18:
-            matches |= Q(requisition_id=int(digits))
-        lines = lines.filter(matches)
+    )
     return lines.order_by(F("requisition__needed_by_date").asc(nulls_last=True), "requisition_id", "pk")
 
 

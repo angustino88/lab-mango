@@ -14670,13 +14670,9 @@ components:
         id:
           type: integer
           readOnly: true
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         resource:
           allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
+          - $ref: '#/components/schemas/ExpenseResourceReference'
           readOnly: true
         room:
           allOf:
@@ -14693,9 +14689,11 @@ components:
         supplier:
           type: string
           readOnly: true
+          nullable: true
         reference:
           type: string
           readOnly: true
+          nullable: true
         cost:
           allOf:
           - $ref: '#/components/schemas/Money'
@@ -14716,6 +14714,7 @@ components:
         notes:
           type: string
           readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -14735,7 +14734,6 @@ components:
       - notes
       - reference
       - resource
-      - resource_kind
       - room
       - start_date
       - supplier
@@ -14864,9 +14862,11 @@ components:
         reference:
           type: string
           readOnly: true
+          nullable: true
         notes:
           type: string
           readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -14958,6 +14958,37 @@ components:
       required:
       - paid_date
       - total
+    ExpenseResourceReference:
+      type: object
+      description: 'The resource an expense belongs to: ``{id, name, type}`` (REL-13).'
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/ExpenseResourceReferenceTypeEnum'
+      required:
+      - id
+      - name
+      - type
+    ExpenseResourceReferenceTypeEnum:
+      enum:
+      - room
+      - station
+      - bench
+      - equipment
+      - license
+      type: string
+      description: '* `room` - room
+
+        * `station` - station
+
+        * `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license'
     ExpenseSerializersExpenseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -15298,7 +15329,7 @@ components:
       - transaction_count
     FinancialReportItem:
       type: object
-      description: One expense row of the report (REL-15).
+      description: One expense row of the report (REL-15), from ``list_financial_report_items``.
       properties:
         id:
           type: integer
@@ -15330,8 +15361,12 @@ components:
           readOnly: true
         supplier:
           type: string
+          readOnly: true
+          nullable: true
         reference:
           type: string
+          readOnly: true
+          nullable: true
         start_date:
           type: string
           format: date
@@ -15339,13 +15374,9 @@ components:
           type: string
           format: date
           nullable: true
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         resource:
           allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
+          - $ref: '#/components/schemas/ExpenseResourceReference'
           readOnly: true
         room:
           allOf:
@@ -15364,11 +15395,54 @@ components:
       - pending
       - reference
       - resource
-      - resource_kind
       - room
       - start_date
       - supplier
       x-embedded-resource: true
+    FinancialReportItemListSerializersFinancialReportItemPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancialReportItem'
+      required:
+      - data
+      - meta
+    FinancialReportItemListSerializersFinancialReportItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    FinancialReportItemListSerializersFinancialReportItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPagination'
+      required:
+      - pagination
     FinancialReportPeriodBreakdown:
       type: object
       properties:
@@ -15414,17 +15488,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FinancialReportPeriodBreakdown'
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/FinancialReportItem'
       required:
       - by_billing_period
       - by_expense_type
       - by_room
       - by_status
       - currency
-      - items
       - summary
     FinancialReportRoomBreakdown:
       type: object
@@ -15787,16 +15856,20 @@ components:
         received_by_name:
           type: string
           readOnly: true
+          nullable: true
           description: Person who physically took delivery, if not the recording user.
         carrier:
           type: string
           readOnly: true
+          nullable: true
         delivery_note_number:
           type: string
           readOnly: true
+          nullable: true
         notes:
           type: string
           readOnly: true
+          nullable: true
         recorded_by:
           allOf:
           - $ref: '#/components/schemas/UserReference'
@@ -15822,6 +15895,7 @@ components:
         void_reason:
           type: string
           readOnly: true
+          nullable: true
         lines:
           type: array
           items:
@@ -15869,6 +15943,7 @@ components:
         received_at:
           type: string
           format: date-time
+          description: RFC 3339 with a UTC offset; a naive time is refused.
         received_by_name:
           type: string
           default: ''
@@ -15931,6 +16006,7 @@ components:
         condition_notes:
           type: string
           readOnly: true
+          nullable: true
         discrepancy:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -15938,6 +16014,7 @@ components:
         received_description:
           type: string
           readOnly: true
+          nullable: true
           description: What actually arrived (brand, model, specification) when it
             differs from the ordered line.
       required:
@@ -16005,16 +16082,50 @@ components:
       required:
       - item_id
       - quantity_accepted
-    GoodsReceiptListSerializersGoodsReceiptListResponse:
+    GoodsReceiptListSerializersGoodsReceiptPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/GoodsReceipt'
       required:
       - data
+      - meta
+    GoodsReceiptListSerializersGoodsReceiptPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    GoodsReceiptListSerializersGoodsReceiptPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPagination'
+      required:
+      - pagination
     GoodsReceiptRegister:
       type: object
       description: A goods receipt in the cross-requisition register, with the requisition
@@ -16038,16 +16149,20 @@ components:
         received_by_name:
           type: string
           readOnly: true
+          nullable: true
           description: Person who physically took delivery, if not the recording user.
         carrier:
           type: string
           readOnly: true
+          nullable: true
         delivery_note_number:
           type: string
           readOnly: true
+          nullable: true
         notes:
           type: string
           readOnly: true
+          nullable: true
         recorded_by:
           allOf:
           - $ref: '#/components/schemas/UserReference'
@@ -16073,6 +16188,7 @@ components:
         void_reason:
           type: string
           readOnly: true
+          nullable: true
         lines:
           type: array
           items:
@@ -20883,6 +20999,7 @@ components:
         returned_at:
           type: string
           format: date-time
+          description: RFC 3339 with a UTC offset; a naive time is refused.
         document_ids:
           type: array
           items:
@@ -24036,6 +24153,21 @@ components:
       required:
       - kind
       - value
+    PolymorphicReference:
+      type: object
+      description: 'A relation to one of several resource kinds: ``{id, name, type}``
+        (REL-13).'
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/Type97aEnum'
+      required:
+      - id
+      - name
+      - type
     PowerFeedEnum:
       enum:
       - none
@@ -25174,16 +25306,50 @@ components:
       - prev_hash
       - reason
       - request_id
-    RequisitionAuditEventListSerializersRequisitionAuditEventListResponse:
+    RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/RequisitionAuditEvent'
       required:
       - data
+      - meta
+    RequisitionAuditEventListSerializersRequisitionAuditEventPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPagination'
+      required:
+      - pagination
     RequisitionAuditIntegrity:
       type: object
       properties:
@@ -25256,11 +25422,7 @@ components:
         username:
           type: string
           readOnly: true
-        email:
-          type: string
-          readOnly: true
       required:
-      - email
       - id
       - name
       - username
@@ -25608,6 +25770,7 @@ components:
         reference_number:
           type: string
           readOnly: true
+          nullable: true
           description: Number printed on the document (invoice no., delivery note
             no., ...).
         document_date:
@@ -25618,17 +25781,23 @@ components:
         description:
           type: string
           readOnly: true
-        original_filename:
+          nullable: true
+        name:
           type: string
           readOnly: true
         content_type:
           type: string
           readOnly: true
-        size:
+        size_bytes:
           type: integer
           readOnly: true
-        sha256:
-          type: string
+        checksum:
+          allOf:
+          - $ref: '#/components/schemas/_Checksum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           readOnly: true
         receipt:
           type: object
@@ -25651,9 +25820,6 @@ components:
           type: string
           format: date-time
           readOnly: true
-        is_voided:
-          type: boolean
-          readOnly: true
         voided_at:
           type: string
           format: date-time
@@ -25667,37 +25833,72 @@ components:
         void_reason:
           type: string
           readOnly: true
+          nullable: true
         download_url:
           type: string
           readOnly: true
       required:
+      - checksum
       - content_type
       - description
       - document_date
       - document_type
       - download_url
       - id
-      - is_voided
-      - original_filename
+      - name
       - receipt
       - reference_number
-      - sha256
-      - size
+      - size_bytes
+      - status
       - uploaded_at
       - uploaded_by
       - void_reason
       - voided_at
       - voided_by
-    RequisitionDocumentListSerializersRequisitionDocumentListResponse:
+    RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/RequisitionDocument'
       required:
       - data
+      - meta
+    RequisitionDocumentListSerializersRequisitionDocumentPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPagination'
+      required:
+      - pagination
     RequisitionDocumentSerializersRequisitionDocumentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -26062,11 +26263,8 @@ components:
           additionalProperties: false
           readOnly: true
         priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
           nullable: true
           readOnly: true
         purpose:
@@ -26076,6 +26274,7 @@ components:
         notes:
           type: string
           readOnly: true
+          nullable: true
         quantity_accepted:
           type: integer
           readOnly: true
@@ -26087,11 +26286,10 @@ components:
           readOnly: true
           description: Units closed as never coming.
         close_reason:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: Why the closed units will not come (out_of_stock, no_vendor,
-            discontinued, short_delivery, supplier_cancelled, not_needed, other);
-            empty while nothing is closed.
         replaces_id:
           type: integer
           readOnly: true
@@ -26224,11 +26422,8 @@ components:
           additionalProperties: false
           readOnly: true
         priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
           nullable: true
           readOnly: true
         purpose:
@@ -26238,6 +26433,7 @@ components:
         notes:
           type: string
           readOnly: true
+          nullable: true
         quantity_accepted:
           type: integer
           readOnly: true
@@ -26249,11 +26445,10 @@ components:
           readOnly: true
           description: Units closed as never coming.
         close_reason:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: Why the closed units will not come (out_of_stock, no_vendor,
-            discontinued, short_delivery, supplier_cancelled, not_needed, other);
-            empty while nothing is closed.
         replaces_id:
           type: integer
           readOnly: true
@@ -26317,16 +26512,9 @@ components:
             - type: string
           readOnly: true
         resource:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          nullable: true
-          readOnly: true
-        resource_kind:
           allOf:
-          - $ref: '#/components/schemas/Choice'
+          - $ref: '#/components/schemas/PolymorphicReference'
+          nullable: true
           readOnly: true
         acquisition_price:
           type: object
@@ -26352,7 +26540,6 @@ components:
       - id
       - requisition_item
       - resource
-      - resource_kind
     RequisitionItemResourceCreate:
       type: object
       description: Allocate a physical or license resource to a requisition item using
@@ -26360,7 +26547,7 @@ components:
       properties:
         resource_kind:
           allOf:
-          - $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
+          - $ref: '#/components/schemas/ResourceKind97aEnum'
           writeOnly: true
           description: 'Stable resource kind (bench, equipment, license, or station).
 
@@ -26383,20 +26570,6 @@ components:
       - acquisition_price
       - resource_id
       - resource_kind
-    RequisitionItemResourceCreateResourceKindEnum:
-      enum:
-      - bench
-      - equipment
-      - license
-      - station
-      type: string
-      description: '* `bench` - bench
-
-        * `equipment` - equipment
-
-        * `license` - license
-
-        * `station` - station'
     RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -26770,11 +26943,8 @@ components:
           additionalProperties: false
           readOnly: true
         priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
           nullable: true
           readOnly: true
         purpose:
@@ -26784,6 +26954,7 @@ components:
         notes:
           type: string
           readOnly: true
+          nullable: true
         quantity_accepted:
           type: integer
           readOnly: true
@@ -26795,11 +26966,10 @@ components:
           readOnly: true
           description: Units closed as never coming.
         close_reason:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: Why the closed units will not come (out_of_stock, no_vendor,
-            discontinued, short_delivery, supplier_cancelled, not_needed, other);
-            empty while nothing is closed.
         replaces_id:
           type: integer
           readOnly: true
@@ -26944,10 +27114,12 @@ components:
         reference:
           type: string
           readOnly: true
+          nullable: true
           description: Invoice, receipt, bank transaction, or refund reference.
         notes:
           type: string
           readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -27027,6 +27199,8 @@ components:
         settled_at:
           type: string
           format: date-time
+          description: RFC 3339 with a UTC offset; a naive time is refused (audit
+            E-20).
         reference:
           type: string
           description: Invoice, receipt, bank transaction, or refund reference.
@@ -27243,6 +27417,20 @@ components:
             from the content.
       required:
       - file
+    ResourceKind97aEnum:
+      enum:
+      - bench
+      - equipment
+      - license
+      - station
+      type: string
+      description: '* `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license
+
+        * `station` - station'
     ResourceLastAudit:
       type: object
       description: Most recent audit of a resource.
@@ -27953,6 +28141,50 @@ components:
           $ref: '#/components/schemas/FilterMetadata'
       required:
       - data
+    RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancialReportItem'
+      required:
+      - data
+      - meta
+    RoomFinancialReportItemListSerializersFinancialReportItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPagination'
+      required:
+      - pagination
     RoomFinancialReportSerializersFinancialReportResponseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -34317,6 +34549,20 @@ components:
       description: '* `payment` - Payment
 
         * `refund` - Refund'
+    Type97aEnum:
+      enum:
+      - bench
+      - equipment
+      - license
+      - station
+      type: string
+      description: '* `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license
+
+        * `station` - station'
     UnreadCount:
       type: object
       properties:
@@ -35216,6 +35462,17 @@ components:
         * `hot_aisle` - Hot aisle containment
 
         * `ambient` - Ambient room zone'
+    _Checksum:
+      type: object
+      properties:
+        algorithm:
+          type: string
+          description: Digest algorithm; always `sha256`.
+        value:
+          type: string
+      required:
+      - algorithm
+      - value
   securitySchemes:
     agentSignatureAuth:
       type: apiKey

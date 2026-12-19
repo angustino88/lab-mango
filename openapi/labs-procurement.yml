@@ -25,7 +25,8 @@ paths:
         name: q
         schema:
           type: string
-          maxLength: 100
+          maxLength: 200
+          minLength: 1
       - in: query
         name: receivable
         schema:
@@ -80,6 +81,24 @@ paths:
                 $ref: '#/components/schemas/GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginatedResponse'
           description: ''
         '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -148,6 +167,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Record Delivery Goods Receipts
   /api/labs/requisition-items/{requisition_item_id}/resources:
     get:
@@ -188,6 +225,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -199,6 +254,15 @@ paths:
       operationId: labs_requisition_items_resources_create_by_requisition_item_id
       description: List and allocate physical resources to a requisition line.
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
+          repeat with the same key and body returns the first response with Idempotency-Replayed:
+          true and creates nothing; the same key with another body or path returns
+          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       - in: path
         name: requisition_item_id
         schema:
@@ -211,10 +275,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionItemResourceCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionItemResourceCreate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionItemResourceCreate'
         required: true
@@ -246,6 +307,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Create Requisition Items Resources by Requisition Item ID
   /api/labs/requisition-items/{requisition_item_id}/resources/{allocation_id}/actions/release:
     post:
@@ -270,10 +355,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionCorrectionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionCorrectionInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionCorrectionInput'
         required: true
@@ -306,6 +388,24 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -358,7 +458,8 @@ paths:
         name: q
         schema:
           type: string
-          maxLength: 100
+          maxLength: 200
+          minLength: 1
       - in: query
         name: receivable
         schema:
@@ -396,6 +497,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -406,7 +525,12 @@ paths:
   /api/labs/requisition-priorities:
     get:
       operationId: labs_requisition_priorities_retrieve
-      description: Cross-feature API foundation without domain-specific behavior.
+      description: 'Rewrite each ``<method>_contract`` a subclass declares, before
+        ``CommandAPIView`` builds its schema.
+
+
+        ``if_match_methods`` lists the methods whose handler requires the ``If-Match``
+        header.'
       parameters:
       - in: query
         name: include_inactive
@@ -433,6 +557,24 @@ paths:
                 $ref: '#/components/schemas/RequisitionPriorityOptionsSerializersRequisitionPriorityOptionListResponse'
           description: ''
         '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -508,7 +650,8 @@ paths:
         name: q
         schema:
           type: string
-          maxLength: 100
+          maxLength: 200
+          minLength: 1
         description: Number (RQN-000042), supplier, company request or PO number,
           notes or a line description.
       - in: query
@@ -598,6 +741,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -609,6 +770,16 @@ paths:
       operationId: labs_requisitions_create
       description: List and create requisitions. Storekeepers and auditors read the
         register; only requesters create.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
+          repeat with the same key and body returns the first response with Idempotency-Replayed:
+          true and creates nothing; the same key with another body or path returns
+          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       tags:
       - Procurement
       requestBody:
@@ -616,10 +787,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Requisition'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/Requisition'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/Requisition'
         required: true
@@ -640,6 +808,30 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -681,6 +873,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/amend-order:
     post:
@@ -688,6 +904,14 @@ paths:
       description: Change a committed order (quantities, extra lines); a reason is
         mandatory and the amendment is numbered.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -700,10 +924,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AmendOrderInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AmendOrderInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/AmendOrderInput'
         required: true
@@ -741,6 +962,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Amend Order Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/apply-line-changes:
     post:
@@ -760,10 +1011,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DraftLineChangesInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DraftLineChangesInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/DraftLineChangesInput'
       security:
@@ -800,6 +1048,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Apply Line Changes Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/approve:
     post:
@@ -807,6 +1073,14 @@ paths:
       description: Approve the pending request (not one's own, nor a requisition one
         owns or edits).
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -819,10 +1093,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ApprovalDecisionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ApprovalDecisionInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/ApprovalDecisionInput'
       security:
@@ -854,6 +1125,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -866,6 +1167,14 @@ paths:
       description: 'Move a requisition through its lifecycle: draft -> ordered, or
         cancel with a reason.'
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -878,10 +1187,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionStatusTransitionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionStatusTransitionInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionStatusTransitionInput'
         required: true
@@ -914,6 +1220,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -926,6 +1262,14 @@ paths:
       description: Close the units that will never arrive (short delivery accepted,
         back-order cancelled); reason required.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -938,10 +1282,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CloseRemainingInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CloseRemainingInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/CloseRemainingInput'
         required: true
@@ -979,6 +1320,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Close Remaining Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/duplicate:
     post:
@@ -986,6 +1357,15 @@ paths:
       description: 'Start a new draft from this requisition (a repeat order): the
         caller owns it; replaced lines are left out.'
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
+          repeat with the same key and body returns the first response with Idempotency-Replayed:
+          true and creates nothing; the same key with another body or path returns
+          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       - in: path
         name: requisition_id
         schema:
@@ -998,10 +1378,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DuplicateRequisitionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DuplicateRequisitionInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/DuplicateRequisitionInput'
       security:
@@ -1032,6 +1409,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Duplicate Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/record-return:
     post:
@@ -1039,6 +1440,14 @@ paths:
       description: Record that loaned equipment went back to the lender (signed return
         record required).
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1051,10 +1460,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LoanReturnInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LoanReturnInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/LoanReturnInput'
         required: true
@@ -1087,6 +1493,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -1098,6 +1534,14 @@ paths:
       operationId: labs_requisitions_actions_reject_create_by_requisition_id
       description: Reject the pending request with a reason.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1110,10 +1554,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ApprovalDecisionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ApprovalDecisionInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/ApprovalDecisionInput'
       security:
@@ -1145,6 +1586,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -1169,10 +1640,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionPresenceInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionPresenceInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionPresenceInput'
       security:
@@ -1203,12 +1671,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Report Presence Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/request-approval:
     post:
       operationId: labs_requisitions_actions_request_approval_create_by_requisition_id
       description: Ask for approval of the draft as it stands now (owner or editor).
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1221,10 +1715,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequestApprovalInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequestApprovalInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequestApprovalInput'
         required: true
@@ -1257,6 +1748,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -1269,6 +1790,14 @@ paths:
       description: Record prices that became known after ordering (e.g. from the invoice);
         a reason is mandatory.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1281,10 +1810,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionPriceRevisionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionPriceRevisionInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionPriceRevisionInput'
         required: true
@@ -1317,6 +1843,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -1329,6 +1885,14 @@ paths:
       description: Record company-side references (request/ticket number, PO number,
         vendor) once the request was sent.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1341,10 +1905,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionReferencesInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionReferencesInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionReferencesInput'
       security:
@@ -1376,6 +1937,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -1392,8 +1983,9 @@ paths:
         name: q
         schema:
           type: string
-          maxLength: 100
-        description: Matches username, name or email.
+          maxLength: 200
+          minLength: 1
+        description: Matches username or name.
       - in: path
         name: requisition_id
         schema:
@@ -1423,13 +2015,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Requisitions Approver Candidates by Requisition ID
   /api/labs/requisitions/{requisition_id}/audit-events:
     get:
       operationId: labs_requisitions_audit_events_retrieve_by_requisition_id
-      description: Hash-chained audit trail of every change to the requisition, oldest
-        first.
+      description: 'Hash-chained audit trail of every change to the requisition, newest
+        first and paged (audit E-07).
+
+
+        ``audit-integrity`` verifies the whole chain in order; this list is for reading
+        it.'
       parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: requisition_id
         schema:
@@ -1445,9 +2070,33 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventListResponse'
+                $ref: '#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -1483,19 +2132,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Requisitions Audit Integrity by Requisition ID
   /api/labs/requisitions/{requisition_id}/collaborator-candidates:
     get:
       operationId: labs_requisitions_collaborator_candidates_retrieve_by_requisition_id
-      description: Coordinators and administrators who can be invited (at most 20
-        matches).
+      description: 'Coordinators and administrators who can be invited (at most 20
+        matches). Only the people who manage the
+
+        requisition''s sharing (its owner; auditors when it has no owner; superusers)
+        may list them, others get 403.'
       parameters:
       - in: query
         name: q
         schema:
           type: string
-          maxLength: 100
-        description: Matches username, name or email.
+          maxLength: 200
+          minLength: 1
+        description: Matches username or name.
       - in: path
         name: requisition_id
         schema:
@@ -1520,6 +2197,24 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -1554,6 +2249,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Requisitions Collaborators by Requisition ID
   /api/labs/requisitions/{requisition_id}/collaborators/{user_id}:
     put:
@@ -1578,10 +2297,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionCollaboratorInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionCollaboratorInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionCollaboratorInput'
         required: true
@@ -1614,6 +2330,24 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -1659,12 +2393,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Delete Requisitions Collaborators by Requisition ID User ID
   /api/labs/requisitions/{requisition_id}/documents:
     get:
       operationId: labs_requisitions_documents_retrieve_by_requisition_id
       description: List (including voided) and upload evidence documents of a requisition.
       parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: requisition_id
         schema:
@@ -1680,9 +2449,33 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentListResponse'
+                $ref: '#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -1743,6 +2536,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Create Requisitions Documents by Requisition ID
   /api/labs/requisitions/{requisition_id}/documents/{document_id}/actions/void:
     post:
@@ -1767,10 +2578,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionVoidInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionVoidInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionVoidInput'
         required: true
@@ -1803,6 +2611,24 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -1876,6 +2702,14 @@ paths:
         leak; readable ones the caller may not change answer 403. Lists filter on
         the server the same way.'
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1888,10 +2722,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedRequisitionDraftHeaderInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedRequisitionDraftHeaderInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedRequisitionDraftHeaderInput'
       security:
@@ -1923,6 +2754,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -1968,6 +2829,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1979,6 +2858,15 @@ paths:
       operationId: labs_requisitions_items_create_by_requisition_id
       description: List and create allocated requisition cost lines.
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
+          repeat with the same key and body returns the first response with Idempotency-Replayed:
+          true and creates nothing; the same key with another body or path returns
+          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       - in: path
         name: requisition_id
         schema:
@@ -1991,10 +2879,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionItem'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionItem'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionItem'
         required: true
@@ -2021,6 +2906,30 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -2067,6 +2976,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Requisitions Items by Requisition ID Item ID
     patch:
       operationId: labs_requisitions_items_partial_update_by_requisition_id_item_id
@@ -2079,6 +3012,14 @@ paths:
         leak; readable ones the caller may not change answer 403. Lists filter on
         the server the same way.'
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: item_id
         schema:
@@ -2096,10 +3037,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedDraftLinePatchInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedDraftLinePatchInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedDraftLinePatchInput'
       security:
@@ -2136,6 +3074,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Update Requisitions Items by Requisition ID Item ID
     delete:
       operationId: labs_requisitions_items_destroy_by_requisition_id_item_id
@@ -2148,6 +3116,14 @@ paths:
         leak; readable ones the caller may not change answer 403. Lists filter on
         the server the same way.'
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: item_id
         schema:
@@ -2188,6 +3164,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Delete Requisitions Items by Requisition ID Item ID
   /api/labs/requisitions/{requisition_id}/items/{requisition_item_id}/actions/replace:
     post:
@@ -2201,6 +3207,14 @@ paths:
 
         increments.'
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -2218,10 +3232,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReplaceLineInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ReplaceLineInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/ReplaceLineInput'
         required: true
@@ -2254,6 +3265,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -2295,6 +3336,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Requisitions Items Draft by Requisition ID
     post:
       operationId: labs_requisitions_items_draft_create_by_requisition_id
@@ -2307,6 +3372,14 @@ paths:
         leak; readable ones the caller may not change answer 403. Lists filter on
         the server the same way.'
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -2319,10 +3392,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DraftLineInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DraftLineInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/DraftLineInput'
         required: true
@@ -2360,6 +3430,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Create Requisitions Items Draft by Requisition ID
   /api/labs/requisitions/{requisition_id}/line-cell-changes:
     get:
@@ -2390,12 +3490,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Requisitions Line Cell Changes by Requisition ID
   /api/labs/requisitions/{requisition_id}/receipts:
     get:
       operationId: labs_requisitions_receipts_retrieve_by_requisition_id
       description: List goods receipts (GRN) and record a delivery against the requisition.
       parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: requisition_id
         schema:
@@ -2411,9 +3546,33 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GoodsReceiptListSerializersGoodsReceiptListResponse'
+                $ref: '#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -2424,6 +3583,14 @@ paths:
       operationId: labs_requisitions_receipts_create_by_requisition_id
       description: List goods receipts (GRN) and record a delivery against the requisition.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: requisition_id
         schema:
@@ -2436,10 +3603,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/GoodsReceiptInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/GoodsReceiptInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/GoodsReceiptInput'
         required: true
@@ -2472,6 +3636,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -2518,6 +3712,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Requisitions Receipts by Requisition ID Receipt ID
   /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/actions/void:
     post:
@@ -2525,6 +3743,14 @@ paths:
       description: Reverse a goods receipt recorded by mistake (a reason is mandatory;
         the receipt stays on record).
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The strong ETag of the resource as last read (request standard
+          WRT-9). Missing returns 428 precondition_required; a stale value returns
+          412 precondition_failed.
+        required: true
       - in: path
         name: receipt_id
         schema:
@@ -2542,10 +3768,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionVoidInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionVoidInput'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionVoidInput'
         required: true
@@ -2578,6 +3801,36 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
           content:
             application/json:
               schema:
@@ -2715,6 +3968,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2726,6 +3997,15 @@ paths:
       operationId: labs_requisitions_transactions_create_by_requisition_id
       description: List and create requisition payments or refunds.
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
+          repeat with the same key and body returns the first response with Idempotency-Replayed:
+          true and creates nothing; the same key with another body or path returns
+          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       - in: path
         name: requisition_id
         schema:
@@ -2738,10 +4018,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionTransactionWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionTransactionWrite'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionTransactionWrite'
         required: true
@@ -2773,6 +4050,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Create Requisitions Transactions by Requisition ID
   /api/labs/requisitions/source-people:
     get:
@@ -2785,7 +4086,9 @@ paths:
         schema:
           type: string
           maxLength: 100
-        description: Name, username or email.
+          minLength: 2
+        description: Name or username, at least 2 characters (email is not searched).
+        required: true
       tags:
       - Procurement
       security:
@@ -2805,6 +4108,18 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -2834,6 +4149,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Requisitions Source Units
   /api/labs/requisitions/summary:
     get:
@@ -2842,12 +4175,39 @@ paths:
         tabs and KPIs are not page-bound.
       parameters:
       - in: query
+        name: needed_by_date_after
+        schema:
+          type: string
+        description: 'Inclusive lower bound, YYYY-MM-DD: only requisitions needed
+          on or after this day.'
+      - in: query
+        name: needed_by_date_before
+        schema:
+          type: string
+        description: 'Exclusive upper bound, YYYY-MM-DD: only requisitions needed
+          before this day. Requisitions without a needed-by date are left out when
+          either bound is set.'
+      - in: query
         name: q
         schema:
           type: string
-          maxLength: 100
+          maxLength: 200
+          minLength: 1
         description: Number (RQN-000042), supplier, company request or PO number,
           notes or a line description.
+      - in: query
+        name: request_date_after
+        schema:
+          type: string
+        description: 'Inclusive lower bound, YYYY-MM-DD: only requisitions requested
+          on or after this day.'
+      - in: query
+        name: request_date_before
+        schema:
+          type: string
+        description: "Exclusive upper bound, YYYY-MM-DD: only requisitions requested\
+          \ before this day. To include 2\u20138 Dec, send request_date_after=2026-12-02\
+          \ and request_date_before=2026-12-09."
       - in: query
         name: shared_with_me
         schema:
@@ -2894,6 +4254,24 @@ paths:
                 $ref: '#/components/schemas/RequisitionRegisterSummarySerializersRequisitionRegisterSummaryDetailResponse'
           description: ''
         '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -3324,16 +4702,20 @@ components:
         received_by_name:
           type: string
           readOnly: true
+          nullable: true
           description: Person who physically took delivery, if not the recording user.
         carrier:
           type: string
           readOnly: true
+          nullable: true
         delivery_note_number:
           type: string
           readOnly: true
+          nullable: true
         notes:
           type: string
           readOnly: true
+          nullable: true
         recorded_by:
           allOf:
           - $ref: '#/components/schemas/UserReference'
@@ -3359,6 +4741,7 @@ components:
         void_reason:
           type: string
           readOnly: true
+          nullable: true
         lines:
           type: array
           items:
@@ -3406,6 +4789,7 @@ components:
         received_at:
           type: string
           format: date-time
+          description: RFC 3339 with a UTC offset; a naive time is refused.
         received_by_name:
           type: string
           default: ''
@@ -3468,6 +4852,7 @@ components:
         condition_notes:
           type: string
           readOnly: true
+          nullable: true
         discrepancy:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -3475,6 +4860,7 @@ components:
         received_description:
           type: string
           readOnly: true
+          nullable: true
           description: What actually arrived (brand, model, specification) when it
             differs from the ordered line.
       required:
@@ -3542,16 +4928,50 @@ components:
       required:
       - item_id
       - quantity_accepted
-    GoodsReceiptListSerializersGoodsReceiptListResponse:
+    GoodsReceiptListSerializersGoodsReceiptPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/GoodsReceipt'
       required:
       - data
+      - meta
+    GoodsReceiptListSerializersGoodsReceiptPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    GoodsReceiptListSerializersGoodsReceiptPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPagination'
+      required:
+      - pagination
     GoodsReceiptRegister:
       type: object
       description: A goods receipt in the cross-requisition register, with the requisition
@@ -3575,16 +4995,20 @@ components:
         received_by_name:
           type: string
           readOnly: true
+          nullable: true
           description: Person who physically took delivery, if not the recording user.
         carrier:
           type: string
           readOnly: true
+          nullable: true
         delivery_note_number:
           type: string
           readOnly: true
+          nullable: true
         notes:
           type: string
           readOnly: true
+          nullable: true
         recorded_by:
           allOf:
           - $ref: '#/components/schemas/UserReference'
@@ -3610,6 +5034,7 @@ components:
         void_reason:
           type: string
           readOnly: true
+          nullable: true
         lines:
           type: array
           items:
@@ -3714,6 +5139,19 @@ components:
           $ref: '#/components/schemas/GoodsReceipt'
       required:
       - data
+    LabsNamedReference:
+      type: object
+      description: Compact `{id, name}` object representation of a related entity.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     LineCellChange:
       type: object
       properties:
@@ -3760,6 +5198,7 @@ components:
         returned_at:
           type: string
           format: date-time
+          description: RFC 3339 with a UTC offset; a naive time is refused.
         document_ids:
           type: array
           items:
@@ -4009,6 +5448,21 @@ components:
         notes:
           type: string
           maxLength: 2000
+    PolymorphicReference:
+      type: object
+      description: 'A relation to one of several resource kinds: ``{id, name, type}``
+        (REL-13).'
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/Type97aEnum'
+      required:
+      - id
+      - name
+      - type
     ProblemDetail:
       type: object
       properties:
@@ -4521,16 +5975,50 @@ components:
       - prev_hash
       - reason
       - request_id
-    RequisitionAuditEventListSerializersRequisitionAuditEventListResponse:
+    RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/RequisitionAuditEvent'
       required:
       - data
+      - meta
+    RequisitionAuditEventListSerializersRequisitionAuditEventPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPagination'
+      required:
+      - pagination
     RequisitionAuditIntegrity:
       type: object
       properties:
@@ -4603,11 +6091,7 @@ components:
         username:
           type: string
           readOnly: true
-        email:
-          type: string
-          readOnly: true
       required:
-      - email
       - id
       - name
       - username
@@ -4955,6 +6439,7 @@ components:
         reference_number:
           type: string
           readOnly: true
+          nullable: true
           description: Number printed on the document (invoice no., delivery note
             no., ...).
         document_date:
@@ -4965,17 +6450,23 @@ components:
         description:
           type: string
           readOnly: true
-        original_filename:
+          nullable: true
+        name:
           type: string
           readOnly: true
         content_type:
           type: string
           readOnly: true
-        size:
+        size_bytes:
           type: integer
           readOnly: true
-        sha256:
-          type: string
+        checksum:
+          allOf:
+          - $ref: '#/components/schemas/_Checksum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           readOnly: true
         receipt:
           type: object
@@ -4998,9 +6489,6 @@ components:
           type: string
           format: date-time
           readOnly: true
-        is_voided:
-          type: boolean
-          readOnly: true
         voided_at:
           type: string
           format: date-time
@@ -5014,37 +6502,72 @@ components:
         void_reason:
           type: string
           readOnly: true
+          nullable: true
         download_url:
           type: string
           readOnly: true
       required:
+      - checksum
       - content_type
       - description
       - document_date
       - document_type
       - download_url
       - id
-      - is_voided
-      - original_filename
+      - name
       - receipt
       - reference_number
-      - sha256
-      - size
+      - size_bytes
+      - status
       - uploaded_at
       - uploaded_by
       - void_reason
       - voided_at
       - voided_by
-    RequisitionDocumentListSerializersRequisitionDocumentListResponse:
+    RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/RequisitionDocument'
       required:
       - data
+      - meta
+    RequisitionDocumentListSerializersRequisitionDocumentPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPagination'
+      required:
+      - pagination
     RequisitionDocumentSerializersRequisitionDocumentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -5409,11 +6932,8 @@ components:
           additionalProperties: false
           readOnly: true
         priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
           nullable: true
           readOnly: true
         purpose:
@@ -5423,6 +6943,7 @@ components:
         notes:
           type: string
           readOnly: true
+          nullable: true
         quantity_accepted:
           type: integer
           readOnly: true
@@ -5434,11 +6955,10 @@ components:
           readOnly: true
           description: Units closed as never coming.
         close_reason:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: Why the closed units will not come (out_of_stock, no_vendor,
-            discontinued, short_delivery, supplier_cancelled, not_needed, other);
-            empty while nothing is closed.
         replaces_id:
           type: integer
           readOnly: true
@@ -5571,11 +7091,8 @@ components:
           additionalProperties: false
           readOnly: true
         priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
           nullable: true
           readOnly: true
         purpose:
@@ -5585,6 +7102,7 @@ components:
         notes:
           type: string
           readOnly: true
+          nullable: true
         quantity_accepted:
           type: integer
           readOnly: true
@@ -5596,11 +7114,10 @@ components:
           readOnly: true
           description: Units closed as never coming.
         close_reason:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: Why the closed units will not come (out_of_stock, no_vendor,
-            discontinued, short_delivery, supplier_cancelled, not_needed, other);
-            empty while nothing is closed.
         replaces_id:
           type: integer
           readOnly: true
@@ -5664,16 +7181,9 @@ components:
             - type: string
           readOnly: true
         resource:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
-          nullable: true
-          readOnly: true
-        resource_kind:
           allOf:
-          - $ref: '#/components/schemas/Choice'
+          - $ref: '#/components/schemas/PolymorphicReference'
+          nullable: true
           readOnly: true
         acquisition_price:
           type: object
@@ -5699,7 +7209,6 @@ components:
       - id
       - requisition_item
       - resource
-      - resource_kind
     RequisitionItemResourceCreate:
       type: object
       description: Allocate a physical or license resource to a requisition item using
@@ -5707,7 +7216,7 @@ components:
       properties:
         resource_kind:
           allOf:
-          - $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
+          - $ref: '#/components/schemas/ResourceKind97aEnum'
           writeOnly: true
           description: 'Stable resource kind (bench, equipment, license, or station).
 
@@ -5730,20 +7239,6 @@ components:
       - acquisition_price
       - resource_id
       - resource_kind
-    RequisitionItemResourceCreateResourceKindEnum:
-      enum:
-      - bench
-      - equipment
-      - license
-      - station
-      type: string
-      description: '* `bench` - bench
-
-        * `equipment` - equipment
-
-        * `license` - license
-
-        * `station` - station'
     RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6117,11 +7612,8 @@ components:
           additionalProperties: false
           readOnly: true
         priority:
-          type: object
-          additionalProperties:
-            oneOf:
-            - type: integer
-            - type: string
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
           nullable: true
           readOnly: true
         purpose:
@@ -6131,6 +7623,7 @@ components:
         notes:
           type: string
           readOnly: true
+          nullable: true
         quantity_accepted:
           type: integer
           readOnly: true
@@ -6142,11 +7635,10 @@ components:
           readOnly: true
           description: Units closed as never coming.
         close_reason:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: Why the closed units will not come (out_of_stock, no_vendor,
-            discontinued, short_delivery, supplier_cancelled, not_needed, other);
-            empty while nothing is closed.
         replaces_id:
           type: integer
           readOnly: true
@@ -6291,10 +7783,12 @@ components:
         reference:
           type: string
           readOnly: true
+          nullable: true
           description: Invoice, receipt, bank transaction, or refund reference.
         notes:
           type: string
           readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -6374,6 +7868,8 @@ components:
         settled_at:
           type: string
           format: date-time
+          description: RFC 3339 with a UTC offset; a naive time is refused (audit
+            E-20).
         reference:
           type: string
           description: Invoice, receipt, bank transaction, or refund reference.
@@ -6404,6 +7900,20 @@ components:
       required:
       - document_ids
       - reason
+    ResourceKind97aEnum:
+      enum:
+      - bench
+      - equipment
+      - license
+      - station
+      type: string
+      description: '* `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license
+
+        * `station` - station'
     SourceUnitOption:
       type: object
       description: An active department an internal transfer can come from, with its
@@ -6463,6 +7973,20 @@ components:
       description: '* `payment` - Payment
 
         * `refund` - Refund'
+    Type97aEnum:
+      enum:
+      - bench
+      - equipment
+      - license
+      - station
+      type: string
+      description: '* `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license
+
+        * `station` - station'
     UserReference:
       type: object
       description: 'REL-3 user relation ``{id, username, display_name}``.
@@ -6489,6 +8013,17 @@ components:
       - display_name
       - id
       - username
+    _Checksum:
+      type: object
+      properties:
+        algorithm:
+          type: string
+          description: Digest algorithm; always `sha256`.
+        value:
+          type: string
+      required:
+      - algorithm
+      - value
   securitySchemes:
     cookieAuth:
       type: apiKey

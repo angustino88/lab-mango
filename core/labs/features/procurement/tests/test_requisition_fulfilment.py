@@ -300,7 +300,7 @@ def test_close_remaining_settles_a_short_delivery_and_a_void_reopens_it(client):
     assert data["status"]["value"] == "received"
     assert data["receiving"]["closed_quantity"] == 1 and data["receiving"]["outstanding_quantity"] == 0
     line = _items(client, requisition_id)[0]
-    assert (line["quantity_closed"], line["close_reason"]) == (1, "short_delivery")
+    assert (line["quantity_closed"], line["close_reason"]["value"]) == (1, "short_delivery")
     event = RequisitionAuditEvent.objects.get(requisition_id=requisition_id, action="close")
     assert event.after[f"item:{probe}"]["close_reason"] == "short_delivery"
     assert [document["id"] for document in event.after["documents"]] == [notice]
@@ -328,8 +328,8 @@ def test_one_line_closes_before_anything_arrives_with_its_reason(client):
     assert closed.status_code == 200, closed.content
     assert closed.json()["data"]["status"]["value"] == "ordered"  # the probe is still expected
     lines = {line["id"]: line for line in _items(client, requisition_id)}
-    assert (lines[lens]["quantity_outstanding"], lines[lens]["close_reason"]) == (0, "out_of_stock")
-    assert (lines[probe]["quantity_outstanding"], lines[probe]["close_reason"]) == (2, "")
+    assert (lines[lens]["quantity_outstanding"], lines[lens]["close_reason"]["value"]) == (0, "out_of_stock")
+    assert (lines[probe]["quantity_outstanding"], lines[probe]["close_reason"]) == (2, None)
     # Closing the last open line of a requisition that received nothing is a cancellation, not a closure.
     last = _post(client, requisition_id, "close-remaining", {**payload, "item_ids": [probe]})
     assert last.status_code == 409, last.content
@@ -371,7 +371,7 @@ def test_a_line_that_cannot_be_supplied_is_replaced_and_linked(client):
     assert data["receiving"]["outstanding_quantity"] == 2
     lines = {line["description"]: line for line in _items(client, requisition_id)}
     original, new = lines["Probe"], lines["Probe P2"]
-    assert (original["quantity_accepted"], original["quantity_closed"], original["close_reason"]) == (
+    assert (original["quantity_accepted"], original["quantity_closed"], original["close_reason"]["value"]) == (
         1,
         2,
         "discontinued",

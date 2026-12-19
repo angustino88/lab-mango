@@ -65,7 +65,7 @@ class TestFinancialReportQueries:
         assert report["summary"]["total_paid"] == Decimal("0.00")
         assert report["summary"]["total_pending"] == Decimal("0.00")
         assert report["summary"]["expense_count"] == 0
-        assert report["items"] == []
+        assert public.list_financial_report_items().count() == 0
 
     def test_payment_status_derivation_and_kpis(self, room):
         today = timezone.now().date()
@@ -158,7 +158,7 @@ class TestFinancialReportQueries:
         assert summary["total_refunded"] == Decimal("50.00")
         assert summary["expense_count"] == 5
 
-        statuses = {item["name"]: item["payment_status"] for item in report["items"]}
+        statuses = dict(public.list_financial_report_items(currency="EUR").values_list("name", "payment_status"))
         assert statuses["Rent"] == "paid"
         assert statuses["Electricity"] == "partially_paid"
         assert statuses["Cleaning"] == "unpaid"
@@ -186,7 +186,7 @@ class TestFinancialReportQueries:
 
         r1_report = public.get_financial_report(room_id=room.id)
         assert r1_report["summary"]["expense_count"] == 1
-        assert r1_report["items"][0]["name"] == "Room 1 Expense"
+        assert [e.name for e in public.list_financial_report_items(room_id=room.id)] == ["Room 1 Expense"]
 
         unpaid_report = public.get_financial_report(status="unpaid")
         assert unpaid_report["summary"]["expense_count"] == 2
@@ -209,7 +209,11 @@ class TestFinancialReportAPI:
         payload = response.json()
         assert "data" in payload
         assert payload["data"]["summary"]["budgeted"] == {"amount": "150.00", "currency": "EUR"}
-        assert len(payload["data"]["items"]) == 1
+        assert "items" not in payload["data"]
+        items = admin_client.get("/api/labs/expenses/report/items")
+        assert items.status_code == 200, items.content
+        assert items.json()["meta"]["pagination"]["count"] == 1
+        assert items.json()["data"][0]["name"] == "Office Supplies"
 
     def test_room_expenses_report_endpoint(self, admin_client, room):
         response = admin_client.get(f"/api/labs/rooms/{room.id}/expenses/report")
@@ -272,16 +276,121 @@ class TestFinancialReportAPI:
         assert len(data["by_room"]) == 1
         assert data["by_room"][0]["room"]["id"] == room.id
 
-        by_name = {item["name"]: item for item in data["items"]}
-        assert by_name["CANalyzer Annual Fee"]["resource_kind"] == {"value": "license", "label": "License"}
-        assert by_name["CANalyzer Annual Fee"]["resource"] == {"id": lic.pk, "name": "CANalyzer Pro"}
+        rows = admin_client.get("/api/labs/expenses/report/items").json()["data"]
+        by_name = {item["name"]: item for item in rows}
+        assert "resource_kind" not in by_name["CANalyzer Annual Fee"]
+        assert by_name["CANalyzer Annual Fee"]["resource"] == {"id": lic.pk, "name": "CANalyzer Pro", "type": "license"}
         assert by_name["CANalyzer Annual Fee"]["room"] is None
-        assert by_name["Room Rent"]["resource_kind"] == {"value": "room", "label": "Room"}
+        assert by_name["Room Rent"]["resource"]["type"] == "room"
         assert by_name["Room Rent"]["room"] == {"id": room.id, "name": room.name}
 
         lic_resp = admin_client.get("/api/labs/expenses/report", {"resource_kind": "license", "resource_id": lic.pk})
         assert lic_resp.status_code == 200, lic_resp.content
         lic_data = lic_resp.json()["data"]
         assert lic_data["summary"]["budgeted"] == {"amount": "500.00", "currency": "EUR"}
-        assert [i["name"] for i in lic_data["items"]] == ["CANalyzer Annual Fee"]
+        lic_rows = admin_client.get(
+            "/api/labs/expenses/report/items", {"resource_kind": "license", "resource_id": lic.pk}
+        ).json()["data"]
+        assert [i["name"] for i in lic_rows] == ["CANalyzer Annual Fee"]
         assert lic_data["by_room"] == []
+
+
+@pytest.mark.django_db
+class TestFinancialReportFiltersAndPaging:
+    """Audit E-08 (strict filters, SQL totals, paged rows) and E-23 (ADR 003 start-date window)."""
+
+    def _expense(self, room, name, start, amount="100.00"):
+        return Expense.objects.create(
+            name=name,
+            expense_type=ExpenseType.RENT,
+            amount=Decimal(amount),
+            currency="EUR",
+            valid_from=start,
+            resource=room,
+        )
+
+    @pytest.mark.parametrize(
+        "params",
+        [
+            {"expense_type": "nope"},
+            {"billing_period": "fortnightly"},
+            {"status": "settled"},
+            {"currency": "eur"},
+            {"status": ""},
+            {"colour": "red"},
+        ],
+    )
+    def test_unknown_or_blank_filter_values_are_refused(self, admin_client, params):
+        for url in ("/api/labs/expenses/report", "/api/labs/expenses/report/items"):
+            response = admin_client.get(url, params)
+            assert response.status_code == 400, (url, params, response.content)
+            assert [d["field"] for d in response.json()["error"]["details"]] == list(params)
+
+    def test_start_date_window_is_half_open(self, admin_client, room):
+        self._expense(room, "November", "2026-11-30")
+        self._expense(room, "December", "2026-12-01")
+        self._expense(room, "January", "2027-01-01")
+        response = admin_client.get(
+            "/api/labs/expenses/report/items",
+            {"start_date_after": "2026-12-01", "start_date_before": "2027-01-01"},
+        )
+        assert response.status_code == 200, response.content
+        assert [row["name"] for row in response.json()["data"]] == ["December"]
+
+    def test_legacy_inclusive_dates_still_work(self, admin_client, room):
+        self._expense(room, "November", "2026-11-30")
+        self._expense(room, "December", "2026-12-31")
+        self._expense(room, "January", "2027-01-01")
+        response = admin_client.get(
+            "/api/labs/expenses/report", {"from_date": "2026-12-01", "to_date": "2026-12-31"}
+        )
+        assert response.status_code == 200, response.content
+        assert response.json()["data"]["summary"]["expense_count"] == 1
+
+    def test_old_and_new_name_for_one_bound_is_refused(self, admin_client):
+        response = admin_client.get(
+            "/api/labs/expenses/report", {"from_date": "2026-12-01", "start_date_after": "2026-12-01"}
+        )
+        assert response.status_code == 400
+        assert response.json()["error"]["details"][0]["field"] == "from_date"
+
+    def test_reversed_window_is_refused(self, admin_client):
+        response = admin_client.get(
+            "/api/labs/expenses/report", {"start_date_after": "2026-12-02", "start_date_before": "2026-12-01"}
+        )
+        assert response.status_code == 400
+        assert response.json()["error"]["details"][0]["field"] == "start_date_before"
+
+    def test_rows_are_paged_newest_first_and_status_filter_runs_in_sql(self, admin_client, room):
+        today = timezone.now().date()
+        for days in range(3):
+            self._expense(room, f"E{days}", today - timedelta(days=days))
+        paid = self._expense(room, "Paid", today - timedelta(days=10))
+        ExpensePayment.objects.create(
+            expense=paid, amount=Decimal("100.00"), transaction_type=PaymentTransactionType.PAYMENT, paid_at=today
+        )
+        first = admin_client.get("/api/labs/expenses/report/items", {"page_size": 2})
+        assert first.status_code == 200, first.content
+        assert first.json()["meta"]["pagination"]["count"] == 4
+        assert [row["name"] for row in first.json()["data"]] == ["E0", "E1"]
+        unpaid = admin_client.get("/api/labs/expenses/report/items", {"status": "unpaid"}).json()
+        assert unpaid["meta"]["pagination"]["count"] == 3
+        paid_rows = admin_client.get("/api/labs/expenses/report/items", {"status": "paid"}).json()["data"]
+        assert [(r["name"], r["paid"]["amount"], r["pending"]["amount"]) for r in paid_rows] == [
+            ("Paid", "100.00", "0.00")
+        ]
+
+    def test_report_query_count_does_not_grow_with_expenses(self, admin_client, room):
+        def count_queries():
+            from django.db import connection
+            from django.test.utils import CaptureQueriesContext
+
+            with CaptureQueriesContext(connection) as ctx:
+                assert admin_client.get("/api/labs/expenses/report").status_code == 200
+            return len(ctx.captured_queries)
+
+        self._expense(room, "One", timezone.now().date())
+        few = count_queries()
+        for n in range(10):
+            self._expense(room, f"More {n}", timezone.now().date())
+        assert count_queries() == few

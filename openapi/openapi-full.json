@@ -24754,6 +24754,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Expenses"
@@ -24761,22 +24791,23 @@
       "post": {
         "operationId": "labs_expenses_create",
         "description": "List and create expense obligations for any supported lab resource (room, station, bench, equipment, license).",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress."
+          }
+        ],
         "tags": [
           "Expenses"
         ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpenseCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpenseCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/ExpenseCreate"
               }
@@ -24824,6 +24855,46 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -24909,6 +24980,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Expenses Payments by Expense ID"
@@ -24917,6 +25018,15 @@
         "operationId": "labs_expenses_payments_create_by_expense_id",
         "description": "List and record payments or refunds against an expense.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress."
+          },
           {
             "in": "path",
             "name": "expense_id",
@@ -24932,16 +25042,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpensePaymentWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpensePaymentWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/ExpensePaymentWrite"
               }
@@ -24997,6 +25097,46 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Create Expenses Payments by Expense ID"
@@ -25011,26 +25151,46 @@
             "in": "query",
             "name": "billing_period",
             "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
           },
           {
             "in": "query",
             "name": "currency",
             "schema": {
               "type": "string",
+              "pattern": "^[A-Z]{3}$",
               "minLength": 1
             },
-            "description": "ISO 4217 code; defaults to the default currency."
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
           },
           {
             "in": "query",
             "name": "expense_type",
             "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
           },
           {
             "in": "query",
@@ -25038,7 +25198,8 @@
             "schema": {
               "type": "string",
               "format": "date"
-            }
+            },
+            "description": "Deprecated, use start_date_after. Still read for one release."
           },
           {
             "in": "query",
@@ -25074,11 +25235,34 @@
           },
           {
             "in": "query",
+            "name": "start_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date kept (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "start_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01."
+          },
+          {
+            "in": "query",
             "name": "status",
             "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
           },
           {
             "in": "query",
@@ -25086,7 +25270,8 @@
             "schema": {
               "type": "string",
               "format": "date"
-            }
+            },
+            "description": "Deprecated, use start_date_before with the next day. Inclusive; still read for one release."
           }
         ],
         "tags": [
@@ -25130,9 +25315,264 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Expenses Report"
+      }
+    },
+    "/api/labs/expenses/report/items": {
+      "get": {
+        "operationId": "labs_expenses_report_items_retrieve",
+        "description": "The expense rows of the financial report, a page at a time, newest start date first (audit E-08).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "billing_period",
+            "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "minLength": 1
+            },
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
+          },
+          {
+            "in": "query",
+            "name": "expense_type",
+            "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
+          },
+          {
+            "in": "query",
+            "name": "from_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Deprecated, use start_date_after. Still read for one release."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_kind",
+            "schema": {
+              "enum": [
+                "room",
+                "station",
+                "bench",
+                "equipment",
+                "license"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+          },
+          {
+            "in": "query",
+            "name": "room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date kept (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "start_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
+          },
+          {
+            "in": "query",
+            "name": "to_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Deprecated, use start_date_before with the next day. Inclusive; still read for one release."
+          }
+        ],
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Expenses Report Items"
       }
     },
     "/api/labs/goods-receipts": {
@@ -25162,7 +25602,8 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             }
           },
           {
@@ -25232,6 +25673,36 @@
             "description": ""
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -25327,6 +25798,36 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -33410,6 +33911,36 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -33427,6 +33958,15 @@
         "operationId": "labs_requisition_items_resources_create_by_requisition_item_id",
         "description": "List and allocate physical resources to a requisition line.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress."
+          },
           {
             "in": "path",
             "name": "requisition_item_id",
@@ -33446,12 +33986,7 @@
                 "$ref": "#/components/schemas/RequisitionItemResourceCreate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionItemResourceCreate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionItemResourceCreate"
               }
@@ -33507,6 +34042,46 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Create Requisition Items Resources by Requisition Item ID"
@@ -33544,12 +34119,7 @@
                 "$ref": "#/components/schemas/RequisitionCorrectionInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionCorrectionInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionCorrectionInput"
               }
@@ -33607,6 +34177,36 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -33676,7 +34276,8 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             }
           },
           {
@@ -33733,6 +34334,36 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -33750,7 +34381,7 @@
     "/api/labs/requisition-priorities": {
       "get": {
         "operationId": "labs_requisition_priorities_retrieve",
-        "description": "Cross-feature API foundation without domain-specific behavior.",
+        "description": "Rewrite each ``<method>_contract`` a subclass declares, before ``CommandAPIView`` builds its schema.\n\n``if_match_methods`` lists the methods whose handler requires the ``If-Match`` header.",
         "parameters": [
           {
             "in": "query",
@@ -33790,6 +34421,36 @@
             "description": ""
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -33875,7 +34536,8 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
             "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
           },
@@ -33985,6 +34647,36 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -34001,6 +34693,17 @@
       "post": {
         "operationId": "labs_requisitions_create",
         "description": "List and create requisitions. Storekeepers and auditors read the register; only requesters create.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress."
+          }
+        ],
         "tags": [
           "Procurement"
         ],
@@ -34011,12 +34714,7 @@
                 "$ref": "#/components/schemas/Requisition"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/Requisition"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/Requisition"
               }
@@ -34054,6 +34752,46 @@
             "description": ""
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -34112,6 +34850,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Requisitions by Requisition ID"
@@ -34122,6 +34900,15 @@
         "operationId": "labs_requisitions_actions_amend_order_create_by_requisition_id",
         "description": "Change a committed order (quantities, extra lines); a reason is mandatory and the amendment is numbered.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -34141,12 +34928,7 @@
                 "$ref": "#/components/schemas/AmendOrderInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AmendOrderInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/AmendOrderInput"
               }
@@ -34212,6 +34994,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Amend Order Requisitions by Requisition ID"
@@ -34241,12 +35073,7 @@
                 "$ref": "#/components/schemas/DraftLineChangesInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DraftLineChangesInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/DraftLineChangesInput"
               }
@@ -34311,6 +35138,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Apply Line Changes Requisitions by Requisition ID"
@@ -34321,6 +35178,15 @@
         "operationId": "labs_requisitions_actions_approve_create_by_requisition_id",
         "description": "Approve the pending request (not one's own, nor a requisition one owns or edits).",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -34340,12 +35206,7 @@
                 "$ref": "#/components/schemas/ApprovalDecisionInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ApprovalDecisionInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/ApprovalDecisionInput"
               }
@@ -34402,6 +35263,56 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
             "content": {
               "application/json": {
                 "schema": {
@@ -34421,6 +35332,15 @@
         "description": "Move a requisition through its lifecycle: draft -> ordered, or cancel with a reason.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -34439,12 +35359,7 @@
                 "$ref": "#/components/schemas/RequisitionStatusTransitionInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionStatusTransitionInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionStatusTransitionInput"
               }
@@ -34502,6 +35417,56 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
             "content": {
               "application/json": {
                 "schema": {
@@ -34521,6 +35486,15 @@
         "description": "Close the units that will never arrive (short delivery accepted, back-order cancelled); reason required.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -34539,12 +35513,7 @@
                 "$ref": "#/components/schemas/CloseRemainingInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CloseRemainingInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/CloseRemainingInput"
               }
@@ -34610,6 +35579,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Close Remaining Requisitions by Requisition ID"
@@ -34620,6 +35639,15 @@
         "operationId": "labs_requisitions_actions_duplicate_create_by_requisition_id",
         "description": "Start a new draft from this requisition (a repeat order): the caller owns it; replaced lines are left out.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress."
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -34639,12 +35667,7 @@
                 "$ref": "#/components/schemas/DuplicateRequisitionInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DuplicateRequisitionInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/DuplicateRequisitionInput"
               }
@@ -34699,6 +35722,46 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Duplicate Requisitions by Requisition ID"
@@ -34709,6 +35772,15 @@
         "operationId": "labs_requisitions_actions_record_return_create_by_requisition_id",
         "description": "Record that loaned equipment went back to the lender (signed return record required).",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -34728,12 +35800,7 @@
                 "$ref": "#/components/schemas/LoanReturnInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LoanReturnInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/LoanReturnInput"
               }
@@ -34799,6 +35866,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Record Return Requisitions by Requisition ID"
@@ -34809,6 +35926,15 @@
         "operationId": "labs_requisitions_actions_reject_create_by_requisition_id",
         "description": "Reject the pending request with a reason.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -34828,12 +35954,7 @@
                 "$ref": "#/components/schemas/ApprovalDecisionInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ApprovalDecisionInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/ApprovalDecisionInput"
               }
@@ -34898,6 +36019,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Reject Requisitions by Requisition ID"
@@ -34927,12 +36098,7 @@
                 "$ref": "#/components/schemas/RequisitionPresenceInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionPresenceInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionPresenceInput"
               }
@@ -34987,6 +36153,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Report Presence Requisitions by Requisition ID"
@@ -34997,6 +36193,15 @@
         "operationId": "labs_requisitions_actions_request_approval_create_by_requisition_id",
         "description": "Ask for approval of the draft as it stands now (owner or editor).",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -35016,12 +36221,7 @@
                 "$ref": "#/components/schemas/RequestApprovalInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequestApprovalInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequestApprovalInput"
               }
@@ -35079,6 +36279,56 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
             "content": {
               "application/json": {
                 "schema": {
@@ -35098,6 +36348,15 @@
         "description": "Record prices that became known after ordering (e.g. from the invoice); a reason is mandatory.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -35116,12 +36375,7 @@
                 "$ref": "#/components/schemas/RequisitionPriceRevisionInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionPriceRevisionInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionPriceRevisionInput"
               }
@@ -35187,6 +36441,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Revise Prices Requisitions by Requisition ID"
@@ -35197,6 +36501,15 @@
         "operationId": "labs_requisitions_actions_update_references_create_by_requisition_id",
         "description": "Record company-side references (request/ticket number, PO number, vendor) once the request was sent.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -35216,12 +36529,7 @@
                 "$ref": "#/components/schemas/RequisitionReferencesInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionReferencesInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionReferencesInput"
               }
@@ -35278,6 +36586,56 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
             "content": {
               "application/json": {
                 "schema": {
@@ -35301,9 +36659,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Matches username, name or email."
+            "description": "Matches username or name."
           },
           {
             "in": "path",
@@ -35355,6 +36714,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Requisitions Approver Candidates by Requisition ID"
@@ -35363,8 +36752,25 @@
     "/api/labs/requisitions/{requisition_id}/audit-events": {
       "get": {
         "operationId": "labs_requisitions_audit_events_retrieve_by_requisition_id",
-        "description": "Hash-chained audit trail of every change to the requisition, oldest first.",
+        "description": "Hash-chained audit trail of every change to the requisition, newest first and paged (audit E-07).\n\n``audit-integrity`` verifies the whole chain in order; this list is for reading it.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -35390,13 +36796,53 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventListResponse"
+                  "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -35455,6 +36901,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Requisitions Audit Integrity by Requisition ID"
@@ -35463,16 +36949,17 @@
     "/api/labs/requisitions/{requisition_id}/collaborator-candidates": {
       "get": {
         "operationId": "labs_requisitions_collaborator_candidates_retrieve_by_requisition_id",
-        "description": "Coordinators and administrators who can be invited (at most 20 matches).",
+        "description": "Coordinators and administrators who can be invited (at most 20 matches). Only the people who manage the\nrequisition's sharing (its owner; auditors when it has no owner; superusers) may list them, others get 403.",
         "parameters": [
           {
             "in": "query",
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Matches username, name or email."
+            "description": "Matches username or name."
           },
           {
             "in": "path",
@@ -35516,6 +37003,36 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -35574,6 +37091,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Requisitions Collaborators by Requisition ID"
@@ -35611,12 +37168,7 @@
                 "$ref": "#/components/schemas/RequisitionCollaboratorInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionCollaboratorInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionCollaboratorInput"
               }
@@ -35674,6 +37226,36 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -35748,6 +37330,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Delete Requisitions Collaborators by Requisition ID User ID"
@@ -35758,6 +37380,23 @@
         "operationId": "labs_requisitions_documents_retrieve_by_requisition_id",
         "description": "List (including voided) and upload evidence documents of a requisition.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -35783,13 +37422,53 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentListResponse"
+                  "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -35891,6 +37570,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Create Requisitions Documents by Requisition ID"
@@ -35928,12 +37637,7 @@
                 "$ref": "#/components/schemas/RequisitionVoidInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionVoidInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionVoidInput"
               }
@@ -35991,6 +37695,36 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -36099,6 +37833,15 @@
         "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -36117,12 +37860,7 @@
                 "$ref": "#/components/schemas/PatchedRequisitionDraftHeaderInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedRequisitionDraftHeaderInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedRequisitionDraftHeaderInput"
               }
@@ -36179,6 +37917,56 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
             "content": {
               "application/json": {
                 "schema": {
@@ -36255,6 +38043,36 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -36272,6 +38090,15 @@
         "operationId": "labs_requisitions_items_create_by_requisition_id",
         "description": "List and create allocated requisition cost lines.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress."
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -36291,12 +38118,7 @@
                 "$ref": "#/components/schemas/RequisitionItem"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionItem"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionItem"
               }
@@ -36344,6 +38166,46 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -36410,6 +38272,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Requisitions Items by Requisition ID Item ID"
@@ -36418,6 +38320,15 @@
         "operationId": "labs_requisitions_items_partial_update_by_requisition_id_item_id",
         "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "item_id",
@@ -36445,12 +38356,7 @@
                 "$ref": "#/components/schemas/PatchedDraftLinePatchInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedDraftLinePatchInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedDraftLinePatchInput"
               }
@@ -36515,6 +38421,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Update Requisitions Items by Requisition ID Item ID"
@@ -36523,6 +38479,15 @@
         "operationId": "labs_requisitions_items_destroy_by_requisition_id_item_id",
         "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "item_id",
@@ -36591,6 +38556,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Delete Requisitions Items by Requisition ID Item ID"
@@ -36601,6 +38616,15 @@
         "operationId": "labs_requisitions_items_actions_replace_create_by_requisition_id_requisition_item_id",
         "description": "Replace a line that cannot be supplied: its outstanding units are closed and the replacement is linked to it.\n\nA reason code, a reason and the supplier's or company's document are required; the order's amendment number\nincrements.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -36628,12 +38652,7 @@
                 "$ref": "#/components/schemas/ReplaceLineInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ReplaceLineInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/ReplaceLineInput"
               }
@@ -36699,6 +38718,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Replace Requisitions Items by Requisition ID Requisition Item ID"
@@ -36749,6 +38818,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Requisitions Items Draft by Requisition ID"
@@ -36757,6 +38866,15 @@
         "operationId": "labs_requisitions_items_draft_create_by_requisition_id",
         "description": "Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's\naccess to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not\nleak; readable ones the caller may not change answer 403. Lists filter on the server the same way.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -36776,12 +38894,7 @@
                 "$ref": "#/components/schemas/DraftLineInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DraftLineInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/DraftLineInput"
               }
@@ -36847,6 +38960,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Create Requisitions Items Draft by Requisition ID"
@@ -36897,6 +39060,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Requisitions Line Cell Changes by Requisition ID"
@@ -36907,6 +39110,23 @@
         "operationId": "labs_requisitions_receipts_retrieve_by_requisition_id",
         "description": "List goods receipts (GRN) and record a delivery against the requisition.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -36932,13 +39152,53 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptListResponse"
+                  "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -36955,6 +39215,15 @@
         "operationId": "labs_requisitions_receipts_create_by_requisition_id",
         "description": "List goods receipts (GRN) and record a delivery against the requisition.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -36974,12 +39243,7 @@
                 "$ref": "#/components/schemas/GoodsReceiptInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/GoodsReceiptInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/GoodsReceiptInput"
               }
@@ -37037,6 +39301,56 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
             "content": {
               "application/json": {
                 "schema": {
@@ -37103,6 +39417,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Requisitions Receipts by Requisition ID Receipt ID"
@@ -37113,6 +39467,15 @@
         "operationId": "labs_requisitions_receipts_actions_void_create_by_requisition_id_receipt_id",
         "description": "Reverse a goods receipt recorded by mistake (a reason is mandatory; the receipt stays on record).",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed.",
+            "required": true
+          },
           {
             "in": "path",
             "name": "receipt_id",
@@ -37140,12 +39503,7 @@
                 "$ref": "#/components/schemas/RequisitionVoidInput"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionVoidInput"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionVoidInput"
               }
@@ -37203,6 +39561,56 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
             "content": {
               "application/json": {
                 "schema": {
@@ -37429,6 +39837,36 @@
             },
             "description": ""
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -37446,6 +39884,15 @@
         "operationId": "labs_requisitions_transactions_create_by_requisition_id",
         "description": "List and create requisition payments or refunds.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress."
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -37465,12 +39912,7 @@
                 "$ref": "#/components/schemas/RequisitionTransactionWrite"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionTransactionWrite"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionTransactionWrite"
               }
@@ -37526,6 +39968,46 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Create Requisitions Transactions by Requisition ID"
@@ -37541,9 +40023,11 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 100,
+              "minLength": 2
             },
-            "description": "Name, username or email."
+            "description": "Name or username, at least 2 characters (email is not searched).",
+            "required": true
           }
         ],
         "tags": [
@@ -37579,6 +40063,26 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -37627,6 +40131,36 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Requisitions Source Units"
@@ -37639,12 +40173,45 @@
         "parameters": [
           {
             "in": "query",
+            "name": "needed_by_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "needed_by_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set."
+          },
+          {
+            "in": "query",
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
             "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
+          },
+          {
+            "in": "query",
+            "name": "request_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "request_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_after=2026-12-02 and request_date_before=2026-12-09."
           },
           {
             "in": "query",
@@ -37710,6 +40277,36 @@
             "description": ""
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -39779,6 +42376,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Rooms Expenses by Room ID"
@@ -39787,6 +42414,15 @@
         "operationId": "labs_rooms_expenses_create_by_room_id",
         "description": "List and create expense obligations for a room.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress."
+          },
           {
             "in": "path",
             "name": "room_id",
@@ -39802,16 +42438,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpenseWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpenseWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/ExpenseWrite"
               }
@@ -39867,6 +42493,46 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Create Rooms Expenses by Room ID"
@@ -39881,26 +42547,46 @@
             "in": "query",
             "name": "billing_period",
             "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
           },
           {
             "in": "query",
             "name": "currency",
             "schema": {
               "type": "string",
+              "pattern": "^[A-Z]{3}$",
               "minLength": 1
             },
-            "description": "ISO 4217 code; defaults to the default currency."
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
           },
           {
             "in": "query",
             "name": "expense_type",
             "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
           },
           {
             "in": "query",
@@ -39908,6 +42594,240 @@
             "schema": {
               "type": "string",
               "format": "date"
+            },
+            "description": "Deprecated, use start_date_after. Still read for one release."
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_kind",
+            "schema": {
+              "enum": [
+                "room",
+                "station",
+                "bench",
+                "equipment",
+                "license"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+          },
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date kept (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "start_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
+          },
+          {
+            "in": "query",
+            "name": "to_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Deprecated, use start_date_before with the next day. Inclusive; still read for one release."
+          }
+        ],
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomFinancialReportSerializersFinancialReportResponseDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Rooms Expenses Report by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/expenses/report/items": {
+      "get": {
+        "operationId": "labs_rooms_expenses_report_items_retrieve_by_room_id",
+        "description": "The expense rows of a room's financial report, a page at a time (audit E-08).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "billing_period",
+            "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "minLength": 1
+            },
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
+          },
+          {
+            "in": "query",
+            "name": "expense_type",
+            "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
+          },
+          {
+            "in": "query",
+            "name": "from_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Deprecated, use start_date_after. Still read for one release."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
             }
           },
           {
@@ -39952,11 +42872,34 @@
           },
           {
             "in": "query",
+            "name": "start_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date kept (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "start_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01."
+          },
+          {
+            "in": "query",
             "name": "status",
             "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
           },
           {
             "in": "query",
@@ -39964,7 +42907,8 @@
             "schema": {
               "type": "string",
               "format": "date"
-            }
+            },
+            "description": "Deprecated, use start_date_before with the next day. Inclusive; still read for one release."
           }
         ],
         "tags": [
@@ -39983,7 +42927,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RoomFinancialReportSerializersFinancialReportResponseDetailResponse"
+                  "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse"
                 }
               }
             },
@@ -40008,9 +42952,39 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
-        "summary": "Get Rooms Expenses Report by Room ID"
+        "summary": "Get Rooms Expenses Report Items by Room ID"
       }
     },
     "/api/labs/rooms/{room_id}/history": {
@@ -76470,18 +79444,10 @@
             "type": "integer",
             "readOnly": true
           },
-          "resource_kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Choice"
-              }
-            ],
-            "readOnly": true
-          },
           "resource": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/ExpenseResourceReference"
               }
             ],
             "readOnly": true
@@ -76509,11 +79475,13 @@
           },
           "supplier": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "reference": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "cost": {
             "allOf": [
@@ -76544,7 +79512,8 @@
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "created_at": {
             "type": "string",
@@ -76568,7 +79537,6 @@
           "notes",
           "reference",
           "resource",
-          "resource_kind",
           "room",
           "start_date",
           "supplier",
@@ -76733,11 +79701,13 @@
           },
           "reference": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "created_at": {
             "type": "string",
@@ -76866,6 +79836,37 @@
           "paid_date",
           "total"
         ]
+      },
+      "ExpenseResourceReference": {
+        "type": "object",
+        "description": "The resource an expense belongs to: ``{id, name, type}`` (REL-13).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ExpenseResourceReferenceTypeEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
+      "ExpenseResourceReferenceTypeEnum": {
+        "enum": [
+          "room",
+          "station",
+          "bench",
+          "equipment",
+          "license"
+        ],
+        "type": "string",
+        "description": "* `room` - room\n* `station` - station\n* `bench` - bench\n* `equipment` - equipment\n* `license` - license"
       },
       "ExpenseSerializersExpenseDetailResponse": {
         "type": "object",
@@ -77328,7 +80329,7 @@
       },
       "FinancialReportItem": {
         "type": "object",
-        "description": "One expense row of the report (REL-15).",
+        "description": "One expense row of the report (REL-15), from ``list_financial_report_items``.",
         "properties": {
           "id": {
             "type": "integer"
@@ -77385,10 +80386,14 @@
             "readOnly": true
           },
           "supplier": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
           },
           "reference": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
           },
           "start_date": {
             "type": "string",
@@ -77399,18 +80404,10 @@
             "format": "date",
             "nullable": true
           },
-          "resource_kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Choice"
-              }
-            ],
-            "readOnly": true
-          },
           "resource": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/ExpenseResourceReference"
               }
             ],
             "readOnly": true
@@ -77437,12 +80434,73 @@
           "pending",
           "reference",
           "resource",
-          "resource_kind",
           "room",
           "start_date",
           "supplier"
         ],
         "x-embedded-resource": true
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialReportItem"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
       },
       "FinancialReportPeriodBreakdown": {
         "type": "object",
@@ -77514,12 +80572,6 @@
             "items": {
               "$ref": "#/components/schemas/FinancialReportPeriodBreakdown"
             }
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FinancialReportItem"
-            }
           }
         },
         "required": [
@@ -77528,7 +80580,6 @@
           "by_room",
           "by_status",
           "currency",
-          "items",
           "summary"
         ]
       },
@@ -78062,19 +81113,23 @@
           "received_by_name": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "Person who physically took delivery, if not the recording user."
           },
           "carrier": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "delivery_note_number": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "recorded_by": {
             "allOf": [
@@ -78111,7 +81166,8 @@
           },
           "void_reason": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "lines": {
             "type": "array",
@@ -78168,7 +81224,8 @@
         "properties": {
           "received_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused."
           },
           "received_by_name": {
             "type": "string",
@@ -78250,7 +81307,8 @@
           },
           "condition_notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "discrepancy": {
             "allOf": [
@@ -78263,6 +81321,7 @@
           "received_description": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "What actually arrived (brand, model, specification) when it differs from the ordered line."
           }
         },
@@ -78330,10 +81389,13 @@
           "quantity_accepted"
         ]
       },
-      "GoodsReceiptListSerializersGoodsReceiptListResponse": {
+      "GoodsReceiptListSerializersGoodsReceiptPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -78342,7 +81404,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "GoodsReceiptListSerializersGoodsReceiptPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "GoodsReceiptListSerializersGoodsReceiptPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "GoodsReceiptRegister": {
@@ -78371,19 +81477,23 @@
           "received_by_name": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "Person who physically took delivery, if not the recording user."
           },
           "carrier": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "delivery_note_number": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "recorded_by": {
             "allOf": [
@@ -78420,7 +81530,8 @@
           },
           "void_reason": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "lines": {
             "type": "array",
@@ -85005,7 +88116,8 @@
         "properties": {
           "returned_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused."
           },
           "document_ids": {
             "type": "array",
@@ -89193,6 +92305,26 @@
           "value"
         ]
       },
+      "PolymorphicReference": {
+        "type": "object",
+        "description": "A relation to one of several resource kinds: ``{id, name, type}`` (REL-13).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/Type97aEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
       "PowerFeedEnum": {
         "enum": [
           "none",
@@ -90642,10 +93774,13 @@
           "request_id"
         ]
       },
-      "RequisitionAuditEventListSerializersRequisitionAuditEventListResponse": {
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -90654,7 +93789,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RequisitionAuditIntegrity": {
@@ -90759,14 +93938,9 @@
           "username": {
             "type": "string",
             "readOnly": true
-          },
-          "email": {
-            "type": "string",
-            "readOnly": true
           }
         },
         "required": [
-          "email",
           "id",
           "name",
           "username"
@@ -91227,6 +94401,7 @@
           "reference_number": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "Number printed on the document (invoice no., delivery note no., ...)."
           },
           "document_date": {
@@ -91237,9 +94412,10 @@
           },
           "description": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
-          "original_filename": {
+          "name": {
             "type": "string",
             "readOnly": true
           },
@@ -91247,12 +94423,24 @@
             "type": "string",
             "readOnly": true
           },
-          "size": {
+          "size_bytes": {
             "type": "integer",
             "readOnly": true
           },
-          "sha256": {
-            "type": "string",
+          "checksum": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/_Checksum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "readOnly": true
           },
           "receipt": {
@@ -91286,10 +94474,6 @@
             "format": "date-time",
             "readOnly": true
           },
-          "is_voided": {
-            "type": "boolean",
-            "readOnly": true
-          },
           "voided_at": {
             "type": "string",
             "format": "date-time",
@@ -91307,7 +94491,8 @@
           },
           "void_reason": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "download_url": {
             "type": "string",
@@ -91315,18 +94500,18 @@
           }
         },
         "required": [
+          "checksum",
           "content_type",
           "description",
           "document_date",
           "document_type",
           "download_url",
           "id",
-          "is_voided",
-          "original_filename",
+          "name",
           "receipt",
           "reference_number",
-          "sha256",
-          "size",
+          "size_bytes",
+          "status",
           "uploaded_at",
           "uploaded_by",
           "void_reason",
@@ -91334,10 +94519,13 @@
           "voided_by"
         ]
       },
-      "RequisitionDocumentListSerializersRequisitionDocumentListResponse": {
+      "RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -91346,7 +94534,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "RequisitionDocumentListSerializersRequisitionDocumentPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RequisitionDocumentSerializersRequisitionDocumentDetailResponse": {
@@ -91781,17 +95013,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -91802,7 +95028,8 @@
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "quantity_accepted": {
             "type": "integer",
@@ -91818,9 +95045,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -91994,17 +95225,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -92015,7 +95240,8 @@
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "quantity_accepted": {
             "type": "integer",
@@ -92031,9 +95257,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -92114,26 +95344,12 @@
             "readOnly": true
           },
           "resource": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "nullable": true,
-            "readOnly": true
-          },
-          "resource_kind": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Choice"
+                "$ref": "#/components/schemas/PolymorphicReference"
               }
             ],
+            "nullable": true,
             "readOnly": true
           },
           "acquisition_price": {
@@ -92166,8 +95382,7 @@
           "created_at",
           "id",
           "requisition_item",
-          "resource",
-          "resource_kind"
+          "resource"
         ]
       },
       "RequisitionItemResourceCreate": {
@@ -92177,7 +95392,7 @@
           "resource_kind": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/RequisitionItemResourceCreateResourceKindEnum"
+                "$ref": "#/components/schemas/ResourceKind97aEnum"
               }
             ],
             "writeOnly": true,
@@ -92201,16 +95416,6 @@
           "resource_id",
           "resource_kind"
         ]
-      },
-      "RequisitionItemResourceCreateResourceKindEnum": {
-        "enum": [
-          "bench",
-          "equipment",
-          "license",
-          "station"
-        ],
-        "type": "string",
-        "description": "* `bench` - bench\n* `equipment` - equipment\n* `license` - license\n* `station` - station"
       },
       "RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponse": {
         "type": "object",
@@ -92705,17 +95910,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -92726,7 +95925,8 @@
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "quantity_accepted": {
             "type": "integer",
@@ -92742,9 +95942,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -92941,11 +96145,13 @@
           "reference": {
             "type": "string",
             "readOnly": true,
+            "nullable": true,
             "description": "Invoice, receipt, bank transaction, or refund reference."
           },
           "notes": {
             "type": "string",
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "created_at": {
             "type": "string",
@@ -93055,7 +96261,8 @@
           },
           "settled_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused (audit E-20)."
           },
           "reference": {
             "type": "string",
@@ -93315,6 +96522,16 @@
         "required": [
           "file"
         ]
+      },
+      "ResourceKind97aEnum": {
+        "enum": [
+          "bench",
+          "equipment",
+          "license",
+          "station"
+        ],
+        "type": "string",
+        "description": "* `bench` - bench\n* `equipment` - equipment\n* `license` - license\n* `station` - station"
       },
       "ResourceLastAudit": {
         "type": "object",
@@ -94282,6 +97499,68 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialReportItem"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RoomFinancialReportSerializersFinancialReportResponseDetailResponse": {
@@ -102899,6 +106178,16 @@
         "type": "string",
         "description": "* `payment` - Payment\n* `refund` - Refund"
       },
+      "Type97aEnum": {
+        "enum": [
+          "bench",
+          "equipment",
+          "license",
+          "station"
+        ],
+        "type": "string",
+        "description": "* `bench` - bench\n* `equipment` - equipment\n* `license` - license\n* `station` - station"
+      },
       "UnreadCount": {
         "type": "object",
         "properties": {
@@ -104114,6 +107403,22 @@
         ],
         "type": "string",
         "description": "* `cold_aisle` - Cold aisle containment\n* `hot_aisle` - Hot aisle containment\n* `ambient` - Ambient room zone"
+      },
+      "_Checksum": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "description": "Digest algorithm; always `sha256`."
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "value"
+        ]
       }
     },
     "securitySchemes": {

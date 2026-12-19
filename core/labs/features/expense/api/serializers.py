@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -5,6 +7,8 @@ from core.common.api import AppModelSerializer
 from core.common.api.money import MoneyField
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
+from core.labs.features.base.blank_as_null import BlankAsNullMixin
 from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.features.currencies.public import get_default_currency
 from core.labs.models import Expense, ExpensePayment, PaymentTransactionType
@@ -79,6 +83,14 @@ class ExpenseCreateSerializer(ExpenseWriteSerializer):
         fields = ("resource_kind", "resource_id") + ExpenseWriteSerializer.Meta.fields
 
 
+class ExpenseResourceReferenceSerializer(serializers.Serializer):
+    """The resource an expense belongs to: ``{id, name, type}`` (REL-13)."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    type = serializers.ChoiceField(choices=[value for value, _ in RESOURCE_KIND_CHOICES])
+
+
 def _resource_label(obj: Expense) -> str:
     resource = obj.resource
     if resource is not None:
@@ -89,14 +101,13 @@ def _resource_label(obj: Expense) -> str:
     return f"{kind.capitalize()} #{obj.resource_id}"
 
 
-class ExpenseSerializer(AppModelSerializer):
+class ExpenseSerializer(BlankAsNullMixin, AppModelSerializer):
     """Read shape for expenses."""
 
     expense_type = choice_field(EXPENSE_TYPE_CHOICES)
     billing_period = choice_field(BILLING_PERIOD_CHOICES)
     start_date = serializers.DateField(source="valid_from", read_only=True)
     end_date = serializers.DateField(source="valid_until", read_only=True, allow_null=True)
-    resource_kind = serializers.SerializerMethodField(read_only=True)
     resource = serializers.SerializerMethodField(read_only=True)
     room = serializers.SerializerMethodField(read_only=True)
     cost = MoneyField(read_only=True)
@@ -104,19 +115,16 @@ class ExpenseSerializer(AppModelSerializer):
     class Meta:
         model = Expense
         fields = (
-            "id", "resource_kind", "resource", "room", "name", "expense_type", "supplier", "reference", "cost",
+            "id", "resource", "room", "name", "expense_type", "supplier", "reference", "cost",
             "billing_period", "start_date", "end_date", "notes",
             "created_at", "updated_at",
         )
         read_only_fields = fields
 
-    @extend_schema_field(ChoiceSerializer)
-    def get_resource_kind(self, obj: Expense) -> dict[str, str] | None:
-        return to_choice(obj.resource_type.model, RESOURCE_KIND_CHOICES)
-
-    @extend_schema_field(NamedReferenceSerializer)
+    @extend_schema_field(ExpenseResourceReferenceSerializer)
     def get_resource(self, obj: Expense) -> dict[str, int | str]:
-        return {"id": obj.resource_id, "name": _resource_label(obj)}
+        """One polymorphic reference with its kind as ``type`` (REL-13, audit E-14)."""
+        return {"id": obj.resource_id, "name": _resource_label(obj), "type": obj.resource_type.model}
 
     @extend_schema_field(NamedReferenceSerializer(allow_null=True))
     def get_room(self, obj: Expense) -> dict[str, int | str] | None:
@@ -137,7 +145,7 @@ class ExpensePaymentWriteSerializer(serializers.ModelSerializer):
         fields = ("transaction_type", "total", "paid_date", "reference", "notes")
 
 
-class ExpensePaymentSerializer(AppModelSerializer):
+class ExpensePaymentSerializer(BlankAsNullMixin, AppModelSerializer):
     """Read shape for payments; ``paid_date`` is a calendar date (NAM-3)."""
 
     transaction_type = choice_field(PaymentTransactionType.choices)
@@ -153,20 +161,58 @@ class ExpensePaymentSerializer(AppModelSerializer):
         read_only_fields = fields
 
 
-class FinancialReportQuerySerializer(serializers.Serializer):
+class FinancialReportQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    """Filters of the financial report and of its rows (audit E-08, E-23).
+
+    Every filter value is checked: an unknown expense type, billing period, status or currency is a 400, not an
+    empty report. The start-date window follows ADR 003: ``start_date_after`` is the first start date kept and
+    ``start_date_before`` the first one left out. ``from_date`` and ``to_date`` (both inclusive) still work for one
+    release and are read as that window.
+    """
+
+    temporal_range_fields = ("start_date_after", "start_date_before")
+
     room_id = serializers.IntegerField(min_value=1, required=False)
     resource_kind = serializers.ChoiceField(choices=RESOURCE_KIND_CHOICES, required=False)
     resource_id = serializers.IntegerField(min_value=1, required=False)
-    expense_type = serializers.CharField(required=False)
-    billing_period = serializers.CharField(required=False)
-    status = serializers.CharField(required=False)
-    from_date = serializers.DateField(required=False)
-    to_date = serializers.DateField(required=False)
-    currency = serializers.CharField(
-        required=False, default=get_default_currency, help_text="ISO 4217 code; defaults to the default currency."
+    expense_type = serializers.ChoiceField(choices=EXPENSE_TYPE_CHOICES, required=False)
+    billing_period = serializers.ChoiceField(choices=BILLING_PERIOD_CHOICES, required=False)
+    status = serializers.ChoiceField(choices=PAYMENT_STATUS_CHOICES, required=False, help_text="Payment status.")
+    start_date_after = TemporalBoundField(
+        mode="date", required=False, help_text="First start date kept (YYYY-MM-DD)."
+    )
+    start_date_before = TemporalBoundField(
+        mode="date",
+        required=False,
+        help_text=(
+            "First start date left out (YYYY-MM-DD). To include December 2026, send "
+            "start_date_after=2026-12-01 and start_date_before=2027-01-01."
+        ),
+    )
+    from_date = serializers.DateField(
+        required=False, help_text="Deprecated, use start_date_after. Still read for one release."
+    )
+    to_date = serializers.DateField(
+        required=False,
+        help_text="Deprecated, use start_date_before with the next day. Inclusive; still read for one release.",
+    )
+    currency = serializers.RegexField(
+        r"^[A-Z]{3}\Z",
+        required=False,
+        default=get_default_currency,
+        help_text="ISO 4217 code in upper case; defaults to the default currency.",
+        error_messages={"invalid": 'Enter an ISO 4217 currency code in uppercase, for example "EUR".'},
     )
 
     def validate(self, attrs):
+        # The old inclusive names map onto the ADR 003 window before its order is checked.
+        for old, new, shift in (("from_date", "start_date_after", 0), ("to_date", "start_date_before", 1)):
+            value = attrs.pop(old, None)
+            if value is None:
+                continue
+            if attrs.get(new) is not None:
+                raise serializers.ValidationError({old: f"Send {new} or {old}, not both."}, code="invalid")
+            attrs[new] = value + timedelta(days=shift)
         attrs = super().validate(attrs)
         if attrs.get("resource_id") is not None and attrs.get("resource_kind") is None:
             raise serializers.ValidationError(
@@ -226,25 +272,42 @@ class FinancialReportPeriodBreakdownSerializer(serializers.Serializer):
     paid = _report_money("paid_amount")
 
 
+class FinancialReportItemsQuerySerializer(FinancialReportQuerySerializer, PageNumberQuerySerializer):
+    """The report's filters plus a page (audit E-08)."""
+
+
 @embedded_resource
-class FinancialReportItemSerializer(serializers.Serializer):
-    """One expense row of the report (REL-15)."""
+class FinancialReportItemSerializer(BlankAsNullMixin, serializers.Serializer):
+    """One expense row of the report (REL-15), from ``list_financial_report_items``."""
 
     id = serializers.IntegerField()
     name = serializers.CharField()
-    expense_type = serializers.SerializerMethodField()
-    cost = _report_money("amount")
-    paid = _report_money("paid_amount")
-    pending = _report_money("pending_amount")
-    payment_status = serializers.SerializerMethodField()
-    billing_period = serializers.SerializerMethodField()
-    supplier = serializers.CharField(allow_blank=True)
-    reference = serializers.CharField(allow_blank=True)
+    expense_type = choice_field(EXPENSE_TYPE_CHOICES)
+    cost = MoneyField(read_only=True)
+    paid = MoneyField(amount="net_paid", read_only=True)
+    pending = MoneyField(amount="pending", read_only=True)
+    payment_status = choice_field(PAYMENT_STATUS_CHOICES)
+    billing_period = choice_field(BILLING_PERIOD_CHOICES)
+    supplier = serializers.CharField(read_only=True)
+    reference = serializers.CharField(read_only=True)
     start_date = serializers.DateField(source="valid_from")
     end_date = serializers.DateField(source="valid_until", allow_null=True)
-    resource_kind = serializers.SerializerMethodField()
     resource = serializers.SerializerMethodField()
     room = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Expense  # BlankAsNullMixin reads which text fields may be blank
+
+    @extend_schema_field(ExpenseResourceReferenceSerializer)
+    def get_resource(self, obj: Expense) -> dict[str, int | str]:
+        """One polymorphic reference with its kind as ``type`` (REL-13, audit E-14)."""
+        return {"id": obj.resource_id, "name": _resource_label(obj), "type": obj.resource_type.model}
+
+    @extend_schema_field(NamedReferenceSerializer(allow_null=True))
+    def get_room(self, obj: Expense) -> dict[str, int | str] | None:
+        if obj.resource_type.model == "room":
+            return {"id": obj.resource_id, "name": _resource_label(obj)}
+        return None
 
 
 def _room(row) -> dict:
@@ -268,35 +331,10 @@ def _get_room(self, row) -> dict:
     return _room(row)
 
 
-@extend_schema_field(NamedReferenceSerializer(allow_null=True))
-def _get_item_room(self, row) -> dict | None:
-    if row["room_id"] is None:
-        return None
-    return _room(row)
-
-
-@extend_schema_field(NamedReferenceSerializer)
-def _get_item_resource(self, row) -> dict:
-    kind = row["resource_kind"]
-    return {
-        "id": row["resource_id"],
-        "name": row["resource_name"] or f"{kind.capitalize()} #{row['resource_id']}",
-    }
-
-
 _with_choice_getters(FinancialReportTypeBreakdownSerializer, expense_type=("expense_type", EXPENSE_TYPE_CHOICES))
 _with_choice_getters(FinancialReportStatusBreakdownSerializer, status=("status", PAYMENT_STATUS_CHOICES))
 _with_choice_getters(FinancialReportPeriodBreakdownSerializer, billing_period=("billing_period", BILLING_PERIOD_CHOICES))
-_with_choice_getters(
-    FinancialReportItemSerializer,
-    expense_type=("expense_type", EXPENSE_TYPE_CHOICES),
-    payment_status=("payment_status", PAYMENT_STATUS_CHOICES),
-    billing_period=("billing_period", BILLING_PERIOD_CHOICES),
-    resource_kind=("resource_kind", RESOURCE_KIND_CHOICES),
-)
 FinancialReportRoomBreakdownSerializer.get_room = _get_room
-FinancialReportItemSerializer.get_room = _get_item_room
-FinancialReportItemSerializer.get_resource = _get_item_resource
 
 
 class FinancialReportResponseSerializer(serializers.Serializer):
@@ -306,7 +344,6 @@ class FinancialReportResponseSerializer(serializers.Serializer):
     by_room = serializers.ListField(child=FinancialReportRoomBreakdownSerializer())
     by_status = serializers.ListField(child=FinancialReportStatusBreakdownSerializer())
     by_billing_period = serializers.ListField(child=FinancialReportPeriodBreakdownSerializer())
-    items = serializers.ListField(child=FinancialReportItemSerializer())
 
 
 __all__ = [
@@ -317,6 +354,7 @@ __all__ = [
     "ExpenseSerializer",
     "ExpenseWriteSerializer",
     "FinancialReportItemSerializer",
+    "FinancialReportItemsQuerySerializer",
     "FinancialReportPeriodBreakdownSerializer",
     "FinancialReportQuerySerializer",
     "FinancialReportResponseSerializer",

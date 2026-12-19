@@ -620,10 +620,14 @@ paths:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1expenses~1{expense_id}~1payments
   /api/labs/expenses/report:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1expenses~1report
+  /api/labs/expenses/report/items:
+    $ref: ./labs-expense.yml#/paths/~1api~1labs~1expenses~1report~1items
   /api/labs/rooms/{room_id}/expenses:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses
   /api/labs/rooms/{room_id}/expenses/report:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses~1report
+  /api/labs/rooms/{room_id}/expenses/report/items:
+    $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses~1report~1items
   /api/labs/goods-receipts:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1goods-receipts
   /api/labs/goods-receipts/actions/record-delivery:
