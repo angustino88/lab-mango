@@ -1,5 +1,5 @@
 {
-  "_comment": "Stub DCIM room (no secrets): a 9 x 7 m embedded systems lab built from the built-in reference models. Room coordinates are millimetres from the back-left corner, +X right, +Y front; a station at 0 degrees faces +Y. Bench positions are millimetres on the tier: x from its left edge, y from its front edge. Natural keys: SKUs STUB-ROOM-<KEY>.",
+  "_comment": "Stub DCIM room (no secrets): a 9 x 7 m embedded systems lab built from the built-in reference models. Room coordinates are millimetres from the back-left corner, +X right, +Y front; a station at 0 degrees faces +Y. Every slot of the layout grid stands on the plan: one per station, the rest as spare_slots (free floor positions), so the 3D view draws the room to scale. Bench positions are millimetres on the tier: x from its left edge, y from its front edge. Natural keys: SKUs STUB-ROOM-<KEY>.",
   "room": {
     "key": "dcim-lab",
     "name": "STUB Embedded systems lab",
@@ -72,6 +72,11 @@
     "can-gateway": {"name": "CAN gateway 1U", "category": "Bus interface", "model": "can-gateway", "size_mm": [482, 306, 44]},
     "power-shelf": {"name": "Programmable power shelf 2U", "category": "Power supply", "model": "programmable-power-shelf", "size_mm": [482, 556, 88]}
   },
+  "spare_slots": [
+    {"note": "free rack position on the rack row, after the HIL cabinet", "at": [8330, 3700], "size_mm": [600, 1200], "orientation": 90},
+    {"note": "free workbench position on the front wall", "at": [3550, 6500], "size_mm": [1800, 854], "orientation": 180},
+    {"note": "free workbench position on the front wall", "at": [5450, 6500], "size_mm": [1800, 854], "orientation": 180}
+  ],
   "stations": [
     {
       "key": "etr", "name": "STUB Mobile embedded test rack", "model": "embedded-test-rack",
@@ -115,7 +120,7 @@
           {"key": "a-pc", "device": "computer", "at": [1520, 520, 0]},
           {"key": "a-keyboard", "device": "keyboard", "at": [780, 220, 0]},
           {"key": "a-mouse", "device": "mouse", "at": [1120, 200, 0]},
-          {"key": "a-scope", "device": "oscilloscope", "at": [280, 550, 0]},
+          {"key": "a-scope", "device": "oscilloscope", "at": [250, 550, 0]},
           {"key": "a-vn1640a", "device": "vn1640a", "at": [300, 180, 0]},
           {"key": "a-t32", "device": "lauterbach", "at": [1320, 200, 0]}
         ]
@@ -142,14 +147,14 @@
     {
       "key": "pegboard", "name": "STUB Pegboard tool wall", "model": "pegboard-tool-wall",
       "type": {"name": "STUB Tool wall", "kind": "generic"},
-      "at": [7400, 300], "orientation": 0, "size_mm": [1200, 500, 1900]
+      "at": [7000, 300], "orientation": 0, "size_mm": [1200, 500, 1900]
     },
     {
       "key": "storage", "name": "STUB Storage cabinet", "model": "storage-cabinet",
       "type": {"name": "STUB Storage cabinet", "kind": "cabinet"},
       "at": [300, 2500], "orientation": 270, "size_mm": [1000, 539, 1950],
       "storage": [
-        {"key": "spare-scope", "device": "oscilloscope", "compartment": "shelf_2", "at": [300, 215]},
+        {"key": "spare-scope", "device": "oscilloscope", "compartment": "shelf_2", "at": [250, 215]},
         {"key": "spare-psu", "device": "dp831", "compartment": "shelf_2", "at": [700, 215], "rotation": 90},
         {"key": "spare-multimeter", "device": "multimeter", "compartment": "shelf_3", "at": [200, 215]}
       ]

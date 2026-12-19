@@ -87,7 +87,7 @@ def seed(path: Path = ROOM_FILE, *, storage=None) -> SeedReport:
     report = SeedReport()
     with transaction.atomic():
         room = _room(spec["room"], report)
-        slots = _room_slots(room, spec["stations"])
+        slots = _room_slots(room, spec["stations"], spec.get("spare_slots", []))
         devices = _Devices(spec["devices"], report)
         for station_spec, slot in zip(spec["stations"], slots, strict=True):
             station = _station(room, slot, station_spec, report)
@@ -132,20 +132,25 @@ def _room(spec: dict[str, Any], report: SeedReport):
     return room
 
 
-def _room_slots(room, stations: list[dict[str, Any]]) -> list:
-    """One grid slot per station, in grid order, standing where the station stands."""
+def _room_slots(room, stations: list[dict[str, Any]], spares: list[dict[str, Any]]) -> list:
+    """One grid slot per station, in grid order, standing where the station stands; the rest at the spare positions.
+
+    Every slot gets a position: the 3D view draws a room to scale only when all its slots stand on the plan.
+    """
     from core.labs.features.locations.rooms.application.services import place_room_slots
     from core.labs.models import RoomSlot
 
     slots = list(RoomSlot.objects.filter(room=room).order_by("row_index", "col_index"))
-    if len(slots) < len(stations):
-        raise ValueError(f"The room grid has {len(slots)} slots for {len(stations)} stations.")
+    if len(slots) != len(stations) + len(spares):
+        raise ValueError(
+            f"The room grid has {len(slots)} slots for {len(stations)} stations and {len(spares)} spare positions."
+        )
     used = slots[: len(stations)]
     placements = []
-    for slot, station in zip(used, stations, strict=True):
-        x_mm, y_mm = station["at"]
-        width, depth, _ = station["size_mm"]
-        wanted = (x_mm, y_mm, width, depth, station["orientation"])
+    for slot, place in zip(slots, [*stations, *spares], strict=True):
+        x_mm, y_mm = place["at"]
+        width, depth = place["size_mm"][:2]
+        wanted = (x_mm, y_mm, width, depth, place["orientation"])
         if (slot.x_mm, slot.y_mm, slot.width_mm, slot.depth_mm, slot.orientation_degrees) != wanted:
             placements.append(
                 {
@@ -154,7 +159,7 @@ def _room_slots(room, stations: list[dict[str, Any]]) -> list:
                     "y_mm": y_mm,
                     "width_mm": width,
                     "depth_mm": depth,
-                    "orientation_degrees": station["orientation"],
+                    "orientation_degrees": place["orientation"],
                 }
             )
     if placements:

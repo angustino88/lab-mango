@@ -189,9 +189,18 @@ On the test rack the monitors sit on the two monitor carriages, the keyboard and
 the DUTs on the ESD tray.
 
 Everything goes through the features' own commands, so the same validation applies as in the app: a device that
-does not fit its tier or compartment is refused. The rows are `STUB-ROOM-<KEY>`; a rerun changes nothing. The first
-run adds the whole reference library when any model it needs is missing, which takes a few minutes. Snapshots of
-the room: `docs/screenshots/visual-models/dcim-room/`.
+does not fit its tier or compartment is refused, and no bench or storage layout is left with a warning. The rows
+are `STUB-ROOM-<KEY>`; a rerun changes nothing. The first run adds the whole reference library when any model it
+needs is missing, which takes a few minutes.
+
+Every slot of the room's 4 x 4 grid gets a position on the floor plan: 13 hold the stations and 3 are `spare_slots`
+(a free rack position on the rack row and two free workbench positions on the front wall). The frontend draws a
+room to scale, with its walls, door and window, only when every slot has a position.
+
+Screenshots of the seeded room in the frontend (`dev up`, then `room seed`, signed in as `adam`):
+`docs/screenshots/visual-models/dcim-room/`. The test rack's bench is drawn in the rack model's compartments only
+with the frontend change that lets a rack without a rack height use them (`angustino88/beauty`, branch
+`claude/unitless-rack-compartments-1797698982`); without it the frontend draws a plain table.
 
 ## Scenarios
 

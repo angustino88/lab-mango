@@ -57,6 +57,27 @@ def test_every_station_stands_on_its_slot_with_its_model(seeded):
         assert station.visual_model.reference_key == spec["model"]
 
 
+def test_every_room_slot_stands_on_the_plan_so_the_room_is_drawn_to_scale(seeded):
+    room = Room.objects.get(sku=room_stub._sku(SPEC["room"]["key"]))
+    slots = RoomSlot.objects.filter(room=room)
+    assert slots.count() == len(SPEC["stations"]) + len(SPEC["spare_slots"])
+    assert not slots.filter(x_mm__isnull=True).exists()
+    assert not slots.filter(y_mm__isnull=True).exists()
+    spares = {(slot.x_mm, slot.y_mm) for slot in slots.filter(stations__isnull=True)}
+    assert spares == {tuple(spare["at"]) for spare in SPEC["spare_slots"]}
+
+
+def test_no_bench_or_storage_layout_has_a_warning(seeded):
+    warnings = {
+        station.sku: get_station_storage_layout(station_id=station.pk)["warnings"]
+        for station in Station.objects.filter(sku__startswith="STUB-ROOM-")
+    } | {
+        bench.sku: get_bench_layout(bench_id=bench.pk)["warnings"]
+        for bench in Bench.objects.filter(sku__startswith="STUB-ROOM-")
+    }
+    assert {sku: found for sku, found in warnings.items() if found} == {}
+
+
 def test_the_test_rack_holds_its_devices_on_its_tiers_and_monitor_carriages(seeded):
     layout = get_bench_layout(bench_id=_bench("etr").pk)
     skus = dict(Equipment.objects.values_list("pk", "sku"))
