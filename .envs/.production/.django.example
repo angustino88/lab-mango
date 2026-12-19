@@ -1,7 +1,7 @@
-# Template for one department's Django settings. scripts/deploy/backend.sh init <department> copies it to
-# .envs/.production/<department>/.django; fill in the replace-with-* values, then
-# scripts/deploy/backend.sh encrypt <department> (removes the plaintext) and commit the .enc files.
-# Ports, BACKEND_ID and Redis URLs are NOT set here: they come from the department's .backend.
+# Template for one workspace's Django settings. scripts/deploy/backend.sh init <workspace> copies it to
+# .envs/.production/<workspace>/.django; fill in the replace-with-* values, then
+# scripts/deploy/backend.sh encrypt <workspace> (removes the plaintext) and commit the .enc files.
+# Ports, BACKEND_ID and Redis URLs are NOT set here: they come from the workspace's .backend.
 # Commented-out lines show the default; uncomment only to change it. Every variable, its default and meaning:
 # docs/architecture/environment-variables.md
 # Django
@@ -164,7 +164,7 @@ MINIO_REGION=us-east-1
 # ------------------------------------------------------------------------------
 # DSN of the GlitchTip project ("Settings > Client keys"). Empty = error tracking off.
 SENTRY_DSN=
-# Groups events in GlitchTip, e.g. production, staging. The department is sent as the tag backend_id.
+# Groups events in GlitchTip, e.g. production, staging. The workspace is sent as the tag backend_id.
 SENTRY_ENVIRONMENT=production
 # 0 = errors only. GlitchTip can also record performance traces; Grafana covers metrics today.
 SENTRY_TRACES_SAMPLE_RATE=0

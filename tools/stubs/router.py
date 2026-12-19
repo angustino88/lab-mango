@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--token", default=None, help="Bearer token for sync API (default: a stub Entra Routing.Sync.Read token)"
     )
-    parser.add_argument("--audience", default="api://labmango-dept_a", help="audience of the minted stub token")
+    parser.add_argument("--audience", default="api://labmango-workspace_a", help="audience of the minted stub token")
     parser.add_argument("--entity", choices=["users", "agents"], default="users", help="Entity to sync")
     parser.add_argument("--action", choices=["info", "snapshot", "changes", "digest", "poll"], default="info")
     args = parser.parse_args(argv)

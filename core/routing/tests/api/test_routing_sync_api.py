@@ -173,7 +173,7 @@ def test_authentication_method_b_and_failures(api_client):
 def test_authentication_method_a_entra(api_client, rsa_keypair):
     private_key, public_key = rsa_keypair
     tenant_id = "0ae51e19-07c8-4e4b-bb6d-648ee58410f4"
-    audience = "api://labmango-dept_a"
+    audience = "api://labmango-workspace_a"
     issuer = f"https://login.microsoftonline.com/{tenant_id}/v2.0"
 
     mock_client = Mock()

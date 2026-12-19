@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Deploy and manage LabMango department backends with docker-compose.prod.yml.
+# Deploy and manage LabMango workspace backends with docker-compose.prod.yml.
 #
-# Committed (all SOPS-encrypted):   .envs/.production/<department>/{.backend,.django,.postgres}.enc
-# Server state (never committed):   $LABMANGO_DATA_DIR/<department>/  (default /srv/labmango/<department>)
+# Committed (all SOPS-encrypted):   .envs/.production/<workspace>/{.backend,.django,.postgres}.enc
+# Server state (never committed):   $LABMANGO_DATA_DIR/<workspace>/  (default /srv/labmango/<workspace>)
 #   .backend .django .postgres      decrypted on every deploy, mode 600
 #   staticfiles/                    collectstatic output
 #   ssl/server.crt, ssl/server.key  nginx TLS (profile "nginx")
@@ -28,21 +28,21 @@ fi
 
 usage() {
   cat >&2 <<'EOF'
-Usage: scripts/deploy/backend.sh <command> [department...]
+Usage: scripts/deploy/backend.sh <command> [workspace...]
 
 Configuration (developer machine; files stay encrypted in git):
-  list                            Departments and their encrypted files
-  init <department>               Create plaintext .backend/.django/.postgres from the templates
-  encrypt <department> [--keep]   Encrypt them to *.enc (recipients from .sops.yaml) and delete the plaintext
-  edit <department> <file>        Edit an encrypted file in place: file is backend, django or postgres
-  updatekeys <department>         Re-encrypt after recipients changed in .sops.yaml
+  list                            Workspaces and their encrypted files
+  init <workspace>               Create plaintext .backend/.django/.postgres from the templates
+  encrypt <workspace> [--keep]   Encrypt them to *.enc (recipients from .sops.yaml) and delete the plaintext
+  edit <workspace> <file>        Edit an encrypted file in place: file is backend, django or postgres
+  updatekeys <workspace>         Re-encrypt after recipients changed in .sops.yaml
 
 Deployment (server; needs the server's age key, default /etc/labmango/age.key):
-  decrypt <department>            Decrypt to the state folder only
-  deploy <department>...|--all    Decrypt to the state folder, build and start
-  down <department>               Stop and remove containers (database volumes are kept)
-  ps|logs|restart|config <department> [args]
-                                  Pass through to docker compose for that department
+  decrypt <workspace>            Decrypt to the state folder only
+  deploy <workspace>...|--all    Decrypt to the state folder, build and start
+  down <workspace>               Stop and remove containers (database volumes are kept)
+  ps|logs|restart|config <workspace> [args]
+                                  Pass through to docker compose for that workspace
 EOF
   exit 2
 }
@@ -52,22 +52,22 @@ info() { printf '==> %s\n' "$*" >&2; }
 
 validate_name() {
   [[ "$1" =~ ^[a-z0-9][a-z0-9_-]{0,39}$ ]] \
-    || die "department name '$1' must be lowercase letters, digits, '-' or '_' (max 40 chars)"
+    || die "workspace name '$1' must be lowercase letters, digits, '-' or '_' (max 40 chars)"
 }
 
-dept_dir() { printf '%s/%s' "$envs_root" "$1"; }
+workspace_dir() { printf '%s/%s' "$envs_root" "$1"; }
 state_dir() { printf '%s/%s' "$data_dir" "$1"; }
 
-require_dept() {
+require_workspace() {
   validate_name "$1"
   local f
   for f in "${config_files[@]}"; do
-    [ -f "$(dept_dir "$1")/$f.enc" ] \
-      || die "missing $(dept_dir "$1")/$f.enc (create with: scripts/deploy/backend.sh init $1)"
+    [ -f "$(workspace_dir "$1")/$f.enc" ] \
+      || die "missing $(workspace_dir "$1")/$f.enc (create with: scripts/deploy/backend.sh init $1)"
   done
 }
 
-all_depts() {
+all_workspaces() {
   local f
   for f in "$envs_root"/*/.backend.enc; do
     [ -f "$f" ] && basename "$(dirname "$f")"
@@ -99,7 +99,7 @@ compose() {
 
 cmd_list() {
   local d f
-  printf '%-24s %s\n' DEPARTMENT FILES
+  printf '%-24s %s\n' WORKSPACE FILES
   for d in "$envs_root"/*/; do
     [ -d "$d" ] || continue
     printf '%-24s' "$(basename "$d")"
@@ -111,7 +111,7 @@ cmd_list() {
 }
 
 cmd_init() {
-  local name=$1 dir f; validate_name "$name"; dir=$(dept_dir "$name")
+  local name=$1 dir f; validate_name "$name"; dir=$(workspace_dir "$name")
   mkdir -p "$dir"
   for f in "${config_files[@]}"; do
     [ -e "$dir/$f.enc" ] && die "$dir/$f.enc already exists; use: scripts/deploy/backend.sh edit $name ${f#.}"
@@ -136,7 +136,7 @@ encrypt_file() {
 }
 
 cmd_encrypt() {
-  local name=$1 keep=${2:-} dir f; validate_name "$name"; dir=$(dept_dir "$name"); require_sops
+  local name=$1 keep=${2:-} dir f; validate_name "$name"; dir=$(workspace_dir "$name"); require_sops
   for f in "${config_files[@]}"; do
     [ -f "$dir/$f" ] || die "missing plaintext $dir/$f"
   done
@@ -153,20 +153,20 @@ cmd_encrypt() {
 }
 
 cmd_edit() {
-  local name=$1 file=${2:-}; require_dept "$name"; require_sops
+  local name=$1 file=${2:-}; require_workspace "$name"; require_sops
   case "$file" in backend|django|postgres) ;; *) usage ;; esac
-  sops_dotenv "$(dept_dir "$name")/.$file.enc"
+  sops_dotenv "$(workspace_dir "$name")/.$file.enc"
 }
 
 cmd_updatekeys() {
-  local name=$1 f; require_dept "$name"; require_sops
+  local name=$1 f; require_workspace "$name"; require_sops
   for f in "${config_files[@]}"; do
-    sops updatekeys --yes --input-type dotenv "$(dept_dir "$name")/$f.enc"
+    sops updatekeys --yes --input-type dotenv "$(workspace_dir "$name")/$f.enc"
   done
 }
 
 cmd_decrypt() {
-  local name=$1 state f; require_dept "$name"; require_sops
+  local name=$1 state f; require_workspace "$name"; require_sops
   if [ -z "${SOPS_AGE_KEY:-}" ] && [ -z "${SOPS_AGE_KEY_FILE:-}" ]; then
     die "no age key: put the server key at /etc/labmango/age.key or set SOPS_AGE_KEY_FILE"
   fi
@@ -174,14 +174,14 @@ cmd_decrypt() {
   mkdir -p "$state" 2>/dev/null || die "cannot create $state; create $data_dir owned by the deploy user"
   chmod 700 "$state"
   for f in "${config_files[@]}"; do
-    (umask 077; sops_dotenv --decrypt --output "$state/$f.tmp" "$(dept_dir "$name")/$f.enc") \
+    (umask 077; sops_dotenv --decrypt --output "$state/$f.tmp" "$(workspace_dir "$name")/$f.enc") \
       || die "cannot decrypt $name/$f.enc: this server's key is not a recipient for $name"
     mv "$state/$f.tmp" "$state/$f"
   done
   info "Decrypted $name configuration to $state"
 }
 
-# Fail when two departments deployed together on this host share a port.
+# Fail when two workspaces deployed together on this host share a port.
 check_ports() {
   local seen="" d key v owner
   for d in "$@"; do
@@ -228,17 +228,17 @@ prepare_static() {
 }
 
 cmd_deploy() {
-  local depts=("$@") d
-  if [ "${depts[0]:-}" = "--all" ]; then
-    mapfile -t depts < <(all_depts)
-    [ "${#depts[@]}" -gt 0 ] || die "no departments in $envs_root"
+  local workspaces=("$@") d
+  if [ "${workspaces[0]:-}" = "--all" ]; then
+    mapfile -t workspaces < <(all_workspaces)
+    [ "${#workspaces[@]}" -gt 0 ] || die "no workspaces in $envs_root"
   fi
-  [ "${#depts[@]}" -gt 0 ] || usage
-  for d in "${depts[@]}"; do require_dept "$d"; done
-  for d in "${depts[@]}"; do cmd_decrypt "$d"; check_tls "$d"; done
-  check_ports "${depts[@]}"
+  [ "${#workspaces[@]}" -gt 0 ] || usage
+  for d in "${workspaces[@]}"; do require_workspace "$d"; done
+  for d in "${workspaces[@]}"; do cmd_decrypt "$d"; check_tls "$d"; done
+  check_ports "${workspaces[@]}"
   stage_ca_certificates
-  for d in "${depts[@]}"; do
+  for d in "${workspaces[@]}"; do
     info "Deploying $d ($(git rev-parse --short HEAD 2>/dev/null || echo 'unknown revision'))"
     compose "$d" build
     prepare_static "$d"
