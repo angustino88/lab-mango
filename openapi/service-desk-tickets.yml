@@ -1873,12 +1873,15 @@ paths:
         name: created_after
         schema:
           type: string
-          format: date-time
+        description: 'Inclusive lower bound on the creation time: YYYY-MM-DD (midnight
+          in the server time zone) or an offset-aware RFC 3339 datetime.'
       - in: query
         name: created_before
         schema:
           type: string
-          format: date-time
+        description: 'Exclusive upper bound on the creation time: YYYY-MM-DD (midnight
+          in the server time zone) or an offset-aware RFC 3339 datetime. To include
+          2-8 Dec, send created_after=2026-12-02 and created_before=2026-12-09.'
       - in: query
         name: external_reference
         schema:
@@ -1888,9 +1891,17 @@ paths:
       - in: query
         name: impact
         schema:
+          enum:
+          - '1'
+          - '2'
+          - '3'
           type: string
-          maxLength: 1
           minLength: 1
+        description: '* `1` - High
+
+          * `2` - Medium
+
+          * `3` - Low'
       - in: query
         name: key
         schema:
@@ -1962,19 +1973,60 @@ paths:
       - in: query
         name: resolution_code
         schema:
+          enum:
+          - fixed
+          - workaround
+          - cannot_reproduce
+          - duplicate
+          - wont_fix
+          - user_error
+          - vendor
+          - fulfilled
+          - partially_fulfilled
+          - guidance_provided
+          - change_implemented
+          - declined
+          - withdrawn
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `fixed` - Fixed
+
+          * `workaround` - Workaround
+
+          * `cannot_reproduce` - Cannot Reproduce
+
+          * `duplicate` - Duplicate
+
+          * `wont_fix` - Won''t Fix
+
+          * `user_error` - User Error
+
+          * `vendor` - Vendor
+
+          * `fulfilled` - Fulfilled
+
+          * `partially_fulfilled` - Partially Fulfilled
+
+          * `guidance_provided` - Guidance Provided
+
+          * `change_implemented` - Change Implemented
+
+          * `declined` - Declined
+
+          * `withdrawn` - Withdrawn'
       - in: query
         name: resolution_due_after
         schema:
           type: string
-          format: date-time
+        description: 'Inclusive lower bound on the resolution due time: YYYY-MM-DD
+          (midnight in the server time zone) or an offset-aware RFC 3339 datetime.'
       - in: query
         name: resolution_due_before
         schema:
           type: string
-          format: date-time
+        description: 'Exclusive upper bound on the resolution due time: YYYY-MM-DD
+          (midnight in the server time zone) or an offset-aware RFC 3339 datetime.
+          To include 2-8 Dec, send resolution_due_after=2026-12-02 and resolution_due_before=2026-12-09.'
       - in: query
         name: resource_id
         schema:
@@ -1990,9 +2042,26 @@ paths:
       - in: query
         name: source
         schema:
+          enum:
+          - web
+          - email
+          - phone
+          - walk_in
+          - api
+          - system
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `web` - Web
+
+          * `email` - Email
+
+          * `phone` - Phone
+
+          * `walk_in` - Walk In
+
+          * `api` - Api
+
+          * `system` - System'
       - in: query
         name: status
         schema:
@@ -2009,9 +2078,20 @@ paths:
       - in: query
         name: system_state
         schema:
+          enum:
+          - open
+          - active
+          - waiting
+          - done
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `open` - Open
+
+          * `active` - Active
+
+          * `waiting` - Waiting
+
+          * `done` - Done'
       - in: query
         name: team_id
         schema:
@@ -2022,9 +2102,32 @@ paths:
       - in: query
         name: ticket_type
         schema:
+          enum:
+          - incident
+          - service_request
+          - problem
+          - change
+          - question
+          - bug
+          - feature_request
+          - feedback
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `incident` - Incident
+
+          * `service_request` - Service Request
+
+          * `problem` - Problem
+
+          * `change` - Change
+
+          * `question` - Question
+
+          * `bug` - Bug
+
+          * `feature_request` - Feature Request
+
+          * `feedback` - Feedback'
       - in: query
         name: unassigned
         schema:
@@ -2033,18 +2136,29 @@ paths:
         name: updated_after
         schema:
           type: string
-          format: date-time
+        description: 'Inclusive lower bound on the last update time: YYYY-MM-DD (midnight
+          in the server time zone) or an offset-aware RFC 3339 datetime.'
       - in: query
         name: updated_before
         schema:
           type: string
-          format: date-time
+        description: 'Exclusive upper bound on the last update time: YYYY-MM-DD (midnight
+          in the server time zone) or an offset-aware RFC 3339 datetime. To include
+          2-8 Dec, send updated_after=2026-12-02 and updated_before=2026-12-09.'
       - in: query
         name: urgency
         schema:
+          enum:
+          - '1'
+          - '2'
+          - '3'
           type: string
-          maxLength: 1
           minLength: 1
+        description: '* `1` - High
+
+          * `2` - Medium
+
+          * `3` - Low'
       - in: query
         name: watcher_id
         schema:

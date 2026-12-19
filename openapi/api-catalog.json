@@ -198326,20 +198326,18 @@
           "name": "created_after",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Inclusive lower bound on the creation time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime.",
           "schema": {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         {
           "name": "created_before",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Exclusive upper bound on the creation time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2-8 Dec, send created_after=2026-12-02 and created_before=2026-12-09.",
           "schema": {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         {
@@ -198357,10 +198355,14 @@
           "name": "impact",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `1` - High\n* `2` - Medium\n* `3` - Low",
           "schema": {
+            "enum": [
+              "1",
+              "2",
+              "3"
+            ],
             "type": "string",
-            "maxLength": 1,
             "minLength": 1
           }
         },
@@ -198496,10 +198498,24 @@
           "name": "resolution_code",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `fixed` - Fixed\n* `workaround` - Workaround\n* `cannot_reproduce` - Cannot Reproduce\n* `duplicate` - Duplicate\n* `wont_fix` - Won't Fix\n* `user_error` - User Error\n* `vendor` - Vendor\n* `fulfilled` - Fulfilled\n* `partially_fulfilled` - Partially Fulfilled\n* `guidance_provided` - Guidance Provided\n* `change_implemented` - Change Implemented\n* `declined` - Declined\n* `withdrawn` - Withdrawn",
           "schema": {
+            "enum": [
+              "fixed",
+              "workaround",
+              "cannot_reproduce",
+              "duplicate",
+              "wont_fix",
+              "user_error",
+              "vendor",
+              "fulfilled",
+              "partially_fulfilled",
+              "guidance_provided",
+              "change_implemented",
+              "declined",
+              "withdrawn"
+            ],
             "type": "string",
-            "maxLength": 20,
             "minLength": 1
           }
         },
@@ -198507,20 +198523,18 @@
           "name": "resolution_due_after",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Inclusive lower bound on the resolution due time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime.",
           "schema": {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         {
           "name": "resolution_due_before",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Exclusive upper bound on the resolution due time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2-8 Dec, send resolution_due_after=2026-12-02 and resolution_due_before=2026-12-09.",
           "schema": {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         {
@@ -198549,10 +198563,17 @@
           "name": "source",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `web` - Web\n* `email` - Email\n* `phone` - Phone\n* `walk_in` - Walk In\n* `api` - Api\n* `system` - System",
           "schema": {
+            "enum": [
+              "web",
+              "email",
+              "phone",
+              "walk_in",
+              "api",
+              "system"
+            ],
             "type": "string",
-            "maxLength": 20,
             "minLength": 1
           }
         },
@@ -198583,10 +198604,15 @@
           "name": "system_state",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `open` - Open\n* `active` - Active\n* `waiting` - Waiting\n* `done` - Done",
           "schema": {
+            "enum": [
+              "open",
+              "active",
+              "waiting",
+              "done"
+            ],
             "type": "string",
-            "maxLength": 20,
             "minLength": 1
           }
         },
@@ -198606,10 +198632,19 @@
           "name": "ticket_type",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `incident` - Incident\n* `service_request` - Service Request\n* `problem` - Problem\n* `change` - Change\n* `question` - Question\n* `bug` - Bug\n* `feature_request` - Feature Request\n* `feedback` - Feedback",
           "schema": {
+            "enum": [
+              "incident",
+              "service_request",
+              "problem",
+              "change",
+              "question",
+              "bug",
+              "feature_request",
+              "feedback"
+            ],
             "type": "string",
-            "maxLength": 20,
             "minLength": 1
           }
         },
@@ -198626,30 +198661,32 @@
           "name": "updated_after",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Inclusive lower bound on the last update time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime.",
           "schema": {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         {
           "name": "updated_before",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Exclusive upper bound on the last update time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2-8 Dec, send updated_after=2026-12-02 and updated_before=2026-12-09.",
           "schema": {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         {
           "name": "urgency",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `1` - High\n* `2` - Medium\n* `3` - Low",
           "schema": {
+            "enum": [
+              "1",
+              "2",
+              "3"
+            ],
             "type": "string",
-            "maxLength": 1,
             "minLength": 1
           }
         },
