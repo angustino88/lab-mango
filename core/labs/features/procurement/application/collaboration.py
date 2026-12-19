@@ -31,6 +31,7 @@ from core.labs.features.procurement.exceptions import (
     RequisitionDraftAccessDenied,
     RequisitionNotFound,
 )
+from core.labs.features.procurement.queries import selectors
 from core.labs.models import (
     Requisition,
     RequisitionApproval,
@@ -190,6 +191,19 @@ def _lock(requisition_id: int) -> Requisition:
 def _require_manager(requisition: Requisition, actor) -> None:
     if not requisition_access(requisition, actor).can_manage_collaborators:
         raise RequisitionDraftAccessDenied("Only the requisition's creator can share it or remove people from it.")
+
+
+def list_collaborator_candidates(*, requisition_id: int, actor, search: str = "", limit: int = 20):
+    """People the actor may invite (names and emails), for those who manage sharing only (audit E-01).
+
+    Everyone else who can read the requisition (viewers, approvers, storekeepers, auditors, API keys) gets 403:
+    they cannot invite, so they have no need for the list of coordinators and administrators.
+    """
+    requisition = Requisition.objects.select_related("creator").filter(pk=requisition_id).first()
+    if requisition is None:
+        raise RequisitionNotFound("Requisition not found.")
+    _require_manager(requisition, actor)
+    return selectors.list_collaborator_candidates(requisition_id=requisition_id, search=search, limit=limit)
 
 
 def _audit(requisition, actor, request_id, *, target, before, after) -> None:
@@ -364,6 +378,7 @@ __all__ = [
     "RequisitionAccess",
     "SetCollaboratorInput",
     "draft_owner",
+    "list_collaborator_candidates",
     "remove_requisition_collaborator",
     "require_draft_editor",
     "require_requisition_capability",

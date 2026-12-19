@@ -207,7 +207,12 @@ def summarize_requisitions(
     source_department: int | None = None,
     source_group: int | None = None,
     source_user: int | None = None,
+    request_date_after: date | None = None,
+    request_date_before: date | None = None,
+    needed_by_date_after: date | None = None,
+    needed_by_date_before: date | None = None,
 ) -> RequisitionRegisterSummary:
+    """Summary over the same scope and ``[after, before)`` date windows as ``list_requisitions``."""
     requisitions = _scoped_requisitions(
         actor=actor,
         shared_with=shared_with,
@@ -215,6 +220,9 @@ def summarize_requisitions(
         source_department=source_department,
         source_group=source_group,
         source_user=source_user,
+    ).filter(
+        window_q("request_date", request_date_after, request_date_before),
+        window_q("needed_by_date", needed_by_date_after, needed_by_date_before),
     )
     status_counts = {
         row["status"]: row["count"]

@@ -104,6 +104,27 @@ DOCUMENT_SIGNATURES: dict[str, tuple[bytes, ...] | None] = {
     ".csv": None,
     ".txt": None,
 }
+# Extension -> stored media type. Derived from the checked extension, never from the client's header (E-04).
+DOCUMENT_CONTENT_TYPES: dict[str, str] = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".tif": "image/tiff",
+    ".tiff": "image/tiff",
+    ".heic": "image/heic",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".odt": "application/vnd.oasis.opendocument.text",
+    ".ods": "application/vnd.oasis.opendocument.spreadsheet",
+    ".doc": "application/msword",
+    ".xls": "application/vnd.ms-excel",
+    ".msg": "application/vnd.ms-outlook",
+    ".eml": "message/rfc822",
+    ".csv": "text/csv",
+    ".txt": "text/plain",
+}
 _EXECUTABLE_PREFIXES = (b"MZ", b"\x7fELF", b"#!", b"\xca\xfe\xba\xbe", b"\xcf\xfa\xed\xfe")
 
 
@@ -651,7 +672,7 @@ def upload_requisition_document(command: UploadRequisitionDocumentInput, *, acto
         document_date=command.document_date,
         description=(command.description or "").strip()[:500],
         original_filename=filename,
-        content_type=(command.content_type or "application/octet-stream")[:100],
+        content_type=DOCUMENT_CONTENT_TYPES.get(extension, "application/octet-stream"),
         size=size,
         sha256=sha256,
         uploaded_by=actor if getattr(actor, "pk", None) else None,

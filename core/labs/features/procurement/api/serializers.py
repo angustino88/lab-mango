@@ -1342,6 +1342,19 @@ class RequisitionListQuerySerializer(
         return attrs
 
 
+class RequisitionRegisterSummaryQuerySerializer(RequisitionListQuerySerializer):
+    """The register's scope and date windows, so the summary counts match a date-filtered list (E-25).
+
+    Status, lateness, ordering and paging are list-only: the summary counts every status for the tabs.
+    """
+
+    page = None
+    page_size = None
+    status = None
+    overdue = None
+    ordering = None
+
+
 class RequisitionCollaboratorSerializer(serializers.Serializer):
     user = serializers.SerializerMethodField()
     role = choice_field(RequisitionCollaboratorRole.choices)
