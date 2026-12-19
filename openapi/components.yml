@@ -23538,7 +23538,10 @@ components:
       type: object
       properties:
         modbus:
-          $ref: '#/components/schemas/TelemetryModbusSettingsInput'
+          allOf:
+          - $ref: '#/components/schemas/TelemetryModbusSettingsInput'
+          description: 'Merge patch: only the fields sent change; the others keep
+            their current values.'
         manufacturer:
           type: string
           maxLength: 120

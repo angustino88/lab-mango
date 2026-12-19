@@ -11,11 +11,13 @@ from core.labs.models.resource.equipment.assignment import EquipmentAssignment
 
 # Most events one export returns; a larger match is refused (PRF-3), never cut short.
 MAX_EXPORT_EVENTS = 10_000
+# The computer and what ``technical_user`` reads from its computing profile.
+EVENT_RELATIONS = "computer__computing_profile__technical_user"
 
 
-def _with_relations(qs: QuerySet[MonitoringEvent]) -> QuerySet[MonitoringEvent]:
+def _events() -> QuerySet[MonitoringEvent]:
     """Load what the event representation reads, so a page or an export is a fixed number of queries."""
-    return qs.select_related("computer__computing_profile__technical_user").prefetch_related(
+    return MonitoringEvent.objects.select_related(EVENT_RELATIONS).prefetch_related(
         Prefetch(
             "computer__bench_assignments",
             queryset=EquipmentAssignment.objects.filter(unassigned_at__isnull=True).select_related("bench"),
@@ -35,7 +37,7 @@ def list_monitoring_events(
     to_date: datetime | str | None = None,
 ) -> QuerySet[MonitoringEvent]:
     """Query list of MonitoringEvent records with optional filters."""
-    qs = _with_relations(MonitoringEvent.objects.all())
+    qs = _events()
 
     if computer_id is not None:
         qs = qs.filter(computer_id=computer_id)
@@ -73,7 +75,7 @@ def export_monitoring_events(**filters) -> list[MonitoringEvent]:
 
 def get_monitoring_event(*, event_id: int) -> MonitoringEvent:
     """Retrieve a single MonitoringEvent by ID."""
-    event = _with_relations(MonitoringEvent.objects.filter(pk=event_id)).first()
+    event = _events().filter(pk=event_id).first()
     if not event:
         raise MonitoringEventNotFound(f"Monitoring event with ID {event_id} not found.")
     return event

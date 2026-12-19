@@ -35,7 +35,12 @@ class MonitoringBaseAPIView(CommandAPIView):
 
 
 class MonitoringEventListCreateAPIView(AppListAPIView, CommandAPIView):
-    """List monitoring events with pagination. Recording one is closed to users (``MONITORING_EVENT_ACCESS``)."""
+    """List monitoring events with pagination.
+
+    POST is closed to users: agents report events through the signed agent endpoints, and an event recorded
+    by a person could pose as an agent's. Only an API key in an environment with API-key writes enabled
+    (never production) can record one, and never an inventory snapshot.
+    """
 
     schema_tags = ("Monitoring",)
     permission_classes = MONITORING_EVENT_ACCESS
@@ -86,7 +91,11 @@ class MonitoringEventDetailAPIView(MonitoringBaseAPIView):
 
 
 class MonitoringEventExportAPIView(MonitoringBaseAPIView):
-    """Export the matching events, unpaginated, for a spreadsheet: at most ``MAX_EXPORT_EVENTS`` (else 422)."""
+    """Export the matching events for a spreadsheet, unpaginated.
+
+    At most 10,000 events; a larger match is refused with 422 ``monitoring_export_too_large`` instead of being
+    cut short, so narrow the period, computer or bench.
+    """
 
     schema_tags = ("Monitoring",)
     get_contract = OperationContract(

@@ -208,7 +208,7 @@ class LicenseAssignmentAPIView(FeatureAPIView):
 class LicenseAssignActionAPIView(FeatureAPIView):
     """Assign a license to an equipment via action endpoint.
 
-    DELETE here still unassigns for existing callers; new callers use ``POST .../actions/unassign`` (F-04).
+    DELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.
     """
 
     schema_tags = ("Licenses",)
@@ -252,9 +252,9 @@ class LicenseAssignActionAPIView(FeatureAPIView):
 
 
 class LicenseUnassignActionAPIView(FeatureAPIView):
-    """Release a license from equipment (audit F-04).
+    """Release a license from equipment.
 
-    Replaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send (MTH-1).
+    Replaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send.
     """
 
     schema_tags = ("Licenses",)

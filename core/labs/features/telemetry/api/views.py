@@ -69,7 +69,8 @@ class TelemetryAPIView(AppListAPIView, CommandAPIView):
 
 
 class _CreatesDevice:
-    """The created gateway or source is read at ``/telemetry/devices/{id}`` (HTTP-4, audit F-15)."""
+    # The created gateway or source is read at /telemetry/devices/{id} (HTTP-4, audit F-15). No docstring:
+    # a view's docstring becomes its OpenAPI description.
 
     def created_location_path(self, payload) -> str:
         return reverse("api:telemetry-device-detail", kwargs={"device_id": payload["id"]})
