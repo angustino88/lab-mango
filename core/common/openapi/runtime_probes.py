@@ -21,7 +21,8 @@ and the body rule behind it is then not observed for that operation:
   (req BDY-4); ``unknown_field`` is never ignored, and a ``422`` names it with ``unknown_field`` (req BDY-6, VAL-3).
 * every probe answer: never ``5xx`` (resp HTTP-3, req TST-4); every ``4xx`` is the JSON error envelope
   (resp ERR-1, ERR-8), states ``Cache-Control: no-store`` (resp CCH-1) and is documented for the operation
-  (resp DOC-2); every answer carries ``X-Request-ID`` (resp OBS-1, ERR-4).
+  (resp DOC-2); every answer carries ``X-Request-ID`` (resp OBS-1, ERR-4) and the security headers
+  ``Referrer-Policy: no-referrer`` and ``Content-Security-Policy: default-src 'none'`` (resp SEC-9).
 
 Path parameters are filled with values that match nothing, so authenticated probes reach validation and lookup but
 never change an existing row. Technical module: it reads the schema file and imports no business app.
@@ -199,6 +200,12 @@ def check_answer(operation: Operation, answer: _Answer, found: set[Violation]) -
             )
     if not answer.headers.get("X-Request-ID"):
         found.add(Violation("OBS-1", where, "response has no `X-Request-ID`"))
+    if (answer.headers.get("Referrer-Policy") or "") != "no-referrer" or "default-src 'none'" not in (
+        answer.headers.get("Content-Security-Policy") or ""
+    ):
+        found.add(
+            Violation("SEC-9", where, "API responses set `Referrer-Policy: no-referrer` and CSP `default-src 'none'`")
+        )
 
 
 def probe_operation(

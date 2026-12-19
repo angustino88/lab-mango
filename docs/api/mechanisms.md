@@ -46,6 +46,7 @@ return") so the shared one is built first.
 | Uniqueness and state conflicts → `409` | req VAL-7; resp ERR-3 | `core/common/db/transactions.py` `atomic_command` (`conflict`); field-level `already_exists` is not shared | **missing** (field mapping) | none yet |
 | Documenting problem responses | resp DOC-2, SEC-1, SEC-10, SEC-16 | none shared; target: `config/schema.py` `ProjectAutoSchema` adds them for every operation | **missing** | schema DOC-2; runtime DOC-2 |
 | Authentication and authorization | resp SEC-1, SEC-2; req SAF-1, SAF-2 | `core.users.public` permissions, `core/common/api/permissions.py` | exists | runtime SEC-1; `tests/architecture/test_access_control.py` |
+| Security headers | resp SEC-9 | `core/common/api/middleware.py` `ApiSecurityHeadersMiddleware` (CSP, `Referrer-Policy`); Django `SecurityMiddleware` (HSTS, `nosniff`) | exists | runtime SEC-9 |
 | Rate limits | resp SEC-10 | `core/common/api/throttling.py` | exists | schema DOC-2 (`429`) |
 
 Open pull requests that add a local version of a *missing* mechanism (#141 `IdempotentCreateMixin` and

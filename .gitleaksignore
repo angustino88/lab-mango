@@ -1,0 +1,12 @@
+# Reviewed false positives (gitleaks fingerprints: commit:file:rule:line). Each was checked by hand on 2026-12-19.
+# Add an entry only after confirming the value is not a credential; a real secret is rotated, never ignored here.
+# Test fixture: a fake request body used to prove error tracking scrubs secrets.
+7b1b76445e3cb07cf0b62b48f6220f3c89764a79:tests/unit/test_error_tracking.py:generic-api-key:17
+# Test fixtures: literal idempotency-key strings in service desk command tests.
+30d8fbf18c9f1dfa6621096bf93b3ee455b29172:core/service_desk/tests/test_commands.py:generic-api-key:94
+37ff7005446a7803ad60c15b41957a0edd72ded7:core/support_desk/tests/test_commands.py:generic-api-key:89
+37ff7005446a7803ad60c15b41957a0edd72ded7:core/support_desk/tests/test_commands.py:generic-api-key:94
+# An import-linter contract section name in an example config.
+37ff7005446a7803ad60c15b41957a0edd72ded7:docs/ai-team/templates/importlinter.example.ini:generic-api-key:34
+# Type annotations of a dataclass in the agent stub (field names, no values).
+37ff7005446a7803ad60c15b41957a0edd72ded7:tools/stubs/agent.py:generic-api-key:104

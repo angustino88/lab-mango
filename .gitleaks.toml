@@ -1,0 +1,10 @@
+# Secret scanning (gitleaks). Purpose and owner: docs/ai-team/quality-gates.md "Supply chain and secrets".
+# Extends the default rules. Never allowlist a real credential: rotate it, then remove it from history.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "UUIDs are idempotency, event and record keys in this codebase, not credentials"
+regexTarget = "secret"
+regexes = ['''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''']

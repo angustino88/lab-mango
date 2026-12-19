@@ -1,6 +1,6 @@
 """Fail when a pull request grows a standards baseline instead of fixing the code.
 
-The three API standards gates keep known drift in shrink-only baseline files. Each gate checks that the code matches
+The API standards gates and the pip-audit gate keep known drift in shrink-only baseline files. Each gate checks that the code matches
 its committed baseline, so regenerating the baseline (``--write-baseline``, ``*_WRITE_BASELINE=1``) would hide new
 violations from those gates. This check compares every baseline with the base branch: an added entry, or a raised
 count, fails. Removing entries is always allowed.
@@ -21,6 +21,7 @@ BASELINES = {
     "core/common/openapi/contract_baseline.json": "violations",
     "core/common/openapi/runtime_baseline.json": "violations",
     "tests/architecture/api_mechanism_baseline.json": "drift",
+    "scripts/security/pip_audit_baseline.json": "violations",
 }
 
 

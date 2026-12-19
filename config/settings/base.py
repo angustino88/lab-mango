@@ -190,6 +190,8 @@ MIDDLEWARE = [
     # Inside GZip: default Cache-Control, strong ETag and 304 on API responses (CCH-1, CCH-2).
     "core.common.api.middleware.ApiCacheHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Right after SecurityMiddleware: CSP and Referrer-Policy on API responses (SEC-9).
+    "core.common.api.middleware.ApiSecurityHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",

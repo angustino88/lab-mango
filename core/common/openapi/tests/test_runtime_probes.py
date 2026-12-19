@@ -9,7 +9,13 @@ from types import SimpleNamespace
 from core.common.openapi.runtime_probes import UNKNOWN_QUERY_KEY, operations, run
 
 ENVELOPE = json.dumps({"error": {"code": "x", "message": "x", "details": [], "request_id": "0" * 32}}).encode()
-HEADERS = {"X-Request-ID": "0" * 32, "Cache-Control": "private, no-store", "WWW-Authenticate": "Bearer"}
+HEADERS = {
+    "X-Request-ID": "0" * 32,
+    "Cache-Control": "private, no-store",
+    "WWW-Authenticate": "Bearer",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+}
 DOCUMENTED = {status: {} for status in ("200", "400", "401", "403", "404", "415", "422")}
 
 
@@ -101,6 +107,7 @@ def test_server_error_html_error_and_missing_headers_are_reported():
     assert ("ERR-8", "GET /api/things -> 401") in found
     assert ("CCH-1", "GET /api/things -> 401") in found
     assert ("OBS-1", "GET /api/things") in found
+    assert ("SEC-9", "GET /api/things") in found
 
 
 def test_public_operations_skip_the_anonymous_probe():

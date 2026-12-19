@@ -44,8 +44,30 @@ document. This does not replace Spectral, certify endpoint behavior, or validate
 If validation fails in existing feature schemas, report the constraint and fix it in a separate feature
 change; do not weaken this gate. Regenerate and commit artifacts separately when parity fails.
 
+## Supply chain and secrets
+| Gate | Command | When | In CI |
+|---|---|---|---|
+| Known vulnerabilities in `uv.lock` | `python scripts/security/pip_audit_gate.py` (baseline `scripts/security/pip_audit_baseline.json`, prune with `--prune`) | dependencies or `uv.lock` changed; CI also runs it weekly | `.github/workflows/security.yml` |
+| Secrets in history | `gitleaks git --redact --config .gitleaks.toml .` (gitleaks 8.30.1) | every change | `.github/workflows/security.yml` |
+| Breaking API changes | `oasdiff breaking <base openapi-full.json> openapi/openapi-full.json --fail-on ERR` (oasdiff 1.46.0) | API or schema changed | `.github/workflows/api-lint.yml` (pull requests; skipped with the owner label `breaking-change-approved`) |
+| Dependency updates | Dependabot (`.github/dependabot.yml`): `uv` and GitHub Actions, weekly, grouped | n/a | GitHub |
+
+Rules:
+- A new advisory fails CI, also on a pull request that did not touch dependencies: upgrade the package in its own
+  change. The baseline lists only advisories whose fix needs a planned major upgrade, and it only shrinks.
+- A gitleaks finding is a real secret until proven otherwise: rotate it, then remove it from history. Only a value
+  checked by hand to be no credential goes in `.gitleaksignore`, with the reason.
+- Workflow actions are pinned to a commit SHA with the version as a comment; Dependabot updates both.
+- Tools (AGENTS.md rule 7). All run only in CI or on demand, never in production, and add nothing to `uv.lock`:
+  - pip-audit (PyPA): reads the PyPI advisory data. Alternative considered: Safety, whose database needs an
+    account and licence.
+  - gitleaks: one pinned binary with a checksum. Alternative considered: GitHub secret scanning, which depends
+    on the repository plan and does not run on pull requests from this CI.
+  - oasdiff: one pinned binary with a checksum. Alternative considered: openapi-diff (needs a JVM).
+  - Maintenance owner: the repository owner. Dependabot pull requests are reviewed like any change.
+
 ## Not configured (report as "not run (not configured)"; do not add tooling inside a feature task)
-`lint-imports` · `pip-audit` · `bandit` / `semgrep` · `gitleaks` · OpenAPI breaking-change diff against the base branch.
+`lint-imports` · `bandit` / `semgrep`.
 
 ## Rules
 - Lint and type-check only the paths you changed; the repository has a known Ruff backlog outside the CI scope.
