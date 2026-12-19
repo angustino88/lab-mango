@@ -22,6 +22,7 @@ DEFAULT_JWKS_PORT = 8765
 PACKAGE_DIR = Path(__file__).resolve().parent
 PERSONAS_FILE = PACKAGE_DIR / "personas.json"
 LAB_FILE = PACKAGE_DIR / "lab.json"
+ROOM_FILE = PACKAGE_DIR / "room.json"
 
 
 def state_home() -> Path:
