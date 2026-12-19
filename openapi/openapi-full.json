@@ -61464,13 +61464,6 @@
           "data"
         ]
       },
-      "AlgorithmEnum": {
-        "enum": [
-          "sha256"
-        ],
-        "type": "string",
-        "description": "* `sha256` - sha256"
-      },
       "AllResourceAuditListSerializersResourceAuditItemPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -107415,7 +107408,8 @@
         "type": "object",
         "properties": {
           "algorithm": {
-            "$ref": "#/components/schemas/AlgorithmEnum"
+            "type": "string",
+            "description": "Digest algorithm; always `sha256`."
           },
           "value": {
             "type": "string"

@@ -4280,11 +4280,6 @@ paths:
       summary: Get Requisitions Summary
 components:
   schemas:
-    AlgorithmEnum:
-      enum:
-      - sha256
-      type: string
-      description: '* `sha256` - sha256'
     AmendLineInput:
       type: object
       properties:
@@ -8022,7 +8017,8 @@ components:
       type: object
       properties:
         algorithm:
-          $ref: '#/components/schemas/AlgorithmEnum'
+          type: string
+          description: Digest algorithm; always `sha256`.
         value:
           type: string
       required:

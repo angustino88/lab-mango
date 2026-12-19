@@ -988,7 +988,8 @@ _DOCUMENT_STATUS_CHOICES = (("active", "Active"), ("voided", "Voided"))
 
 
 class _ChecksumSerializer(serializers.Serializer):
-    algorithm = serializers.ChoiceField(choices=["sha256"])
+    # A plain string from the allowlist (UPL-5), as FIL-1 and UPL-4 write it, not an ENU-1 choice.
+    algorithm = serializers.CharField(help_text="Digest algorithm; always `sha256`.")
     value = serializers.CharField()
 
 
