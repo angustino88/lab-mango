@@ -13,6 +13,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.common.api.options import OptionsAPIView, OptionsQueryMixin, SizeClass
+from core.common.api.pagination import PageNumberQuerySerializer
 from core.service_desk.contracts import (
     AttachmentScanStatus,
     CommentVisibility,
@@ -51,6 +52,7 @@ from core.service_desk.features.tickets.api.serializers import (
     AdminTransitionCreateSerializer,
     AdminTransitionUpdateSerializer,
     AttachmentUploadRequestSerializer,
+    CannedResponseListItemSerializer,
     CannedResponseListQuerySerializer,
     CannedResponseSerializer,
     CategorySerializer,
@@ -233,6 +235,7 @@ class TicketListCreateAPIView(ServiceDeskAPIView):
             due_date=data.get("due_date"),
             team_id=data.get("team_id"),
             labels=tuple(data.get("labels", ())),
+            label_ids=tuple(data.get("label_ids", ())),
             parent_key=data.get("parent_key"),
             watcher_ids=tuple(data.get("watcher_ids", ())),
         )
@@ -289,6 +292,7 @@ class TicketDetailAPIView(ServiceDeskAPIView):
             team_id=data.get("team_id"),
             clear_team="team_id" in data and data["team_id"] is None,
             labels=tuple(data["labels"]) if "labels" in data else None,
+            label_ids=tuple(data["label_ids"]) if "label_ids" in data else None,
             parent_key=data.get("parent_key") or None,
             clear_parent="parent_key" in data and not data["parent_key"],
         )
@@ -416,7 +420,7 @@ class TicketResourceLinkAPIView(ServiceDeskAPIView):
 class TicketCommentListCreateAPIView(ServiceDeskAPIView):
     """List comments visible to current actor, or post a new comment."""
 
-    get_contract = operation("TicketCommentList", TicketCommentSerializer, many=True)
+    get_contract = operation("TicketCommentList", TicketCommentSerializer, query=PageNumberQuerySerializer, many=True)
     post_contract = keyed_operation(
         "TicketCommentCreate", TicketCommentSerializer, request=CommentCreateRequestSerializer, created=True
     )
@@ -590,9 +594,9 @@ class TicketAttachmentDownloadAPIView(ServiceDeskAPIView):
 class TicketActivityListAPIView(ServiceDeskAPIView):
     """Read the immutable audit trail of a service desk ticket."""
 
-    get_contract = operation("TicketActivityList", TicketActivitySerializer, many=True)
-    # The web app already sends ``page``; the list gets real paging in the response-shape batch (audit F14).
-    legacy_query_params = {"get": frozenset({"page", "page_size"})}
+    get_contract = operation(
+        "TicketActivityList", TicketActivitySerializer, query=PageNumberQuerySerializer, many=True
+    )
 
     def handle_get(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         ticket = get_ticket_by_key(key, viewer=request.user)
@@ -764,7 +768,7 @@ class TicketResourceLinkDetailAPIView(ServiceDeskAPIView):
 class TicketLinkListCreateAPIView(ServiceDeskAPIView):
     """Link this ticket to another (relates to / duplicates / blocks / caused by)."""
 
-    get_contract = operation("TicketLinkList", TicketLinkSerializer, many=True)
+    get_contract = operation("TicketLinkList", TicketLinkSerializer, query=PageNumberQuerySerializer, many=True)
     post_contract = operation(
         "TicketLinkCreate", TicketLinkSerializer, request=TicketLinkRequestSerializer, created=True
     )
@@ -839,26 +843,29 @@ class CannedResponseListAPIView(ServiceDeskAPIView):
 
     get_contract = operation(
         "CannedResponseList",
-        CannedResponseSerializer,
+        CannedResponseListItemSerializer,
         query=CannedResponseListQuerySerializer,
         many=True,
-        paginated=False,
     )
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        responses = list_canned_responses_for(request.user)
         query, error = self.validate_query()
         if error is not None:
             return error
+        context: dict[str, Any] = {"request": request}
         ticket_key = query.get("ticket")
-        data = CannedResponseSerializer(responses, many=True).data
         if ticket_key:
             ticket = get_ticket_by_key(ticket_key, viewer=request.user)
             if not ticket:
                 raise TicketNotFoundError(f"Ticket {ticket_key} not found.")
-            for item, response in zip(data, responses, strict=True):
-                item["rendered_body"] = render_canned_response(response, ticket=ticket, actor=request.user)
-        return self.respond(data)
+            context["render_canned_response"] = lambda response: render_canned_response(
+                response, ticket=ticket, actor=request.user
+            )
+        paginator = self.pagination_class()
+        page = paginator.paginate_queryset(list_canned_responses_for(request.user), request, view=self)
+        return paginator.get_paginated_response(
+            CannedResponseListItemSerializer(page, many=True, context=context).data
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -876,13 +883,13 @@ class AdminServiceDeskAPIView(ServiceDeskAPIView):
 class AdminCategoryListCreateAPIView(AdminServiceDeskAPIView):
     """List all categories or create a new category."""
 
-    get_contract = operation("AdminCategoryList", CategorySerializer, many=True)
+    get_contract = operation("AdminCategoryList", CategorySerializer, query=PageNumberQuerySerializer, many=True)
     post_contract = operation(
         "AdminCategoryCreate", CategorySerializer, request=AdminCategoryCreateSerializer, created=True
     )
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self.respond(list(TicketCategory.objects.all().order_by("sort_order", "id")))
+        return self.respond(TicketCategory.objects.order_by("sort_order", "id"))
 
     def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -912,13 +919,13 @@ class AdminCategoryDetailAPIView(AdminServiceDeskAPIView):
 class AdminPriorityListCreateAPIView(AdminServiceDeskAPIView):
     """List all priorities or create a new priority."""
 
-    get_contract = operation("AdminPriorityList", PrioritySerializer, many=True)
+    get_contract = operation("AdminPriorityList", PrioritySerializer, query=PageNumberQuerySerializer, many=True)
     post_contract = operation(
         "AdminPriorityCreate", PrioritySerializer, request=AdminPriorityCreateSerializer, created=True
     )
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self.respond(list(TicketPriority.objects.all().order_by("rank", "id")))
+        return self.respond(TicketPriority.objects.order_by("rank", "id"))
 
     def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -948,11 +955,11 @@ class AdminPriorityDetailAPIView(AdminServiceDeskAPIView):
 class AdminStatusListCreateAPIView(AdminServiceDeskAPIView):
     """List all workflow statuses or create a new status."""
 
-    get_contract = operation("AdminStatusList", StatusSerializer, many=True)
+    get_contract = operation("AdminStatusList", StatusSerializer, query=PageNumberQuerySerializer, many=True)
     post_contract = operation("AdminStatusCreate", StatusSerializer, request=AdminStatusCreateSerializer, created=True)
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self.respond(list(TicketStatus.objects.all().order_by("sort_order", "id")))
+        return self.respond(TicketStatus.objects.order_by("sort_order", "id"))
 
     def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -978,7 +985,9 @@ class AdminStatusDetailAPIView(AdminServiceDeskAPIView):
 class AdminTransitionListCreateAPIView(AdminServiceDeskAPIView):
     """List all status transitions or define a new allowed transition."""
 
-    get_contract = operation("AdminTransitionList", StatusTransitionSerializer, many=True)
+    get_contract = operation(
+        "AdminTransitionList", StatusTransitionSerializer, query=PageNumberQuerySerializer, many=True
+    )
     post_contract = operation(
         "AdminTransitionCreate", StatusTransitionSerializer, request=AdminTransitionCreateSerializer, created=True
     )
@@ -988,7 +997,7 @@ class AdminTransitionListCreateAPIView(AdminServiceDeskAPIView):
             list(
                 TicketStatusTransition.objects.select_related("from_status", "to_status")
                 .all()
-                .order_by("from_status__sort_order", "to_status__sort_order")
+                .order_by("from_status__sort_order", "to_status__sort_order", "id")
             )
         )
 
@@ -1041,11 +1050,13 @@ class AdminSettingsAPIView(AdminServiceDeskAPIView):
 class AdminTeamListCreateAPIView(AdminServiceDeskAPIView):
     """List all service desk teams or create a new team."""
 
-    get_contract = operation("AdminTeamList", TeamSerializer, many=True)
+    get_contract = operation("AdminTeamList", TeamSerializer, query=PageNumberQuerySerializer, many=True)
     post_contract = operation("AdminTeamCreate", TeamSerializer, request=AdminTeamCreateSerializer, created=True)
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self.respond(list(ServiceDeskTeam.objects.select_related("lead").prefetch_related("members")))
+        return self.respond(
+            ServiceDeskTeam.objects.select_related("lead").prefetch_related("members").order_by("name", "id")
+        )
 
     def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -1075,11 +1086,11 @@ class AdminTeamDetailAPIView(AdminServiceDeskAPIView):
 class AdminLabelListCreateAPIView(AdminServiceDeskAPIView):
     """List all labels or create a new label."""
 
-    get_contract = operation("AdminLabelList", LabelSerializer, many=True)
+    get_contract = operation("AdminLabelList", LabelSerializer, query=PageNumberQuerySerializer, many=True)
     post_contract = operation("AdminLabelCreate", LabelSerializer, request=AdminLabelCreateSerializer, created=True)
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self.respond(list(TicketLabel.objects.all()))
+        return self.respond(TicketLabel.objects.order_by("name", "id"))
 
     def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -1109,7 +1120,9 @@ class AdminLabelDetailAPIView(AdminServiceDeskAPIView):
 class AdminCannedResponseListCreateAPIView(AdminServiceDeskAPIView):
     """List all canned responses or create a new one."""
 
-    get_contract = operation("AdminCannedResponseList", CannedResponseSerializer, many=True)
+    get_contract = operation(
+        "AdminCannedResponseList", CannedResponseSerializer, query=PageNumberQuerySerializer, many=True
+    )
     post_contract = operation(
         "AdminCannedResponseCreate",
         CannedResponseSerializer,
@@ -1118,7 +1131,7 @@ class AdminCannedResponseListCreateAPIView(AdminServiceDeskAPIView):
     )
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self.respond(list(CannedResponse.objects.select_related("team")))
+        return self.respond(CannedResponse.objects.select_related("team").order_by("title", "id"))
 
     def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()

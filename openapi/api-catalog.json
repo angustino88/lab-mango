@@ -186740,7 +186740,29 @@
       "tags": [
         "Service Desk Administration"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        }
+      ],
       "request_body": null,
       "responses": {
         "200": {
@@ -186750,6 +186772,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -186803,10 +186844,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -186927,6 +186975,59 @@
           }
         },
         "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -188726,7 +188827,29 @@
       "tags": [
         "Service Desk Administration"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        }
+      ],
       "request_body": null,
       "responses": {
         "200": {
@@ -188736,6 +188859,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -188764,7 +188906,12 @@
                       "readOnly": true
                     },
                     "allowed_roles": {
-                      "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
                     },
                     "is_reason_required": {
                       "type": "boolean",
@@ -188781,6 +188928,7 @@
                     }
                   },
                   "required": [
+                    "allowed_roles",
                     "created_at",
                     "from_status",
                     "id",
@@ -188792,16 +188940,25 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
                 "from_status": {},
                 "to_status": {},
-                "allowed_roles": null,
+                "allowed_roles": [
+                  {}
+                ],
                 "is_reason_required": true,
                 "is_resolution_required": true,
                 "created_at": "2026-10-20T12:00:00Z"
@@ -188967,6 +189124,59 @@
               "request_id": "string"
             }
           }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
         }
       }
     },
@@ -189060,7 +189270,17 @@
                     "readOnly": true
                   },
                   "allowed_roles": {
-                    "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "readOnly": true
                   },
                   "is_reason_required": {
                     "type": "boolean",
@@ -189077,6 +189297,7 @@
                   }
                 },
                 "required": [
+                  "allowed_roles",
                   "created_at",
                   "from_status",
                   "id",
@@ -189095,7 +189316,9 @@
               "id": 1,
               "from_status": {},
               "to_status": {},
-              "allowed_roles": null,
+              "allowed_roles": [
+                {}
+              ],
               "is_reason_required": true,
               "is_resolution_required": true,
               "created_at": "2026-10-20T12:00:00Z"
@@ -189456,7 +189679,17 @@
                     "readOnly": true
                   },
                   "allowed_roles": {
-                    "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "readOnly": true
                   },
                   "is_reason_required": {
                     "type": "boolean",
@@ -189473,6 +189706,7 @@
                   }
                 },
                 "required": [
+                  "allowed_roles",
                   "created_at",
                   "from_status",
                   "id",
@@ -189491,7 +189725,9 @@
               "id": 1,
               "from_status": {},
               "to_status": {},
-              "allowed_roles": null,
+              "allowed_roles": [
+                {}
+              ],
               "is_reason_required": true,
               "is_resolution_required": true,
               "created_at": "2026-10-20T12:00:00Z"
@@ -190263,6 +190499,27 @@
       ],
       "parameters": [
         {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
           "name": "ticket",
           "in": "query",
           "required": false,
@@ -190283,10 +190540,30 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
                   "type": "object",
+                  "description": "An agent's canned response; ``rendered_body`` is filled only when ``?ticket=`` is sent.",
                   "properties": {
                     "id": {
                       "type": "integer",
@@ -190322,12 +190599,19 @@
                       "type": "string",
                       "format": "date-time",
                       "readOnly": true
+                    },
+                    "rendered_body": {
+                      "type": "string",
+                      "nullable": true,
+                      "readOnly": true,
+                      "description": "The body with placeholders filled for the ticket in ?ticket=; null without it."
                     }
                   },
                   "required": [
                     "body",
                     "created_at",
                     "id",
+                    "rendered_body",
                     "team",
                     "title",
                     "updated_at"
@@ -190336,10 +190620,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -190348,7 +190639,8 @@
                 "team": {},
                 "is_active": true,
                 "created_at": "2026-10-20T12:00:00Z",
-                "updated_at": "2026-10-20T12:00:00Z"
+                "updated_at": "2026-10-20T12:00:00Z",
+                "rendered_body": "string"
               }
             ]
           }
@@ -190576,7 +190868,29 @@
       "tags": [
         "Service Desk Administration"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        }
+      ],
       "request_body": null,
       "responses": {
         "200": {
@@ -190586,6 +190900,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -190649,10 +190982,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -190774,6 +191114,59 @@
           }
         },
         "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -192076,7 +192469,29 @@
       "tags": [
         "Service Desk Administration"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        }
+      ],
       "request_body": null,
       "responses": {
         "200": {
@@ -192086,6 +192501,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -192113,10 +192547,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -192233,6 +192674,59 @@
           }
         },
         "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -193622,7 +194116,29 @@
       "tags": [
         "Service Desk Administration"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        }
+      ],
       "request_body": null,
       "responses": {
         "200": {
@@ -193632,6 +194148,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -193705,10 +194240,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -193832,6 +194374,59 @@
           }
         },
         "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -195441,7 +196036,29 @@
       "tags": [
         "Service Desk Administration"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        }
+      ],
       "request_body": null,
       "responses": {
         "200": {
@@ -195451,6 +196068,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -195514,10 +196150,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -195641,6 +196284,59 @@
           }
         },
         "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -196798,7 +197494,29 @@
       "tags": [
         "Service Desk Administration"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        }
+      ],
       "request_body": null,
       "responses": {
         "200": {
@@ -196808,6 +197526,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -196869,10 +197606,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -196996,6 +197740,59 @@
           }
         },
         "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -198771,28 +199568,24 @@
                       "readOnly": true
                     },
                     "impact": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
+                      "allOf": [
                         {
                           "type": "object",
                           "description": "(max nesting depth reached)"
                         }
-                      ]
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     },
                     "urgency": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
+                      "allOf": [
                         {
                           "type": "object",
                           "description": "(max nesting depth reached)"
                         }
-                      ]
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     },
                     "category": {
                       "allOf": [
@@ -198891,11 +199684,12 @@
                       "nullable": true
                     },
                     "sla": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "readOnly": true
                     },
                     "version": {
@@ -198909,6 +199703,7 @@
                     "category",
                     "created_at",
                     "id",
+                    "impact",
                     "key",
                     "labels",
                     "number",
@@ -198920,7 +199715,8 @@
                     "subject",
                     "team",
                     "ticket_type",
-                    "updated_at"
+                    "updated_at",
+                    "urgency"
                   ]
                 }
               }
@@ -199331,7 +200127,17 @@
               "items": {
                 "type": "string",
                 "maxLength": 50
-              }
+              },
+              "description": "Deprecated: label names, created when new. Send label_ids instead."
+            },
+            "label_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "Existing label ids; replaces the ticket's labels (REL-9).",
+              "maxItems": 50
             },
             "parent_key": {
               "type": "string",
@@ -199401,6 +200207,9 @@
           "labels": [
             "string"
           ],
+          "label_ids": [
+            1
+          ],
           "parent_key": "string",
           "watcher_ids": [
             1
@@ -199465,28 +200274,24 @@
                     "readOnly": true
                   },
                   "impact": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "urgency": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "external_reference": {
                     "type": "string",
@@ -199581,7 +200386,8 @@
                   "labels": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -199696,16 +200502,14 @@
                     "minimum": 0
                   },
                   "resolution_code": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "resolution_summary": {
                     "type": "string"
@@ -199728,8 +200532,12 @@
                     "nullable": true
                   },
                   "sla": {
-                    "type": "object",
-                    "additionalProperties": {},
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "version": {
@@ -199799,6 +200607,7 @@
                   "description",
                   "etag",
                   "id",
+                  "impact",
                   "is_status_final",
                   "is_watching",
                   "key",
@@ -199807,6 +200616,7 @@
                   "parent",
                   "priority",
                   "requester",
+                  "resolution_code",
                   "resolved_by",
                   "resource_links",
                   "sla",
@@ -199818,6 +200628,7 @@
                   "ticket_links",
                   "ticket_type",
                   "updated_at",
+                  "urgency",
                   "watchers"
                 ]
               }
@@ -199849,7 +200660,7 @@
               "assignee": {},
               "team": {},
               "labels": [
-                "string"
+                {}
               ],
               "parent": {},
               "children": [
@@ -200644,28 +201455,24 @@
                     "readOnly": true
                   },
                   "impact": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "urgency": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "external_reference": {
                     "type": "string",
@@ -200760,7 +201567,8 @@
                   "labels": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -200875,16 +201683,14 @@
                     "minimum": 0
                   },
                   "resolution_code": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "resolution_summary": {
                     "type": "string"
@@ -200907,8 +201713,12 @@
                     "nullable": true
                   },
                   "sla": {
-                    "type": "object",
-                    "additionalProperties": {},
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "version": {
@@ -200978,6 +201788,7 @@
                   "description",
                   "etag",
                   "id",
+                  "impact",
                   "is_status_final",
                   "is_watching",
                   "key",
@@ -200986,6 +201797,7 @@
                   "parent",
                   "priority",
                   "requester",
+                  "resolution_code",
                   "resolved_by",
                   "resource_links",
                   "sla",
@@ -200997,6 +201809,7 @@
                   "ticket_links",
                   "ticket_type",
                   "updated_at",
+                  "urgency",
                   "watchers"
                 ]
               }
@@ -201028,7 +201841,7 @@
               "assignee": {},
               "team": {},
               "labels": [
-                "string"
+                {}
               ],
               "parent": {},
               "children": [
@@ -201365,7 +202178,17 @@
               "items": {
                 "type": "string",
                 "maxLength": 50
-              }
+              },
+              "description": "Deprecated: label names, created when new. Send label_ids instead."
+            },
+            "label_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "Existing label ids; replaces the ticket's labels (REL-9).",
+              "maxItems": 50
             },
             "parent_key": {
               "type": "string",
@@ -201388,6 +202211,9 @@
           "team_id": 1,
           "labels": [
             "string"
+          ],
+          "label_ids": [
+            1
           ],
           "parent_key": "string"
         }
@@ -201441,28 +202267,24 @@
                     "readOnly": true
                   },
                   "impact": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "urgency": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "external_reference": {
                     "type": "string",
@@ -201557,7 +202379,8 @@
                   "labels": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -201672,16 +202495,14 @@
                     "minimum": 0
                   },
                   "resolution_code": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "resolution_summary": {
                     "type": "string"
@@ -201704,8 +202525,12 @@
                     "nullable": true
                   },
                   "sla": {
-                    "type": "object",
-                    "additionalProperties": {},
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "version": {
@@ -201775,6 +202600,7 @@
                   "description",
                   "etag",
                   "id",
+                  "impact",
                   "is_status_final",
                   "is_watching",
                   "key",
@@ -201783,6 +202609,7 @@
                   "parent",
                   "priority",
                   "requester",
+                  "resolution_code",
                   "resolved_by",
                   "resource_links",
                   "sla",
@@ -201794,6 +202621,7 @@
                   "ticket_links",
                   "ticket_type",
                   "updated_at",
+                  "urgency",
                   "watchers"
                 ]
               }
@@ -201825,7 +202653,7 @@
               "assignee": {},
               "team": {},
               "labels": [
-                "string"
+                {}
               ],
               "parent": {},
               "children": [
@@ -202356,28 +203184,24 @@
                     "readOnly": true
                   },
                   "impact": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "urgency": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "external_reference": {
                     "type": "string",
@@ -202472,7 +203296,8 @@
                   "labels": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -202587,16 +203412,14 @@
                     "minimum": 0
                   },
                   "resolution_code": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "resolution_summary": {
                     "type": "string"
@@ -202619,8 +203442,12 @@
                     "nullable": true
                   },
                   "sla": {
-                    "type": "object",
-                    "additionalProperties": {},
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "version": {
@@ -202690,6 +203517,7 @@
                   "description",
                   "etag",
                   "id",
+                  "impact",
                   "is_status_final",
                   "is_watching",
                   "key",
@@ -202698,6 +203526,7 @@
                   "parent",
                   "priority",
                   "requester",
+                  "resolution_code",
                   "resolved_by",
                   "resource_links",
                   "sla",
@@ -202709,6 +203538,7 @@
                   "ticket_links",
                   "ticket_type",
                   "updated_at",
+                  "urgency",
                   "watchers"
                 ]
               }
@@ -202740,7 +203570,7 @@
               "assignee": {},
               "team": {},
               "labels": [
-                "string"
+                {}
               ],
               "parent": {},
               "children": [
@@ -203209,28 +204039,24 @@
                     "readOnly": true
                   },
                   "impact": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "urgency": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "external_reference": {
                     "type": "string",
@@ -203325,7 +204151,8 @@
                   "labels": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -203440,16 +204267,14 @@
                     "minimum": 0
                   },
                   "resolution_code": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "resolution_summary": {
                     "type": "string"
@@ -203472,8 +204297,12 @@
                     "nullable": true
                   },
                   "sla": {
-                    "type": "object",
-                    "additionalProperties": {},
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "version": {
@@ -203543,6 +204372,7 @@
                   "description",
                   "etag",
                   "id",
+                  "impact",
                   "is_status_final",
                   "is_watching",
                   "key",
@@ -203551,6 +204381,7 @@
                   "parent",
                   "priority",
                   "requester",
+                  "resolution_code",
                   "resolved_by",
                   "resource_links",
                   "sla",
@@ -203562,6 +204393,7 @@
                   "ticket_links",
                   "ticket_type",
                   "updated_at",
+                  "urgency",
                   "watchers"
                 ]
               }
@@ -203593,7 +204425,7 @@
               "assignee": {},
               "team": {},
               "labels": [
-                "string"
+                {}
               ],
               "parent": {},
               "children": [
@@ -204061,28 +204893,24 @@
                     "readOnly": true
                   },
                   "impact": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "urgency": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "external_reference": {
                     "type": "string",
@@ -204177,7 +205005,8 @@
                   "labels": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -204292,16 +205121,14 @@
                     "minimum": 0
                   },
                   "resolution_code": {
-                    "oneOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
-                    ]
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "resolution_summary": {
                     "type": "string"
@@ -204324,8 +205151,12 @@
                     "nullable": true
                   },
                   "sla": {
-                    "type": "object",
-                    "additionalProperties": {},
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "version": {
@@ -204395,6 +205226,7 @@
                   "description",
                   "etag",
                   "id",
+                  "impact",
                   "is_status_final",
                   "is_watching",
                   "key",
@@ -204403,6 +205235,7 @@
                   "parent",
                   "priority",
                   "requester",
+                  "resolution_code",
                   "resolved_by",
                   "resource_links",
                   "sla",
@@ -204414,6 +205247,7 @@
                   "ticket_links",
                   "ticket_type",
                   "updated_at",
+                  "urgency",
                   "watchers"
                 ]
               }
@@ -204445,7 +205279,7 @@
               "assignee": {},
               "team": {},
               "labels": [
-                "string"
+                {}
               ],
               "parent": {},
               "children": [
@@ -204887,6 +205721,27 @@
           "schema": {
             "type": "string"
           }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
         }
       ],
       "request_body": null,
@@ -204898,6 +205753,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -204943,10 +205817,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -205117,6 +205998,59 @@
               "request_id": "string"
             }
           }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
         }
       }
     },
@@ -205193,30 +206127,25 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "A ticket file (FIL-1, audit F20): ``name``, ``size_bytes`` and the scan ``status``.",
                 "properties": {
                   "id": {
                     "type": "integer",
                     "readOnly": true
                   },
-                  "filename": {
+                  "name": {
                     "type": "string",
-                    "maxLength": 255
+                    "readOnly": true
                   },
                   "content_type": {
                     "type": "string",
                     "maxLength": 100
                   },
-                  "size": {
+                  "size_bytes": {
                     "type": "integer",
-                    "maximum": 9223372036854775807,
-                    "minimum": 0,
-                    "format": "int64"
+                    "readOnly": true
                   },
-                  "is_restricted": {
-                    "type": "boolean",
-                    "description": "Restricted attachments are visible only to service desk agents and administrators."
-                  },
-                  "scan_status": {
+                  "status": {
                     "allOf": [
                       {
                         "type": "object",
@@ -205224,6 +206153,10 @@
                       }
                     ],
                     "readOnly": true
+                  },
+                  "is_restricted": {
+                    "type": "boolean",
+                    "description": "Restricted attachments are visible only to service desk agents and administrators."
                   },
                   "created_at": {
                     "type": "string",
@@ -205248,10 +206181,10 @@
                   "content_type",
                   "created_at",
                   "download_url",
-                  "filename",
                   "id",
-                  "scan_status",
-                  "size",
+                  "name",
+                  "size_bytes",
+                  "status",
                   "uploaded_by"
                 ],
                 "x-embedded-resource": true
@@ -205264,11 +206197,11 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "filename": "string",
+              "name": "string",
               "content_type": "string",
-              "size": 1,
+              "size_bytes": 1,
+              "status": {},
               "is_restricted": true,
-              "scan_status": {},
               "created_at": "2026-10-20T12:00:00Z",
               "uploaded_by": {},
               "download_url": "string"
@@ -205758,6 +206691,27 @@
           "schema": {
             "type": "string"
           }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
         }
       ],
       "request_body": null,
@@ -205769,6 +206723,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -205822,10 +206795,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -205945,6 +206925,59 @@
           }
         },
         "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -207008,6 +208041,27 @@
           "schema": {
             "type": "string"
           }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
         }
       ],
       "request_body": null,
@@ -207019,6 +208073,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -207074,10 +208147,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -207197,6 +208277,59 @@
           }
         },
         "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -207967,7 +209100,13 @@
                     "type": "string"
                   },
                   "badge": {
-                    "type": "string",
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
                     "readOnly": true
                   }
                 },
@@ -207998,7 +209137,7 @@
               "unlinked_at": "2026-10-20T12:00:00Z",
               "unlinked_by": {},
               "unlink_reason": "string",
-              "badge": "string"
+              "badge": {}
             }
           }
         },

@@ -27,6 +27,7 @@ from core.service_desk.features.tickets.application.sla import compute_deadlines
 from core.service_desk.features.tickets.application.triage import (
     get_or_create_labels,
     label_names,
+    label_names_for_ids,
     normalize_label_names,
     validate_impact_urgency,
     validate_parent,
@@ -61,6 +62,7 @@ class UpdateTicketInput:
     team_id: int | None = None
     clear_team: bool = False
     labels: tuple[str, ...] | None = None
+    label_ids: tuple[int, ...] | None = None
     parent_key: str | None = None
     clear_parent: bool = False
 
@@ -146,6 +148,7 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
         command.team_id is not None
         or command.clear_team
         or command.labels is not None
+        or command.label_ids is not None
         or command.parent_key is not None
         or command.clear_parent
     )
@@ -164,8 +167,11 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
         updates["team"] = new_team
         team_changed = True
 
-    if command.labels is not None:
-        wanted = normalize_label_names(command.labels)
+    requested_labels = command.labels
+    if command.label_ids is not None:
+        requested_labels = tuple(label_names_for_ids(command.label_ids))
+    if requested_labels is not None:
+        wanted = normalize_label_names(requested_labels)
         current = label_names(ticket)
         if sorted(wanted) != current:
             changes["labels"] = {"old": current, "new": sorted(wanted)}

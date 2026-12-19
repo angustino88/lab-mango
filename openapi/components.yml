@@ -104,16 +104,50 @@ components:
           $ref: '#/components/schemas/CannedResponse'
       required:
       - data
-    AdminCannedResponseListSerializersCannedResponseListResponse:
+    AdminCannedResponseListSerializersCannedResponsePaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/CannedResponse'
       required:
       - data
+      - meta
+    AdminCannedResponseListSerializersCannedResponsePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminCannedResponseListSerializersCannedResponsePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponsePagination'
+      required:
+      - pagination
     AdminCannedResponseUpdateSerializersCannedResponseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -158,16 +192,50 @@ components:
           $ref: '#/components/schemas/Category'
       required:
       - data
-    AdminCategoryListSerializersCategoryListResponse:
+    AdminCategoryListSerializersCategoryPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/AdminCategoryListSerializersCategoryPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Category'
       required:
       - data
+      - meta
+    AdminCategoryListSerializersCategoryPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminCategoryListSerializersCategoryPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminCategoryListSerializersCategoryPagination'
+      required:
+      - pagination
     AdminCategoryUpdateSerializersCategoryDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -199,16 +267,50 @@ components:
           $ref: '#/components/schemas/Label'
       required:
       - data
-    AdminLabelListSerializersLabelListResponse:
+    AdminLabelListSerializersLabelPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/AdminLabelListSerializersLabelPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Label'
       required:
       - data
+      - meta
+    AdminLabelListSerializersLabelPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminLabelListSerializersLabelPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminLabelListSerializersLabelPagination'
+      required:
+      - pagination
     AdminLabelUpdateSerializersLabelDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -266,16 +368,50 @@ components:
           $ref: '#/components/schemas/Priority'
       required:
       - data
-    AdminPriorityListSerializersPriorityListResponse:
+    AdminPriorityListSerializersPriorityPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/AdminPriorityListSerializersPriorityPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Priority'
       required:
       - data
+      - meta
+    AdminPriorityListSerializersPriorityPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminPriorityListSerializersPriorityPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminPriorityListSerializersPriorityPagination'
+      required:
+      - pagination
     AdminPriorityUpdateSerializersPriorityDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -341,16 +477,50 @@ components:
           $ref: '#/components/schemas/Status'
       required:
       - data
-    AdminStatusListSerializersStatusListResponse:
+    AdminStatusListSerializersStatusPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/AdminStatusListSerializersStatusPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Status'
       required:
       - data
+      - meta
+    AdminStatusListSerializersStatusPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminStatusListSerializersStatusPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminStatusListSerializersStatusPagination'
+      required:
+      - pagination
     AdminStatusUpdateSerializersStatusDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -396,16 +566,50 @@ components:
           $ref: '#/components/schemas/Team'
       required:
       - data
-    AdminTeamListSerializersTeamListResponse:
+    AdminTeamListSerializersTeamPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/AdminTeamListSerializersTeamPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Team'
       required:
       - data
+      - meta
+    AdminTeamListSerializersTeamPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminTeamListSerializersTeamPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminTeamListSerializersTeamPagination'
+      required:
+      - pagination
     AdminTeamUpdateSerializersTeamDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -442,16 +646,50 @@ components:
           $ref: '#/components/schemas/StatusTransition'
       required:
       - data
-    AdminTransitionListSerializersStatusTransitionListResponse:
+    AdminTransitionListSerializersStatusTransitionPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/StatusTransition'
       required:
       - data
+      - meta
+    AdminTransitionListSerializersStatusTransitionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminTransitionListSerializersStatusTransitionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionPagination'
+      required:
+      - pagination
     AdminTransitionUpdateSerializersStatusTransitionDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6536,16 +6774,93 @@ components:
       - team
       - title
       - updated_at
-    CannedResponseListSerializersCannedResponseListResponse:
+    CannedResponseListItem:
+      type: object
+      description: An agent's canned response; ``rendered_body`` is filled only when
+        ``?ticket=`` is sent.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+        team:
+          allOf:
+          - $ref: '#/components/schemas/TeamSummary'
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          default: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        rendered_body:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The body with placeholders filled for the ticket in ?ticket=;
+            null without it.
+      required:
+      - body
+      - created_at
+      - id
+      - rendered_body
+      - team
+      - title
+      - updated_at
+    CannedResponseListSerializersCannedResponseListItemPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/CannedResponse'
+            $ref: '#/components/schemas/CannedResponseListItem'
       required:
       - data
+      - meta
+    CannedResponseListSerializersCannedResponseListItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    CannedResponseListSerializersCannedResponseListItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListItemPagination'
+      required:
+      - pagination
     CarrierId:
       type: object
       description: The carrier as the license tool names it (Vector device name);
@@ -23868,6 +24183,15 @@ components:
           items:
             type: string
             maxLength: 50
+          description: 'Deprecated: label names, created when new. Send label_ids
+            instead.'
+        label_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Existing label ids; replaces the ticket's labels (REL-9).
+          maxItems: 50
         parent_key:
           type: string
           nullable: true
@@ -29537,6 +29861,52 @@ components:
       - name
       - rows
       - updated
+    SlaSummary:
+      type: object
+      description: Live SLA health; every state is ENU-1 ``{value, label}`` (audit
+        F17).
+      properties:
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        response:
+          allOf:
+          - $ref: '#/components/schemas/SlaWindow'
+          readOnly: true
+        resolution:
+          allOf:
+          - $ref: '#/components/schemas/SlaWindow'
+          readOnly: true
+        is_paused:
+          type: boolean
+          readOnly: true
+      required:
+      - is_paused
+      - resolution
+      - response
+      - state
+    SlaWindow:
+      type: object
+      properties:
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        due_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        breached_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - breached_at
+      - due_at
+      - state
     SlotAvailability:
       type: object
       description: 'Live view of the watched time: who-free (anonymous) busy blocks,
@@ -31446,8 +31816,12 @@ components:
           - $ref: '#/components/schemas/Relation'
           readOnly: true
         allowed_roles:
-          description: List of roles allowed to trigger this transition, e.g. ['agent',
-            'admin'].
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/Choice'
+            readOnly: true
+          readOnly: true
         is_reason_required:
           type: boolean
           readOnly: true
@@ -31459,6 +31833,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - allowed_roles
       - created_at
       - from_status
       - id
@@ -33313,16 +33688,50 @@ components:
       - id
       - occurred_at
       x-embedded-resource: true
-    TicketActivityListSerializersTicketActivityListResponse:
+    TicketActivityListSerializersTicketActivityPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/TicketActivity'
       required:
       - data
+      - meta
+    TicketActivityListSerializersTicketActivityPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketActivityListSerializersTicketActivityPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPagination'
+      required:
+      - pagination
     TicketAssignRequest:
       type: object
       properties:
@@ -33345,29 +33754,29 @@ components:
       - data
     TicketAttachment:
       type: object
+      description: 'A ticket file (FIL-1, audit F20): ``name``, ``size_bytes`` and
+        the scan ``status``.'
       properties:
         id:
           type: integer
           readOnly: true
-        filename:
+        name:
           type: string
-          maxLength: 255
+          readOnly: true
         content_type:
           type: string
           maxLength: 100
-        size:
+        size_bytes:
           type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         is_restricted:
           type: boolean
           description: Restricted attachments are visible only to service desk agents
             and administrators.
-        scan_status:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -33383,10 +33792,10 @@ components:
       - content_type
       - created_at
       - download_url
-      - filename
       - id
-      - scan_status
-      - size
+      - name
+      - size_bytes
+      - status
       - uploaded_by
       x-embedded-resource: true
     TicketAttachmentCreateSerializersTicketAttachmentDetailResponse:
@@ -33436,16 +33845,50 @@ components:
           $ref: '#/components/schemas/TicketComment'
       required:
       - data
-    TicketCommentListSerializersTicketCommentListResponse:
+    TicketCommentListSerializersTicketCommentPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/TicketComment'
       required:
       - data
+      - meta
+    TicketCommentListSerializersTicketCommentPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketCommentListSerializersTicketCommentPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentPagination'
+      required:
+      - pagination
     TicketCommentUpdateSerializersTicketCommentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -33517,6 +33960,15 @@ components:
           items:
             type: string
             maxLength: 50
+          description: 'Deprecated: label names, created when new. Send label_ids
+            instead.'
+        label_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Existing label ids; replaces the ticket's labels (REL-9).
+          maxItems: 50
         parent_key:
           type: string
           nullable: true
@@ -33585,13 +34037,15 @@ components:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
         impact:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         urgency:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         external_reference:
           type: string
           description: Reference in an external system (vendor RMA / case number,
@@ -33647,7 +34101,7 @@ components:
         labels:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/Relation'
           readOnly: true
         parent:
           allOf:
@@ -33721,9 +34175,10 @@ components:
           maximum: 2147483647
           minimum: 0
         resolution_code:
-          oneOf:
-          - $ref: '#/components/schemas/ResolutionCodeEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         resolution_summary:
           type: string
         root_cause:
@@ -33740,8 +34195,8 @@ components:
           format: date-time
           nullable: true
         sla:
-          type: object
-          additionalProperties: {}
+          allOf:
+          - $ref: '#/components/schemas/SlaSummary'
           readOnly: true
         version:
           type: integer
@@ -33789,6 +34244,7 @@ components:
       - description
       - etag
       - id
+      - impact
       - is_status_final
       - is_watching
       - key
@@ -33797,6 +34253,7 @@ components:
       - parent
       - priority
       - requester
+      - resolution_code
       - resolved_by
       - resource_links
       - sla
@@ -33808,6 +34265,7 @@ components:
       - ticket_links
       - ticket_type
       - updated_at
+      - urgency
       - watchers
     TicketDetailSerializersTicketDetailDetailResponse:
       type: object
@@ -33859,16 +34317,50 @@ components:
           $ref: '#/components/schemas/TicketLink'
       required:
       - data
-    TicketLinkListSerializersTicketLinkListResponse:
+    TicketLinkListSerializersTicketLinkPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/TicketLink'
       required:
       - data
+      - meta
+    TicketLinkListSerializersTicketLinkPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketLinkListSerializersTicketLinkPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkPagination'
+      required:
+      - pagination
     TicketLinkRequest:
       type: object
       properties:
@@ -33904,13 +34396,15 @@ components:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
         impact:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         urgency:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         category:
           allOf:
           - $ref: '#/components/schemas/Relation'
@@ -33942,7 +34436,7 @@ components:
         labels:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/Relation'
           readOnly: true
         due_date:
           type: string
@@ -33969,8 +34463,8 @@ components:
           format: date-time
           nullable: true
         sla:
-          type: object
-          additionalProperties: {}
+          allOf:
+          - $ref: '#/components/schemas/SlaSummary'
           readOnly: true
         version:
           type: integer
@@ -33981,6 +34475,7 @@ components:
       - category
       - created_at
       - id
+      - impact
       - key
       - labels
       - number
@@ -33993,6 +34488,7 @@ components:
       - team
       - ticket_type
       - updated_at
+      - urgency
     TicketListSerializersTicketListPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -34087,7 +34583,9 @@ components:
         unlink_reason:
           type: string
         badge:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
       required:
       - badge

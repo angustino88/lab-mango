@@ -6,11 +6,14 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.common.api.options import OptionsQueryMixin
+from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import (
+    ChoiceSerializer,
     RelationSerializer,
     UserReferenceSerializer,
     choice_field,
     embedded_resource,
+    to_choice,
 )
 from core.service_desk.contracts import (
     IMPACT_CHOICES,
@@ -21,7 +24,10 @@ from core.service_desk.contracts import (
     TICKET_TYPE_CHOICES,
     URGENCY_CHOICES,
     CommentVisibility,
+    ResourceChangeBadge,
     ResourceType,
+    ServiceDeskRole,
+    SlaState,
     SystemState,
     TicketSource,
 )
@@ -52,6 +58,11 @@ from core.service_desk.models.team import ServiceDeskTeam
 from core.service_desk.models.ticket import Ticket
 from core.service_desk.models.ticket_link import TicketLink
 from core.service_desk.models.transition import TicketStatusTransition
+
+#: ENU-1 labels for values that only exist as code enums.
+ROLE_CHOICES = [(role.value, role.value.capitalize()) for role in ServiceDeskRole]
+BADGE_CHOICES = [(badge.value, badge.value.capitalize()) for badge in ResourceChangeBadge if badge.value]
+SLA_STATE_CHOICES = [(value, "No SLA" if value == SlaState.NONE.value else label) for value, label in SlaState.choices()]
 
 
 class ServiceDeskPeopleOptionsQuerySerializer(OptionsQueryMixin):
@@ -93,6 +104,21 @@ class CannedResponseSerializer(serializers.ModelSerializer):
     class Meta:
         model = CannedResponse
         fields = ("id", "title", "body", "team", "is_active", "created_at", "updated_at")
+
+
+class CannedResponseListItemSerializer(CannedResponseSerializer):
+    """An agent's canned response; ``rendered_body`` is filled only when ``?ticket=`` is sent."""
+
+    rendered_body = serializers.SerializerMethodField(
+        help_text="The body with placeholders filled for the ticket in ?ticket=; null without it."
+    )
+
+    class Meta(CannedResponseSerializer.Meta):
+        fields = (*CannedResponseSerializer.Meta.fields, "rendered_body")
+
+    def get_rendered_body(self, obj: CannedResponse) -> str | None:
+        render = self.context.get("render_canned_response")
+        return render(obj) if render is not None else None
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -145,6 +171,7 @@ class StatusTransitionSerializer(serializers.ModelSerializer):
     to_status = RelationSerializer(read_only=True)
     is_reason_required = serializers.BooleanField(source="requires_reason", read_only=True)
     is_resolution_required = serializers.BooleanField(source="requires_resolution", read_only=True)
+    allowed_roles = serializers.ListField(child=choice_field(ROLE_CHOICES), read_only=True)
 
     class Meta:
         model = TicketStatusTransition
@@ -152,7 +179,7 @@ class StatusTransitionSerializer(serializers.ModelSerializer):
             "id",
             "from_status",
             "to_status",
-            "allowed_roles",
+            "allowed_roles",  # ENU-1 list (audit F17)
             "is_reason_required",
             "is_resolution_required",
             "created_at",
@@ -223,13 +250,15 @@ class TicketResourceLinkSerializer(serializers.ModelSerializer):
         name = snapshot.get("name") or f"{obj.resource_type} #{obj.resource_id}"
         return {"id": obj.resource_id, "name": name, "type": obj.resource_type}
 
-    def get_badge(self, obj: TicketResourceLink) -> str:
+    @extend_schema_field(ChoiceSerializer(allow_null=True))
+    def get_badge(self, obj: TicketResourceLink) -> dict[str, str] | None:
+        """How the live resource differs from its snapshot (ENU-1, audit F17); null when it does not."""
         try:
             adapter = get_adapter(obj.resource_type)
             live_ref = adapter.get_reference(obj.resource_id)
-            return compute_resource_badge(obj, live_ref).value
+            return to_choice(compute_resource_badge(obj, live_ref).value, BADGE_CHOICES)
         except Exception:
-            return ""
+            return None
 
     def get_snapshot(self, obj: TicketResourceLink) -> dict[str, Any]:
         user = self.context.get("request").user if "request" in self.context else None
@@ -256,19 +285,23 @@ class TicketCommentSerializer(serializers.ModelSerializer):
 
 @embedded_resource
 class TicketAttachmentSerializer(serializers.ModelSerializer):
+    """A ticket file (FIL-1, audit F20): ``name``, ``size_bytes`` and the scan ``status``."""
+
+    name = serializers.CharField(source="filename", read_only=True)
+    size_bytes = serializers.IntegerField(source="size", read_only=True)
+    status = choice_field(TicketAttachment._meta.get_field("scan_status").choices, source="scan_status")
     uploaded_by = UserReferenceSerializer(read_only=True)
-    scan_status = choice_field(TicketAttachment._meta.get_field("scan_status").choices)
     download_url = serializers.SerializerMethodField()
 
     class Meta:
         model = TicketAttachment
         fields = (
             "id",
-            "filename",
+            "name",
             "content_type",
-            "size",
+            "size_bytes",
+            "status",
             "is_restricted",
-            "scan_status",
             "created_at",
             "uploaded_by",
             "download_url",
@@ -386,6 +419,21 @@ def hide_unviewable_ticket_refs(data: dict[str, Any], user: Any) -> dict[str, An
     return data
 
 
+class SlaWindowSerializer(serializers.Serializer):
+    state = choice_field(SLA_STATE_CHOICES)
+    due_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    breached_at = serializers.DateTimeField(read_only=True, allow_null=True)
+
+
+class SlaSummarySerializer(serializers.Serializer):
+    """Live SLA health; every state is ENU-1 ``{value, label}`` (audit F17)."""
+
+    state = choice_field(SLA_STATE_CHOICES)
+    response = SlaWindowSerializer(read_only=True)
+    resolution = SlaWindowSerializer(read_only=True)
+    is_paused = serializers.BooleanField(source="paused", read_only=True)
+
+
 class TicketListSerializer(serializers.ModelSerializer):
     # REL-16: lists and details show these names; the catalog endpoints hold color, rank and state (REL-5).
     category = RelationSerializer(read_only=True, allow_null=True)
@@ -393,10 +441,12 @@ class TicketListSerializer(serializers.ModelSerializer):
     status = RelationSerializer(read_only=True)
     ticket_type = choice_field(TICKET_TYPE_CHOICES)
     source = choice_field(TICKET_SOURCE_CHOICES)
+    impact = choice_field(IMPACT_CHOICES, allow_null=True)
+    urgency = choice_field(URGENCY_CHOICES, allow_null=True)
     requester = UserReferenceSerializer(read_only=True)
     assignee = UserReferenceSerializer(read_only=True, allow_null=True)
     team = TeamSummarySerializer(read_only=True, allow_null=True)
-    labels = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
+    labels = RelationSerializer(many=True, read_only=True)  # REL-9 (audit F19)
     sla = serializers.SerializerMethodField()
 
     class Meta:
@@ -427,11 +477,12 @@ class TicketListSerializer(serializers.ModelSerializer):
             "version",
         )
 
+    @extend_schema_field(SlaSummarySerializer)
     def get_sla(self, obj: Ticket) -> dict[str, Any]:
         # at_risk_percent is cached on the serializer context to avoid one settings query per row.
         if "sla_at_risk_percent" not in self.context:
             self.context["sla_at_risk_percent"] = ServiceDeskSettings.get_solo().sla_at_risk_percent
-        return sla_summary(obj, at_risk_percent=self.context["sla_at_risk_percent"])
+        return SlaSummarySerializer(sla_summary(obj, at_risk_percent=self.context["sla_at_risk_percent"])).data
 
 
 @embedded_resource
@@ -464,7 +515,10 @@ class TicketDetailSerializer(serializers.ModelSerializer):
     assignee = UserReferenceSerializer(read_only=True, allow_null=True)
     resolved_by = UserReferenceSerializer(read_only=True, allow_null=True)
     team = TeamSummarySerializer(read_only=True, allow_null=True)
-    labels = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
+    impact = choice_field(IMPACT_CHOICES, allow_null=True)
+    urgency = choice_field(URGENCY_CHOICES, allow_null=True)
+    resolution_code = choice_field(RESOLUTION_CODE_CHOICES, allow_null=True)
+    labels = RelationSerializer(many=True, read_only=True)  # REL-9 (audit F19)
     etag = serializers.CharField(read_only=True, help_text="Send as If-Match to change this ticket (RW-5).")
     parent = TicketRefSerializer(read_only=True, allow_null=True)
     children = TicketRefSerializer(many=True, read_only=True)
@@ -547,8 +601,9 @@ class TicketDetailSerializer(serializers.ModelSerializer):
             self.context["_service_desk_settings"] = ServiceDeskSettings.get_solo()
         return self.context["_service_desk_settings"]
 
+    @extend_schema_field(SlaSummarySerializer)
     def get_sla(self, obj: Ticket) -> dict[str, Any]:
-        return sla_summary(obj, at_risk_percent=self._settings().sla_at_risk_percent)
+        return SlaSummarySerializer(sla_summary(obj, at_risk_percent=self._settings().sla_at_risk_percent)).data
 
     @extend_schema_field(AvailableTicketTransitionSerializer(many=True))
     def get_available_transitions(self, obj: Ticket) -> list[dict[str, Any]]:
@@ -637,7 +692,18 @@ class TicketCreateRequestSerializer(serializers.Serializer):
     )
     due_date = serializers.DateField(required=False, allow_null=True)
     team_id = serializers.IntegerField(required=False, allow_null=True)
-    labels = serializers.ListField(child=serializers.CharField(max_length=50), required=False, default=list)
+    labels = serializers.ListField(
+        child=serializers.CharField(max_length=50),
+        required=False,
+        default=list,
+        help_text="Deprecated: label names, created when new. Send label_ids instead.",
+    )
+    label_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        max_length=50,
+        help_text="Existing label ids; replaces the ticket's labels (REL-9).",
+    )
     parent_key = serializers.CharField(required=False, allow_null=True, max_length=32)
     watcher_ids = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
     linked_resources = LinkedResourceItemSerializer(many=True, required=False, default=list)
@@ -649,6 +715,9 @@ class TicketCreateRequestSerializer(serializers.Serializer):
         allow_null=True,
         help_text="Deprecated: send the Idempotency-Key header instead.",
     )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        return _one_label_form(super().validate(attrs), self.initial_data)
 
 
 class TicketUpdateRequestSerializer(serializers.Serializer):
@@ -665,8 +734,29 @@ class TicketUpdateRequestSerializer(serializers.Serializer):
     external_reference = serializers.CharField(required=False, allow_blank=True, max_length=128)
     due_date = serializers.DateField(required=False, allow_null=True)
     team_id = serializers.IntegerField(required=False, allow_null=True)
-    labels = serializers.ListField(child=serializers.CharField(max_length=50), required=False)
+    labels = serializers.ListField(
+        child=serializers.CharField(max_length=50),
+        required=False,
+        help_text="Deprecated: label names, created when new. Send label_ids instead.",
+    )
+    label_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        max_length=50,
+        help_text="Existing label ids; replaces the ticket's labels (REL-9).",
+    )
     parent_key = serializers.CharField(required=False, allow_null=True, allow_blank=True, max_length=32)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        return _one_label_form(super().validate(attrs), self.initial_data)
+
+
+def _one_label_form(attrs: dict[str, Any], initial: Any) -> dict[str, Any]:
+    if isinstance(initial, dict) and "labels" in initial and "label_ids" in initial:
+        raise serializers.ValidationError(
+            {"label_ids": [serializers.ErrorDetail("Send labels or label_ids, not both.", code="invalid")]}
+        )
+    return attrs
 
 
 class TicketAssignRequestSerializer(serializers.Serializer):
@@ -703,7 +793,7 @@ class CsatRequestSerializer(serializers.Serializer):
     comment = serializers.CharField(required=False, allow_blank=True, default="")
 
 
-class CannedResponseListQuerySerializer(serializers.Serializer):
+class CannedResponseListQuerySerializer(PageNumberQuerySerializer):
     ticket = serializers.CharField(
         required=False, max_length=32, help_text="Ticket key; fills each response's placeholders for that ticket."
     )

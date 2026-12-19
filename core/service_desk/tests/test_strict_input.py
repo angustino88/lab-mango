@@ -70,7 +70,7 @@ class TestUnknownQueryParameters:
         key = _ticket(agent_client, service_desk_setup)["key"]
         for res in (
             agent_client.get(f"{TICKETS}/{key}?expand=all"),
-            agent_client.get(f"{TICKETS}/{key}/comments?page=1"),
+            agent_client.get(f"{TICKETS}/{key}/comments?expand=all"),
             admin_client.get(f"{API}/categories?bogus=1"),
             agent_client.post(f"{TICKETS}/{key}/comments?notify=false", {"body": "x"}, format="json"),
             agent_client.patch(f"{TICKETS}/{key}?force=1", {"subject": "x"}, format="json", HTTP_IF_MATCH="*"),

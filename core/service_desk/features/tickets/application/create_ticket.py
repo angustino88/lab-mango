@@ -35,6 +35,7 @@ from core.service_desk.features.tickets.application.shared import actor_display_
 from core.service_desk.features.tickets.application.sla import compute_deadlines, sla_applies
 from core.service_desk.features.tickets.application.triage import (
     get_or_create_labels,
+    label_names_for_ids,
     resolve_category,
     resolve_priority,
     sanitize_client_context,
@@ -79,6 +80,7 @@ class CreateTicketInput:
     # Triage fields (service desk agents / administrators only)
     team_id: int | None = None
     labels: tuple[str, ...] = ()
+    label_ids: tuple[int, ...] = ()
     parent_key: str | None = None
     watcher_ids: tuple[int, ...] = ()
 
@@ -179,10 +181,13 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
             raise RelatedRecordNotFoundError("assignee_id", "Select an active assignee.")
 
     # Agent-only triage fields
-    if not is_agent and (command.team_id or command.labels or command.parent_key or command.watcher_ids):
+    if not is_agent and (
+        command.team_id or command.labels or command.label_ids or command.parent_key or command.watcher_ids
+    ):
         raise PermissionDeniedError(
             "Only service desk agents and administrators can set team, labels, parent or watchers."
         )
+    wanted_labels = tuple(command.labels) + tuple(label_names_for_ids(command.label_ids))
 
     team = None
     if command.team_id:
@@ -235,8 +240,8 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
             if any(deadlines.values()):
                 ticket.save(update_fields=list(deadlines))
 
-            if command.labels:
-                ticket.labels.set(get_or_create_labels(command.labels))
+            if wanted_labels:
+                ticket.labels.set(get_or_create_labels(wanted_labels))
 
             TicketWatcher.objects.bulk_create(
                 [TicketWatcher(ticket=ticket, user=user, added_by=actor) for user in watchers],

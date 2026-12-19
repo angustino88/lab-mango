@@ -49148,6 +49148,25 @@
       "get": {
         "operationId": "service_desk_admin_canned_responses_retrieve",
         "description": "List all canned responses or create a new one.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -49164,7 +49183,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponseListResponse"
+                  "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginatedResponse"
                 }
               }
             },
@@ -49191,6 +49210,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -49613,6 +49642,25 @@
       "get": {
         "operationId": "service_desk_admin_transitions_retrieve",
         "description": "List all status transitions or define a new allowed transition.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -49629,7 +49677,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionListResponse"
+                  "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginatedResponse"
                 }
               }
             },
@@ -49656,6 +49704,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -50020,6 +50078,23 @@
         "parameters": [
           {
             "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
             "name": "ticket",
             "schema": {
               "type": "string",
@@ -50045,7 +50120,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListResponse"
+                  "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginatedResponse"
                 }
               }
             },
@@ -50099,6 +50174,25 @@
       "get": {
         "operationId": "service_desk_categories_retrieve",
         "description": "List all categories or create a new category.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -50115,7 +50209,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryListResponse"
+                  "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryPaginatedResponse"
                 }
               }
             },
@@ -50142,6 +50236,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -50494,6 +50598,25 @@
       "get": {
         "operationId": "service_desk_labels_retrieve",
         "description": "List all labels or create a new label.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -50510,7 +50633,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminLabelListSerializersLabelListResponse"
+                  "$ref": "#/components/schemas/AdminLabelListSerializersLabelPaginatedResponse"
                 }
               }
             },
@@ -50537,6 +50660,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -50979,6 +51112,25 @@
       "get": {
         "operationId": "service_desk_priorities_retrieve",
         "description": "List all priorities or create a new priority.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -50995,7 +51147,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityListResponse"
+                  "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityPaginatedResponse"
                 }
               }
             },
@@ -51022,6 +51174,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -51452,6 +51614,25 @@
       "get": {
         "operationId": "service_desk_statuses_retrieve",
         "description": "List all workflow statuses or create a new status.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -51468,7 +51649,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminStatusListSerializersStatusListResponse"
+                  "$ref": "#/components/schemas/AdminStatusListSerializersStatusPaginatedResponse"
                 }
               }
             },
@@ -51495,6 +51676,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -51801,6 +51992,25 @@
       "get": {
         "operationId": "service_desk_teams_retrieve",
         "description": "List all service desk teams or create a new team.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -51817,7 +52027,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminTeamListSerializersTeamListResponse"
+                  "$ref": "#/components/schemas/AdminTeamListSerializersTeamPaginatedResponse"
                 }
               }
             },
@@ -51844,6 +52054,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -53314,6 +53534,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -53332,7 +53569,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityListResponse"
+                  "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityPaginatedResponse"
                 }
               }
             },
@@ -53359,6 +53596,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -53571,6 +53818,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -53589,7 +53853,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentListResponse"
+                  "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentPaginatedResponse"
                 }
               }
             },
@@ -53616,6 +53880,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -53936,6 +54210,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -53954,7 +54245,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkListResponse"
+                  "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkPaginatedResponse"
                 }
               }
             },
@@ -53981,6 +54272,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -56820,10 +57121,13 @@
           "data"
         ]
       },
-      "AdminCannedResponseListSerializersCannedResponseListResponse": {
+      "AdminCannedResponseListSerializersCannedResponsePaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -56832,7 +57136,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminCannedResponseListSerializersCannedResponsePagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminCannedResponseListSerializersCannedResponsePaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponsePagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminCannedResponseUpdateSerializersCannedResponseDetailResponse": {
@@ -56901,10 +57249,13 @@
           "data"
         ]
       },
-      "AdminCategoryListSerializersCategoryListResponse": {
+      "AdminCategoryListSerializersCategoryPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -56913,7 +57264,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminCategoryListSerializersCategoryPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminCategoryListSerializersCategoryPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminCategoryUpdateSerializersCategoryDetailResponse": {
@@ -56965,10 +57360,13 @@
           "data"
         ]
       },
-      "AdminLabelListSerializersLabelListResponse": {
+      "AdminLabelListSerializersLabelPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminLabelListSerializersLabelPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -56977,7 +57375,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminLabelListSerializersLabelPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminLabelListSerializersLabelPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminLabelListSerializersLabelPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminLabelUpdateSerializersLabelDetailResponse": {
@@ -57066,10 +57508,13 @@
           "data"
         ]
       },
-      "AdminPriorityListSerializersPriorityListResponse": {
+      "AdminPriorityListSerializersPriorityPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -57078,7 +57523,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminPriorityListSerializersPriorityPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminPriorityListSerializersPriorityPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminPriorityUpdateSerializersPriorityDetailResponse": {
@@ -57178,10 +57667,13 @@
           "data"
         ]
       },
-      "AdminStatusListSerializersStatusListResponse": {
+      "AdminStatusListSerializersStatusPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminStatusListSerializersStatusPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -57190,7 +57682,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminStatusListSerializersStatusPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminStatusListSerializersStatusPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminStatusListSerializersStatusPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminStatusUpdateSerializersStatusDetailResponse": {
@@ -57261,10 +57797,13 @@
           "data"
         ]
       },
-      "AdminTeamListSerializersTeamListResponse": {
+      "AdminTeamListSerializersTeamPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminTeamListSerializersTeamPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -57273,7 +57812,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminTeamListSerializersTeamPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminTeamListSerializersTeamPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminTeamListSerializersTeamPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminTeamUpdateSerializersTeamDetailResponse": {
@@ -57329,10 +57912,13 @@
           "data"
         ]
       },
-      "AdminTransitionListSerializersStatusTransitionListResponse": {
+      "AdminTransitionListSerializersStatusTransitionPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -57341,7 +57927,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminTransitionListSerializersStatusTransitionPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminTransitionListSerializersStatusTransitionPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminTransitionUpdateSerializersStatusTransitionDetailResponse": {
@@ -65737,19 +66367,121 @@
           "updated_at"
         ]
       },
-      "CannedResponseListSerializersCannedResponseListResponse": {
+      "CannedResponseListItem": {
+        "type": "object",
+        "description": "An agent's canned response; ``rendered_body`` is filled only when ``?ticket=`` is sent.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string"
+          },
+          "team": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TeamSummary"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "rendered_body": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "The body with placeholders filled for the ticket in ?ticket=; null without it."
+          }
+        },
+        "required": [
+          "body",
+          "created_at",
+          "id",
+          "rendered_body",
+          "team",
+          "title",
+          "updated_at"
+        ]
+      },
+      "CannedResponseListSerializersCannedResponseListItemPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CannedResponse"
+              "$ref": "#/components/schemas/CannedResponseListItem"
             }
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "CannedResponseListSerializersCannedResponseListItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "CannedResponseListSerializersCannedResponseListItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "CarrierId": {
@@ -89148,7 +89880,17 @@
             "items": {
               "type": "string",
               "maxLength": 50
-            }
+            },
+            "description": "Deprecated: label names, created when new. Send label_ids instead."
+          },
+          "label_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Existing label ids; replaces the ticket's labels (REL-9).",
+            "maxItems": 50
           },
           "parent_key": {
             "type": "string",
@@ -96597,6 +97339,76 @@
           "updated"
         ]
       },
+      "SlaSummary": {
+        "type": "object",
+        "description": "Live SLA health; every state is ENU-1 ``{value, label}`` (audit F17).",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaWindow"
+              }
+            ],
+            "readOnly": true
+          },
+          "resolution": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaWindow"
+              }
+            ],
+            "readOnly": true
+          },
+          "is_paused": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "is_paused",
+          "resolution",
+          "response",
+          "state"
+        ]
+      },
+      "SlaWindow": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "breached_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "breached_at",
+          "due_at",
+          "state"
+        ]
+      },
       "SlotAvailability": {
         "type": "object",
         "description": "Live view of the watched time: who-free (anonymous) busy blocks, next free gap, and demand.",
@@ -99065,7 +99877,16 @@
             "readOnly": true
           },
           "allowed_roles": {
-            "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Choice"
+                }
+              ],
+              "readOnly": true
+            },
+            "readOnly": true
           },
           "is_reason_required": {
             "type": "boolean",
@@ -99082,6 +99903,7 @@
           }
         },
         "required": [
+          "allowed_roles",
           "created_at",
           "from_status",
           "id",
@@ -101657,10 +102479,13 @@
         ],
         "x-embedded-resource": true
       },
-      "TicketActivityListSerializersTicketActivityListResponse": {
+      "TicketActivityListSerializersTicketActivityPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -101669,7 +102494,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "TicketActivityListSerializersTicketActivityPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TicketActivityListSerializersTicketActivityPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "TicketAssignRequest": {
@@ -101703,36 +102572,35 @@
       },
       "TicketAttachment": {
         "type": "object",
+        "description": "A ticket file (FIL-1, audit F20): ``name``, ``size_bytes`` and the scan ``status``.",
         "properties": {
           "id": {
             "type": "integer",
             "readOnly": true
           },
-          "filename": {
+          "name": {
             "type": "string",
-            "maxLength": 255
+            "readOnly": true
           },
           "content_type": {
             "type": "string",
             "maxLength": 100
           },
-          "size": {
+          "size_bytes": {
             "type": "integer",
-            "maximum": 9223372036854775807,
-            "minimum": 0,
-            "format": "int64"
+            "readOnly": true
           },
-          "is_restricted": {
-            "type": "boolean",
-            "description": "Restricted attachments are visible only to service desk agents and administrators."
-          },
-          "scan_status": {
+          "status": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/Choice"
               }
             ],
             "readOnly": true
+          },
+          "is_restricted": {
+            "type": "boolean",
+            "description": "Restricted attachments are visible only to service desk agents and administrators."
           },
           "created_at": {
             "type": "string",
@@ -101756,10 +102624,10 @@
           "content_type",
           "created_at",
           "download_url",
-          "filename",
           "id",
-          "scan_status",
-          "size",
+          "name",
+          "size_bytes",
+          "status",
           "uploaded_by"
         ],
         "x-embedded-resource": true
@@ -101834,10 +102702,13 @@
           "data"
         ]
       },
-      "TicketCommentListSerializersTicketCommentListResponse": {
+      "TicketCommentListSerializersTicketCommentPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -101846,7 +102717,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "TicketCommentListSerializersTicketCommentPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TicketCommentListSerializersTicketCommentPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "TicketCommentUpdateSerializersTicketCommentDetailResponse": {
@@ -101947,7 +102862,17 @@
             "items": {
               "type": "string",
               "maxLength": 50
-            }
+            },
+            "description": "Deprecated: label names, created when new. Send label_ids instead."
+          },
+          "label_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Existing label ids; replaces the ticket's labels (REL-9).",
+            "maxItems": 50
           },
           "parent_key": {
             "type": "string",
@@ -102049,24 +102974,22 @@
             "readOnly": true
           },
           "impact": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "urgency": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "external_reference": {
             "type": "string",
@@ -102154,7 +103077,7 @@
           "labels": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Relation"
             },
             "readOnly": true
           },
@@ -102260,14 +103183,13 @@
             "minimum": 0
           },
           "resolution_code": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/ResolutionCodeEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "resolution_summary": {
             "type": "string"
@@ -102290,8 +103212,11 @@
             "nullable": true
           },
           "sla": {
-            "type": "object",
-            "additionalProperties": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaSummary"
+              }
+            ],
             "readOnly": true
           },
           "version": {
@@ -102351,6 +103276,7 @@
           "description",
           "etag",
           "id",
+          "impact",
           "is_status_final",
           "is_watching",
           "key",
@@ -102359,6 +103285,7 @@
           "parent",
           "priority",
           "requester",
+          "resolution_code",
           "resolved_by",
           "resource_links",
           "sla",
@@ -102370,6 +103297,7 @@
           "ticket_links",
           "ticket_type",
           "updated_at",
+          "urgency",
           "watchers"
         ]
       },
@@ -102445,10 +103373,13 @@
           "data"
         ]
       },
-      "TicketLinkListSerializersTicketLinkListResponse": {
+      "TicketLinkListSerializersTicketLinkPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -102457,7 +103388,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "TicketLinkListSerializersTicketLinkPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TicketLinkListSerializersTicketLinkPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "TicketLinkRequest": {
@@ -102512,24 +103487,22 @@
             "readOnly": true
           },
           "impact": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "urgency": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "category": {
             "allOf": [
@@ -102586,7 +103559,7 @@
           "labels": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Relation"
             },
             "readOnly": true
           },
@@ -102621,8 +103594,11 @@
             "nullable": true
           },
           "sla": {
-            "type": "object",
-            "additionalProperties": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaSummary"
+              }
+            ],
             "readOnly": true
           },
           "version": {
@@ -102636,6 +103612,7 @@
           "category",
           "created_at",
           "id",
+          "impact",
           "key",
           "labels",
           "number",
@@ -102647,7 +103624,8 @@
           "subject",
           "team",
           "ticket_type",
-          "updated_at"
+          "updated_at",
+          "urgency"
         ]
       },
       "TicketListSerializersTicketListPaginatedResponse": {
@@ -102785,7 +103763,12 @@
             "type": "string"
           },
           "badge": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
             "readOnly": true
           }
         },

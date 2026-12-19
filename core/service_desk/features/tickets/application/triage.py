@@ -16,6 +16,7 @@ from core.service_desk.exceptions import (
     InactiveCatalogChoiceError,
     InvalidFieldValueError,
     InvalidParentTicketError,
+    RelatedRecordNotFoundError,
     TicketCreationDisabledError,
 )
 from core.service_desk.models.category import TicketCategory
@@ -152,6 +153,15 @@ def normalize_label_names(names: Iterable[str]) -> list[str]:
         if name:
             seen[name[:50]] = None
     return list(seen)
+
+
+def label_names_for_ids(ids: Iterable[int]) -> list[str]:
+    """Names of existing labels picked by id; any unknown id is a 422 on ``label_ids`` (REL-9, REL-10)."""
+    wanted = list(dict.fromkeys(ids))
+    names = dict(TicketLabel.objects.filter(pk__in=wanted).values_list("pk", "name"))
+    if len(names) != len(wanted):
+        raise RelatedRecordNotFoundError("label_ids", "Select existing labels.")
+    return [names[pk] for pk in wanted]
 
 
 def get_or_create_labels(names: Iterable[str]) -> list[TicketLabel]:
