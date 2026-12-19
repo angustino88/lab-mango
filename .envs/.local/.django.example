@@ -13,8 +13,18 @@ UVICORN_PORT=8000
 
 # Web access
 # ------------------------------------------------------------------------------
-ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
-CSRF_TRUSTED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000,http://localhost:5173
+# host.docker.internal: the router's development stack (labmango-router) reaches this backend as
+# http://host.docker.internal:8000 and sends that Host header.
+ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0,host.docker.internal
+# Frontend origins: npm run dev (localhost:3000) and its Docker dev nginx (https://localhost:3002, http://localhost:30002).
+CSRF_TRUSTED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000,http://*.localhost:3000,http://localhost:5173,https://localhost:3002,http://localhost:30002
+
+# Router (only when testing behind the router's development stack)
+# ------------------------------------------------------------------------------
+# This workspace's identity reported to the router; register the backend there with the same backend_id.
+# BACKEND_ID=workspace_a
+# SHA-256 (hex) of the router's ROUTING_SYNC_TOKEN, comma separated: printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1
+# ROUTING_SYNC_STATIC_TOKEN_HASHES=
 
 # Redis and Celery (service names from docker-compose.dev.yml)
 # ------------------------------------------------------------------------------

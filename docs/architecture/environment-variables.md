@@ -31,7 +31,7 @@ Where local and production defaults differ, both are given as *local / productio
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | empty | Production only: frontend origins trusted for CSRF |
 | `DJANGO_CORS_ALLOWED_ORIGINS` | empty | Production only: frontend origins allowed by CORS |
 | `DJANGO_CORS_ALLOWED_ORIGIN_REGEXES` | empty | Production only: CORS origins as regular expressions |
-| `DJANGO_SECURE_SSL_REDIRECT` | `True` | Production only: redirect HTTP to HTTPS |
+| `DJANGO_SECURE_SSL_REDIRECT` | `True` | Production only: redirect HTTP to HTTPS (never `/internal/`, the routing sync API) |
 | `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS` | `True` | Production only: HSTS covers subdomains |
 | `DJANGO_SECURE_HSTS_PRELOAD` | `True` | Production only: HSTS preload flag |
 | `DJANGO_SECURE_CONTENT_TYPE_NOSNIFF` | `True` | Production only: `X-Content-Type-Options: nosniff` |
