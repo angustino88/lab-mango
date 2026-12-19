@@ -18,9 +18,9 @@ from core.service_desk.contracts import (
 from core.service_desk.exceptions import (
     InvalidFieldValueError,
     PermissionDeniedError,
+    RelatedRecordNotFoundError,
     ResourceAccessDeniedError,
     TicketCreationDisabledError,
-    TicketNotFoundError,
 )
 from core.service_desk.features.tickets.application.adapters import get_adapter
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
@@ -29,6 +29,7 @@ from core.service_desk.features.tickets.application.policies import (
     can_create_ticket_on_behalf,
     can_link_resource,
     can_triage_ticket,
+    can_view_ticket,
 )
 from core.service_desk.features.tickets.application.shared import actor_display_name
 from core.service_desk.features.tickets.application.sla import compute_deadlines, sla_applies
@@ -165,7 +166,7 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
             )
         target_user = User.objects.filter(pk=command.on_behalf_of_id, is_active=True).first()
         if not target_user:
-            raise PermissionDeniedError(f"User {command.on_behalf_of_id} not found.")
+            raise RelatedRecordNotFoundError("on_behalf_of_id", "Select an active user.")
         requester = target_user
 
     # Determine assignee
@@ -175,7 +176,7 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
             raise PermissionDeniedError("Only service desk agents and administrators can pre-assign tickets.")
         assignee = User.objects.filter(pk=command.assignee_id, is_active=True).first()
         if assignee is None:
-            raise InvalidFieldValueError("Select an active assignee.")
+            raise RelatedRecordNotFoundError("assignee_id", "Select an active assignee.")
 
     # Agent-only triage fields
     if not is_agent and (command.team_id or command.labels or command.parent_key or command.watcher_ids):
@@ -187,18 +188,20 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
     if command.team_id:
         team = ServiceDeskTeam.objects.filter(pk=command.team_id, is_active=True).first()
         if not team:
-            raise InvalidFieldValueError(f"Team {command.team_id} is not active or does not exist.")
+            raise RelatedRecordNotFoundError("team_id", "Select an active team.")
     elif category.default_team_id and category.default_team.is_active:
         team = category.default_team
 
     parent = None
     if command.parent_key:
         parent = Ticket.objects.filter(key=command.parent_key).first()
-        if not parent:
-            raise TicketNotFoundError(f"Parent ticket {command.parent_key} not found.")
+        if not parent or not can_view_ticket(actor, parent):
+            raise RelatedRecordNotFoundError("parent_key", f"Ticket {command.parent_key} was not found.")
         validate_parent(None, parent)
 
     watchers = list(User.objects.filter(pk__in=command.watcher_ids, is_active=True)) if command.watcher_ids else []
+    if len({w.pk for w in watchers}) != len(set(command.watcher_ids or ())):
+        raise RelatedRecordNotFoundError("watcher_ids", "Every watcher must be an active user.")
 
     try:
         with transaction.atomic():

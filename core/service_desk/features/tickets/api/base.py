@@ -58,10 +58,15 @@ def operation(
     return common_operation(name, payload, query=query, many=many, paginated=many and query is not None, **kwargs)
 
 
-def versioned_operation(*args: Any, **kwargs: Any) -> OperationContract:
-    """A ticket write that takes ``If-Match`` and returns the new ``ETag`` (RW-5, audit F05)."""
+def versioned_operation(*args: Any, precondition_required: bool = True, **kwargs: Any) -> OperationContract:
+    """A ticket write that takes ``If-Match`` and returns the new ``ETag`` (RW-5, audit F05).
+
+    ``precondition_required=False`` documents a write that stays last-write-wins without ``If-Match``,
+    so it never answers 428.
+    """
     contract = operation(*args, **kwargs)
     responses = contract.responses
+    required = {"precondition_required": ResponseContract.problem(428)} if precondition_required else {}
     return OperationContract(
         request=contract.request,
         query=contract.query,
@@ -71,7 +76,7 @@ def versioned_operation(*args: Any, **kwargs: Any) -> OperationContract:
             alternates=dict(responses.alternates),
             **dict(responses.problems),
             precondition_failed=ResponseContract.problem(412),
-            precondition_required=ResponseContract.problem(428),
+            **required,
         ),
     )
 

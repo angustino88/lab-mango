@@ -53125,16 +53125,6 @@
               }
             },
             "description": ""
-          },
-          "428": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
           }
         },
         "summary": "Assign Service Desk Tickets by Key"

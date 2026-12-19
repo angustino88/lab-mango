@@ -300,7 +300,9 @@ class TicketDetailAPIView(ServiceDeskAPIView):
 class TicketAssignAPIView(ServiceDeskAPIView):
     """Assign or reassign a service desk ticket to an agent."""
 
-    post_contract = versioned_operation("TicketAssign", TicketDetailSerializer, request=TicketAssignRequestSerializer)
+    post_contract = versioned_operation(
+        "TicketAssign", TicketDetailSerializer, request=TicketAssignRequestSerializer, precondition_required=False
+    )
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -409,7 +411,7 @@ class TicketCommentListCreateAPIView(ServiceDeskAPIView):
     def handle_get(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         ticket = get_ticket_by_key(key, viewer=request.user)
         if not ticket:
-            return self.respond_problem("not_found")
+            raise TicketNotFoundError(f"Ticket {key} not found.")
         show_internal = can_view_internal_notes(request.user)
         comments = [c for c in ticket.comments.all() if c.deleted_at is None]
         if not show_internal:
@@ -440,11 +442,11 @@ class TicketCommentDetailAPIView(ServiceDeskAPIView):
         if error is not None:
             return error
         data = serializer.validated_data
-        cmd = UpdateCommentInput(comment_id=comment_id, body=data["body"])
+        cmd = UpdateCommentInput(comment_id=comment_id, body=data["body"], ticket_key=key)
         return self._execute(lambda: update_comment(cmd, actor=request.user))
 
     def handle_delete(self, request: Request, key: str, comment_id: int, *args: Any, **kwargs: Any) -> Response:
-        cmd = DeleteCommentInput(comment_id=comment_id)
+        cmd = DeleteCommentInput(comment_id=comment_id, ticket_key=key)
         return self._execute(lambda: delete_comment(cmd, actor=request.user), delete=True)
 
 
@@ -512,7 +514,7 @@ class TicketAttachmentDetailAPIView(ServiceDeskAPIView):
     delete_contract = operation(delete=True)
 
     def handle_delete(self, request: Request, key: str, attachment_id: int, *args: Any, **kwargs: Any) -> Response:
-        cmd = DeleteAttachmentInput(attachment_id=attachment_id)
+        cmd = DeleteAttachmentInput(attachment_id=attachment_id, ticket_key=key)
         return self._execute(lambda: delete_attachment(cmd, actor=request.user), delete=True)
 
 
@@ -580,7 +582,7 @@ class TicketActivityListAPIView(ServiceDeskAPIView):
     def handle_get(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         ticket = get_ticket_by_key(key, viewer=request.user)
         if not ticket:
-            return self.respond_problem("not_found")
+            raise TicketNotFoundError(f"Ticket {key} not found.")
         return self.respond(activities_for_viewer(request.user, ticket, ticket.activities.all()))
 
 
@@ -721,7 +723,7 @@ class TicketLinkListCreateAPIView(ServiceDeskAPIView):
     def handle_get(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         ticket = get_ticket_by_key(key, viewer=request.user)
         if not ticket:
-            return self.respond_problem("not_found")
+            raise TicketNotFoundError(f"Ticket {key} not found.")
         links = sorted(
             [*ticket.outgoing_links.all(), *ticket.incoming_links.all()], key=lambda x: (x.created_at, x.pk)
         )
@@ -795,7 +797,7 @@ class CannedResponseListAPIView(ServiceDeskAPIView):
         if ticket_key:
             ticket = get_ticket_by_key(ticket_key, viewer=request.user)
             if not ticket:
-                return self.respond_problem("not_found")
+                raise TicketNotFoundError(f"Ticket {ticket_key} not found.")
             for item, response in zip(data, responses, strict=True):
                 item["rendered_body"] = render_canned_response(response, ticket=ticket, actor=request.user)
         return self.respond(data)

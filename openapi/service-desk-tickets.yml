@@ -2432,12 +2432,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
       summary: Assign Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/actions/submit-csat:
     post:
