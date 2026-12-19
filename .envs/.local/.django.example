@@ -21,8 +21,8 @@ CSRF_TRUSTED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000,http://localhos
 
 # Router (only when testing behind the router's development stack)
 # ------------------------------------------------------------------------------
-# Identity reported to the router; register the backend there with the same backend_id.
-# BACKEND_ID=dept_a
+# This workspace's identity reported to the router; register the backend there with the same backend_id.
+# BACKEND_ID=workspace_a
 # SHA-256 (hex) of the router's ROUTING_SYNC_TOKEN, comma separated: printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1
 # ROUTING_SYNC_STATIC_TOKEN_HASHES=
 
