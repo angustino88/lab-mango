@@ -12,6 +12,7 @@ from core.service_desk.exceptions import (
     ConcurrencyConflictError,
     InvalidFieldValueError,
     PermissionDeniedError,
+    RelatedRecordNotFoundError,
     TicketNotFoundError,
 )
 from core.service_desk.features.tickets.application.notifications import notified_changes, queue_ticket_notifications
@@ -26,6 +27,7 @@ from core.service_desk.features.tickets.application.sla import compute_deadlines
 from core.service_desk.features.tickets.application.triage import (
     get_or_create_labels,
     label_names,
+    label_names_for_ids,
     normalize_label_names,
     validate_impact_urgency,
     validate_parent,
@@ -60,6 +62,7 @@ class UpdateTicketInput:
     team_id: int | None = None
     clear_team: bool = False
     labels: tuple[str, ...] | None = None
+    label_ids: tuple[int, ...] | None = None
     parent_key: str | None = None
     clear_parent: bool = False
 
@@ -98,7 +101,7 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
             raise PermissionDeniedError("Only service desk agents and administrators can change category.")
         category = TicketCategory.objects.filter(pk=command.category_id, is_active=True).first()
         if not category:
-            raise PermissionDeniedError(f"Category {command.category_id} not found.")
+            raise RelatedRecordNotFoundError("category_id", "Select an active category.")
         changes["category"] = {"old": ticket.category.name, "new": category.name}
         updates["category"] = category
 
@@ -107,7 +110,7 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
             raise PermissionDeniedError("Only service desk agents and administrators can change priority.")
         priority = TicketPriority.objects.filter(pk=command.priority_id, is_active=True).first()
         if not priority:
-            raise PermissionDeniedError(f"Priority {command.priority_id} not found.")
+            raise RelatedRecordNotFoundError("priority_id", "Select an active priority.")
         changes["priority"] = {"old": ticket.priority.name, "new": priority.name}
         updates["priority"] = priority
         priority_changed = priority
@@ -145,6 +148,7 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
         command.team_id is not None
         or command.clear_team
         or command.labels is not None
+        or command.label_ids is not None
         or command.parent_key is not None
         or command.clear_parent
     )
@@ -158,13 +162,16 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
     elif command.team_id is not None and command.team_id != ticket.team_id:
         new_team = ServiceDeskTeam.objects.filter(pk=command.team_id, is_active=True).first()
         if not new_team:
-            raise InvalidFieldValueError(f"Team {command.team_id} is not active or does not exist.")
+            raise RelatedRecordNotFoundError("team_id", "Select an active team.")
         changes["team"] = {"old": ticket.team.name if ticket.team else None, "new": new_team.name}
         updates["team"] = new_team
         team_changed = True
 
-    if command.labels is not None:
-        wanted = normalize_label_names(command.labels)
+    requested_labels = command.labels
+    if command.label_ids is not None:
+        requested_labels = tuple(label_names_for_ids(command.label_ids))
+    if requested_labels is not None:
+        wanted = normalize_label_names(requested_labels)
         current = label_names(ticket)
         if sorted(wanted) != current:
             changes["labels"] = {"old": current, "new": sorted(wanted)}
@@ -175,8 +182,8 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
         updates["parent"] = None
     elif command.parent_key is not None and (ticket.parent is None or ticket.parent.key != command.parent_key):
         parent = Ticket.objects.filter(key=command.parent_key).first()
-        if not parent:
-            raise TicketNotFoundError(f"Parent ticket {command.parent_key} not found.")
+        if not parent or not can_view_ticket(actor, parent):
+            raise RelatedRecordNotFoundError("parent_key", f"Ticket {command.parent_key} was not found.")
         validate_parent(ticket, parent)
         changes["parent"] = {"old": ticket.parent.key if ticket.parent else None, "new": parent.key}
         updates["parent"] = parent

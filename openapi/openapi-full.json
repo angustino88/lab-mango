@@ -49148,6 +49148,25 @@
       "get": {
         "operationId": "service_desk_admin_canned_responses_retrieve",
         "description": "List all canned responses or create a new one.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -49164,7 +49183,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponseListResponse"
+                  "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginatedResponse"
                 }
               }
             },
@@ -49199,6 +49218,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Service Desk Admin Canned Responses"
@@ -49212,16 +49241,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCannedResponseCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCannedResponseCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AdminCannedResponseCreate"
               }
@@ -49303,6 +49322,74 @@
       }
     },
     "/api/service-desk/admin/canned-responses/{response_id}": {
+      "get": {
+        "operationId": "service_desk_admin_canned_responses_retrieve_by_response_id",
+        "description": "Update or delete a canned response.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "response_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCannedResponseDetailSerializersCannedResponseDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Admin Canned Responses by Response ID"
+      },
       "patch": {
         "operationId": "service_desk_admin_canned_responses_partial_update_by_response_id",
         "description": "Update or delete a canned response.",
@@ -49326,12 +49413,7 @@
                 "$ref": "#/components/schemas/PatchedAdminCannedResponseUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminCannedResponseUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminCannedResponseUpdate"
               }
@@ -49544,12 +49626,7 @@
                 "$ref": "#/components/schemas/PatchedAdminSettingsUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminSettingsUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminSettingsUpdate"
               }
@@ -49633,6 +49710,25 @@
       "get": {
         "operationId": "service_desk_admin_transitions_retrieve",
         "description": "List all status transitions or define a new allowed transition.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -49649,7 +49745,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionListResponse"
+                  "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginatedResponse"
                 }
               }
             },
@@ -49684,6 +49780,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Service Desk Admin Transitions"
@@ -49697,16 +49803,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTransitionCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTransitionCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AdminTransitionCreate"
               }
@@ -49788,6 +49884,74 @@
       }
     },
     "/api/service-desk/admin/transitions/{transition_id}": {
+      "get": {
+        "operationId": "service_desk_admin_transitions_retrieve_by_transition_id",
+        "description": "Update or remove a status transition.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transition_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTransitionDetailSerializersStatusTransitionDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Admin Transitions by Transition ID"
+      },
       "patch": {
         "operationId": "service_desk_admin_transitions_partial_update_by_transition_id",
         "description": "Update or remove a status transition.",
@@ -49811,12 +49975,7 @@
                 "$ref": "#/components/schemas/PatchedAdminTransitionUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminTransitionUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminTransitionUpdate"
               }
@@ -50052,6 +50211,35 @@
       "get": {
         "operationId": "service_desk_canned_responses_retrieve",
         "description": "Canned responses the calling agent may use; ``?ticket=KEY`` renders the placeholders.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "ticket",
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "minLength": 1
+            },
+            "description": "Ticket key; fills each response's placeholders for that ticket."
+          }
+        ],
         "tags": [
           "Service Desk"
         ],
@@ -50068,7 +50256,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListResponse"
+                  "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginatedResponse"
                 }
               }
             },
@@ -50095,6 +50283,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -50112,6 +50310,25 @@
       "get": {
         "operationId": "service_desk_categories_retrieve",
         "description": "List all categories or create a new category.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -50128,7 +50345,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryListResponse"
+                  "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryPaginatedResponse"
                 }
               }
             },
@@ -50155,6 +50372,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -50176,16 +50403,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCategoryCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCategoryCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AdminCategoryCreate"
               }
@@ -50267,6 +50484,74 @@
       }
     },
     "/api/service-desk/categories/{category_id}": {
+      "get": {
+        "operationId": "service_desk_categories_retrieve_by_category_id",
+        "description": "Update or delete a category.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCategoryDetailSerializersCategoryDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Categories by Category ID"
+      },
       "patch": {
         "operationId": "service_desk_categories_partial_update_by_category_id",
         "description": "Update or delete a category.",
@@ -50290,12 +50575,7 @@
                 "$ref": "#/components/schemas/PatchedAdminCategoryUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminCategoryUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminCategoryUpdate"
               }
@@ -50522,6 +50802,25 @@
       "get": {
         "operationId": "service_desk_labels_retrieve",
         "description": "List all labels or create a new label.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -50538,7 +50837,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminLabelListSerializersLabelListResponse"
+                  "$ref": "#/components/schemas/AdminLabelListSerializersLabelPaginatedResponse"
                 }
               }
             },
@@ -50573,6 +50872,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Service Desk Labels"
@@ -50586,16 +50895,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminLabelCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminLabelCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AdminLabelCreate"
               }
@@ -50677,6 +50976,74 @@
       }
     },
     "/api/service-desk/labels/{label_id}": {
+      "get": {
+        "operationId": "service_desk_labels_retrieve_by_label_id",
+        "description": "Rename, recolour or delete a label.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "label_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLabelDetailSerializersLabelDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Labels by Label ID"
+      },
       "patch": {
         "operationId": "service_desk_labels_partial_update_by_label_id",
         "description": "Rename, recolour or delete a label.",
@@ -50700,12 +51067,7 @@
                 "$ref": "#/components/schemas/PatchedAdminLabelUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminLabelUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminLabelUpdate"
               }
@@ -51022,6 +51384,25 @@
       "get": {
         "operationId": "service_desk_priorities_retrieve",
         "description": "List all priorities or create a new priority.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -51038,7 +51419,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityListResponse"
+                  "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityPaginatedResponse"
                 }
               }
             },
@@ -51073,6 +51454,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Service Desk Priorities"
@@ -51086,16 +51477,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminPriorityCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminPriorityCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AdminPriorityCreate"
               }
@@ -51177,6 +51558,74 @@
       }
     },
     "/api/service-desk/priorities/{priority_id}": {
+      "get": {
+        "operationId": "service_desk_priorities_retrieve_by_priority_id",
+        "description": "Update or delete a priority.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "priority_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPriorityDetailSerializersPriorityDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Priorities by Priority ID"
+      },
       "patch": {
         "operationId": "service_desk_priorities_partial_update_by_priority_id",
         "description": "Update or delete a priority.",
@@ -51200,12 +51649,7 @@
                 "$ref": "#/components/schemas/PatchedAdminPriorityUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminPriorityUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminPriorityUpdate"
               }
@@ -51510,6 +51954,25 @@
       "get": {
         "operationId": "service_desk_statuses_retrieve",
         "description": "List all workflow statuses or create a new status.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -51526,7 +51989,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminStatusListSerializersStatusListResponse"
+                  "$ref": "#/components/schemas/AdminStatusListSerializersStatusPaginatedResponse"
                 }
               }
             },
@@ -51561,6 +52024,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Service Desk Statuses"
@@ -51574,16 +52047,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminStatusCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminStatusCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AdminStatusCreate"
               }
@@ -51665,6 +52128,74 @@
       }
     },
     "/api/service-desk/statuses/{status_id}": {
+      "get": {
+        "operationId": "service_desk_statuses_retrieve_by_status_id",
+        "description": "Update a workflow status.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "status_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatusDetailSerializersStatusDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Statuses by Status ID"
+      },
       "patch": {
         "operationId": "service_desk_statuses_partial_update_by_status_id",
         "description": "Update a workflow status.",
@@ -51688,12 +52219,7 @@
                 "$ref": "#/components/schemas/PatchedAdminStatusUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminStatusUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminStatusUpdate"
               }
@@ -51874,6 +52400,25 @@
       "get": {
         "operationId": "service_desk_teams_retrieve",
         "description": "List all service desk teams or create a new team.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -51890,7 +52435,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminTeamListSerializersTeamListResponse"
+                  "$ref": "#/components/schemas/AdminTeamListSerializersTeamPaginatedResponse"
                 }
               }
             },
@@ -51925,6 +52470,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Service Desk Teams"
@@ -51938,16 +52493,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTeamCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTeamCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AdminTeamCreate"
               }
@@ -52029,6 +52574,74 @@
       }
     },
     "/api/service-desk/teams/{team_id}": {
+      "get": {
+        "operationId": "service_desk_teams_retrieve_by_team_id",
+        "description": "Update or delete a service desk team.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeamDetailSerializersTeamDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Teams by Team ID"
+      },
       "patch": {
         "operationId": "service_desk_teams_partial_update_by_team_id",
         "description": "Update or delete a service desk team.",
@@ -52052,12 +52665,7 @@
                 "$ref": "#/components/schemas/PatchedAdminTeamUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminTeamUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminTeamUpdate"
               }
@@ -52309,17 +52917,17 @@
             "in": "query",
             "name": "created_after",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Inclusive lower bound on the creation time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
           },
           {
             "in": "query",
             "name": "created_before",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Exclusive upper bound on the creation time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2-8 Dec, send created_after=2026-12-02 and created_before=2026-12-09."
           },
           {
             "in": "query",
@@ -52334,10 +52942,15 @@
             "in": "query",
             "name": "impact",
             "schema": {
+              "enum": [
+                "1",
+                "2",
+                "3"
+              ],
               "type": "string",
-              "maxLength": 1,
               "minLength": 1
-            }
+            },
+            "description": "* `1` - High\n* `2` - Medium\n* `3` - Low"
           },
           {
             "in": "query",
@@ -52447,26 +53060,41 @@
             "in": "query",
             "name": "resolution_code",
             "schema": {
+              "enum": [
+                "fixed",
+                "workaround",
+                "cannot_reproduce",
+                "duplicate",
+                "wont_fix",
+                "user_error",
+                "vendor",
+                "fulfilled",
+                "partially_fulfilled",
+                "guidance_provided",
+                "change_implemented",
+                "declined",
+                "withdrawn"
+              ],
               "type": "string",
-              "maxLength": 20,
               "minLength": 1
-            }
+            },
+            "description": "* `fixed` - Fixed\n* `workaround` - Workaround\n* `cannot_reproduce` - Cannot Reproduce\n* `duplicate` - Duplicate\n* `wont_fix` - Won't Fix\n* `user_error` - User Error\n* `vendor` - Vendor\n* `fulfilled` - Fulfilled\n* `partially_fulfilled` - Partially Fulfilled\n* `guidance_provided` - Guidance Provided\n* `change_implemented` - Change Implemented\n* `declined` - Declined\n* `withdrawn` - Withdrawn"
           },
           {
             "in": "query",
             "name": "resolution_due_after",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Inclusive lower bound on the resolution due time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
           },
           {
             "in": "query",
             "name": "resolution_due_before",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Exclusive upper bound on the resolution due time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2-8 Dec, send resolution_due_after=2026-12-02 and resolution_due_before=2026-12-09."
           },
           {
             "in": "query",
@@ -52490,10 +53118,18 @@
             "in": "query",
             "name": "source",
             "schema": {
+              "enum": [
+                "web",
+                "email",
+                "phone",
+                "walk_in",
+                "api",
+                "system"
+              ],
               "type": "string",
-              "maxLength": 20,
               "minLength": 1
-            }
+            },
+            "description": "* `web` - Web\n* `email` - Email\n* `phone` - Phone\n* `walk_in` - Walk In\n* `api` - Api\n* `system` - System"
           },
           {
             "in": "query",
@@ -52518,10 +53154,16 @@
             "in": "query",
             "name": "system_state",
             "schema": {
+              "enum": [
+                "open",
+                "active",
+                "waiting",
+                "done"
+              ],
               "type": "string",
-              "maxLength": 20,
               "minLength": 1
-            }
+            },
+            "description": "* `open` - Open\n* `active` - Active\n* `waiting` - Waiting\n* `done` - Done"
           },
           {
             "in": "query",
@@ -52537,10 +53179,20 @@
             "in": "query",
             "name": "ticket_type",
             "schema": {
+              "enum": [
+                "incident",
+                "service_request",
+                "problem",
+                "change",
+                "question",
+                "bug",
+                "feature_request",
+                "feedback"
+              ],
               "type": "string",
-              "maxLength": 20,
               "minLength": 1
-            }
+            },
+            "description": "* `incident` - Incident\n* `service_request` - Service Request\n* `problem` - Problem\n* `change` - Change\n* `question` - Question\n* `bug` - Bug\n* `feature_request` - Feature Request\n* `feedback` - Feedback"
           },
           {
             "in": "query",
@@ -52553,26 +53205,31 @@
             "in": "query",
             "name": "updated_after",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Inclusive lower bound on the last update time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
           },
           {
             "in": "query",
             "name": "updated_before",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Exclusive upper bound on the last update time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2-8 Dec, send updated_after=2026-12-02 and updated_before=2026-12-09."
           },
           {
             "in": "query",
             "name": "urgency",
             "schema": {
+              "enum": [
+                "1",
+                "2",
+                "3"
+              ],
               "type": "string",
-              "maxLength": 1,
               "minLength": 1
-            }
+            },
+            "description": "* `1` - High\n* `2` - Medium\n* `3` - Low"
           },
           {
             "in": "query",
@@ -52653,22 +53310,23 @@
       "post": {
         "operationId": "service_desk_tickets_create",
         "description": "List service desk tickets with rich filtering, or create a new service desk ticket.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID replay key, kept for 24 hours per caller. A retry with the same request returns the first response with `Idempotency-Replayed: true`; another request with the same key returns 422 `idempotency_key_reuse`."
+          }
+        ],
         "tags": [
           "Service Desk"
         ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketCreateRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketCreateRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/TicketCreateRequest"
               }
@@ -52686,6 +53344,19 @@
         ],
         "responses": {
           "201": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              },
+              "Idempotency-Replayed": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -52776,6 +53447,14 @@
         ],
         "responses": {
           "200": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -52823,6 +53502,14 @@
         "description": "Retrieve full ticket projection or update mutable fields.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket's current ETag (or `*`). A stale value returns 412. Replaces the body `version`, which still works for one release; with neither, a write that needs a version returns 428."
+          },
+          {
             "in": "path",
             "name": "key",
             "schema": {
@@ -52841,12 +53528,7 @@
                 "$ref": "#/components/schemas/PatchedTicketUpdateRequest"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedTicketUpdateRequest"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedTicketUpdateRequest"
               }
@@ -52863,6 +53545,14 @@
         ],
         "responses": {
           "200": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -52921,6 +53611,26 @@
               }
             },
             "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Update Service Desk Tickets by Key"
@@ -52931,6 +53641,14 @@
         "operationId": "service_desk_tickets_actions_assign_create_by_key",
         "description": "Assign or reassign a service desk ticket to an agent.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket's current ETag (or `*`). A stale value returns 412. Replaces the body `version`, which still works for one release; with neither, a write that needs a version returns 428."
+          },
           {
             "in": "path",
             "name": "key",
@@ -52949,16 +53667,6 @@
               "schema": {
                 "$ref": "#/components/schemas/TicketAssignRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketAssignRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketAssignRequest"
-              }
             }
           },
           "required": true
@@ -52973,6 +53681,14 @@
         ],
         "responses": {
           "200": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -53031,6 +53747,16 @@
               }
             },
             "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Assign Service Desk Tickets by Key"
@@ -53056,16 +53782,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CsatRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CsatRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/CsatRequest"
               }
@@ -53152,6 +53868,14 @@
         "description": "Execute a validated lifecycle status transition on a ticket.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket's current ETag (or `*`). A stale value returns 412. Replaces the body `version`, which still works for one release; with neither, a write that needs a version returns 428."
+          },
+          {
             "in": "path",
             "name": "key",
             "schema": {
@@ -53169,16 +53893,6 @@
               "schema": {
                 "$ref": "#/components/schemas/TicketTransitionRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketTransitionRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketTransitionRequest"
-              }
             }
           },
           "required": true
@@ -53193,6 +53907,14 @@
         ],
         "responses": {
           "200": {
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The ticket's current ETag."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -53251,6 +53973,26 @@
               }
             },
             "description": ""
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Transition Service Desk Tickets by Key"
@@ -53268,6 +54010,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -53286,7 +54045,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityListResponse"
+                  "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityPaginatedResponse"
                 }
               }
             },
@@ -53321,6 +54080,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Service Desk Tickets Activity by Key"
@@ -53331,6 +54100,15 @@
         "operationId": "service_desk_tickets_attachments_create_by_key",
         "description": "Upload a file attachment to a ticket.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID replay key, kept for 24 hours per caller. A retry with the same request returns the first response with `Idempotency-Replayed: true`; another request with the same key returns 422 `idempotency_key_reuse`."
+          },
           {
             "in": "path",
             "name": "key",
@@ -53349,11 +54127,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AttachmentUploadRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AttachmentUploadRequest"
-              }
             }
           },
           "required": true
@@ -53368,6 +54141,13 @@
         ],
         "responses": {
           "201": {
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -53432,9 +54212,85 @@
       }
     },
     "/api/service-desk/tickets/{key}/attachments/{attachment_id}": {
+      "get": {
+        "operationId": "service_desk_tickets_attachments_retrieve_by_key_attachment_id",
+        "description": "Read or soft-delete an attachment of a ticket.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketAttachmentDetailSerializersTicketAttachmentDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Tickets Attachments by Key Attachment ID"
+      },
       "delete": {
         "operationId": "service_desk_tickets_attachments_destroy_by_key_attachment_id",
-        "description": "Soft-delete an attachment from a ticket.",
+        "description": "Read or soft-delete an attachment of a ticket.",
         "parameters": [
           {
             "in": "path",
@@ -53514,6 +54370,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -53532,7 +54405,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentListResponse"
+                  "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentPaginatedResponse"
                 }
               }
             },
@@ -53567,6 +54440,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Service Desk Tickets Comments by Key"
@@ -53575,6 +54458,15 @@
         "operationId": "service_desk_tickets_comments_create_by_key",
         "description": "List comments visible to current actor, or post a new comment.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID replay key, kept for 24 hours per caller. A retry with the same request returns the first response with `Idempotency-Replayed: true`; another request with the same key returns 422 `idempotency_key_reuse`."
+          },
           {
             "in": "path",
             "name": "key",
@@ -53593,16 +54485,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CommentCreateRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CommentCreateRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CommentCreateRequest"
-              }
             }
           },
           "required": true
@@ -53617,6 +54499,13 @@
         ],
         "responses": {
           "201": {
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -53681,6 +54570,82 @@
       }
     },
     "/api/service-desk/tickets/{key}/comments/{comment_id}": {
+      "get": {
+        "operationId": "service_desk_tickets_comments_retrieve_by_key_comment_id",
+        "description": "Edit or soft-delete a comment within the allowed edit window.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comment_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketCommentDetailSerializersTicketCommentDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Tickets Comments by Key Comment ID"
+      },
       "patch": {
         "operationId": "service_desk_tickets_comments_partial_update_by_key_comment_id",
         "description": "Edit or soft-delete a comment within the allowed edit window.",
@@ -53712,12 +54677,7 @@
                 "$ref": "#/components/schemas/PatchedCommentUpdateRequest"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedCommentUpdateRequest"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedCommentUpdateRequest"
               }
@@ -53878,6 +54838,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -53896,7 +54873,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkListResponse"
+                  "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkPaginatedResponse"
                 }
               }
             },
@@ -53931,6 +54908,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Service Desk Tickets Links by Key"
@@ -53954,16 +54941,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketLinkRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketLinkRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/TicketLinkRequest"
               }
@@ -54045,9 +55022,85 @@
       }
     },
     "/api/service-desk/tickets/{key}/links/{link_id}": {
+      "get": {
+        "operationId": "service_desk_tickets_links_retrieve_by_key_link_id",
+        "description": "Read or remove a ticket link.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketLinkDetailSerializersTicketLinkDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Service Desk Tickets Links by Key Link ID"
+      },
       "delete": {
         "operationId": "service_desk_tickets_links_destroy_by_key_link_id",
-        "description": "Remove a ticket link.",
+        "description": "Read or remove a ticket link.",
         "parameters": [
           {
             "in": "path",
@@ -54138,16 +55191,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LinkResourceRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkResourceRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkResourceRequest"
-              }
             }
           },
           "required": true
@@ -54226,7 +55269,7 @@
       },
       "delete": {
         "operationId": "service_desk_tickets_resources_destroy_by_key",
-        "description": "Link or unlink a Lab Mango resource on a service desk ticket.",
+        "description": "Deprecated: use `DELETE /tickets/{key}/resources/{resource_type}/{resource_id}`. This route still reads the target from the body or query for one release.",
         "parameters": [
           {
             "in": "path",
@@ -54248,6 +55291,7 @@
             "cookieAuth": []
           }
         ],
+        "deprecated": true,
         "responses": {
           "204": {
             "description": "No response body"
@@ -54306,6 +55350,85 @@
         "summary": "Delete Service Desk Tickets Resources by Key"
       }
     },
+    "/api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}": {
+      "delete": {
+        "operationId": "service_desk_tickets_resources_destroy_by_key_resource_type_resource_id",
+        "description": "Unlink one Lab Mango resource from a ticket; the link is kept as history (audit F09).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "resource_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "resource_type",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Service Desk Tickets Resources by Key Resource Type Resource ID"
+      }
+    },
     "/api/service-desk/tickets/{key}/watchers": {
       "post": {
         "operationId": "service_desk_tickets_watchers_create_by_key",
@@ -54326,16 +55449,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WatcherRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/WatcherRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/WatcherRequest"
               }
@@ -54416,7 +55529,7 @@
       },
       "delete": {
         "operationId": "service_desk_tickets_watchers_destroy_by_key",
-        "description": "Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``.",
+        "description": "Deprecated: use `DELETE /tickets/{key}/watchers/{user_id}`. This route still reads `user_id` from the body or query for one release.",
         "parameters": [
           {
             "in": "path",
@@ -54438,6 +55551,7 @@
             "cookieAuth": []
           }
         ],
+        "deprecated": true,
         "responses": {
           "204": {
             "description": "No response body"
@@ -54494,6 +55608,77 @@
           }
         },
         "summary": "Delete Service Desk Tickets Watchers by Key"
+      }
+    },
+    "/api/service-desk/tickets/{key}/watchers/{user_id}": {
+      "delete": {
+        "operationId": "service_desk_tickets_watchers_destroy_by_key_user_id",
+        "description": "Stop one user watching a ticket. Requesters may remove only themselves (audit F09).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Service Desk Tickets Watchers by Key User ID"
       }
     },
     "/api/service-desk/tickets/{key}/work-logs": {
@@ -56640,10 +57825,25 @@
           "data"
         ]
       },
-      "AdminCannedResponseListSerializersCannedResponseListResponse": {
+      "AdminCannedResponseDetailSerializersCannedResponseDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CannedResponse"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminCannedResponseListSerializersCannedResponsePaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -56652,7 +57852,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminCannedResponseListSerializersCannedResponsePagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminCannedResponseListSerializersCannedResponsePaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponsePagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminCannedResponseUpdateSerializersCannedResponseDetailResponse": {
@@ -56721,10 +57965,25 @@
           "data"
         ]
       },
-      "AdminCategoryListSerializersCategoryListResponse": {
+      "AdminCategoryDetailSerializersCategoryDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Category"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminCategoryListSerializersCategoryPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -56733,7 +57992,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminCategoryListSerializersCategoryPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminCategoryListSerializersCategoryPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminCategoryUpdateSerializersCategoryDetailResponse": {
@@ -56785,10 +58088,25 @@
           "data"
         ]
       },
-      "AdminLabelListSerializersLabelListResponse": {
+      "AdminLabelDetailSerializersLabelDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminLabelListSerializersLabelPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminLabelListSerializersLabelPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -56797,7 +58115,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminLabelListSerializersLabelPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminLabelListSerializersLabelPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminLabelListSerializersLabelPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminLabelUpdateSerializersLabelDetailResponse": {
@@ -56886,10 +58248,25 @@
           "data"
         ]
       },
-      "AdminPriorityListSerializersPriorityListResponse": {
+      "AdminPriorityDetailSerializersPriorityDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Priority"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminPriorityListSerializersPriorityPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -56898,7 +58275,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminPriorityListSerializersPriorityPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminPriorityListSerializersPriorityPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminPriorityUpdateSerializersPriorityDetailResponse": {
@@ -56998,10 +58419,25 @@
           "data"
         ]
       },
-      "AdminStatusListSerializersStatusListResponse": {
+      "AdminStatusDetailSerializersStatusDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminStatusListSerializersStatusPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminStatusListSerializersStatusPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -57010,7 +58446,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminStatusListSerializersStatusPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminStatusListSerializersStatusPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminStatusListSerializersStatusPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminStatusUpdateSerializersStatusDetailResponse": {
@@ -57081,10 +58561,25 @@
           "data"
         ]
       },
-      "AdminTeamListSerializersTeamListResponse": {
+      "AdminTeamDetailSerializersTeamDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Team"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminTeamListSerializersTeamPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminTeamListSerializersTeamPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -57093,7 +58588,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminTeamListSerializersTeamPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminTeamListSerializersTeamPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminTeamListSerializersTeamPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminTeamUpdateSerializersTeamDetailResponse": {
@@ -57149,10 +58688,25 @@
           "data"
         ]
       },
-      "AdminTransitionListSerializersStatusTransitionListResponse": {
+      "AdminTransitionDetailSerializersStatusTransitionDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StatusTransition"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminTransitionListSerializersStatusTransitionPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -57161,7 +58715,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminTransitionListSerializersStatusTransitionPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminTransitionListSerializersStatusTransitionPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminTransitionUpdateSerializersStatusTransitionDetailResponse": {
@@ -65557,19 +67155,121 @@
           "updated_at"
         ]
       },
-      "CannedResponseListSerializersCannedResponseListResponse": {
+      "CannedResponseListItem": {
+        "type": "object",
+        "description": "An agent's canned response; ``rendered_body`` is filled only when ``?ticket=`` is sent.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string"
+          },
+          "team": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TeamSummary"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "rendered_body": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "The body with placeholders filled for the ticket in ?ticket=; null without it."
+          }
+        },
+        "required": [
+          "body",
+          "created_at",
+          "id",
+          "rendered_body",
+          "team",
+          "title",
+          "updated_at"
+        ]
+      },
+      "CannedResponseListSerializersCannedResponseListItemPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CannedResponse"
+              "$ref": "#/components/schemas/CannedResponseListItem"
             }
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "CannedResponseListSerializersCannedResponseListItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "CannedResponseListSerializersCannedResponseListItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "CarrierId": {
@@ -88911,7 +90611,8 @@
         "type": "object",
         "properties": {
           "version": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Deprecated: send If-Match with the ticket's ETag instead."
           },
           "subject": {
             "type": "string",
@@ -88967,7 +90668,17 @@
             "items": {
               "type": "string",
               "maxLength": 50
-            }
+            },
+            "description": "Deprecated: label names, created when new. Send label_ids instead."
+          },
+          "label_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Existing label ids; replaces the ticket's labels (REL-9).",
+            "maxItems": 50
           },
           "parent_key": {
             "type": "string",
@@ -96416,6 +98127,76 @@
           "updated"
         ]
       },
+      "SlaSummary": {
+        "type": "object",
+        "description": "Live SLA health; every state is ENU-1 ``{value, label}`` (audit F17).",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaWindow"
+              }
+            ],
+            "readOnly": true
+          },
+          "resolution": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaWindow"
+              }
+            ],
+            "readOnly": true
+          },
+          "is_paused": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "is_paused",
+          "resolution",
+          "response",
+          "state"
+        ]
+      },
+      "SlaWindow": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "breached_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "breached_at",
+          "due_at",
+          "state"
+        ]
+      },
       "SlotAvailability": {
         "type": "object",
         "description": "Live view of the watched time: who-free (anonymous) busy blocks, next free gap, and demand.",
@@ -98884,7 +100665,16 @@
             "readOnly": true
           },
           "allowed_roles": {
-            "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Choice"
+                }
+              ],
+              "readOnly": true
+            },
+            "readOnly": true
           },
           "is_reason_required": {
             "type": "boolean",
@@ -98901,6 +100691,7 @@
           }
         },
         "required": [
+          "allowed_roles",
           "created_at",
           "from_status",
           "id",
@@ -101476,10 +103267,13 @@
         ],
         "x-embedded-resource": true
       },
-      "TicketActivityListSerializersTicketActivityListResponse": {
+      "TicketActivityListSerializersTicketActivityPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -101488,7 +103282,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "TicketActivityListSerializersTicketActivityPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TicketActivityListSerializersTicketActivityPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "TicketAssignRequest": {
@@ -101500,7 +103338,8 @@
           },
           "version": {
             "type": "integer",
-            "nullable": true
+            "nullable": true,
+            "description": "Deprecated: send If-Match with the ticket's ETag instead."
           }
         },
         "required": [
@@ -101521,36 +103360,35 @@
       },
       "TicketAttachment": {
         "type": "object",
+        "description": "A ticket file (FIL-1, audit F20): ``name``, ``size_bytes`` and the scan ``status``.",
         "properties": {
           "id": {
             "type": "integer",
             "readOnly": true
           },
-          "filename": {
+          "name": {
             "type": "string",
-            "maxLength": 255
+            "readOnly": true
           },
           "content_type": {
             "type": "string",
             "maxLength": 100
           },
-          "size": {
+          "size_bytes": {
             "type": "integer",
-            "maximum": 9223372036854775807,
-            "minimum": 0,
-            "format": "int64"
+            "readOnly": true
           },
-          "is_restricted": {
-            "type": "boolean",
-            "description": "Restricted attachments are visible only to service desk agents and administrators."
-          },
-          "scan_status": {
+          "status": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/Choice"
               }
             ],
             "readOnly": true
+          },
+          "is_restricted": {
+            "type": "boolean",
+            "description": "Restricted attachments are visible only to service desk agents and administrators."
           },
           "created_at": {
             "type": "string",
@@ -101574,15 +103412,27 @@
           "content_type",
           "created_at",
           "download_url",
-          "filename",
           "id",
-          "scan_status",
-          "size",
+          "name",
+          "size_bytes",
+          "status",
           "uploaded_by"
         ],
         "x-embedded-resource": true
       },
       "TicketAttachmentCreateSerializersTicketAttachmentDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketAttachment"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TicketAttachmentDetailSerializersTicketAttachmentDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
@@ -101652,10 +103502,25 @@
           "data"
         ]
       },
-      "TicketCommentListSerializersTicketCommentListResponse": {
+      "TicketCommentDetailSerializersTicketCommentDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketComment"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TicketCommentListSerializersTicketCommentPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -101664,7 +103529,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "TicketCommentListSerializersTicketCommentPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TicketCommentListSerializersTicketCommentPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "TicketCommentUpdateSerializersTicketCommentDetailResponse": {
@@ -101765,7 +103674,17 @@
             "items": {
               "type": "string",
               "maxLength": 50
-            }
+            },
+            "description": "Deprecated: label names, created when new. Send label_ids instead."
+          },
+          "label_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Existing label ids; replaces the ticket's labels (REL-9).",
+            "maxItems": 50
           },
           "parent_key": {
             "type": "string",
@@ -101795,6 +103714,7 @@
           "idempotency_key": {
             "type": "string",
             "nullable": true,
+            "description": "Deprecated: send the Idempotency-Key header instead.",
             "maxLength": 128
           }
         },
@@ -101866,24 +103786,22 @@
             "readOnly": true
           },
           "impact": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "urgency": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "external_reference": {
             "type": "string",
@@ -101971,7 +103889,7 @@
           "labels": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Relation"
             },
             "readOnly": true
           },
@@ -102077,14 +103995,13 @@
             "minimum": 0
           },
           "resolution_code": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/ResolutionCodeEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "resolution_summary": {
             "type": "string"
@@ -102107,14 +104024,22 @@
             "nullable": true
           },
           "sla": {
-            "type": "object",
-            "additionalProperties": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaSummary"
+              }
+            ],
             "readOnly": true
           },
           "version": {
             "type": "integer",
             "maximum": 2147483647,
             "minimum": 0
+          },
+          "etag": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Send as If-Match to change this ticket (RW-5)."
           },
           "resource_links": {
             "type": "array",
@@ -102161,7 +104086,9 @@
           "created_at",
           "created_by",
           "description",
+          "etag",
           "id",
+          "impact",
           "is_status_final",
           "is_watching",
           "key",
@@ -102170,6 +104097,7 @@
           "parent",
           "priority",
           "requester",
+          "resolution_code",
           "resolved_by",
           "resource_links",
           "sla",
@@ -102181,6 +104109,7 @@
           "ticket_links",
           "ticket_type",
           "updated_at",
+          "urgency",
           "watchers"
         ]
       },
@@ -102256,10 +104185,25 @@
           "data"
         ]
       },
-      "TicketLinkListSerializersTicketLinkListResponse": {
+      "TicketLinkDetailSerializersTicketLinkDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketLink"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TicketLinkListSerializersTicketLinkPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -102268,7 +104212,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "TicketLinkListSerializersTicketLinkPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TicketLinkListSerializersTicketLinkPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "TicketLinkRequest": {
@@ -102323,24 +104311,22 @@
             "readOnly": true
           },
           "impact": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "urgency": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "category": {
             "allOf": [
@@ -102397,7 +104383,7 @@
           "labels": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Relation"
             },
             "readOnly": true
           },
@@ -102432,8 +104418,11 @@
             "nullable": true
           },
           "sla": {
-            "type": "object",
-            "additionalProperties": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaSummary"
+              }
+            ],
             "readOnly": true
           },
           "version": {
@@ -102447,6 +104436,7 @@
           "category",
           "created_at",
           "id",
+          "impact",
           "key",
           "labels",
           "number",
@@ -102458,7 +104448,8 @@
           "subject",
           "team",
           "ticket_type",
-          "updated_at"
+          "updated_at",
+          "urgency"
         ]
       },
       "TicketListSerializersTicketListPaginatedResponse": {
@@ -102596,7 +104587,12 @@
             "type": "string"
           },
           "badge": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
             "readOnly": true
           }
         },
@@ -102630,7 +104626,8 @@
             "type": "integer"
           },
           "version": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Deprecated: send If-Match with the ticket's ETag instead."
           },
           "reason": {
             "type": "string",
@@ -102657,8 +104654,7 @@
           }
         },
         "required": [
-          "to_status_id",
-          "version"
+          "to_status_id"
         ]
       },
       "TicketTransitionSerializersTicketDetailDetailResponse": {

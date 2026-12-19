@@ -12,7 +12,13 @@ from core.service_desk.contracts import (
     Impact,
     Urgency,
 )
-from core.service_desk.exceptions import InvalidFieldValueError, InvalidParentTicketError, TicketCreationDisabledError
+from core.service_desk.exceptions import (
+    InactiveCatalogChoiceError,
+    InvalidFieldValueError,
+    InvalidParentTicketError,
+    RelatedRecordNotFoundError,
+    TicketCreationDisabledError,
+)
 from core.service_desk.models.category import TicketCategory
 from core.service_desk.models.label import TicketLabel
 from core.service_desk.models.priority import TicketPriority
@@ -35,7 +41,7 @@ def resolve_category(*, explicit_id: int | None, ticket_type: str) -> TicketCate
     if explicit_id is not None:
         category = qs.filter(pk=explicit_id).first()
         if not category:
-            raise TicketCreationDisabledError(f"Category {explicit_id} is not active or does not exist.")
+            raise InactiveCatalogChoiceError("category_id", "Select an active category.")
         return category
 
     for candidate_code in (ticket_type, "general"):
@@ -126,7 +132,7 @@ def resolve_priority(*, explicit_id: int | None, impact: str | None, urgency: st
     if explicit_id:
         priority = TicketPriority.objects.filter(pk=explicit_id, is_active=True).first()
         if not priority:
-            raise TicketCreationDisabledError(f"Priority {explicit_id} is not active or does not exist.")
+            raise InactiveCatalogChoiceError("priority_id", "Select an active priority.")
         return priority
     derived = derive_priority(impact, urgency)
     if derived:
@@ -147,6 +153,15 @@ def normalize_label_names(names: Iterable[str]) -> list[str]:
         if name:
             seen[name[:50]] = None
     return list(seen)
+
+
+def label_names_for_ids(ids: Iterable[int]) -> list[str]:
+    """Names of existing labels picked by id; any unknown id is a 422 on ``label_ids`` (REL-9, REL-10)."""
+    wanted = list(dict.fromkeys(ids))
+    names = dict(TicketLabel.objects.filter(pk__in=wanted).values_list("pk", "name"))
+    if len(names) != len(wanted):
+        raise RelatedRecordNotFoundError("label_ids", "Select existing labels.")
+    return [names[pk] for pk in wanted]
 
 
 def get_or_create_labels(names: Iterable[str]) -> list[TicketLabel]:

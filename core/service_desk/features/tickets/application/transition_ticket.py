@@ -15,6 +15,7 @@ from core.service_desk.exceptions import (
     MissingResolutionSummaryError,
     MissingTransitionReasonError,
     PermissionDeniedError,
+    RelatedRecordNotFoundError,
     ReopenWindowExpiredError,
 )
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
@@ -63,7 +64,7 @@ def transition_ticket(command: TransitionTicketInput, *, actor: Any) -> Ticket:
 
     to_status = TicketStatus.objects.filter(pk=command.to_status_id, is_active=True).first()
     if not to_status:
-        raise InvalidStatusTransitionError(f"Target status {command.to_status_id} does not exist or is inactive.")
+        raise RelatedRecordNotFoundError("to_status_id", "Select an active status.")
 
     if ticket.status_id == to_status.id:
         return ticket

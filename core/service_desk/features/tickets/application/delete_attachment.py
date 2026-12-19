@@ -9,9 +9,9 @@ from django.utils import timezone
 from core.service_desk.contracts import ActivityEventType
 from core.service_desk.exceptions import (
     PermissionDeniedError,
-    RecordNotFoundError,
 )
 from core.service_desk.features.tickets.application.policies import is_service_desk_agent
+from core.service_desk.features.tickets.application.shared import get_attachment_for_actor
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.attachment import TicketAttachment
 
@@ -19,17 +19,12 @@ from core.service_desk.models.attachment import TicketAttachment
 @dataclass(frozen=True, slots=True)
 class DeleteAttachmentInput:
     attachment_id: int
+    ticket_key: str | None = None
 
 
 def delete_attachment(command: DeleteAttachmentInput, *, actor: Any) -> TicketAttachment:
     """Soft-delete an attachment from a service desk ticket."""
-    attachment = (
-        TicketAttachment.objects.select_related("ticket")
-        .filter(pk=command.attachment_id, deleted_at__isnull=True)
-        .first()
-    )
-    if not attachment:
-        raise RecordNotFoundError(f"Attachment {command.attachment_id} not found.")
+    attachment = get_attachment_for_actor(command.attachment_id, actor, ticket_key=command.ticket_key)
 
     is_uploader = attachment.uploaded_by_id == actor.pk
     if not (is_uploader or is_service_desk_agent(actor)):

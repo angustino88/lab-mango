@@ -8,6 +8,18 @@ paths:
     get:
       operationId: service_desk_admin_canned_responses_retrieve
       description: List all canned responses or create a new one.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -18,7 +30,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponseListResponse'
+                $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginatedResponse'
           description: ''
         '404':
           content:
@@ -38,6 +50,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Service Desk Admin Canned Responses
     post:
       operationId: service_desk_admin_canned_responses_create
@@ -47,12 +65,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AdminCannedResponseCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminCannedResponseCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AdminCannedResponseCreate'
         required: true
@@ -98,6 +110,46 @@ paths:
           description: ''
       summary: Create Service Desk Admin Canned Responses
   /api/service-desk/admin/canned-responses/{response_id}:
+    get:
+      operationId: service_desk_admin_canned_responses_retrieve_by_response_id
+      description: Update or delete a canned response.
+      parameters:
+      - in: path
+        name: response_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCannedResponseDetailSerializersCannedResponseDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Admin Canned Responses by Response ID
     patch:
       operationId: service_desk_admin_canned_responses_partial_update_by_response_id
       description: Update or delete a canned response.
@@ -114,10 +166,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
       security:
@@ -242,10 +291,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
       security:
@@ -293,6 +339,18 @@ paths:
     get:
       operationId: service_desk_admin_transitions_retrieve
       description: List all status transitions or define a new allowed transition.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -303,7 +361,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionListResponse'
+                $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginatedResponse'
           description: ''
         '404':
           content:
@@ -323,6 +381,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Service Desk Admin Transitions
     post:
       operationId: service_desk_admin_transitions_create
@@ -332,12 +396,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AdminTransitionCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminTransitionCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AdminTransitionCreate'
         required: true
@@ -383,6 +441,46 @@ paths:
           description: ''
       summary: Create Service Desk Admin Transitions
   /api/service-desk/admin/transitions/{transition_id}:
+    get:
+      operationId: service_desk_admin_transitions_retrieve_by_transition_id
+      description: Update or remove a status transition.
+      parameters:
+      - in: path
+        name: transition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTransitionDetailSerializersStatusTransitionDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Admin Transitions by Transition ID
     patch:
       operationId: service_desk_admin_transitions_partial_update_by_transition_id
       description: Update or remove a status transition.
@@ -399,10 +497,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
       security:
@@ -541,6 +636,25 @@ paths:
       operationId: service_desk_canned_responses_retrieve
       description: Canned responses the calling agent may use; ``?ticket=KEY`` renders
         the placeholders.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: ticket
+        schema:
+          type: string
+          maxLength: 32
+          minLength: 1
+        description: Ticket key; fills each response's placeholders for that ticket.
       tags:
       - Service Desk
       security:
@@ -551,7 +665,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListResponse'
+                $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginatedResponse'
           description: ''
         '404':
           content:
@@ -566,6 +680,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
           content:
             application/json:
               schema:
@@ -576,6 +696,18 @@ paths:
     get:
       operationId: service_desk_categories_retrieve
       description: List all categories or create a new category.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -586,7 +718,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminCategoryListSerializersCategoryListResponse'
+                $ref: '#/components/schemas/AdminCategoryListSerializersCategoryPaginatedResponse'
           description: ''
         '404':
           content:
@@ -601,6 +733,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
           content:
             application/json:
               schema:
@@ -615,12 +753,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AdminCategoryCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminCategoryCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AdminCategoryCreate'
         required: true
@@ -666,6 +798,46 @@ paths:
           description: ''
       summary: Create Service Desk Categories
   /api/service-desk/categories/{category_id}:
+    get:
+      operationId: service_desk_categories_retrieve_by_category_id
+      description: Update or delete a category.
+      parameters:
+      - in: path
+        name: category_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryDetailSerializersCategoryDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Categories by Category ID
     patch:
       operationId: service_desk_categories_partial_update_by_category_id
       description: Update or delete a category.
@@ -682,10 +854,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
       security:
@@ -824,6 +993,18 @@ paths:
     get:
       operationId: service_desk_labels_retrieve
       description: List all labels or create a new label.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -834,7 +1015,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminLabelListSerializersLabelListResponse'
+                $ref: '#/components/schemas/AdminLabelListSerializersLabelPaginatedResponse'
           description: ''
         '404':
           content:
@@ -854,6 +1035,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Service Desk Labels
     post:
       operationId: service_desk_labels_create
@@ -863,12 +1050,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AdminLabelCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminLabelCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AdminLabelCreate'
         required: true
@@ -914,6 +1095,46 @@ paths:
           description: ''
       summary: Create Service Desk Labels
   /api/service-desk/labels/{label_id}:
+    get:
+      operationId: service_desk_labels_retrieve_by_label_id
+      description: Rename, recolour or delete a label.
+      parameters:
+      - in: path
+        name: label_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLabelDetailSerializersLabelDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Labels by Label ID
     patch:
       operationId: service_desk_labels_partial_update_by_label_id
       description: Rename, recolour or delete a label.
@@ -930,10 +1151,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminLabelUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminLabelUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminLabelUpdate'
       security:
@@ -1133,6 +1351,18 @@ paths:
     get:
       operationId: service_desk_priorities_retrieve
       description: List all priorities or create a new priority.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -1143,7 +1373,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminPriorityListSerializersPriorityListResponse'
+                $ref: '#/components/schemas/AdminPriorityListSerializersPriorityPaginatedResponse'
           description: ''
         '404':
           content:
@@ -1163,6 +1393,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Service Desk Priorities
     post:
       operationId: service_desk_priorities_create
@@ -1172,12 +1408,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AdminPriorityCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminPriorityCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AdminPriorityCreate'
         required: true
@@ -1223,6 +1453,46 @@ paths:
           description: ''
       summary: Create Service Desk Priorities
   /api/service-desk/priorities/{priority_id}:
+    get:
+      operationId: service_desk_priorities_retrieve_by_priority_id
+      description: Update or delete a priority.
+      parameters:
+      - in: path
+        name: priority_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPriorityDetailSerializersPriorityDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Priorities by Priority ID
     patch:
       operationId: service_desk_priorities_partial_update_by_priority_id
       description: Update or delete a priority.
@@ -1239,10 +1509,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
       security:
@@ -1428,6 +1695,18 @@ paths:
     get:
       operationId: service_desk_statuses_retrieve
       description: List all workflow statuses or create a new status.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -1438,7 +1717,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminStatusListSerializersStatusListResponse'
+                $ref: '#/components/schemas/AdminStatusListSerializersStatusPaginatedResponse'
           description: ''
         '404':
           content:
@@ -1458,6 +1737,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Service Desk Statuses
     post:
       operationId: service_desk_statuses_create
@@ -1467,12 +1752,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AdminStatusCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminStatusCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AdminStatusCreate'
         required: true
@@ -1518,6 +1797,46 @@ paths:
           description: ''
       summary: Create Service Desk Statuses
   /api/service-desk/statuses/{status_id}:
+    get:
+      operationId: service_desk_statuses_retrieve_by_status_id
+      description: Update a workflow status.
+      parameters:
+      - in: path
+        name: status_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStatusDetailSerializersStatusDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Statuses by Status ID
     patch:
       operationId: service_desk_statuses_partial_update_by_status_id
       description: Update a workflow status.
@@ -1534,10 +1853,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminStatusUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminStatusUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminStatusUpdate'
       security:
@@ -1657,6 +1973,18 @@ paths:
     get:
       operationId: service_desk_teams_retrieve
       description: List all service desk teams or create a new team.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -1667,7 +1995,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminTeamListSerializersTeamListResponse'
+                $ref: '#/components/schemas/AdminTeamListSerializersTeamPaginatedResponse'
           description: ''
         '404':
           content:
@@ -1687,6 +2015,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Service Desk Teams
     post:
       operationId: service_desk_teams_create
@@ -1696,12 +2030,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AdminTeamCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminTeamCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AdminTeamCreate'
         required: true
@@ -1747,6 +2075,46 @@ paths:
           description: ''
       summary: Create Service Desk Teams
   /api/service-desk/teams/{team_id}:
+    get:
+      operationId: service_desk_teams_retrieve_by_team_id
+      description: Update or delete a service desk team.
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTeamDetailSerializersTeamDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Teams by Team ID
     patch:
       operationId: service_desk_teams_partial_update_by_team_id
       description: Update or delete a service desk team.
@@ -1763,10 +2131,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTeamUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTeamUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTeamUpdate'
       security:
@@ -1925,12 +2290,15 @@ paths:
         name: created_after
         schema:
           type: string
-          format: date-time
+        description: 'Inclusive lower bound on the creation time: YYYY-MM-DD (midnight
+          in the server time zone) or an offset-aware RFC 3339 datetime.'
       - in: query
         name: created_before
         schema:
           type: string
-          format: date-time
+        description: 'Exclusive upper bound on the creation time: YYYY-MM-DD (midnight
+          in the server time zone) or an offset-aware RFC 3339 datetime. To include
+          2-8 Dec, send created_after=2026-12-02 and created_before=2026-12-09.'
       - in: query
         name: external_reference
         schema:
@@ -1940,9 +2308,17 @@ paths:
       - in: query
         name: impact
         schema:
+          enum:
+          - '1'
+          - '2'
+          - '3'
           type: string
-          maxLength: 1
           minLength: 1
+        description: '* `1` - High
+
+          * `2` - Medium
+
+          * `3` - Low'
       - in: query
         name: key
         schema:
@@ -2014,19 +2390,60 @@ paths:
       - in: query
         name: resolution_code
         schema:
+          enum:
+          - fixed
+          - workaround
+          - cannot_reproduce
+          - duplicate
+          - wont_fix
+          - user_error
+          - vendor
+          - fulfilled
+          - partially_fulfilled
+          - guidance_provided
+          - change_implemented
+          - declined
+          - withdrawn
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `fixed` - Fixed
+
+          * `workaround` - Workaround
+
+          * `cannot_reproduce` - Cannot Reproduce
+
+          * `duplicate` - Duplicate
+
+          * `wont_fix` - Won''t Fix
+
+          * `user_error` - User Error
+
+          * `vendor` - Vendor
+
+          * `fulfilled` - Fulfilled
+
+          * `partially_fulfilled` - Partially Fulfilled
+
+          * `guidance_provided` - Guidance Provided
+
+          * `change_implemented` - Change Implemented
+
+          * `declined` - Declined
+
+          * `withdrawn` - Withdrawn'
       - in: query
         name: resolution_due_after
         schema:
           type: string
-          format: date-time
+        description: 'Inclusive lower bound on the resolution due time: YYYY-MM-DD
+          (midnight in the server time zone) or an offset-aware RFC 3339 datetime.'
       - in: query
         name: resolution_due_before
         schema:
           type: string
-          format: date-time
+        description: 'Exclusive upper bound on the resolution due time: YYYY-MM-DD
+          (midnight in the server time zone) or an offset-aware RFC 3339 datetime.
+          To include 2-8 Dec, send resolution_due_after=2026-12-02 and resolution_due_before=2026-12-09.'
       - in: query
         name: resource_id
         schema:
@@ -2042,9 +2459,26 @@ paths:
       - in: query
         name: source
         schema:
+          enum:
+          - web
+          - email
+          - phone
+          - walk_in
+          - api
+          - system
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `web` - Web
+
+          * `email` - Email
+
+          * `phone` - Phone
+
+          * `walk_in` - Walk In
+
+          * `api` - Api
+
+          * `system` - System'
       - in: query
         name: status
         schema:
@@ -2061,9 +2495,20 @@ paths:
       - in: query
         name: system_state
         schema:
+          enum:
+          - open
+          - active
+          - waiting
+          - done
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `open` - Open
+
+          * `active` - Active
+
+          * `waiting` - Waiting
+
+          * `done` - Done'
       - in: query
         name: team_id
         schema:
@@ -2074,9 +2519,32 @@ paths:
       - in: query
         name: ticket_type
         schema:
+          enum:
+          - incident
+          - service_request
+          - problem
+          - change
+          - question
+          - bug
+          - feature_request
+          - feedback
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `incident` - Incident
+
+          * `service_request` - Service Request
+
+          * `problem` - Problem
+
+          * `change` - Change
+
+          * `question` - Question
+
+          * `bug` - Bug
+
+          * `feature_request` - Feature Request
+
+          * `feedback` - Feedback'
       - in: query
         name: unassigned
         schema:
@@ -2085,18 +2553,29 @@ paths:
         name: updated_after
         schema:
           type: string
-          format: date-time
+        description: 'Inclusive lower bound on the last update time: YYYY-MM-DD (midnight
+          in the server time zone) or an offset-aware RFC 3339 datetime.'
       - in: query
         name: updated_before
         schema:
           type: string
-          format: date-time
+        description: 'Exclusive upper bound on the last update time: YYYY-MM-DD (midnight
+          in the server time zone) or an offset-aware RFC 3339 datetime. To include
+          2-8 Dec, send updated_after=2026-12-02 and updated_before=2026-12-09.'
       - in: query
         name: urgency
         schema:
+          enum:
+          - '1'
+          - '2'
+          - '3'
           type: string
-          maxLength: 1
           minLength: 1
+        description: '* `1` - High
+
+          * `2` - Medium
+
+          * `3` - Low'
       - in: query
         name: watcher_id
         schema:
@@ -2145,17 +2624,20 @@ paths:
       operationId: service_desk_tickets_create
       description: List service desk tickets with rich filtering, or create a new
         service desk ticket.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'UUID replay key, kept for 24 hours per caller. A retry with
+          the same request returns the first response with `Idempotency-Replayed:
+          true`; another request with the same key returns 422 `idempotency_key_reuse`.'
       tags:
       - Service Desk
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/TicketCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketCreateRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/TicketCreateRequest'
         required: true
@@ -2164,6 +2646,14 @@ paths:
       - cookieAuth: []
       responses:
         '201':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The ticket's current ETag.
+            Idempotency-Replayed:
+              schema:
+                type: boolean
           content:
             application/json:
               schema:
@@ -2217,6 +2707,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The ticket's current ETag.
           content:
             application/json:
               schema:
@@ -2245,6 +2740,13 @@ paths:
       operationId: service_desk_tickets_partial_update_by_key
       description: Retrieve full ticket projection or update mutable fields.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The ticket's current ETag (or `*`). A stale value returns 412.
+          Replaces the body `version`, which still works for one release; with neither,
+          a write that needs a version returns 428.
       - in: path
         name: key
         schema:
@@ -2257,10 +2759,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedTicketUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedTicketUpdateRequest'
       security:
@@ -2268,6 +2767,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The ticket's current ETag.
           content:
             application/json:
               schema:
@@ -2303,12 +2807,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Update Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/actions/assign:
     post:
       operationId: service_desk_tickets_actions_assign_create_by_key
       description: Assign or reassign a service desk ticket to an agent.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The ticket's current ETag (or `*`). A stale value returns 412.
+          Replaces the body `version`, which still works for one release; with neither,
+          a write that needs a version returns 428.
       - in: path
         name: key
         schema:
@@ -2321,18 +2844,17 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TicketAssignRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketAssignRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TicketAssignRequest'
         required: true
       security:
       - jwtAuth: []
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The ticket's current ETag.
           content:
             application/json:
               schema:
@@ -2368,6 +2890,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Assign Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/actions/submit-csat:
     post:
@@ -2384,12 +2912,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/CsatRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CsatRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/CsatRequest'
         required: true
@@ -2439,6 +2961,13 @@ paths:
       operationId: service_desk_tickets_actions_transition_create_by_key
       description: Execute a validated lifecycle status transition on a ticket.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: The ticket's current ETag (or `*`). A stale value returns 412.
+          Replaces the body `version`, which still works for one release; with neither,
+          a write that needs a version returns 428.
       - in: path
         name: key
         schema:
@@ -2451,18 +2980,17 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TicketTransitionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketTransitionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TicketTransitionRequest'
         required: true
       security:
       - jwtAuth: []
       - cookieAuth: []
       responses:
         '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The ticket's current ETag.
           content:
             application/json:
               schema:
@@ -2498,6 +3026,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Transition Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/activity:
     get:
@@ -2509,6 +3049,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk
       security:
@@ -2519,7 +3070,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityListResponse'
+                $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPaginatedResponse'
           description: ''
         '404':
           content:
@@ -2539,12 +3090,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Service Desk Tickets Activity by Key
   /api/service-desk/tickets/{key}/attachments:
     post:
       operationId: service_desk_tickets_attachments_create_by_key
       description: Upload a file attachment to a ticket.
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'UUID replay key, kept for 24 hours per caller. A retry with
+          the same request returns the first response with `Idempotency-Replayed:
+          true`; another request with the same key returns 422 `idempotency_key_reuse`.'
       - in: path
         name: key
         schema:
@@ -2557,15 +3122,16 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/AttachmentUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AttachmentUploadRequest'
         required: true
       security:
       - jwtAuth: []
       - cookieAuth: []
       responses:
         '201':
+          headers:
+            Idempotency-Replayed:
+              schema:
+                type: boolean
           content:
             application/json:
               schema:
@@ -2603,9 +3169,54 @@ paths:
           description: ''
       summary: Create Service Desk Tickets Attachments by Key
   /api/service-desk/tickets/{key}/attachments/{attachment_id}:
+    get:
+      operationId: service_desk_tickets_attachments_retrieve_by_key_attachment_id
+      description: Read or soft-delete an attachment of a ticket.
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketAttachmentDetailSerializersTicketAttachmentDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets Attachments by Key Attachment ID
     delete:
       operationId: service_desk_tickets_attachments_destroy_by_key_attachment_id
-      description: Soft-delete an attachment from a ticket.
+      description: Read or soft-delete an attachment of a ticket.
       parameters:
       - in: path
         name: attachment_id
@@ -2654,6 +3265,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk
       security:
@@ -2664,7 +3286,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentListResponse'
+                $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentPaginatedResponse'
           description: ''
         '404':
           content:
@@ -2684,11 +3306,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
       summary: Get Service Desk Tickets Comments by Key
     post:
       operationId: service_desk_tickets_comments_create_by_key
       description: List comments visible to current actor, or post a new comment.
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'UUID replay key, kept for 24 hours per caller. A retry with
+          the same request returns the first response with `Idempotency-Replayed:
+          true`; another request with the same key returns 422 `idempotency_key_reuse`.'
       - in: path
         name: key
         schema:
@@ -2701,18 +3337,16 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CommentCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CommentCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CommentCreateRequest'
         required: true
       security:
       - jwtAuth: []
       - cookieAuth: []
       responses:
         '201':
+          headers:
+            Idempotency-Replayed:
+              schema:
+                type: boolean
           content:
             application/json:
               schema:
@@ -2750,6 +3384,51 @@ paths:
           description: ''
       summary: Create Service Desk Tickets Comments by Key
   /api/service-desk/tickets/{key}/comments/{comment_id}:
+    get:
+      operationId: service_desk_tickets_comments_retrieve_by_key_comment_id
+      description: Edit or soft-delete a comment within the allowed edit window.
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCommentDetailSerializersTicketCommentDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets Comments by Key Comment ID
     patch:
       operationId: service_desk_tickets_comments_partial_update_by_key_comment_id
       description: Edit or soft-delete a comment within the allowed edit window.
@@ -2771,10 +3450,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedCommentUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedCommentUpdateRequest'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedCommentUpdateRequest'
       security:
@@ -2870,6 +3546,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk
       security:
@@ -2880,7 +3567,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkListResponse'
+                $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkPaginatedResponse'
           description: ''
         '404':
           content:
@@ -2895,6 +3582,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
           content:
             application/json:
               schema:
@@ -2916,12 +3609,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/TicketLinkRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketLinkRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/TicketLinkRequest'
         required: true
@@ -2967,9 +3654,54 @@ paths:
           description: ''
       summary: Create Service Desk Tickets Links by Key
   /api/service-desk/tickets/{key}/links/{link_id}:
+    get:
+      operationId: service_desk_tickets_links_retrieve_by_key_link_id
+      description: Read or remove a ticket link.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: link_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketLinkDetailSerializersTicketLinkDetailResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Get Service Desk Tickets Links by Key Link ID
     delete:
       operationId: service_desk_tickets_links_destroy_by_key_link_id
-      description: Remove a ticket link.
+      description: Read or remove a ticket link.
       parameters:
       - in: path
         name: key
@@ -3025,12 +3757,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LinkResourceRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LinkResourceRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LinkResourceRequest'
         required: true
       security:
       - jwtAuth: []
@@ -3075,7 +3801,8 @@ paths:
       summary: Create Service Desk Tickets Resources by Key
     delete:
       operationId: service_desk_tickets_resources_destroy_by_key
-      description: Link or unlink a Lab Mango resource on a service desk ticket.
+      description: 'Deprecated: use `DELETE /tickets/{key}/resources/{resource_type}/{resource_id}`.
+        This route still reads the target from the body or query for one release.'
       parameters:
       - in: path
         name: key
@@ -3087,6 +3814,7 @@ paths:
       security:
       - jwtAuth: []
       - cookieAuth: []
+      deprecated: true
       responses:
         '204':
           description: No response body
@@ -3121,6 +3849,55 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Delete Service Desk Tickets Resources by Key
+  /api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}:
+    delete:
+      operationId: service_desk_tickets_resources_destroy_by_key_resource_type_resource_id
+      description: Unlink one Lab Mango resource from a ticket; the link is kept as
+        history (audit F09).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: resource_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: resource_type
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Resources by Key Resource Type Resource
+        ID
   /api/service-desk/tickets/{key}/watchers:
     post:
       operationId: service_desk_tickets_watchers_create_by_key
@@ -3137,12 +3914,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/WatcherRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/WatcherRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/WatcherRequest'
       security:
@@ -3188,8 +3959,8 @@ paths:
       summary: Create Service Desk Tickets Watchers by Key
     delete:
       operationId: service_desk_tickets_watchers_destroy_by_key
-      description: Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents
-        may manage other users via ``user_id``.
+      description: 'Deprecated: use `DELETE /tickets/{key}/watchers/{user_id}`. This
+        route still reads `user_id` from the body or query for one release.'
       parameters:
       - in: path
         name: key
@@ -3201,6 +3972,7 @@ paths:
       security:
       - jwtAuth: []
       - cookieAuth: []
+      deprecated: true
       responses:
         '204':
           description: No response body
@@ -3235,6 +4007,49 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Delete Service Desk Tickets Watchers by Key
+  /api/service-desk/tickets/{key}/watchers/{user_id}:
+    delete:
+      operationId: service_desk_tickets_watchers_destroy_by_key_user_id
+      description: Stop one user watching a ticket. Requesters may remove only themselves
+        (audit F09).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Watchers by Key User ID
   /api/service-desk/tickets/{key}/work-logs:
     get:
       operationId: service_desk_tickets_work_logs_retrieve_by_key
@@ -3902,16 +4717,58 @@ components:
           $ref: '#/components/schemas/CannedResponse'
       required:
       - data
-    AdminCannedResponseListSerializersCannedResponseListResponse:
+    AdminCannedResponseDetailSerializersCannedResponseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/CannedResponse'
+      required:
+      - data
+    AdminCannedResponseListSerializersCannedResponsePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/CannedResponse'
       required:
       - data
+      - meta
+    AdminCannedResponseListSerializersCannedResponsePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminCannedResponseListSerializersCannedResponsePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponsePagination'
+      required:
+      - pagination
     AdminCannedResponseUpdateSerializersCannedResponseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -3956,16 +4813,58 @@ components:
           $ref: '#/components/schemas/Category'
       required:
       - data
-    AdminCategoryListSerializersCategoryListResponse:
+    AdminCategoryDetailSerializersCategoryDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Category'
+      required:
+      - data
+    AdminCategoryListSerializersCategoryPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminCategoryListSerializersCategoryPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Category'
       required:
       - data
+      - meta
+    AdminCategoryListSerializersCategoryPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminCategoryListSerializersCategoryPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminCategoryListSerializersCategoryPagination'
+      required:
+      - pagination
     AdminCategoryUpdateSerializersCategoryDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -3997,16 +4896,58 @@ components:
           $ref: '#/components/schemas/Label'
       required:
       - data
-    AdminLabelListSerializersLabelListResponse:
+    AdminLabelDetailSerializersLabelDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Label'
+      required:
+      - data
+    AdminLabelListSerializersLabelPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminLabelListSerializersLabelPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Label'
       required:
       - data
+      - meta
+    AdminLabelListSerializersLabelPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminLabelListSerializersLabelPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminLabelListSerializersLabelPagination'
+      required:
+      - pagination
     AdminLabelUpdateSerializersLabelDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -4064,16 +5005,58 @@ components:
           $ref: '#/components/schemas/Priority'
       required:
       - data
-    AdminPriorityListSerializersPriorityListResponse:
+    AdminPriorityDetailSerializersPriorityDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Priority'
+      required:
+      - data
+    AdminPriorityListSerializersPriorityPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminPriorityListSerializersPriorityPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Priority'
       required:
       - data
+      - meta
+    AdminPriorityListSerializersPriorityPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminPriorityListSerializersPriorityPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminPriorityListSerializersPriorityPagination'
+      required:
+      - pagination
     AdminPriorityUpdateSerializersPriorityDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -4139,16 +5122,58 @@ components:
           $ref: '#/components/schemas/Status'
       required:
       - data
-    AdminStatusListSerializersStatusListResponse:
+    AdminStatusDetailSerializersStatusDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Status'
+      required:
+      - data
+    AdminStatusListSerializersStatusPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminStatusListSerializersStatusPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Status'
       required:
       - data
+      - meta
+    AdminStatusListSerializersStatusPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminStatusListSerializersStatusPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminStatusListSerializersStatusPagination'
+      required:
+      - pagination
     AdminStatusUpdateSerializersStatusDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -4194,16 +5219,58 @@ components:
           $ref: '#/components/schemas/Team'
       required:
       - data
-    AdminTeamListSerializersTeamListResponse:
+    AdminTeamDetailSerializersTeamDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Team'
+      required:
+      - data
+    AdminTeamListSerializersTeamPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminTeamListSerializersTeamPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Team'
       required:
       - data
+      - meta
+    AdminTeamListSerializersTeamPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminTeamListSerializersTeamPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminTeamListSerializersTeamPagination'
+      required:
+      - pagination
     AdminTeamUpdateSerializersTeamDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -4240,16 +5307,58 @@ components:
           $ref: '#/components/schemas/StatusTransition'
       required:
       - data
-    AdminTransitionListSerializersStatusTransitionListResponse:
+    AdminTransitionDetailSerializersStatusTransitionDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/StatusTransition'
+      required:
+      - data
+    AdminTransitionListSerializersStatusTransitionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/StatusTransition'
       required:
       - data
+      - meta
+    AdminTransitionListSerializersStatusTransitionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminTransitionListSerializersStatusTransitionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionPagination'
+      required:
+      - pagination
     AdminTransitionUpdateSerializersStatusTransitionDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -4348,16 +5457,93 @@ components:
       - team
       - title
       - updated_at
-    CannedResponseListSerializersCannedResponseListResponse:
+    CannedResponseListItem:
+      type: object
+      description: An agent's canned response; ``rendered_body`` is filled only when
+        ``?ticket=`` is sent.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+        team:
+          allOf:
+          - $ref: '#/components/schemas/TeamSummary'
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          default: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        rendered_body:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The body with placeholders filled for the ticket in ?ticket=;
+            null without it.
+      required:
+      - body
+      - created_at
+      - id
+      - rendered_body
+      - team
+      - title
+      - updated_at
+    CannedResponseListSerializersCannedResponseListItemPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/CannedResponse'
+            $ref: '#/components/schemas/CannedResponseListItem'
       required:
       - data
+      - meta
+    CannedResponseListSerializersCannedResponseListItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    CannedResponseListSerializersCannedResponseListItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListItemPagination'
+      required:
+      - pagination
     CatalogOption:
       type: object
       description: 'Standard selector dropdown item: exactly {id, sku, name} (OPT-2,
@@ -4719,6 +5905,7 @@ components:
       properties:
         version:
           type: integer
+          description: 'Deprecated: send If-Match with the ticket''s ETag instead.'
         subject:
           type: string
           maxLength: 200
@@ -4753,6 +5940,15 @@ components:
           items:
             type: string
             maxLength: 50
+          description: 'Deprecated: label names, created when new. Send label_ids
+            instead.'
+        label_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Existing label ids; replaces the ticket's labels (REL-9).
+          maxItems: 50
         parent_key:
           type: string
           nullable: true
@@ -5221,6 +6417,52 @@ components:
       - is_csat_enabled
       - is_sla_enabled
       - updated_at
+    SlaSummary:
+      type: object
+      description: Live SLA health; every state is ENU-1 ``{value, label}`` (audit
+        F17).
+      properties:
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        response:
+          allOf:
+          - $ref: '#/components/schemas/SlaWindow'
+          readOnly: true
+        resolution:
+          allOf:
+          - $ref: '#/components/schemas/SlaWindow'
+          readOnly: true
+        is_paused:
+          type: boolean
+          readOnly: true
+      required:
+      - is_paused
+      - resolution
+      - response
+      - state
+    SlaWindow:
+      type: object
+      properties:
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        due_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        breached_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - breached_at
+      - due_at
+      - state
     SourceEnum:
       enum:
       - web
@@ -5295,8 +6537,12 @@ components:
           - $ref: '#/components/schemas/Relation'
           readOnly: true
         allowed_roles:
-          description: List of roles allowed to trigger this transition, e.g. ['agent',
-            'admin'].
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/Choice'
+            readOnly: true
+          readOnly: true
         is_reason_required:
           type: boolean
           readOnly: true
@@ -5308,6 +6554,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - allowed_roles
       - created_at
       - from_status
       - id
@@ -5408,16 +6655,50 @@ components:
       - id
       - occurred_at
       x-embedded-resource: true
-    TicketActivityListSerializersTicketActivityListResponse:
+    TicketActivityListSerializersTicketActivityPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/TicketActivity'
       required:
       - data
+      - meta
+    TicketActivityListSerializersTicketActivityPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketActivityListSerializersTicketActivityPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPagination'
+      required:
+      - pagination
     TicketAssignRequest:
       type: object
       properties:
@@ -5427,6 +6708,7 @@ components:
         version:
           type: integer
           nullable: true
+          description: 'Deprecated: send If-Match with the ticket''s ETag instead.'
       required:
       - assignee_id
     TicketAssignSerializersTicketDetailDetailResponse:
@@ -5439,29 +6721,29 @@ components:
       - data
     TicketAttachment:
       type: object
+      description: 'A ticket file (FIL-1, audit F20): ``name``, ``size_bytes`` and
+        the scan ``status``.'
       properties:
         id:
           type: integer
           readOnly: true
-        filename:
+        name:
           type: string
-          maxLength: 255
+          readOnly: true
         content_type:
           type: string
           maxLength: 100
-        size:
+        size_bytes:
           type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         is_restricted:
           type: boolean
           description: Restricted attachments are visible only to service desk agents
             and administrators.
-        scan_status:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -5477,13 +6759,21 @@ components:
       - content_type
       - created_at
       - download_url
-      - filename
       - id
-      - scan_status
-      - size
+      - name
+      - size_bytes
+      - status
       - uploaded_by
       x-embedded-resource: true
     TicketAttachmentCreateSerializersTicketAttachmentDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketAttachment'
+      required:
+      - data
+    TicketAttachmentDetailSerializersTicketAttachmentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
@@ -5530,16 +6820,58 @@ components:
           $ref: '#/components/schemas/TicketComment'
       required:
       - data
-    TicketCommentListSerializersTicketCommentListResponse:
+    TicketCommentDetailSerializersTicketCommentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/TicketComment'
+      required:
+      - data
+    TicketCommentListSerializersTicketCommentPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/TicketComment'
       required:
       - data
+      - meta
+    TicketCommentListSerializersTicketCommentPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketCommentListSerializersTicketCommentPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentPagination'
+      required:
+      - pagination
     TicketCommentUpdateSerializersTicketCommentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -5611,6 +6943,15 @@ components:
           items:
             type: string
             maxLength: 50
+          description: 'Deprecated: label names, created when new. Send label_ids
+            instead.'
+        label_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Existing label ids; replaces the ticket's labels (REL-9).
+          maxItems: 50
         parent_key:
           type: string
           nullable: true
@@ -5632,6 +6973,7 @@ components:
         idempotency_key:
           type: string
           nullable: true
+          description: 'Deprecated: send the Idempotency-Key header instead.'
           maxLength: 128
       required:
       - description
@@ -5678,13 +7020,15 @@ components:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
         impact:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         urgency:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         external_reference:
           type: string
           description: Reference in an external system (vendor RMA / case number,
@@ -5740,7 +7084,7 @@ components:
         labels:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/Relation'
           readOnly: true
         parent:
           allOf:
@@ -5814,9 +7158,10 @@ components:
           maximum: 2147483647
           minimum: 0
         resolution_code:
-          oneOf:
-          - $ref: '#/components/schemas/ResolutionCodeEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         resolution_summary:
           type: string
         root_cause:
@@ -5833,13 +7178,17 @@ components:
           format: date-time
           nullable: true
         sla:
-          type: object
-          additionalProperties: {}
+          allOf:
+          - $ref: '#/components/schemas/SlaSummary'
           readOnly: true
         version:
           type: integer
           maximum: 2147483647
           minimum: 0
+        etag:
+          type: string
+          readOnly: true
+          description: Send as If-Match to change this ticket (RW-5).
         resource_links:
           type: array
           items:
@@ -5876,7 +7225,9 @@ components:
       - created_at
       - created_by
       - description
+      - etag
       - id
+      - impact
       - is_status_final
       - is_watching
       - key
@@ -5885,6 +7236,7 @@ components:
       - parent
       - priority
       - requester
+      - resolution_code
       - resolved_by
       - resource_links
       - sla
@@ -5896,6 +7248,7 @@ components:
       - ticket_links
       - ticket_type
       - updated_at
+      - urgency
       - watchers
     TicketDetailSerializersTicketDetailDetailResponse:
       type: object
@@ -5947,16 +7300,58 @@ components:
           $ref: '#/components/schemas/TicketLink'
       required:
       - data
-    TicketLinkListSerializersTicketLinkListResponse:
+    TicketLinkDetailSerializersTicketLinkDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/TicketLink'
+      required:
+      - data
+    TicketLinkListSerializersTicketLinkPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/TicketLink'
       required:
       - data
+      - meta
+    TicketLinkListSerializersTicketLinkPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketLinkListSerializersTicketLinkPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkPagination'
+      required:
+      - pagination
     TicketLinkRequest:
       type: object
       properties:
@@ -5992,13 +7387,15 @@ components:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
         impact:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         urgency:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         category:
           allOf:
           - $ref: '#/components/schemas/Relation'
@@ -6030,7 +7427,7 @@ components:
         labels:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/Relation'
           readOnly: true
         due_date:
           type: string
@@ -6057,8 +7454,8 @@ components:
           format: date-time
           nullable: true
         sla:
-          type: object
-          additionalProperties: {}
+          allOf:
+          - $ref: '#/components/schemas/SlaSummary'
           readOnly: true
         version:
           type: integer
@@ -6069,6 +7466,7 @@ components:
       - category
       - created_at
       - id
+      - impact
       - key
       - labels
       - number
@@ -6081,6 +7479,7 @@ components:
       - team
       - ticket_type
       - updated_at
+      - urgency
     TicketListSerializersTicketListPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6175,7 +7574,9 @@ components:
         unlink_reason:
           type: string
         badge:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
       required:
       - badge
@@ -6201,6 +7602,7 @@ components:
           type: integer
         version:
           type: integer
+          description: 'Deprecated: send If-Match with the ticket''s ETag instead.'
         reason:
           type: string
           default: ''
@@ -6217,7 +7619,6 @@ components:
           - $ref: '#/components/schemas/BlankEnum'
       required:
       - to_status_id
-      - version
     TicketTransitionSerializersTicketDetailDetailResponse:
       type: object
       description: Base serializer for successful API responses.

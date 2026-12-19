@@ -2,8 +2,15 @@
 
 from typing import Any
 
-from core.service_desk.exceptions import TicketNotFoundError
-from core.service_desk.features.tickets.application.policies import can_view_ticket
+from core.service_desk.contracts import CommentVisibility
+from core.service_desk.exceptions import RecordNotFoundError, TicketNotFoundError
+from core.service_desk.features.tickets.application.policies import (
+    can_view_internal_notes,
+    can_view_restricted_attachments,
+    can_view_ticket,
+)
+from core.service_desk.models.attachment import TicketAttachment
+from core.service_desk.models.comment import TicketComment
 from core.service_desk.models.ticket import Ticket
 
 
@@ -42,3 +49,38 @@ def get_ticket_for_actor(
     if ticket is None or not can_view_ticket(actor, ticket):
         raise TicketNotFoundError(f"Ticket {ticket_key} not found.")
     return ticket
+
+
+def get_comment_for_actor(comment_id: int, actor: Any, *, ticket_key: str | None = None) -> TicketComment:
+    """Load a comment the actor can read, on ``ticket_key`` when given, or raise a 404 error.
+
+    A comment on a ticket the actor cannot see, an internal note they may not read, or a comment
+    on another ticket than the URL names all look like a missing comment (ERR-5).
+    """
+    if ticket_key is not None:
+        ticket = get_ticket_for_actor(ticket_key, actor)
+        comment = TicketComment.objects.select_related("ticket").filter(pk=comment_id, ticket=ticket).first()
+    else:
+        comment = TicketComment.objects.select_related("ticket").filter(pk=comment_id).first()
+    if (
+        comment is None
+        or not can_view_ticket(actor, comment.ticket)
+        or (comment.visibility != CommentVisibility.PUBLIC.value and not can_view_internal_notes(actor))
+    ):
+        raise RecordNotFoundError(f"Comment {comment_id} not found.")
+    return comment
+
+
+def get_attachment_for_actor(attachment_id: int, actor: Any, *, ticket_key: str | None = None) -> TicketAttachment:
+    """Load a live attachment the actor can read, on ``ticket_key`` when given, or raise a 404 error."""
+    attachments = TicketAttachment.objects.select_related("ticket").filter(pk=attachment_id, deleted_at__isnull=True)
+    if ticket_key is not None:
+        attachments = attachments.filter(ticket=get_ticket_for_actor(ticket_key, actor))
+    attachment = attachments.first()
+    if (
+        attachment is None
+        or not can_view_ticket(actor, attachment.ticket)
+        or (attachment.is_restricted and not can_view_restricted_attachments(actor))
+    ):
+        raise RecordNotFoundError(f"Attachment {attachment_id} not found.")
+    return attachment

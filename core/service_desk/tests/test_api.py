@@ -320,7 +320,7 @@ class TestAttachmentAPIEndpoints:
         assert res_upload.status_code == 201
         att_data = res_upload.json()["data"]
         att_id = att_data["id"]
-        assert att_data["filename"] == "test_log.txt"
+        assert att_data["name"] == "test_log.txt"
 
         # Download attachment
         res_dl = requester_client.get(f"/api/service-desk/attachments/{att_id}/download")

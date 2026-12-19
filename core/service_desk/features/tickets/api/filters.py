@@ -1,15 +1,50 @@
 """Allowlisted query filters for service desk ticket collections."""
 
+from typing import Any
+
 from rest_framework import serializers
 
 from core.common.api.filtering import (
     Filter,
     FilterSpec,
     PositiveIDField,
-    QueryDateTimeField,
     StrictBooleanField,
 )
 from core.common.api.pagination import PageNumberQuerySerializer
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
+from core.service_desk.contracts import (
+    IMPACT_CHOICES,
+    RESOLUTION_CODE_CHOICES,
+    SYSTEM_STATE_CHOICES,
+    TICKET_SOURCE_CHOICES,
+    TICKET_TYPE_CHOICES,
+    URGENCY_CHOICES,
+)
+
+
+def _lower_bound(what: str) -> TemporalBoundField:
+    """Inclusive start of a half-open window (ADR 003)."""
+    return TemporalBoundField(
+        required=False,
+        help_text=f"Inclusive lower bound on {what}: YYYY-MM-DD (midnight in the server time zone) or an "
+        "offset-aware RFC 3339 datetime.",
+    )
+
+
+def _upper_bound(what: str, example: str) -> TemporalBoundField:
+    """Exclusive end of a half-open window (ADR 003); no end-of-day adjustment."""
+    return TemporalBoundField(
+        required=False,
+        help_text=f"Exclusive upper bound on {what}: YYYY-MM-DD (midnight in the server time zone) or an "
+        f"offset-aware RFC 3339 datetime. To include 2-8 Dec, send {example}_after=2026-12-02 and "
+        f"{example}_before=2026-12-09.",
+    )
+
+
+def _choice(choices: list[tuple[str, str]]) -> serializers.ChoiceField:
+    # Unknown enum values are a 400 (QRY-1), not an empty page (audit F15).
+    return serializers.ChoiceField(choices=choices, required=False)
+
 
 TICKET_FILTERS = FilterSpec(
     filters=[
@@ -36,7 +71,7 @@ TICKET_FILTERS = FilterSpec(
         ),
         Filter(
             name="system_state",
-            field=serializers.CharField(required=False, max_length=20),
+            field=_choice(SYSTEM_STATE_CHOICES),
             lookup="status__system_state",
             kind="exact",
             label="System State",
@@ -85,28 +120,28 @@ TICKET_FILTERS = FilterSpec(
         ),
         Filter(
             name="ticket_type",
-            field=serializers.CharField(required=False, max_length=20),
+            field=_choice(TICKET_TYPE_CHOICES),
             lookup="ticket_type",
             kind="exact",
             label="Ticket Type",
         ),
         Filter(
             name="source",
-            field=serializers.CharField(required=False, max_length=20),
+            field=_choice(TICKET_SOURCE_CHOICES),
             lookup="source",
             kind="exact",
             label="Source",
         ),
         Filter(
             name="impact",
-            field=serializers.CharField(required=False, max_length=1),
+            field=_choice(IMPACT_CHOICES),
             lookup="impact",
             kind="exact",
             label="Impact",
         ),
         Filter(
             name="urgency",
-            field=serializers.CharField(required=False, max_length=1),
+            field=_choice(URGENCY_CHOICES),
             lookup="urgency",
             kind="exact",
             label="Urgency",
@@ -150,7 +185,7 @@ TICKET_FILTERS = FilterSpec(
         ),
         Filter(
             name="resolution_code",
-            field=serializers.CharField(required=False, max_length=20),
+            field=_choice(RESOLUTION_CODE_CHOICES),
             lookup="resolution_code",
             kind="exact",
             label="Resolution Code",
@@ -180,29 +215,29 @@ TICKET_FILTERS = FilterSpec(
         ),
         Filter(
             name="created_after",
-            field=QueryDateTimeField(required=False),
+            field=_lower_bound("the creation time"),
             lookup="created_at__gte",
             kind="range",
             label="Created After",
         ),
         Filter(
             name="created_before",
-            field=QueryDateTimeField(required=False),
-            lookup="created_at__lte",
+            field=_upper_bound("the creation time", "created"),
+            lookup="created_at__lt",
             kind="range",
             label="Created Before",
         ),
         Filter(
             name="resolution_due_after",
-            field=QueryDateTimeField(required=False),
+            field=_lower_bound("the resolution due time"),
             lookup="resolution_due_at__gte",
             kind="range",
             label="Resolution Due After",
         ),
         Filter(
             name="resolution_due_before",
-            field=QueryDateTimeField(required=False),
-            lookup="resolution_due_at__lte",
+            field=_upper_bound("the resolution due time", "resolution_due"),
+            lookup="resolution_due_at__lt",
             kind="range",
             label="Resolution Due Before",
         ),
@@ -215,15 +250,15 @@ TICKET_FILTERS = FilterSpec(
         ),
         Filter(
             name="updated_after",
-            field=QueryDateTimeField(required=False),
+            field=_lower_bound("the last update time"),
             lookup="updated_at__gte",
             kind="range",
             label="Updated After",
         ),
         Filter(
             name="updated_before",
-            field=QueryDateTimeField(required=False),
-            lookup="updated_at__lte",
+            field=_upper_bound("the last update time", "updated"),
+            lookup="updated_at__lt",
             kind="range",
             label="Updated Before",
         ),
@@ -247,10 +282,55 @@ TICKET_FILTERS = FilterSpec(
     ],
 )
 
-TicketListQuerySerializer = type(
-    "TicketListQuerySerializer",
+_TicketListFields = type(
+    "_TicketListFields",
     (PageNumberQuerySerializer,),
     TICKET_FILTERS.serializer("TicketListFilters")._declared_fields,
 )
+
+
+class TicketListQuerySerializer(TemporalRangeQueryMixin, _TicketListFields):  # type: ignore[misc,valid-type]
+    """Ticket list query: each date pair is a half-open window [after, before) (ADR 003)."""
+
+    # The mixin checks one declared pair; the other two are checked the same way below.
+    temporal_range_fields = ("created_after", "created_before")
+    other_range_fields = (
+        ("updated_after", "updated_before"),
+        ("resolution_due_after", "resolution_due_before"),
+    )
+
+    def to_internal_value(self, data: Any) -> dict[str, Any]:
+        # DRF skips a blank optional query value; QRY-4 makes it a 400, as the mixin does for its own pair.
+        blank = {}
+        if hasattr(data, "getlist"):
+            blank = {
+                key: [serializers.ErrorDetail("This field may not be blank.", code="blank")]
+                for pair in self.other_range_fields
+                for key in pair
+                if data.getlist(key) == [""]
+            }
+        try:
+            attrs = super().to_internal_value(data)
+        except serializers.ValidationError as exc:
+            if blank and isinstance(exc.detail, dict):
+                raise serializers.ValidationError({**exc.detail, **blank}) from exc
+            raise
+        if blank:
+            raise serializers.ValidationError(blank)
+        return attrs
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        attrs = super().validate(attrs)
+        errors = {}
+        for lower_name, upper_name in self.other_range_fields:
+            lower, upper = attrs.get(lower_name), attrs.get(upper_name)
+            if lower is not None and upper is not None and lower >= upper:
+                errors[upper_name] = [
+                    serializers.ErrorDetail(f"Must be later than {lower_name}.", code="invalid_range")
+                ]
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
 
 __all__ = ["TICKET_FILTERS", "TicketListQuerySerializer"]

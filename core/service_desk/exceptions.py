@@ -4,7 +4,15 @@ Every class is a ``core.common.domain.errors`` category, so the global API excep
 to the standard error envelope. Views never catch these errors.
 """
 
-from core.common.domain.errors import Conflict, DomainError, Forbidden, NotFound, VersionConflict
+from core.common.domain.errors import (
+    Conflict,
+    DetailMessage,
+    DomainError,
+    Forbidden,
+    NotFound,
+    ValidationFailed,
+    VersionConflict,
+)
 
 
 class ServiceDeskError(DomainError):
@@ -29,8 +37,10 @@ class RecordNotFoundError(NotFound, ServiceDeskError):
     code = "not_found"
 
 
-class InvalidStatusTransitionError(ServiceDeskError):
-    """Raised when a status transition is not permitted by the configured workflow."""
+class InvalidStatusTransitionError(Conflict, ServiceDeskError):
+    """Raised when a status transition is not permitted by the configured workflow (ACT-3: 409)."""
+
+    code = "invalid_state_transition"
 
 
 class MissingTransitionReasonError(ServiceDeskError):
@@ -63,6 +73,20 @@ class ResourceAccessDeniedError(Forbidden, ServiceDeskError):
 
 class ConcurrencyConflictError(VersionConflict, ServiceDeskError):
     """Raised when optimistic lock verification fails due to concurrent modifications."""
+
+
+class TicketPreconditionRequiredError(Conflict, ServiceDeskError):
+    """Raised when a ticket write carries neither ``If-Match`` nor a body ``version`` (WRT-9)."""
+
+    code = "precondition_required"
+    status_code = 428
+
+
+class TicketPreconditionFailedError(Conflict, ServiceDeskError):
+    """Raised when ``If-Match`` does not name the ticket's current ``ETag`` (WRT-9)."""
+
+    code = "precondition_failed"
+    status_code = 412
 
 
 class CommentEditWindowExpiredError(ServiceDeskError):
@@ -139,3 +163,36 @@ class DuplicateConfigurationError(Conflict, ServiceDeskError):
     """Raised when a catalog or configuration record would repeat a value that must be unique."""
 
     code = "already_exists"
+
+    @classmethod
+    def on_field(cls, field: str, message: str) -> "DuplicateConfigurationError":
+        """The 409 with ``details[].field`` naming the clashing input (VAL-7)."""
+        return cls(message, details={field: DetailMessage(message, "already_exists")})
+
+
+class RelatedRecordNotFoundError(ValidationFailed, ServiceDeskError):
+    """Raised when a relation id in the request points to nothing the caller can use (REL-10, VAL-6).
+
+    The response is ``422 validation_failed`` with ``does_not_exist`` on the named field, the same
+    whether the record is missing, inactive, or not visible to the caller.
+    """
+
+    code = "validation_failed"
+
+    def __init__(self, field: str, message: str) -> None:
+        super().__init__(message, details={field: DetailMessage(message, "does_not_exist")})
+
+
+class InactiveCatalogChoiceError(RelatedRecordNotFoundError, TicketCreationDisabledError):
+    """Raised when a ticket names a category or priority that is missing or inactive."""
+
+    code = "validation_failed"
+
+
+class InvalidConfigurationError(ValidationFailed, ServiceDeskError):
+    """Raised when admin configuration input breaks a cross-field rule (VAL-5)."""
+
+    code = "validation_failed"
+
+    def __init__(self, field: str, message: str, *, detail_code: str = "invalid") -> None:
+        super().__init__(message, details={field: DetailMessage(message, detail_code)})

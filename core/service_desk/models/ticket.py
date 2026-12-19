@@ -231,6 +231,11 @@ class Ticket(models.Model):
     def __str__(self) -> str:
         return f"[{self.key}] {self.subject}"
 
+    @property
+    def etag(self) -> str:
+        """Strong validator for ``If-Match`` (RW-5): changes whenever ``version`` does."""
+        return f'"ticket-{self.pk}-v{self.version}"'
+
     def save(self, *args, **kwargs):
         if not self.number:
             self.number = get_next_ticket_number()

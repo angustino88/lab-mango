@@ -14,7 +14,8 @@ from core.common.api.pagination import PageNumberQuerySerializer, with_page_quer
 from core.common.api.strict_json import StrictObjectJSONParser
 from core.common.api.summary_serializers import UserReferenceSerializer, embedded_resource, user_display_name
 from core.common.domain.errors import BadRequest
-from core.service_desk.features.tickets.api.base import ServiceDeskAPIView, operation
+from core.service_desk.exceptions import RecordNotFoundError
+from core.service_desk.features.tickets.api.base import MergePatchJSONParser, ServiceDeskAPIView, operation
 from core.service_desk.features.tickets.application.policies import can_manage_work_log
 from core.service_desk.features.tickets.application.shared import get_ticket_for_actor
 from core.service_desk.features.tickets.application.work_logs import (
@@ -83,10 +84,6 @@ class WorkLogRequestSerializer(serializers.Serializer):
         if not isinstance(self.initial_data["description"], str):
             raise serializers.ValidationError("Enter text.", code="invalid_type")
         return value
-
-
-class MergePatchJSONParser(StrictObjectJSONParser):
-    media_type = "application/merge-patch+json"
 
 
 IDEMPOTENCY_KEY = OpenApiParameter(
@@ -204,7 +201,7 @@ class TicketWorkLogDetailAPIView(ServiceDeskAPIView):
         ticket = get_ticket_for_actor(key, request.user)
         work_log = ticket.work_logs.select_related("author").filter(pk=work_log_id).first()
         if work_log is None:
-            return self.respond_problem("not_found")
+            raise RecordNotFoundError(f"Work log {work_log_id} not found.")
         return self._detail_response(work_log)
 
     def handle_patch(self, request: Request, key: str, work_log_id: int) -> Response:

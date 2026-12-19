@@ -9,9 +9,10 @@ from django.utils.text import slugify
 
 from core.service_desk.exceptions import (
     ConfigurationInUseError,
+    DuplicateConfigurationError,
     PermissionDeniedError,
     RecordNotFoundError,
-    ServiceDeskError,
+    RelatedRecordNotFoundError,
 )
 from core.service_desk.features.tickets.application.policies import can_manage_configuration, is_service_desk_agent
 from core.service_desk.features.tickets.application.unique_conflicts import (
@@ -60,11 +61,11 @@ class UpdateTeamInput:
     is_active: bool | None = None
 
 
-def _active_users(ids: tuple[int, ...]) -> list[Any]:
+def _active_users(ids: tuple[int, ...], *, field: str) -> list[Any]:
     users = list(User.objects.filter(pk__in=ids, is_active=True))
     missing = set(ids) - {u.pk for u in users}
     if missing:
-        raise RecordNotFoundError(f"Users not found: {sorted(missing)}")
+        raise RelatedRecordNotFoundError(field, "Every user must be an active user.")
     return users
 
 
@@ -73,8 +74,8 @@ def create_team(command: CreateTeamInput, *, actor: Any) -> ServiceDeskTeam:
     _require_admin(actor)
     lead = None
     if command.lead_id:
-        (lead,) = _active_users((command.lead_id,))
-    members = _active_users(command.member_ids)
+        (lead,) = _active_users((command.lead_id,), field="lead_id")
+    members = _active_users(command.member_ids, field="member_ids")
     with transaction.atomic():
         team = ServiceDeskTeam.objects.create(
             name=command.name,
@@ -105,10 +106,10 @@ def update_team(command: UpdateTeamInput, *, actor: Any) -> ServiceDeskTeam:
         if command.clear_lead:
             team.lead = None
         elif command.lead_id is not None:
-            (team.lead,) = _active_users((command.lead_id,))
+            (team.lead,) = _active_users((command.lead_id,), field="lead_id")
         team.save()
         if command.member_ids is not None:
-            team.members.set(_active_users(command.member_ids))
+            team.members.set(_active_users(command.member_ids, field="member_ids"))
     return team
 
 
@@ -142,7 +143,7 @@ class UpdateLabelInput:
 def create_label(command: CreateLabelInput, *, actor: Any) -> TicketLabel:
     _require_admin(actor)
     if TicketLabel.objects.filter(name__iexact=command.name.strip()).exists():
-        raise ServiceDeskError(f"Label '{command.name}' already exists.")
+        raise DuplicateConfigurationError.on_field("name", f"Label '{command.name}' already exists.")
     return TicketLabel.objects.create(name=command.name, color_hex=command.color_hex)
 
 
@@ -155,7 +156,7 @@ def update_label(command: UpdateLabelInput, *, actor: Any) -> TicketLabel:
     if command.name is not None:
         clash = TicketLabel.objects.filter(name__iexact=command.name.strip()).exclude(pk=label.pk).exists()
         if clash:
-            raise ServiceDeskError(f"Label '{command.name}' already exists.")
+            raise DuplicateConfigurationError.on_field("name", f"Label '{command.name}' already exists.")
         label.name = command.name
     if command.color_hex is not None:
         label.color_hex = command.color_hex

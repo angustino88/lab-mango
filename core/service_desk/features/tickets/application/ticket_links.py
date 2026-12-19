@@ -11,10 +11,12 @@ from core.service_desk.exceptions import (
     InvalidTicketLinkError,
     PermissionDeniedError,
     RecordNotFoundError,
+    RelatedRecordNotFoundError,
 )
-from core.service_desk.features.tickets.application.policies import can_link_tickets
+from core.service_desk.features.tickets.application.policies import can_link_tickets, can_view_ticket
 from core.service_desk.features.tickets.application.shared import actor_display_name, get_ticket_for_actor
 from core.service_desk.models.activity import TicketActivity
+from core.service_desk.models.ticket import Ticket
 from core.service_desk.models.ticket_link import TicketLink
 
 _LINK_TYPES = {t.value for t in LinkType}
@@ -34,6 +36,8 @@ class UnlinkTicketsInput:
 
 
 def link_tickets(command: LinkTicketsInput, *, actor: Any) -> TicketLink:
+    # A ticket the caller cannot see answers 404 before any role check (ERR-5).
+    source = get_ticket_for_actor(command.ticket_key, actor)
     if not can_link_tickets(actor):
         raise PermissionDeniedError("Only service desk agents and administrators can link tickets.")
     if command.link_type not in _LINK_TYPES:
@@ -41,8 +45,9 @@ def link_tickets(command: LinkTicketsInput, *, actor: Any) -> TicketLink:
     if command.ticket_key == command.target_key:
         raise InvalidTicketLinkError("A ticket cannot be linked to itself.")
 
-    source = get_ticket_for_actor(command.ticket_key, actor)
-    target = get_ticket_for_actor(command.target_key, actor)
+    target = Ticket.objects.filter(key=command.target_key).first()
+    if target is None or not can_view_ticket(actor, target):
+        raise RelatedRecordNotFoundError("target_key", f"Ticket {command.target_key} was not found.")
 
     # "relates to" is symmetric: refuse the mirrored duplicate.
     mirrored = (
@@ -73,9 +78,9 @@ def link_tickets(command: LinkTicketsInput, *, actor: Any) -> TicketLink:
 
 
 def unlink_tickets(command: UnlinkTicketsInput, *, actor: Any) -> None:
+    ticket = get_ticket_for_actor(command.ticket_key, actor)
     if not can_link_tickets(actor):
         raise PermissionDeniedError("Only service desk agents and administrators can unlink tickets.")
-    ticket = get_ticket_for_actor(command.ticket_key, actor)
     link = (
         TicketLink.objects.select_related("source", "target").filter(pk=command.link_id).filter(source=ticket).first()
     ) or (TicketLink.objects.select_related("source", "target").filter(pk=command.link_id, target=ticket).first())
