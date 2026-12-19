@@ -16,7 +16,8 @@ UVICORN_PORT=8000
 # host.docker.internal: the router's development stack (labmango-router) reaches this backend as
 # http://host.docker.internal:8000 and sends that Host header.
 ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0,host.docker.internal
-CSRF_TRUSTED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000,http://*.localhost:3000,http://localhost:5173
+# Frontend origins: npm run dev (localhost:3000) and its Docker dev nginx (https://localhost:3002, http://localhost:30002).
+CSRF_TRUSTED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000,http://*.localhost:3000,http://localhost:5173,https://localhost:3002,http://localhost:30002
 
 # Router (only when testing behind the router's development stack)
 # ------------------------------------------------------------------------------
