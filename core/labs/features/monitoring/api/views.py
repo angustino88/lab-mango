@@ -6,7 +6,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.common.api.api_views import AppListAPIView
-from core.labs.features.base import CommandAPIView
+from core.labs.features.base import MONITORING_EVENT_ACCESS, CommandAPIView
 from core.labs.features.monitoring import public
 from core.labs.features.monitoring.api.serializers import (
     MonitoringEventCreateSerializer,
@@ -17,9 +17,17 @@ from core.labs.features.monitoring.api.serializers import (
 from core.labs.features.monitoring.public import CreateMonitoringEventInput
 
 
-def _computing_param(request: Request) -> int | None:
-    value = request.query_params.get("computing_id")
-    return int(value) if value and value.isdigit() else None
+def _filters(query) -> dict:
+    """Validated query values as ``list_monitoring_events`` filters (``computing_id`` is the computer)."""
+    return {
+        "computer_id": query.get("computing_id"),
+        "computer_sku": query.get("computer_sku"),
+        "action": query.get("action"),
+        "subject_type": query.get("subject_type"),
+        "bench_id": query.get("bench_id"),
+        "from_date": query.get("from_date"),
+        "to_date": query.get("to_date"),
+    }
 
 
 class MonitoringBaseAPIView(CommandAPIView):
@@ -27,9 +35,15 @@ class MonitoringBaseAPIView(CommandAPIView):
 
 
 class MonitoringEventListCreateAPIView(AppListAPIView, CommandAPIView):
-    """List monitoring events with pagination or record a new event."""
+    """List monitoring events with pagination.
+
+    POST is closed to users: agents report events through the signed agent endpoints, and an event recorded
+    by a person could pose as an agent's. Only an API key in an environment with API-key writes enabled
+    (never production) can record one, and never an inventory snapshot.
+    """
 
     schema_tags = ("Monitoring",)
+    permission_classes = MONITORING_EVENT_ACCESS
 
     get_contract = OperationContract(
         query=MonitoringEventListQuerySerializer,
@@ -42,22 +56,14 @@ class MonitoringEventListCreateAPIView(AppListAPIView, CommandAPIView):
         bad_request=ResponseContract.bad_request(),
         not_found=ResponseContract.not_found(),
         conflict=ResponseContract.problem(409),
+        forbidden=ResponseContract.forbidden(),
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
-        bench_param = request.query_params.get("bench_id")
-        bench_id = int(bench_param) if bench_param and bench_param.isdigit() else None
-        return self._execute(
-            lambda: public.list_monitoring_events(
-                computer_id=_computing_param(request),
-                computer_sku=request.query_params.get("computer_sku"),
-                action=request.query_params.get("action"),
-                subject_type=request.query_params.get("subject_type"),
-                bench_id=bench_id,
-                from_date=request.query_params.get("from_date"),
-                to_date=request.query_params.get("to_date"),
-            )
-        )
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: public.list_monitoring_events(**_filters(query)))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
         serializer, error = self.validate_request(serializer_class=MonitoringEventCreateSerializer)
@@ -85,28 +91,28 @@ class MonitoringEventDetailAPIView(MonitoringBaseAPIView):
 
 
 class MonitoringEventExportAPIView(MonitoringBaseAPIView):
-    """Export non-paginated monitoring event list for reporting and spreadsheet download."""
+    """Export the matching events for a spreadsheet, unpaginated.
+
+    At most 10,000 events; a larger match is refused with 422 ``monitoring_export_too_large`` instead of being
+    cut short, so narrow the period, computer or bench.
+    """
 
     schema_tags = ("Monitoring",)
     get_contract = OperationContract(
         query=MonitoringEventQuerySerializer,
         success=ResponseContract.success("MonitoringEventExport", MonitoringEventSerializer, many=True),
         bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
-        bench_param = request.query_params.get("bench_id")
-        bench_id = int(bench_param) if bench_param and bench_param.isdigit() else None
-        qs = public.list_monitoring_events(
-            computer_id=_computing_param(request),
-            computer_sku=request.query_params.get("computer_sku"),
-            action=request.query_params.get("action"),
-            subject_type=request.query_params.get("subject_type"),
-            bench_id=bench_id,
-            from_date=request.query_params.get("from_date"),
-            to_date=request.query_params.get("to_date"),
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(
+            lambda: public.export_monitoring_events(**_filters(query)),
+            project=lambda events: self.respond(events, many=True),
         )
-        return self.respond(qs, many=True)
 
 
 __all__ = [

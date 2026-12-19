@@ -319,7 +319,9 @@ class ModbusSettingsInputSerializer(serializers.Serializer):
 
     def to_internal_value(self, data):
         values = super().to_internal_value(data)
-        values["serialize_requests"] = values.pop("has_shared_bus")
+        # A partial update (PATCH) carries only the fields sent, so the rename applies only when present.
+        if "has_shared_bus" in values:
+            values["serialize_requests"] = values.pop("has_shared_bus")
         return values
 
 
@@ -506,7 +508,10 @@ class SourceClaimSerializer(_SourceWriteSerializer):
 
 
 class SourceUpdateSerializer(serializers.Serializer):
-    modbus = ModbusSettingsInputSerializer(required=False)
+    modbus = ModbusSettingsInputSerializer(
+        required=False,
+        help_text="Merge patch: only the fields sent change; the others keep their current values.",
+    )
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True)
     model = serializers.CharField(max_length=120, required=False, allow_blank=True)
 
