@@ -20,6 +20,7 @@ cannot verify in code or from the owner. Owner: fill in and keep current.
 | Room / Station / Bench | <confirm> | |
 | Equipment | <confirm> | |
 | Department / Group | `Department` is the organisation unit that owns resources (e.g. EDS); `Group` (formerly `ResourceGroup`) is a formal subdivision of a department (e.g. EDS1, EDS2). Every resource has optional `department` and `group`; the group must belong to the department. Owner: labs resource base (`core/labs/models/resource/base/resource.py`) | Not `auth.Group` (URS role membership). API: `department_id`, `group_id`; routes `/api/labs/departments`, `/api/labs/groups` |
+| Workspace | One deployed backend: its own database, `BACKEND_ID`, `.envs/.production/<workspace>/` configuration and Compose stack; the Router routes each user to their workspace. Formerly called "department" in the deployment docs | Not the `Department` model (resource ownership unit above); a workspace may hold several departments |
 | Bench group | `BenchGroup`: the function of a bench (e.g. Radar, Video), stored as `Bench.bench_group`. Not ownership; distinct from *Group* | Verified in code: `core/labs/models/resource/bench/bench_group.py` |
 | Assignment | A **bench placement** of equipment (`EquipmentAssignment.objects` returns only these); see *Placement*. License assignments are a separate concept (`LicenseAssignment`). | Verified in code: `core/labs/models/resource/equipment/assignment.py` |
 | License | <confirm> | Agreement vs payment are different concepts |

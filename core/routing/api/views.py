@@ -242,7 +242,7 @@ class SyncInfoView(BaseSyncAPIView):
         if query_err is not None:
             return query_err
 
-        backend_id = getattr(settings, "BACKEND_ID", "dept_a")
+        backend_id = getattr(settings, "BACKEND_ID", "workspace_a")
         enabled = getattr(settings, "ROUTING_SYNC_ENABLED_ENTITIES", ("users", "agents"))
         limits = {
             "snapshot_max_limit": getattr(settings, "ROUTING_SYNC_SNAPSHOT_MAX_LIMIT", 5000),
@@ -303,7 +303,7 @@ class SyncSnapshotView(BaseSyncAPIView):
                 )
 
         after = request.GET.get("after")
-        backend_id = getattr(settings, "BACKEND_ID", "dept_a")
+        backend_id = getattr(settings, "BACKEND_ID", "workspace_a")
         head_ver, epoch, items, next_after = get_stream_snapshot(entity, after=after, limit=limit)
 
         data = {
@@ -478,7 +478,7 @@ class SyncChangesView(BaseSyncAPIView):
 
         result = await _long_poll_changes(entity, since=since, epoch=req_epoch, limit=limit, wait=wait)
 
-        backend_id = getattr(settings, "BACKEND_ID", "dept_a")
+        backend_id = getattr(settings, "BACKEND_ID", "workspace_a")
         if isinstance(result, ChangesReset):
             return Response(
                 {

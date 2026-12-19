@@ -121,7 +121,7 @@ older than `ENTRA_BIND_DORMANT_WARNING_DAYS` is logged as a warning.
 
 Context from `docs/agent-platform/routing-sync.md` and ADR 004: one backend per department behind one
 shared frontend; the Router (separate repository) maps `entra:<tid>:<oid>` to a `backend_id` from claims the
-backends publish; requests reach a backend through a public prefix such as `/api/dept_a/`, which the
+backends publish; requests reach a backend through a public prefix such as `/api/workspace_a/`, which the
 proxy strips (`routing-sync.md:74`). The current authentication code was written for a single backend.
 
 #### H6. Auth cookies collide and leak across department backends
@@ -131,7 +131,7 @@ proxy strips (`routing-sync.md:74`). The current authentication code was written
   and Django's default `sessionid` and `csrftoken`. Because the public path is `/api/<backend_id>/...`,
   the browser sends these cookies to **every** department backend on the shared host, and a login on one
   backend overwrites another backend's cookies of the same name.
-- **Failure cases:** a refresh token issued by `dept_a` is sent to `dept_b`, a separate trust domain; a
+- **Failure cases:** a refresh token issued by `workspace_a` is sent to `workspace_b`, a separate trust domain; a
   user or operator who uses two departments (testers, admins) is silently logged out of one; a challenge
   cookie from one backend breaks a login on another.
 - **Proposal:**
@@ -316,8 +316,8 @@ proxy strips (`routing-sync.md:74`). The current authentication code was written
 - **Evidence:** `SIMPLE_JWT` sets no `SIGNING_KEY`, `ISSUER` or `AUDIENCE` (`base.py:366-373`).
 - **Multi-backend impact:** the owner confirmed (2026-11-11) that each department backend runs in its own
   container with its own environment, so secret keys are expected to differ; nothing enforces it. If two
-  environments ever share a key (for example a copied `.env`), a token from `dept_a` passes the signature
-  check on `dept_b`. In production `EntraJWTAuthentication` then requires
+  environments ever share a key (for example a copied `.env`), a token from `workspace_a` passes the signature
+  check on `workspace_b`. In production `EntraJWTAuthentication` then requires
   a local binding with the same tenant/object ID for that user ID (`authentication.py:22-27`), which stops
   a different person but not the same person present on two backends. Non-production
   `JWTAuthentication` has no such check.

@@ -75,20 +75,20 @@ elsewhere are commented out, not deleted), starts the stub issuer with browser l
 
 | Key | Username | Labs role (+ extra) | Bound | Active | Backend | Use |
 |---|---|---|---|---|---|---|
-| alice | stub.alice | member | yes | yes | dept_a | books benches; normal user |
-| carol | stub.carol | coord | yes | yes | dept_a | operator API, approvals |
-| adam | stub.adam | admin | yes | yes | dept_a | admin access |
-| dave | stub.dave | member | **no** | yes | dept_a | binds on first login (by username) |
-| ivy | stub.ivy | member | yes | **no** | dept_a | inactive: refused, never routed |
-| nora | stub.nora | none | yes | yes | dept_a | authenticated but no Labs role: 403 |
-| olivia | stub.olivia | coord | yes | yes | dept_a | requisition owner: drafts, shares, requests approval, commits |
-| eddie | stub.eddie | coord | yes | yes | dept_a | requisition editor (invited by olivia); co-edits the sheet |
-| ella | stub.ella | coord | yes | yes | dept_a | second editor, for three people editing one sheet at once |
-| paul | stub.paul | admin | yes | yes | dept_a | requisition approver (`requisition.approve`) |
-| priya | stub.priya | admin | yes | yes | dept_a | second approver (one approves, the other sees the decision) |
-| sam | stub.sam | coord + storekeeper | yes | yes | dept_a | receives goods |
-| fiona | stub.fiona | coord + finance | yes | yes | dept_a | expenses and finance reports (`finance.manage`) |
-| bob | stub.bob | member | yes | yes | **dept_b** | owned by another backend (two-backend routing) |
+| alice | stub.alice | member | yes | yes | workspace_a | books benches; normal user |
+| carol | stub.carol | coord | yes | yes | workspace_a | operator API, approvals |
+| adam | stub.adam | admin | yes | yes | workspace_a | admin access |
+| dave | stub.dave | member | **no** | yes | workspace_a | binds on first login (by username) |
+| ivy | stub.ivy | member | yes | **no** | workspace_a | inactive: refused, never routed |
+| nora | stub.nora | none | yes | yes | workspace_a | authenticated but no Labs role: 403 |
+| olivia | stub.olivia | coord | yes | yes | workspace_a | requisition owner: drafts, shares, requests approval, commits |
+| eddie | stub.eddie | coord | yes | yes | workspace_a | requisition editor (invited by olivia); co-edits the sheet |
+| ella | stub.ella | coord | yes | yes | workspace_a | second editor, for three people editing one sheet at once |
+| paul | stub.paul | admin | yes | yes | workspace_a | requisition approver (`requisition.approve`) |
+| priya | stub.priya | admin | yes | yes | workspace_a | second approver (one approves, the other sees the decision) |
+| sam | stub.sam | coord + storekeeper | yes | yes | workspace_a | receives goods |
+| fiona | stub.fiona | coord + finance | yes | yes | workspace_a | expenses and finance reports (`finance.manage`) |
+| bob | stub.bob | member | yes | yes | **workspace_b** | owned by another backend (two-backend routing) |
 
 The UPN is `stub.<key>@stub.labmango.test`. The object ID is `uuid5(namespace, "<tenant>:<key>:<generation>")`, so
 a persona has the same routing key after a database reset. `identities replace` bumps the generation.
