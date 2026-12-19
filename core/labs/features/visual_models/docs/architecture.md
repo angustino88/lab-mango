@@ -87,8 +87,14 @@ Run `python manage.py seed_reference_models --library-only` to refresh the built
 assigning catalog defaults. The seed command uses the existing reference keys and updates
 changed assets in place.
 
-`reference_models.py` (with embedded Pillow PNG decals in `textures.py`) builds 215 original GLB models
-in code (no third-party content, no binary GLB files in the repository):
+The `reference_models` package (with embedded Pillow PNG decals in `textures.py`) builds 215 original GLB
+models in code (no third-party content, no binary GLB files in the repository). It is split by model family:
+`builder.py` holds `Builder`, the materials and the detail-level switch; `parts.py` holds small parts several
+families draw; each family has its own module (for example `desk_peripherals.py`, `storage_batch_4.py`); and
+`registry.py` holds `REFERENCE_MODELS` and `build_reference_asset`. The package's `__init__.py` re-exports every
+name, so imports from `reference_models` are unchanged. A new model goes in its family's module and is listed in
+`registry.py`; a helper two families need goes in `parts.py`, so family modules never import each other in a cycle.
+The library:
 - **Core lab & IT**: server rack 42U, lab workbench, storage cabinet, storage shelving, 6.5-digit benchtop
   multimeter (`benchtop-instrument`), desktop computer, monitor, 1U rackmount KVM console, fanless
   industrial edge PC & DIN gateway.
@@ -282,7 +288,7 @@ are cached separately (`textures._decal`). The test that the close-up decals gro
 `test_detail_file_is_valid_deterministic_and_within_budget`.
 
 Decal text is original: `tests/test_decal_text.py` scans every string `textures.py` can print (and the
-strings `reference_models.py` passes to it) for vendor, brand and product names. The library *names* of
+strings the `reference_models` package passes to it) for vendor, brand and product names. The library *names* of
 the older models (for example "Reference · Vector VN1630A") are existing data that the seed matches on,
 and are left as they are.
 The automotive interfaces retain their crimson collars and red legends. The green probe label

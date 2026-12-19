@@ -52,14 +52,15 @@ def _strings(node: ast.AST, skip: set[int]) -> list[str]:
 
 def _decal_text() -> list[tuple[str, str]]:
     """Every string that can be printed on a decal: textures.py's literals (not its docstrings), and the
-    strings that reference_models.py passes to texture functions."""
+    strings that the reference_models package passes to texture functions."""
     textures = ast.parse((PACKAGE / "textures.py").read_text(encoding="utf-8"))
     text = [("textures.py", s) for s in _strings(textures, _docstrings(textures))]
-    models = ast.parse((PACKAGE / "reference_models.py").read_text(encoding="utf-8"))
-    for call in ast.walk(models):
-        func = getattr(call, "func", None)
-        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "textures":
-            text += [(f"reference_models.py: textures.{func.attr}", s) for s in _strings(call, set())]
+    for path in sorted((PACKAGE / "reference_models").glob("*.py")):
+        models = ast.parse(path.read_text(encoding="utf-8"))
+        for call in ast.walk(models):
+            func = getattr(call, "func", None)
+            if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "textures":
+                text += [(f"reference_models/{path.name}: textures.{func.attr}", s) for s in _strings(call, set())]
     return text
 
 
