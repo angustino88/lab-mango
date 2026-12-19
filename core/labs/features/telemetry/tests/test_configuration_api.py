@@ -484,3 +484,22 @@ def test_modbus_settings_patch_merges_with_the_current_ones(coord, layout):
     assert invalid.status_code == 422
     fields = {detail["field"] for detail in invalid.data["error"]["details"]}
     assert "modbus.serial_interface" in fields
+
+
+def test_created_location_points_at_a_readable_route(coord, admin, layout):
+    """Audit F-15: ``Location`` named routes that do not exist (`/gateways/{id}`, `/sources/{id}/channels/{id}`)."""
+    gateway = coord.post(f"{BASE}/gateways", {"equipment_id": _asset(), "kind": "room_host"}, format="json")
+    assert gateway.status_code == 201
+    assert gateway["Location"].endswith(f"{BASE}/devices/{gateway.body['id']}")
+    assert coord.get(gateway["Location"]).status_code == 200
+
+    source = _source(coord, installed_at={"type": "station", "id": layout["station"].pk})
+    assert source["Location"].endswith(f"{BASE}/devices/{source.body['id']}")
+
+    meter = _approved_profile(coord, admin)
+    channels = coord.post(
+        f"{BASE}/sources/{source.body['id']}/channels", {"unit_id": 1, "profile_id": meter["id"]}, format="json"
+    )
+    assert channels.status_code == 201, channels.data
+    assert channels["Location"].endswith(f"{BASE}/sources/{source.body['id']}/channels")
+    assert coord.get(channels["Location"]).status_code == 200

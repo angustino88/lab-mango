@@ -113,3 +113,22 @@ def test_delete_action_assign_unassigns_license(equipment, license_record, test_
     )
     assert resp.status_code == 204
     assert not LicenseAssignment.objects.filter(license=license_record, unassigned_at__isnull=True).exists()
+
+
+@pytest.mark.django_db
+def test_unassign_action_releases_license(equipment, license_record, test_user):
+    """Audit F-04: POST .../actions/unassign is the release a generated client can call (no DELETE body)."""
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    grant_labs_role(test_user, "coord")
+    client.force_authenticate(user=test_user)
+    assign_license(AssignLicenseInput(equipment_id=equipment.pk, license_id=license_record.pk), actor=test_user)
+    url = f"/api/labs/licenses/{license_record.pk}/actions/unassign"
+
+    resp = client.post(url, {"equipment_id": equipment.pk}, format="json")
+    assert resp.status_code == 204
+    assert not LicenseAssignment.objects.filter(license=license_record, unassigned_at__isnull=True).exists()
+
+    again = client.post(url, {"equipment_id": equipment.pk}, format="json")
+    assert again.status_code == 404

@@ -11,6 +11,7 @@ from .views import (
     LicenseRetrieveAPIView,
     LicenseStatusAPIView,
     LicenseStatusSummaryAPIView,
+    LicenseUnassignActionAPIView,
 )
 
 urlpatterns = [
@@ -23,6 +24,11 @@ urlpatterns = [
     path("licenses/<int:license_id>/actions/change-status", LicenseStatusAPIView.as_view(), name="license-change-status"),
     path("licenses/<int:license_id>/history", LicenseHistoryAPIView.as_view(), name="license-history"),
     path("licenses/<int:license_id>/actions/assign", LicenseAssignActionAPIView.as_view(), name="license-action-assign"),
+    path(
+        "licenses/<int:license_id>/actions/unassign",
+        LicenseUnassignActionAPIView.as_view(),
+        name="license-action-unassign",
+    ),
 
     # License lookup catalogs and options
     path("license-vendors", views.LicenseVendorListAPIView.as_view(), name="license-vendor-list"),
