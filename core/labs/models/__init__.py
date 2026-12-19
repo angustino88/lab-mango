@@ -31,7 +31,7 @@ from .auditing import (
     ResourceChangeLog,
     ensure_audit_session_transition,
 )
-from .base import AgentReportedModel
+from .base import AgentReportedModel, CreateRequestReceipt
 from .booking import (
     BenchBooking,
     BenchBookingDecisionReceipt,
@@ -244,6 +244,7 @@ __all__ = [
     "ActiveLaboratoryObservation",
     "ActiveUserObservation",
     "AgentReportedModel",
+    "CreateRequestReceipt",
     "AnalyticsGranularity",
     "AnalyticsSource",
     "Bench",

@@ -29,7 +29,12 @@ def _public_names(path: Path) -> list[str]:
 
 def test_exceptions_contain_only_stable_error_types():
     exceptions_path = FEATURE_ROOT / "exceptions.py"
-    assert _public_names(exceptions_path) == ["LocationConflict", "RoomConflict"]
+    assert _public_names(exceptions_path) == [
+        "InvalidLocationTransition",
+        "LocationAlreadyExists",
+        "LocationConflict",
+        "RoomConflict",
+    ]
     assert not any(
         ".application" in imported or ".queries" in imported
         for imported in _absolute_imports(exceptions_path)
@@ -117,7 +122,7 @@ def test_nested_application_and_query_packages_export_explicit_names():
         "release_room_slot", "reserve_room_slot", "update_room",
     }
     assert set(_public_names(FEATURE_ROOT / "rooms" / "queries" / "selectors.py")) == {
-        "get_room", "get_room_for_mapping", "list_room_slots", "list_rooms", "live_room_ids", "room_mapping_rows", "room_observations", "room_slot_mapping_rows", "room_status_history",
+        "get_room", "get_room_for_mapping", "list_room_slots", "list_rooms", "live_room_ids", "room_mapping_rows", "room_observation_page", "room_observations", "room_slot_mapping_rows", "room_status_history",
     }
     assert set(_public_names(FEATURE_ROOT / "stations" / "application" / "services.py")) == {
         "change_station_lifecycle", "create_station", "create_station_slot", "create_station_type", "delete_station",

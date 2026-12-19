@@ -5,7 +5,10 @@ References between collections use the id form (REL-16): the client joins them i
 
 from rest_framework import serializers
 
-from core.common.api.summary_serializers import embedded_resource
+from core.common.api.summary_serializers import choice_field, embedded_resource
+from core.labs.models import RoomSlot
+from core.labs.models.resource.equipment.assignment import RackFace, RackMountType, RackSide
+from core.labs.models.resource.location.station import StationKind
 
 
 class FloorplanQuerySerializer(serializers.Serializer):
@@ -72,10 +75,8 @@ class MappingRoomSlotSerializer(serializers.Serializer):
     width_mm = serializers.IntegerField(allow_null=True)
     depth_mm = serializers.IntegerField(allow_null=True)
     orientation_degrees = serializers.IntegerField()
-    slot_type = serializers.CharField(
-        required=False, help_text="station, storage, aisle, safety, utility or reserved."
-    )
-    status = serializers.CharField(required=False, help_text="usable, blocked or retired.")
+    slot_type = choice_field(RoomSlot.SLOT_TYPES)  # station, storage, aisle, safety, utility or reserved
+    status = choice_field(RoomSlot.STATUSES)  # usable, blocked or retired
     reserved_for = serializers.CharField(
         required=False, help_text="Who holds the slot (team or project); empty if free."
     )
@@ -112,9 +113,9 @@ class MappingRackItemSerializer(serializers.Serializer):
     power_draw_w = serializers.IntegerField(allow_null=True)
     rack_unit = serializers.IntegerField()
     rack_unit_height = serializers.IntegerField()
-    rack_face = serializers.CharField()
-    mount_type = serializers.CharField(help_text="rails, shelf, ears or zero_u.")
-    zero_u_side = serializers.CharField(allow_null=True, help_text="left or right for a 0U unit, else null.")
+    rack_face = choice_field(RackFace.choices)
+    mount_type = choice_field(RackMountType.choices)  # rails, shelf, ears or zero_u
+    zero_u_side = choice_field(RackSide.choices, allow_null=True)  # left or right for a 0U unit, else null
     depth_mm = serializers.IntegerField(allow_null=True, help_text="Depth from the mounting face, when known.")
     shelf_offset_mm = serializers.IntegerField(
         allow_null=True, help_text="A unit on a shelf: how far behind the mounting face its front sits."
@@ -132,16 +133,14 @@ class MappingStationTypeSerializer(serializers.Serializer):
 
     id = serializers.IntegerField()
     name = serializers.CharField()
-    kind = serializers.CharField(
-        required=False, help_text="rack, table, cabinet, shelf or generic. Only rack stations have rack units."
-    )
+    kind = choice_field(StationKind.choices)  # rack, table, cabinet, shelf or generic; only racks have rack units
     default_rack_units = serializers.IntegerField(allow_null=True, required=False)
 
 
 class MappingBenchRackSerializer(serializers.Serializer):
     rack_unit = serializers.IntegerField(help_text="Lowest unit of the shelf, 1 = bottom.")
     rack_unit_height = serializers.IntegerField()
-    rack_face = serializers.CharField(help_text="front or rear.")
+    rack_face = choice_field(RackFace.choices)  # front or rear
 
 
 @embedded_resource

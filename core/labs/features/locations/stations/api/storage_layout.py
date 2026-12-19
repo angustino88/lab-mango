@@ -9,7 +9,7 @@ from core.common.api.strict_json import StrictObjectJSONParser
 from core.common.api.summary_serializers import choice_field, embedded_resource
 from core.common.cache import compute_strong_etag, etag_matches
 from core.common.domain.errors import InvalidQuery, ValidationFailed
-from core.labs.features.base import CommandAPIView, operation
+from core.labs.features.base import CommandAPIView
 from core.labs.features.base.access import STATION_STORAGE_LAYOUT_ACCESS
 from core.labs.features.equipment.public import (
     DIMENSIONS_SOURCE_CHOICES,
@@ -17,7 +17,13 @@ from core.labs.features.equipment.public import (
     get_station_storage_layout,
     save_station_storage_layout,
 )
+from core.labs.features.locations.api.schema import IF_MATCH
 from core.users.public import LabsPermission, has_permission
+
+# ENU-1: the spec values the storage layout sends, each as {value, label}.
+COMPARTMENT_KIND_CHOICES = (("drawer", "Drawer"), ("shelf", "Shelf"), ("locker", "Locker"), ("tray", "Tray"))
+ACTUATOR_KIND_CHOICES = (("slide", "Slide"), ("hinge", "Hinge"))
+SPEC_SOURCE_CHOICES = (("visual_model", "Visual model"), ("fallback", "Fallback"))
 
 
 class StorageLayoutPositionSerializer(serializers.Serializer):
@@ -61,7 +67,7 @@ class StorageLayoutItemSerializer(StorageLayoutPlacementSerializer):
 @embedded_resource
 class StorageCompartmentSerializer(serializers.Serializer):
     id = serializers.CharField()
-    kind = serializers.CharField(help_text="Compartment kind: drawer, shelf, locker, or tray.")
+    kind = choice_field(COMPARTMENT_KIND_CHOICES)  # drawer, shelf, locker or tray
     width_mm = serializers.IntegerField()
     depth_mm = serializers.IntegerField()
     height_mm = serializers.IntegerField()
@@ -81,7 +87,7 @@ class StorageCompartmentSerializer(serializers.Serializer):
 
 class StorageActuatorSerializer(serializers.Serializer):
     node = serializers.CharField()
-    kind = serializers.CharField(help_text="Actuator motion kind: slide or hinge.")
+    kind = choice_field(ACTUATOR_KIND_CHOICES)  # slide or hinge
     axis = serializers.CharField(help_text="Local motion axis: x, y, or z.")
     travel_m = serializers.FloatField(required=False)
     compartment_id = serializers.CharField(allow_null=True, required=False)
@@ -126,7 +132,7 @@ class StationStorageLayoutSerializer(serializers.Serializer):
     version = serializers.IntegerField()
     revision = serializers.CharField()
     visual_model_id = serializers.IntegerField(allow_null=True)
-    spec_source = serializers.CharField(help_text="Origin of the compartment spec: visual_model or fallback.")
+    spec_source = choice_field(SPEC_SOURCE_CHOICES)  # visual_model or fallback
     compartments = StorageCompartmentSerializer(many=True)
     actuators = StorageActuatorSerializer(many=True)
     items = StorageLayoutItemSerializer(many=True)
@@ -148,11 +154,16 @@ class StationStorageLayoutAPIView(CommandAPIView):
         not_found=ResponseContract.not_found(),
         validation_error=ResponseContract.problem(422),
     )
-    put_contract = operation(
-        "StationStorageLayoutSave",
-        StationStorageLayoutSerializer,
+    put_contract = OperationContract(
         request=StorageLayoutWriteSerializer,
-        forbidden=True,
+        success=ResponseContract.success("StationStorageLayoutSave", StationStorageLayoutSerializer),
+        parameters=[IF_MATCH],
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+        precondition_failed=ResponseContract.problem(412),
+        validation_error=ResponseContract.problem(422),
     )
 
     def _layout_response(self, layout):
@@ -175,6 +186,16 @@ class StationStorageLayoutAPIView(CommandAPIView):
     def handle_put(self, request, station_id):
         if request.query_params:
             raise InvalidQuery("This endpoint accepts no query parameters.")
+        if_match = request.headers.get("If-Match")
+        if if_match is not None:
+            # CON-1: an optional If-Match must name the layout as it stands; the body version stays the race guard.
+            current = self._layout_response(get_station_storage_layout(station_id=station_id))
+            if not etag_matches(if_match, current["ETag"]):
+                return self.respond_problem(
+                    "precondition_failed",
+                    code="precondition_failed",
+                    detail="The storage layout changed since you read it. Read it again and retry.",
+                )
         if (
             isinstance(request.data, dict)
             and isinstance(request.data.get("items"), list)

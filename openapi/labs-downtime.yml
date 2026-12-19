@@ -106,6 +106,14 @@ paths:
       operationId: labs_downtimes_create
       description: Coordinators and administrators (``LAB_OPERATIONS_ACCESS``), like
         every other resource write.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: 'Optional UUID. A retry with the same key and body within 24
+          hours returns the first answer with Idempotency-Replayed: true; the same
+          key with another body is 422 idempotency_key_reuse.'
       tags:
       - Downtime
       requestBody:

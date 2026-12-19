@@ -57,7 +57,9 @@ def test_history_rows_name_the_actor(client, coordinator, room, station, kind):
         "username": coordinator.username,
         "display_name": "Coord",
     }
-    assert set(rows[0]) == {"id", kind, "status", "metadata", "actor", "created_at"}
+    # REL-6: the parent is named by its id field.
+    assert set(rows[0]) == {"id", f"{kind}_id", "status", "metadata", "actor", "created_at"}
+    assert rows[0][f"{kind}_id"] == resource.pk
 
 
 @pytest.mark.django_db
