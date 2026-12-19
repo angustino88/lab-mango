@@ -31,8 +31,10 @@ class TestAdminReadsAreAdminOnly:
         assert admin_client.get(path).status_code == 200
 
     def test_option_lists_stay_open_to_requesters(self, service_desk_setup, requester_client):
-        for path in ("categories", "priorities", "statuses", "teams", "labels"):
+        for path in ("categories", "priorities", "statuses", "teams"):
             assert requester_client.get(f"/api/service-desk/{path}/options").status_code == 200
+        # Labels are a large lookup and need a search (OPT-11, audit F25).
+        assert requester_client.get("/api/service-desk/labels/options", {"q": "a"}).status_code == 200
 
 
 @pytest.mark.django_db

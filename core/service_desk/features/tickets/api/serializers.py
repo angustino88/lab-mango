@@ -62,7 +62,9 @@ from core.service_desk.models.transition import TicketStatusTransition
 #: ENU-1 labels for values that only exist as code enums.
 ROLE_CHOICES = [(role.value, role.value.capitalize()) for role in ServiceDeskRole]
 BADGE_CHOICES = [(badge.value, badge.value.capitalize()) for badge in ResourceChangeBadge if badge.value]
-SLA_STATE_CHOICES = [(value, "No SLA" if value == SlaState.NONE.value else label) for value, label in SlaState.choices()]
+SLA_STATE_CHOICES = [
+    (value, "No SLA" if value == SlaState.NONE.value else label) for value, label in SlaState.choices()
+]
 
 
 class ServiceDeskPeopleOptionsQuerySerializer(OptionsQueryMixin):

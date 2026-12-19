@@ -689,6 +689,8 @@ class LabelOptionsAPIView(OptionsAPIView):
 
     query_serializer = OptionsQueryMixin
     size_class = SizeClass.LARGE
+    # OPT-11: a large lookup needs a search or the ids already chosen (audit F25).
+    required_any = ("q", "include_ids")
     owner = "tickets"
     schema_tags = ("Service Desk",)
 
