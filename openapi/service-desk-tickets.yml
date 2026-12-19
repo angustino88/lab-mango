@@ -49,12 +49,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminCannedResponseCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminCannedResponseCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminCannedResponseCreate'
         required: true
       security:
       - jwtAuth: []
@@ -114,10 +108,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
       security:
@@ -242,10 +233,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
       security:
@@ -334,12 +322,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminTransitionCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminTransitionCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminTransitionCreate'
         required: true
       security:
       - jwtAuth: []
@@ -399,10 +381,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
       security:
@@ -541,6 +520,14 @@ paths:
       operationId: service_desk_canned_responses_retrieve
       description: Canned responses the calling agent may use; ``?ticket=KEY`` renders
         the placeholders.
+      parameters:
+      - in: query
+        name: ticket
+        schema:
+          type: string
+          maxLength: 32
+          minLength: 1
+        description: Ticket key; fills each response's placeholders for that ticket.
       tags:
       - Service Desk
       security:
@@ -566,6 +553,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '400':
           content:
             application/json:
               schema:
@@ -615,12 +608,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AdminCategoryCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminCategoryCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AdminCategoryCreate'
         required: true
@@ -682,10 +669,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
       security:
@@ -865,12 +849,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminLabelCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminLabelCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminLabelCreate'
         required: true
       security:
       - jwtAuth: []
@@ -930,10 +908,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminLabelUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminLabelUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminLabelUpdate'
       security:
@@ -1174,12 +1149,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminPriorityCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminPriorityCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminPriorityCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1239,10 +1208,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
       security:
@@ -1469,12 +1435,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminStatusCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminStatusCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminStatusCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1534,10 +1494,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminStatusUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminStatusUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminStatusUpdate'
       security:
@@ -1698,12 +1655,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminTeamCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminTeamCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminTeamCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1763,10 +1714,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTeamUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTeamUpdate'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTeamUpdate'
       security:
@@ -2161,12 +2109,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TicketCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TicketCreateRequest'
         required: true
       security:
       - jwtAuth: []
@@ -2286,10 +2228,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedTicketUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedTicketUpdateRequest'
       security:
@@ -2374,12 +2313,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TicketAssignRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketAssignRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TicketAssignRequest'
         required: true
       security:
       - jwtAuth: []
@@ -2450,12 +2383,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CsatRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CsatRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CsatRequest'
         required: true
       security:
       - jwtAuth: []
@@ -2520,12 +2447,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/TicketTransitionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketTransitionRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/TicketTransitionRequest'
         required: true
@@ -2651,9 +2572,6 @@ paths:
       requestBody:
         content:
           multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AttachmentUploadRequest'
-          application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/AttachmentUploadRequest'
         required: true
@@ -2809,12 +2727,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CommentCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CommentCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CommentCreateRequest'
         required: true
       security:
       - jwtAuth: []
@@ -2883,10 +2795,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedCommentUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedCommentUpdateRequest'
-          multipart/form-data:
+          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedCommentUpdateRequest'
       security:
@@ -3030,12 +2939,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TicketLinkRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketLinkRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TicketLinkRequest'
         required: true
       security:
       - jwtAuth: []
@@ -3137,12 +3040,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LinkResourceRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LinkResourceRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LinkResourceRequest'
         required: true
       security:
       - jwtAuth: []
@@ -3187,7 +3084,8 @@ paths:
       summary: Create Service Desk Tickets Resources by Key
     delete:
       operationId: service_desk_tickets_resources_destroy_by_key
-      description: Link or unlink a Lab Mango resource on a service desk ticket.
+      description: 'Deprecated: use `DELETE /tickets/{key}/resources/{resource_type}/{resource_id}`.
+        This route still reads the target from the body or query for one release.'
       parameters:
       - in: path
         name: key
@@ -3199,6 +3097,7 @@ paths:
       security:
       - jwtAuth: []
       - cookieAuth: []
+      deprecated: true
       responses:
         '204':
           description: No response body
@@ -3233,6 +3132,55 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Delete Service Desk Tickets Resources by Key
+  /api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}:
+    delete:
+      operationId: service_desk_tickets_resources_destroy_by_key_resource_type_resource_id
+      description: Unlink one Lab Mango resource from a ticket; the link is kept as
+        history (audit F09).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: resource_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: resource_type
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Resources by Key Resource Type Resource
+        ID
   /api/service-desk/tickets/{key}/watchers:
     post:
       operationId: service_desk_tickets_watchers_create_by_key
@@ -3249,12 +3197,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/WatcherRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/WatcherRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/WatcherRequest'
       security:
@@ -3300,8 +3242,8 @@ paths:
       summary: Create Service Desk Tickets Watchers by Key
     delete:
       operationId: service_desk_tickets_watchers_destroy_by_key
-      description: Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents
-        may manage other users via ``user_id``.
+      description: 'Deprecated: use `DELETE /tickets/{key}/watchers/{user_id}`. This
+        route still reads `user_id` from the body or query for one release.'
       parameters:
       - in: path
         name: key
@@ -3313,6 +3255,7 @@ paths:
       security:
       - jwtAuth: []
       - cookieAuth: []
+      deprecated: true
       responses:
         '204':
           description: No response body
@@ -3347,6 +3290,49 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
       summary: Delete Service Desk Tickets Watchers by Key
+  /api/service-desk/tickets/{key}/watchers/{user_id}:
+    delete:
+      operationId: service_desk_tickets_watchers_destroy_by_key_user_id
+      description: Stop one user watching a ticket. Requesters may remove only themselves
+        (audit F09).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+      summary: Delete Service Desk Tickets Watchers by Key User ID
   /api/service-desk/tickets/{key}/work-logs:
     get:
       operationId: service_desk_tickets_work_logs_retrieve_by_key

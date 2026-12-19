@@ -703,6 +703,12 @@ class CsatRequestSerializer(serializers.Serializer):
     comment = serializers.CharField(required=False, allow_blank=True, default="")
 
 
+class CannedResponseListQuerySerializer(serializers.Serializer):
+    ticket = serializers.CharField(
+        required=False, max_length=32, help_text="Ticket key; fills each response's placeholders for that ticket."
+    )
+
+
 class QueueStatsQuerySerializer(serializers.Serializer):
     days = serializers.IntegerField(required=False, min_value=1, max_value=365, default=30)
 

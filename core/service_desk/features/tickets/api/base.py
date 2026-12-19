@@ -1,8 +1,8 @@
 """Base classes and operation contract helpers for Service Desk API views."""
 
 import json
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Callable, Mapping
+from typing import Any, ClassVar
 from uuid import UUID
 
 from drf_api_contracts import OperationContract, ResponseContract
@@ -15,6 +15,8 @@ from rest_framework.response import Response
 from core.common.api.api_views import AppListAPIView
 from core.common.api.command_views import CommandAPIView
 from core.common.api.operations import operation as common_operation
+from core.common.api.strict_json import StrictObjectJSONParser
+from core.common.domain.errors import BadRequest, DetailMessage, InvalidQuery
 from core.service_desk.exceptions import ConcurrencyConflictError, TicketPreconditionFailedError
 from core.service_desk.features.tickets.api.permissions import IsServiceDeskRequester
 from core.service_desk.features.tickets.application.idempotent_create import (
@@ -50,12 +52,24 @@ IDEMPOTENCY_KEY = OpenApiParameter(
 IDEMPOTENCY_REPLAYED = OpenApiParameter("Idempotency-Replayed", bool, OpenApiParameter.HEADER, response=[201])
 
 
+class MergePatchJSONParser(StrictObjectJSONParser):
+    """``PATCH`` bodies may also be sent as JSON Merge Patch (WRT-3), with the same strict parsing."""
+
+    media_type = "application/merge-patch+json"
+
+
+#: Every JSON write parses strictly: UTF-8 objects only, no duplicate keys, no NaN, bounded depth (audit F12).
+JSON_PARSERS = [StrictObjectJSONParser, MergePatchJSONParser]
+_BODYLESS_METHODS = frozenset({"GET", "HEAD", "DELETE"})
+
+
 def operation(
     name: str = "", payload: Any = None, *, query: Any = None, many: bool = False, **kwargs: Any
 ) -> OperationContract:
     """Service Desk contract: documents 403, and a list is paginated only when it has a query serializer."""
     kwargs.setdefault("forbidden", True)
-    return common_operation(name, payload, query=query, many=many, paginated=many and query is not None, **kwargs)
+    paginated = kwargs.pop("paginated", many and query is not None)
+    return common_operation(name, payload, query=query, many=many, paginated=paginated, **kwargs)
 
 
 def versioned_operation(*args: Any, precondition_required: bool = True, **kwargs: Any) -> OperationContract:
@@ -103,6 +117,57 @@ class ServiceDeskAPIView(AppListAPIView, CommandAPIView):
 
     permission_classes = [IsServiceDeskRequester]
     schema_tags = ("Service Desk",)
+    parser_classes = JSON_PARSERS
+    #: Query keys a method reads without a query serializer. Only deprecated routes use it.
+    legacy_query_params: ClassVar[Mapping[str, frozenset[str]]] = {}
+    #: ``GET``/``DELETE`` methods that still read a body for one release. Only deprecated routes use it.
+    legacy_body_methods: ClassVar[frozenset[str]] = frozenset()
+
+    def get_parsers(self) -> list[Any]:
+        """JSON Merge Patch is a ``PATCH`` media type only (WRT-3)."""
+        parsers = super().get_parsers()
+        method = getattr(getattr(self, "request", None), "method", None)
+        if method != "PATCH":
+            parsers = [parser for parser in parsers if not isinstance(parser, MergePatchJSONParser)]
+        return parsers
+
+    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:
+        super().initial(request, *args, **kwargs)
+        self._refuse_unknown_query(request)
+        self._refuse_unexpected_body(request)
+
+    def _refuse_unknown_query(self, request: Request) -> None:
+        """Query parameters are allowlisted per operation, on reads and writes alike (QRY-1, audit F13)."""
+        method = request.method.lower()
+        contract = getattr(type(self), f"{method}_contract", None)
+        if contract is None:
+            return
+        allowed = set(self.legacy_query_params.get(method, ()))
+        if contract.query is not None:
+            allowed |= set(contract.query().fields)
+        if contract.responses.success.is_paginated:
+            allowed |= {"page", "page_size"}
+        unknown = sorted(set(request.query_params) - allowed)
+        if unknown:
+            raise InvalidQuery(
+                "Unknown query parameter.",
+                details={name: DetailMessage("Unknown query parameter.", "invalid_query") for name in unknown},
+            )
+
+    def _refuse_unexpected_body(self, request: Request) -> None:
+        """``GET`` and ``DELETE`` take their target from the path and carry no body (MTH-1, audit F09)."""
+        if request.method not in _BODYLESS_METHODS or request.method.lower() in self.legacy_body_methods:
+            return
+        try:
+            length = int(request.META.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            length = 0
+        if length > 0 or request.META.get("HTTP_TRANSFER_ENCODING"):
+            raise BadRequest(
+                f"A {request.method} request carries no body.",
+                code="unexpected_body",
+                details={"$": DetailMessage("Send the target in the path.", "unexpected_body")},
+            )
 
     def versioned_write(
         self,

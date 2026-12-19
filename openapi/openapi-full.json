@@ -49215,16 +49215,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminCannedResponseCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCannedResponseCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCannedResponseCreate"
-              }
             }
           },
           "required": true
@@ -49326,12 +49316,7 @@
                 "$ref": "#/components/schemas/PatchedAdminCannedResponseUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminCannedResponseUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminCannedResponseUpdate"
               }
@@ -49544,12 +49529,7 @@
                 "$ref": "#/components/schemas/PatchedAdminSettingsUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminSettingsUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminSettingsUpdate"
               }
@@ -49700,16 +49680,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminTransitionCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTransitionCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTransitionCreate"
-              }
             }
           },
           "required": true
@@ -49811,12 +49781,7 @@
                 "$ref": "#/components/schemas/PatchedAdminTransitionUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminTransitionUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminTransitionUpdate"
               }
@@ -50052,6 +50017,18 @@
       "get": {
         "operationId": "service_desk_canned_responses_retrieve",
         "description": "Canned responses the calling agent may use; ``?ticket=KEY`` renders the placeholders.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ticket",
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "minLength": 1
+            },
+            "description": "Ticket key; fills each response's placeholders for that ticket."
+          }
+        ],
         "tags": [
           "Service Desk"
         ],
@@ -50095,6 +50072,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -50176,16 +50163,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCategoryCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCategoryCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AdminCategoryCreate"
               }
@@ -50290,12 +50267,7 @@
                 "$ref": "#/components/schemas/PatchedAdminCategoryUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminCategoryUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminCategoryUpdate"
               }
@@ -50589,16 +50561,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminLabelCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminLabelCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminLabelCreate"
-              }
             }
           },
           "required": true
@@ -50700,12 +50662,7 @@
                 "$ref": "#/components/schemas/PatchedAdminLabelUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminLabelUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminLabelUpdate"
               }
@@ -51089,16 +51046,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminPriorityCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminPriorityCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminPriorityCreate"
-              }
             }
           },
           "required": true
@@ -51200,12 +51147,7 @@
                 "$ref": "#/components/schemas/PatchedAdminPriorityUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminPriorityUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminPriorityUpdate"
               }
@@ -51577,16 +51519,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminStatusCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminStatusCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminStatusCreate"
-              }
             }
           },
           "required": true
@@ -51688,12 +51620,7 @@
                 "$ref": "#/components/schemas/PatchedAdminStatusUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminStatusUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminStatusUpdate"
               }
@@ -51941,16 +51868,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminTeamCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTeamCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTeamCreate"
-              }
             }
           },
           "required": true
@@ -52052,12 +51969,7 @@
                 "$ref": "#/components/schemas/PatchedAdminTeamUpdate"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminTeamUpdate"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminTeamUpdate"
               }
@@ -52673,16 +52585,6 @@
               "schema": {
                 "$ref": "#/components/schemas/TicketCreateRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketCreateRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketCreateRequest"
-              }
             }
           },
           "required": true
@@ -52881,12 +52783,7 @@
                 "$ref": "#/components/schemas/PatchedTicketUpdateRequest"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedTicketUpdateRequest"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedTicketUpdateRequest"
               }
@@ -53025,16 +52922,6 @@
               "schema": {
                 "$ref": "#/components/schemas/TicketAssignRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketAssignRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketAssignRequest"
-              }
             }
           },
           "required": true
@@ -53153,16 +53040,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CsatRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CsatRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CsatRequest"
-              }
             }
           },
           "required": true
@@ -53268,16 +53145,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketTransitionRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketTransitionRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/TicketTransitionRequest"
               }
@@ -53485,11 +53352,6 @@
         "requestBody": {
           "content": {
             "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AttachmentUploadRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
               "schema": {
                 "$ref": "#/components/schemas/AttachmentUploadRequest"
               }
@@ -53748,16 +53610,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CommentCreateRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CommentCreateRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CommentCreateRequest"
-              }
             }
           },
           "required": true
@@ -53874,12 +53726,7 @@
                 "$ref": "#/components/schemas/PatchedCommentUpdateRequest"
               }
             },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedCommentUpdateRequest"
-              }
-            },
-            "multipart/form-data": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedCommentUpdateRequest"
               }
@@ -54119,16 +53966,6 @@
               "schema": {
                 "$ref": "#/components/schemas/TicketLinkRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketLinkRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketLinkRequest"
-              }
             }
           },
           "required": true
@@ -54300,16 +54137,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LinkResourceRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkResourceRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkResourceRequest"
-              }
             }
           },
           "required": true
@@ -54388,7 +54215,7 @@
       },
       "delete": {
         "operationId": "service_desk_tickets_resources_destroy_by_key",
-        "description": "Link or unlink a Lab Mango resource on a service desk ticket.",
+        "description": "Deprecated: use `DELETE /tickets/{key}/resources/{resource_type}/{resource_id}`. This route still reads the target from the body or query for one release.",
         "parameters": [
           {
             "in": "path",
@@ -54410,6 +54237,7 @@
             "cookieAuth": []
           }
         ],
+        "deprecated": true,
         "responses": {
           "204": {
             "description": "No response body"
@@ -54468,6 +54296,85 @@
         "summary": "Delete Service Desk Tickets Resources by Key"
       }
     },
+    "/api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}": {
+      "delete": {
+        "operationId": "service_desk_tickets_resources_destroy_by_key_resource_type_resource_id",
+        "description": "Unlink one Lab Mango resource from a ticket; the link is kept as history (audit F09).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "resource_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "resource_type",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Service Desk Tickets Resources by Key Resource Type Resource ID"
+      }
+    },
     "/api/service-desk/tickets/{key}/watchers": {
       "post": {
         "operationId": "service_desk_tickets_watchers_create_by_key",
@@ -54488,16 +54395,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WatcherRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/WatcherRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/WatcherRequest"
               }
@@ -54578,7 +54475,7 @@
       },
       "delete": {
         "operationId": "service_desk_tickets_watchers_destroy_by_key",
-        "description": "Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``.",
+        "description": "Deprecated: use `DELETE /tickets/{key}/watchers/{user_id}`. This route still reads `user_id` from the body or query for one release.",
         "parameters": [
           {
             "in": "path",
@@ -54600,6 +54497,7 @@
             "cookieAuth": []
           }
         ],
+        "deprecated": true,
         "responses": {
           "204": {
             "description": "No response body"
@@ -54656,6 +54554,77 @@
           }
         },
         "summary": "Delete Service Desk Tickets Watchers by Key"
+      }
+    },
+    "/api/service-desk/tickets/{key}/watchers/{user_id}": {
+      "delete": {
+        "operationId": "service_desk_tickets_watchers_destroy_by_key_user_id",
+        "description": "Stop one user watching a ticket. Requesters may remove only themselves (audit F09).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Delete Service Desk Tickets Watchers by Key User ID"
       }
     },
     "/api/service-desk/tickets/{key}/work-logs": {

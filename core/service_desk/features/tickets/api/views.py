@@ -8,7 +8,7 @@ from django.http import FileResponse, HttpResponse
 from drf_api_contracts import ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -51,6 +51,7 @@ from core.service_desk.features.tickets.api.serializers import (
     AdminTransitionCreateSerializer,
     AdminTransitionUpdateSerializer,
     AttachmentUploadRequestSerializer,
+    CannedResponseListQuerySerializer,
     CannedResponseSerializer,
     CategorySerializer,
     CommentCreateRequestSerializer,
@@ -354,8 +355,20 @@ class TicketTransitionAPIView(ServiceDeskAPIView):
         )
 
 
+@extend_schema_view(
+    delete=extend_schema(
+        deprecated=True,
+        description=(
+            "Deprecated: use `DELETE /tickets/{key}/resources/{resource_type}/{resource_id}`. This route still reads "
+            "the target from the body or query for one release."
+        ),
+    )
+)
 class TicketResourceLinkAPIView(ServiceDeskAPIView):
     """Link or unlink a Lab Mango resource on a service desk ticket."""
+
+    legacy_query_params = {"delete": frozenset({"resource_type", "resource_id", "reason"})}
+    legacy_body_methods = frozenset({"delete"})
 
     post_contract = operation(
         "TicketResourceLinkCreate",
@@ -482,7 +495,7 @@ def _typed_upload_fields(data: Any) -> dict[str, Any]:
 class TicketAttachmentListCreateAPIView(ServiceDeskAPIView):
     """Upload a file attachment to a ticket."""
 
-    parser_classes = [MultiPartParser, FormParser]
+    parser_classes = [MultiPartParser]  # uploads are multipart only (request standard, Content-Type)
     post_contract = keyed_operation(
         "TicketAttachmentCreate",
         TicketAttachmentSerializer,
@@ -578,6 +591,8 @@ class TicketActivityListAPIView(ServiceDeskAPIView):
     """Read the immutable audit trail of a service desk ticket."""
 
     get_contract = operation("TicketActivityList", TicketActivitySerializer, many=True)
+    # The web app already sends ``page``; the list gets real paging in the response-shape batch (audit F14).
+    legacy_query_params = {"get": frozenset({"page", "page_size"})}
 
     def handle_get(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         ticket = get_ticket_by_key(key, viewer=request.user)
@@ -682,8 +697,20 @@ class LabelOptionsAPIView(OptionsAPIView):
 # ---------------------------------------------------------------------------
 
 
+@extend_schema_view(
+    delete=extend_schema(
+        deprecated=True,
+        description=(
+            "Deprecated: use `DELETE /tickets/{key}/watchers/{user_id}`. This route still reads `user_id` from the "
+            "body or query for one release."
+        ),
+    )
+)
 class TicketWatcherAPIView(ServiceDeskAPIView):
     """Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``."""
+
+    legacy_query_params = {"delete": frozenset({"user_id"})}
+    legacy_body_methods = frozenset({"delete"})
 
     post_contract = operation("TicketWatcherAdd", WatcherSerializer, request=WatcherRequestSerializer, created=True)
     delete_contract = operation(delete=True, request=WatcherRequestSerializer)
@@ -710,6 +737,28 @@ class TicketWatcherAPIView(ServiceDeskAPIView):
             return error
         cmd = WatcherInput(ticket_key=key, user_id=serializer.validated_data.get("user_id"))
         return self._execute(lambda: remove_watcher(cmd, actor=request.user), delete=True)
+
+
+class TicketWatcherDetailAPIView(ServiceDeskAPIView):
+    """Stop one user watching a ticket. Requesters may remove only themselves (audit F09)."""
+
+    delete_contract = operation(delete=True)
+
+    def handle_delete(self, request: Request, key: str, user_id: int, *args: Any, **kwargs: Any) -> Response:
+        cmd = WatcherInput(ticket_key=key, user_id=user_id)
+        return self._execute(lambda: remove_watcher(cmd, actor=request.user), delete=True)
+
+
+class TicketResourceLinkDetailAPIView(ServiceDeskAPIView):
+    """Unlink one Lab Mango resource from a ticket; the link is kept as history (audit F09)."""
+
+    delete_contract = operation(delete=True)
+
+    def handle_delete(
+        self, request: Request, key: str, resource_type: str, resource_id: str, *args: Any, **kwargs: Any
+    ) -> Response:
+        cmd = UnlinkResourceInput(ticket_key=key, resource_type=resource_type, resource_id=resource_id, reason="")
+        return self._execute(lambda: unlink_resource(cmd, actor=request.user), delete=True)
 
 
 class TicketLinkListCreateAPIView(ServiceDeskAPIView):
@@ -788,11 +837,20 @@ class CannedResponseListAPIView(ServiceDeskAPIView):
 
     permission_classes = [IsServiceDeskAgent]
 
-    get_contract = operation("CannedResponseList", CannedResponseSerializer, many=True)
+    get_contract = operation(
+        "CannedResponseList",
+        CannedResponseSerializer,
+        query=CannedResponseListQuerySerializer,
+        many=True,
+        paginated=False,
+    )
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         responses = list_canned_responses_for(request.user)
-        ticket_key = request.query_params.get("ticket")
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        ticket_key = query.get("ticket")
         data = CannedResponseSerializer(responses, many=True).data
         if ticket_key:
             ticket = get_ticket_by_key(ticket_key, viewer=request.user)

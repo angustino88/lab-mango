@@ -15,7 +15,7 @@ from core.common.api.strict_json import StrictObjectJSONParser
 from core.common.api.summary_serializers import UserReferenceSerializer, embedded_resource, user_display_name
 from core.common.domain.errors import BadRequest
 from core.service_desk.exceptions import RecordNotFoundError
-from core.service_desk.features.tickets.api.base import ServiceDeskAPIView, operation
+from core.service_desk.features.tickets.api.base import MergePatchJSONParser, ServiceDeskAPIView, operation
 from core.service_desk.features.tickets.application.policies import can_manage_work_log
 from core.service_desk.features.tickets.application.shared import get_ticket_for_actor
 from core.service_desk.features.tickets.application.work_logs import (
@@ -84,10 +84,6 @@ class WorkLogRequestSerializer(serializers.Serializer):
         if not isinstance(self.initial_data["description"], str):
             raise serializers.ValidationError("Enter text.", code="invalid_type")
         return value
-
-
-class MergePatchJSONParser(StrictObjectJSONParser):
-    media_type = "application/merge-patch+json"
 
 
 IDEMPOTENCY_KEY = OpenApiParameter(

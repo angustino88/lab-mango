@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 677,
+  "total_endpoints": 679,
   "generated_at": "2026-12-19",
   "endpoints": [
     {
@@ -186994,9 +186994,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -187395,8 +187393,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -188259,8 +188256,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -188987,9 +188983,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -189399,8 +189393,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -190268,7 +190261,19 @@
       "tags": [
         "Service Desk"
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "ticket",
+          "in": "query",
+          "required": false,
+          "description": "Ticket key; fills each response's placeholders for that ticket.",
+          "schema": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1
+          }
+        }
+      ],
       "request_body": null,
       "responses": {
         "200": {
@@ -190455,6 +190460,59 @@
           }
         },
         "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "400": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -190783,9 +190841,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -191419,8 +191475,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -192245,9 +192300,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -192818,8 +192871,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -193847,9 +193899,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -194517,8 +194567,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -195659,9 +195708,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -196328,8 +196375,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -197017,9 +197063,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -197656,8 +197700,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -199126,9 +199169,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -201195,8 +201236,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -202204,9 +202244,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -203059,9 +203097,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -203870,9 +203906,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -205082,8 +205116,7 @@
       "request_body": {
         "content_type": "multipart/form-data",
         "supported_content_types": [
-          "multipart/form-data",
-          "application/x-www-form-urlencoded"
+          "multipart/form-data"
         ],
         "required": true,
         "description": "",
@@ -205962,9 +205995,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -206369,8 +206400,7 @@
         "content_type": "application/json",
         "supported_content_types": [
           "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/merge-patch+json"
         ],
         "required": false,
         "description": "",
@@ -207207,9 +207237,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -207803,9 +207831,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -208211,7 +208237,7 @@
       "method": "DELETE",
       "operation_id": "service_desk_tickets_resources_destroy_by_key",
       "summary": "Delete Service Desk Tickets Resources by Key",
-      "description": "Link or unlink a Lab Mango resource on a service desk ticket.",
+      "description": "Deprecated: use `DELETE /tickets/{key}/resources/{resource_type}/{resource_id}`. This route still reads the target from the body or query for one release.",
       "tags": [
         "Service Desk"
       ],
@@ -208502,6 +208528,213 @@
       }
     },
     {
+      "endpoint": "/api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}",
+      "method": "DELETE",
+      "operation_id": "service_desk_tickets_resources_destroy_by_key_resource_type_resource_id",
+      "summary": "Delete Service Desk Tickets Resources by Key Resource Type Resource ID",
+      "description": "Unlink one Lab Mango resource from a ticket; the link is kept as history (audit F09).",
+      "tags": [
+        "Service Desk"
+      ],
+      "parameters": [
+        {
+          "name": "key",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "resource_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "resource_type",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "204": {
+          "description": "No response body",
+          "content_type": null,
+          "schema": null,
+          "example_payload": null
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/service-desk/tickets/{key}/watchers",
       "method": "POST",
       "operation_id": "service_desk_tickets_watchers_create_by_key",
@@ -208524,9 +208757,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -208859,7 +209090,7 @@
       "method": "DELETE",
       "operation_id": "service_desk_tickets_watchers_destroy_by_key",
       "summary": "Delete Service Desk Tickets Watchers by Key",
-      "description": "Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``.",
+      "description": "Deprecated: use `DELETE /tickets/{key}/watchers/{user_id}`. This route still reads `user_id` from the body or query for one release.",
       "tags": [
         "Service Desk"
       ],
@@ -209095,6 +209326,204 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/service-desk/tickets/{key}/watchers/{user_id}",
+      "method": "DELETE",
+      "operation_id": "service_desk_tickets_watchers_destroy_by_key_user_id",
+      "summary": "Delete Service Desk Tickets Watchers by Key User ID",
+      "description": "Stop one user watching a ticket. Requesters may remove only themselves (audit F09).",
+      "tags": [
+        "Service Desk"
+      ],
+      "parameters": [
+        {
+          "name": "key",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "user_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "204": {
+          "description": "No response body",
+          "content_type": null,
+          "schema": null,
+          "example_payload": null
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
           "description": "",
           "content_type": "application/json",
           "schema": {
