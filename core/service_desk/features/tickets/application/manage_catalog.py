@@ -93,10 +93,11 @@ def create_team(command: CreateTeamInput, *, actor: Any) -> ServiceDeskTeam:
 
 def update_team(command: UpdateTeamInput, *, actor: Any) -> ServiceDeskTeam:
     _require_admin(actor)
-    team = ServiceDeskTeam.objects.filter(pk=command.team_id).first()
-    if not team:
-        raise RecordNotFoundError(f"Team {command.team_id} not found.")
     with transaction.atomic():
+        # Same lock as automatic assignment, so saving the team never writes back a stale round-robin cursor.
+        team = ServiceDeskTeam.objects.select_for_update(no_key=True, of=("self",)).filter(pk=command.team_id).first()
+        if not team:
+            raise RecordNotFoundError(f"Team {command.team_id} not found.")
         if command.name is not None:
             team.name = command.name
         if command.code is not None:

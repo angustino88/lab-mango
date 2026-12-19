@@ -31,6 +31,7 @@ class ServiceDeskTeam(models.Model):
         max_length=20,
         choices=ASSIGNMENT_STRATEGY_CHOICES,
         default=AssignmentStrategy.MANUAL.value,
+        db_default=AssignmentStrategy.MANUAL.value,  # rows inserted by the previous app version during rollout
         help_text="How new unassigned tickets routed to this team get an assignee among its members.",
     )
     max_open_tickets_per_member = models.PositiveIntegerField(

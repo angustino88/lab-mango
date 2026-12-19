@@ -21,6 +21,7 @@ class Migration(migrations.Migration):
                     ("round_robin", "Round Robin"),
                     ("load_balanced", "Load Balanced"),
                 ],
+                db_default="manual",
                 default="manual",
                 help_text="How new unassigned tickets routed to this team get an assignee among its members.",
                 max_length=20,

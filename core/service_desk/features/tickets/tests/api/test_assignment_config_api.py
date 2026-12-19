@@ -57,6 +57,13 @@ class TestTeamAssignmentSettings:
         assert "error" in res.json()
         assert not ServiceDeskTeam.objects.filter(name="X").exists()
 
+    def test_patch_null_strategy_is_rejected(self, service_desk_setup, admin_client):
+        team_id = admin_client.post(TEAMS, {"name": "Lab Ops"}, format="json").json()["data"]["id"]
+        res = admin_client.patch(f"{TEAMS}/{team_id}", {"assignment_strategy": None}, format="json")
+        assert res.status_code in (400, 422)
+        assert "error" in res.json()
+        assert ServiceDeskTeam.objects.get(pk=team_id).assignment_strategy == "manual"
+
     def test_agent_cannot_change_assignment_settings(self, service_desk_setup, admin_client, agent_client):
         team_id = admin_client.post(TEAMS, {"name": "Lab Ops"}, format="json").json()["data"]["id"]
         res = agent_client.patch(f"{TEAMS}/{team_id}", {"assignment_strategy": "round_robin"}, format="json")
@@ -98,11 +105,25 @@ class TestCategoryDelegate:
         assert res.status_code == 404
         assert res.json()["error"]["code"] == "not_found"
 
-    def test_category_list_query_count_does_not_grow_with_delegates(
-        self, service_desk_setup, admin_client, agent_user, django_assert_max_num_queries
-    ):
-        for n in range(3):
-            TicketCategory.objects.create(name=f"C{n}", default_assignee=agent_user)
-        with django_assert_max_num_queries(8):
-            res = admin_client.get(CATEGORIES)
-        assert res.status_code == 200
+    def test_category_list_query_count_does_not_grow_with_delegates(self, service_desk_setup, admin_client):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from core.service_desk.tests.conftest import _grant_labs_role
+        from tests.factories import UserFactory
+
+        def add_categories(start: int, count: int) -> None:
+            for n in range(start, start + count):
+                delegate = UserFactory(username=f"delegate{n}")
+                _grant_labs_role(delegate, "coord", 410001)
+                TicketCategory.objects.create(name=f"C{n}", default_assignee=delegate)
+
+        def list_queries() -> int:
+            with CaptureQueriesContext(connection) as ctx:
+                assert admin_client.get(CATEGORIES).status_code == 200
+            return len(ctx.captured_queries)
+
+        add_categories(0, 2)
+        few = list_queries()
+        add_categories(2, 4)
+        assert list_queries() == few

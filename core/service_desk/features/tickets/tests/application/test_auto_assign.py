@@ -160,6 +160,19 @@ class TestRoundRobin:
 
         assert _new(service_desk_setup, requester_user).assignee_id == c.pk
 
+    def test_strategy_is_read_from_the_locked_row(self, service_desk_setup, requester_user):
+        a = _agent("op_a")
+        team = _route(service_desk_setup, _team([a])).default_team
+        # Another transaction switched the team to manual after this category (and its team) was loaded.
+        ServiceDeskTeam.objects.filter(pk=team.pk).update(assignment_strategy=AssignmentStrategy.MANUAL.value)
+
+        from core.service_desk.features.tickets.application.auto_assign import pick_auto_assignee
+
+        assert (
+            pick_auto_assignee(category=service_desk_setup["category"], team=team, requester_id=requester_user.pk)
+            is None
+        )
+
     def test_inactive_team_is_not_used(self, service_desk_setup, requester_user):
         a = _agent("op_a")
         team = _team([a])
@@ -194,11 +207,13 @@ class TestLoadBalancedAndCap:
         assert _new(service_desk_setup, requester_user).assignee_id == b.pk
         assert _new(service_desk_setup, requester_user).assignee_id == a.pk
 
-    def test_cap_skips_full_members(self, service_desk_setup, requester_user):
+    def test_cap_skips_full_members(self, service_desk_setup, requester_user, agent_user):
         a, b = _agent("op_a"), _agent("op_b")
+        held = _new(service_desk_setup, agent_user, assignee_id=a.pk)  # a already holds 1 open ticket
+        assert held.assignee_id == a.pk
         _route(service_desk_setup, _team([a, b], cap=1))
 
-        assert _new(service_desk_setup, requester_user).assignee_id == a.pk
+        # Plain round robin (empty cursor) would pick a; the cap moves it to b.
         assert _new(service_desk_setup, requester_user).assignee_id == b.pk
 
     def test_everyone_at_cap_leaves_ticket_unassigned_for_the_team(self, service_desk_setup, requester_user):

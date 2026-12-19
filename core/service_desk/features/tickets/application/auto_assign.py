@@ -13,8 +13,10 @@ Order of precedence when a ticket is created without an explicit assignee:
 3. Nobody eligible: the ticket stays unassigned and the team (or every agent) is notified, as before.
 
 Race guard: :func:`pick_auto_assignee` must run inside the creating transaction. It locks the team row
-(``SELECT ... FOR UPDATE``) before reading the cursor and the open-ticket counts, so two tickets created at once
-for the same team are handed out one after the other. Lock order in ticket creation: team row, then the new
+(``SELECT ... FOR NO KEY UPDATE``, the same lock ``update_team`` takes) before reading the cursor and the open-ticket counts, so two tickets created at once
+for the same team are handed out one after the other.
+Load counts open tickets across all teams (a person's whole queue). The category delegate is not subject to the
+team's cap. Lock order in ticket creation: team row, then the new
 ticket row. The category delegate path reads only and takes no lock.
 """
 
@@ -64,14 +66,22 @@ def _rotate(ids: list[int], after: int | None) -> list[int]:
     return later + [pk for pk in ids if pk <= after]
 
 
-def _pick_from_team(team: ServiceDeskTeam, *, requester_id: int) -> AutoAssignment | None:
-    strategy = team.assignment_strategy
-    if strategy not in (AssignmentStrategy.ROUND_ROBIN, AssignmentStrategy.LOAD_BALANCED):
-        return None
+_AUTOMATIC = (AssignmentStrategy.ROUND_ROBIN, AssignmentStrategy.LOAD_BALANCED)
 
-    # Lock the team row: serializes concurrent creations for this team around the cursor and the load counts.
-    locked = ServiceDeskTeam.objects.select_for_update(of=("self",)).filter(pk=team.pk, is_active=True).first()
+
+def _pick_from_team(team: ServiceDeskTeam, *, requester_id: int) -> AutoAssignment | None:
+    if team.assignment_strategy not in _AUTOMATIC:
+        return None  # cheap exit without a lock for manual teams; re-checked on the locked row below
+
+    # Lock the team row: serializes concurrent creations (and update_team) around the cursor and the load counts.
+    # NO KEY UPDATE, so inserts that only reference the team (FK checks take KEY SHARE) are not blocked.
+    locked = (
+        ServiceDeskTeam.objects.select_for_update(no_key=True, of=("self",)).filter(pk=team.pk, is_active=True).first()
+    )
     if locked is None:
+        return None
+    strategy = locked.assignment_strategy
+    if strategy not in _AUTOMATIC:
         return None
 
     agents = users_with_permission(LabsPermission.SERVICE_DESK_HANDLE).values("pk")
