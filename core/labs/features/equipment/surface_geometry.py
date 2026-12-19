@@ -5,6 +5,8 @@ from itertools import combinations
 from math import cos, radians, sin
 from sys import float_info
 
+from core.labs.features.visual_models.public import category_size_mm
+
 DEFAULT_SURFACE_MM = (1600, 800)
 DEFAULT_FOOTPRINT_MM = (160, 100)
 # Typical sizes (width, length, height in mm) for devices whose own dimensions were never recorded,
@@ -21,6 +23,12 @@ CATEGORY_DEFAULT_DIMENSIONS_MM: dict[str, tuple[int, int, int]] = {
     "Sample": (120, 80, 20),
 }
 EPSILON_MM = 1e-7
+
+
+def _typical_size(category: str | None) -> tuple[int, int, int] | None:
+    if not category:
+        return None
+    return CATEGORY_DEFAULT_DIMENSIONS_MM.get(category) or category_size_mm(category)
 
 
 def resolve_surfaces(
@@ -136,7 +144,7 @@ def equipment_footprint(dimensions: object, category: str | None = None, model: 
         pair = _recorded_pair(source)
         if pair:
             return {"width": pair[0], "depth": pair[1]}
-    typical = CATEGORY_DEFAULT_DIMENSIONS_MM.get(category or "")
+    typical = _typical_size(category)
     width, depth = typical[:2] if typical else DEFAULT_FOOTPRINT_MM
     return {"width": width, "depth": depth}
 
@@ -189,7 +197,7 @@ def dimensions_source(dimensions: object, category: str | None = None, model: Ma
         return "recorded"
     if _recorded_pair(model):
         return "product_model"
-    return "category_typical" if (category or "") in CATEGORY_DEFAULT_DIMENSIONS_MM else "default"
+    return "category_typical" if _typical_size(category) is not None else "default"
 
 
 def equipment_height_mm(
@@ -199,7 +207,7 @@ def equipment_height_mm(
     for source in (dimensions, model):
         if isinstance(source, Mapping) and _positive(source.get("height_mm")):
             return float(source["height_mm"])
-    typical = CATEGORY_DEFAULT_DIMENSIONS_MM.get(category or "")
+    typical = _typical_size(category)
     return float(typical[2]) if typical else None
 
 
