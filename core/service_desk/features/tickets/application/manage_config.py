@@ -14,6 +14,13 @@ from core.service_desk.exceptions import (
     ServiceDeskError,
 )
 from core.service_desk.features.tickets.application.policies import can_manage_configuration
+from core.service_desk.features.tickets.application.unique_conflicts import (
+    CATEGORY_UNIQUE,
+    PRIORITY_UNIQUE,
+    STATUS_UNIQUE,
+    TRANSITION_UNIQUE,
+    unique_conflicts,
+)
 from core.service_desk.models.category import TicketCategory
 from core.service_desk.models.priority import TicketPriority
 from core.service_desk.models.settings import ServiceDeskSettings
@@ -54,6 +61,7 @@ def _resolve_team(team_id: int | None) -> ServiceDeskTeam | None:
     return team
 
 
+@unique_conflicts(CATEGORY_UNIQUE)
 def create_category(command: CreateCategoryInput, *, actor: Any) -> TicketCategory:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage categories.")
@@ -67,6 +75,7 @@ def create_category(command: CreateCategoryInput, *, actor: Any) -> TicketCatego
     )
 
 
+@unique_conflicts(CATEGORY_UNIQUE)
 def update_category(command: UpdateCategoryInput, *, actor: Any) -> TicketCategory:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage categories.")
@@ -136,6 +145,7 @@ def _validate_sla_targets(response: int | None, resolution: int | None) -> None:
         raise ServiceDeskError("The response target cannot be longer than the resolution target.")
 
 
+@unique_conflicts(PRIORITY_UNIQUE)
 def create_priority(command: CreatePriorityInput, *, actor: Any) -> TicketPriority:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage priorities.")
@@ -155,6 +165,7 @@ def create_priority(command: CreatePriorityInput, *, actor: Any) -> TicketPriori
         )
 
 
+@unique_conflicts(PRIORITY_UNIQUE)
 def update_priority(command: UpdatePriorityInput, *, actor: Any) -> TicketPriority:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage priorities.")
@@ -236,6 +247,7 @@ def validate_status_flags(system_state: str, *, is_final: bool, is_initial: bool
         raise ServiceDeskError("A 'done' status cannot pause SLA clocks.")
 
 
+@unique_conflicts(STATUS_UNIQUE)
 def create_status(command: CreateStatusInput, *, actor: Any) -> TicketStatus:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage statuses.")
@@ -260,6 +272,7 @@ def create_status(command: CreateStatusInput, *, actor: Any) -> TicketStatus:
         )
 
 
+@unique_conflicts(STATUS_UNIQUE)
 def update_status(command: UpdateStatusInput, *, actor: Any) -> TicketStatus:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage statuses.")
@@ -313,6 +326,7 @@ class UpdateTransitionInput:
     requires_resolution: bool | None = None
 
 
+@unique_conflicts(TRANSITION_UNIQUE)
 def create_transition(command: CreateTransitionInput, *, actor: Any) -> TicketStatusTransition:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage status transitions.")

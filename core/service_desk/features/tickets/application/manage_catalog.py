@@ -14,6 +14,12 @@ from core.service_desk.exceptions import (
     ServiceDeskError,
 )
 from core.service_desk.features.tickets.application.policies import can_manage_configuration, is_service_desk_agent
+from core.service_desk.features.tickets.application.unique_conflicts import (
+    CANNED_RESPONSE_UNIQUE,
+    LABEL_UNIQUE,
+    TEAM_UNIQUE,
+    unique_conflicts,
+)
 from core.service_desk.models.canned_response import CannedResponse
 from core.service_desk.models.label import TicketLabel
 from core.service_desk.models.team import ServiceDeskTeam
@@ -62,6 +68,7 @@ def _active_users(ids: tuple[int, ...]) -> list[Any]:
     return users
 
 
+@unique_conflicts(TEAM_UNIQUE)
 def create_team(command: CreateTeamInput, *, actor: Any) -> ServiceDeskTeam:
     _require_admin(actor)
     lead = None
@@ -80,6 +87,7 @@ def create_team(command: CreateTeamInput, *, actor: Any) -> ServiceDeskTeam:
     return team
 
 
+@unique_conflicts(TEAM_UNIQUE)
 def update_team(command: UpdateTeamInput, *, actor: Any) -> ServiceDeskTeam:
     _require_admin(actor)
     team = ServiceDeskTeam.objects.filter(pk=command.team_id).first()
@@ -130,6 +138,7 @@ class UpdateLabelInput:
     color_hex: str | None = None
 
 
+@unique_conflicts(LABEL_UNIQUE)
 def create_label(command: CreateLabelInput, *, actor: Any) -> TicketLabel:
     _require_admin(actor)
     if TicketLabel.objects.filter(name__iexact=command.name.strip()).exists():
@@ -137,6 +146,7 @@ def create_label(command: CreateLabelInput, *, actor: Any) -> TicketLabel:
     return TicketLabel.objects.create(name=command.name, color_hex=command.color_hex)
 
 
+@unique_conflicts(LABEL_UNIQUE)
 def update_label(command: UpdateLabelInput, *, actor: Any) -> TicketLabel:
     _require_admin(actor)
     label = TicketLabel.objects.filter(pk=command.label_id).first()
@@ -190,6 +200,7 @@ def _team_or_none(team_id: int | None) -> ServiceDeskTeam | None:
     return team
 
 
+@unique_conflicts(CANNED_RESPONSE_UNIQUE)
 def create_canned_response(command: CreateCannedResponseInput, *, actor: Any) -> CannedResponse:
     _require_admin(actor)
     return CannedResponse.objects.create(
@@ -201,6 +212,7 @@ def create_canned_response(command: CreateCannedResponseInput, *, actor: Any) ->
     )
 
 
+@unique_conflicts(CANNED_RESPONSE_UNIQUE)
 def update_canned_response(command: UpdateCannedResponseInput, *, actor: Any) -> CannedResponse:
     _require_admin(actor)
     response = CannedResponse.objects.filter(pk=command.response_id).first()

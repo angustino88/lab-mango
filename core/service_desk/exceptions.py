@@ -133,3 +133,9 @@ class CsatNotAllowedError(ServiceDeskError):
 
 class InvalidFieldValueError(ServiceDeskError):
     """Raised when a supplied field value is not one of the allowed choices."""
+
+
+class DuplicateConfigurationError(Conflict, ServiceDeskError):
+    """Raised when a catalog or configuration record would repeat a value that must be unique."""
+
+    code = "already_exists"
