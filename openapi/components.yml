@@ -15298,7 +15298,7 @@ components:
       - transaction_count
     FinancialReportItem:
       type: object
-      description: One expense row of the report (REL-15).
+      description: One expense row of the report (REL-15), from ``list_financial_report_items``.
       properties:
         id:
           type: integer
@@ -15369,6 +15369,50 @@ components:
       - start_date
       - supplier
       x-embedded-resource: true
+    FinancialReportItemListSerializersFinancialReportItemPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancialReportItem'
+      required:
+      - data
+      - meta
+    FinancialReportItemListSerializersFinancialReportItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    FinancialReportItemListSerializersFinancialReportItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPagination'
+      required:
+      - pagination
     FinancialReportPeriodBreakdown:
       type: object
       properties:
@@ -15414,17 +15458,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FinancialReportPeriodBreakdown'
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/FinancialReportItem'
       required:
       - by_billing_period
       - by_expense_type
       - by_room
       - by_status
       - currency
-      - items
       - summary
     FinancialReportRoomBreakdown:
       type: object
@@ -28051,6 +28090,50 @@ components:
           $ref: '#/components/schemas/FilterMetadata'
       required:
       - data
+    RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancialReportItem'
+      required:
+      - data
+      - meta
+    RoomFinancialReportItemListSerializersFinancialReportItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPagination'
+      required:
+      - pagination
     RoomFinancialReportSerializersFinancialReportResponseDetailResponse:
       type: object
       description: Base serializer for successful API responses.

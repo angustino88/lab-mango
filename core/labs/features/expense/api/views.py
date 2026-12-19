@@ -18,6 +18,8 @@ from core.labs.features.expense.api.serializers import (
     ExpensePaymentWriteSerializer,
     ExpenseSerializer,
     ExpenseWriteSerializer,
+    FinancialReportItemSerializer,
+    FinancialReportItemsQuerySerializer,
     FinancialReportQuerySerializer,
     FinancialReportResponseSerializer,
     RoomExpenseListQuerySerializer,
@@ -193,10 +195,58 @@ class RoomFinancialReportAPIView(ExpenseAPIView):
         return self._execute(lambda: public.get_financial_report(**params))
 
 
+class FinancialReportItemsAPIView(ExpenseAPIView):
+    """The expense rows of the financial report, a page at a time, newest start date first (audit E-08)."""
+
+    schema_tags = ("Expenses",)
+    get_contract = OperationContract(
+        query=FinancialReportItemsQuerySerializer,
+        success=ResponseContract.paginated("FinancialReportItemList", FinancialReportItemSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_get(self, request: Request, *args, **kwargs) -> Response:
+        query_data, error = self.validate_query()
+        if error is not None:
+            return error
+        params = _report_filters(query_data)
+        return self._execute(lambda: public.list_financial_report_items(**params))
+
+
+class RoomFinancialReportItemsAPIView(ExpenseAPIView):
+    """The expense rows of a room's financial report, a page at a time (audit E-08)."""
+
+    schema_tags = ("Expenses",)
+    get_contract = OperationContract(
+        query=FinancialReportItemsQuerySerializer,
+        success=ResponseContract.paginated("RoomFinancialReportItemList", FinancialReportItemSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_get(self, request: Request, room_id: int, *args, **kwargs) -> Response:
+        query_data, error = self.validate_query()
+        if error is not None:
+            return error
+        params = _report_filters(query_data)
+        params["room_id"] = room_id
+        return self._execute(lambda: public.list_financial_report_items(**params))
+
+
+def _report_filters(query_data) -> dict:
+    params = dict(query_data or {})
+    params.pop("page", None)
+    params.pop("page_size", None)
+    return params
+
+
 __all__ = [
     "ExpenseListCreateAPIView",
     "ExpensePaymentListCreateAPIView",
     "FinancialReportAPIView",
+    "FinancialReportItemsAPIView",
     "RoomExpenseListCreateAPIView",
     "RoomFinancialReportAPIView",
+    "RoomFinancialReportItemsAPIView",
 ]

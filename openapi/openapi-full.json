@@ -25151,26 +25151,46 @@
             "in": "query",
             "name": "billing_period",
             "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
           },
           {
             "in": "query",
             "name": "currency",
             "schema": {
               "type": "string",
+              "pattern": "^[A-Z]{3}$",
               "minLength": 1
             },
-            "description": "ISO 4217 code; defaults to the default currency."
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
           },
           {
             "in": "query",
             "name": "expense_type",
             "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
           },
           {
             "in": "query",
@@ -25178,7 +25198,8 @@
             "schema": {
               "type": "string",
               "format": "date"
-            }
+            },
+            "description": "Deprecated, use start_date_after. Still read for one release."
           },
           {
             "in": "query",
@@ -25214,11 +25235,34 @@
           },
           {
             "in": "query",
+            "name": "start_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date kept (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "start_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01."
+          },
+          {
+            "in": "query",
             "name": "status",
             "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
           },
           {
             "in": "query",
@@ -25226,7 +25270,8 @@
             "schema": {
               "type": "string",
               "format": "date"
-            }
+            },
+            "description": "Deprecated, use start_date_before with the next day. Inclusive; still read for one release."
           }
         ],
         "tags": [
@@ -25303,6 +25348,231 @@
           }
         },
         "summary": "Get Expenses Report"
+      }
+    },
+    "/api/labs/expenses/report/items": {
+      "get": {
+        "operationId": "labs_expenses_report_items_retrieve",
+        "description": "The expense rows of the financial report, a page at a time, newest start date first (audit E-08).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "billing_period",
+            "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "minLength": 1
+            },
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
+          },
+          {
+            "in": "query",
+            "name": "expense_type",
+            "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
+          },
+          {
+            "in": "query",
+            "name": "from_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Deprecated, use start_date_after. Still read for one release."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_kind",
+            "schema": {
+              "enum": [
+                "room",
+                "station",
+                "bench",
+                "equipment",
+                "license"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+          },
+          {
+            "in": "query",
+            "name": "room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date kept (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "start_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
+          },
+          {
+            "in": "query",
+            "name": "to_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Deprecated, use start_date_before with the next day. Inclusive; still read for one release."
+          }
+        ],
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Expenses Report Items"
       }
     },
     "/api/labs/goods-receipts": {
@@ -42271,26 +42541,46 @@
             "in": "query",
             "name": "billing_period",
             "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
           },
           {
             "in": "query",
             "name": "currency",
             "schema": {
               "type": "string",
+              "pattern": "^[A-Z]{3}$",
               "minLength": 1
             },
-            "description": "ISO 4217 code; defaults to the default currency."
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
           },
           {
             "in": "query",
             "name": "expense_type",
             "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
           },
           {
             "in": "query",
@@ -42298,7 +42588,8 @@
             "schema": {
               "type": "string",
               "format": "date"
-            }
+            },
+            "description": "Deprecated, use start_date_after. Still read for one release."
           },
           {
             "in": "query",
@@ -42342,11 +42633,34 @@
           },
           {
             "in": "query",
+            "name": "start_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date kept (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "start_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01."
+          },
+          {
+            "in": "query",
             "name": "status",
             "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
           },
           {
             "in": "query",
@@ -42354,7 +42668,8 @@
             "schema": {
               "type": "string",
               "format": "date"
-            }
+            },
+            "description": "Deprecated, use start_date_before with the next day. Inclusive; still read for one release."
           }
         ],
         "tags": [
@@ -42431,6 +42746,239 @@
           }
         },
         "summary": "Get Rooms Expenses Report by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/expenses/report/items": {
+      "get": {
+        "operationId": "labs_rooms_expenses_report_items_retrieve_by_room_id",
+        "description": "The expense rows of a room's financial report, a page at a time (audit E-08).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "billing_period",
+            "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "minLength": 1
+            },
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
+          },
+          {
+            "in": "query",
+            "name": "expense_type",
+            "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
+          },
+          {
+            "in": "query",
+            "name": "from_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Deprecated, use start_date_after. Still read for one release."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_kind",
+            "schema": {
+              "enum": [
+                "room",
+                "station",
+                "bench",
+                "equipment",
+                "license"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+          },
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date_after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date kept (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "start_date_before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
+          },
+          {
+            "in": "query",
+            "name": "to_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Deprecated, use start_date_before with the next day. Inclusive; still read for one release."
+          }
+        ],
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get Rooms Expenses Report Items by Room ID"
       }
     },
     "/api/labs/rooms/{room_id}/history": {
@@ -79748,7 +80296,7 @@
       },
       "FinancialReportItem": {
         "type": "object",
-        "description": "One expense row of the report (REL-15).",
+        "description": "One expense row of the report (REL-15), from ``list_financial_report_items``.",
         "properties": {
           "id": {
             "type": "integer"
@@ -79864,6 +80412,68 @@
         ],
         "x-embedded-resource": true
       },
+      "FinancialReportItemListSerializersFinancialReportItemPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialReportItem"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
       "FinancialReportPeriodBreakdown": {
         "type": "object",
         "properties": {
@@ -79934,12 +80544,6 @@
             "items": {
               "$ref": "#/components/schemas/FinancialReportPeriodBreakdown"
             }
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FinancialReportItem"
-            }
           }
         },
         "required": [
@@ -79948,7 +80552,6 @@
           "by_room",
           "by_status",
           "currency",
-          "items",
           "summary"
         ]
       },
@@ -96838,6 +97441,68 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialReportItem"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RoomFinancialReportSerializersFinancialReportResponseDetailResponse": {

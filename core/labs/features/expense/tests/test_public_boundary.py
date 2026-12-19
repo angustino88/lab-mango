@@ -39,6 +39,7 @@ def test_public_surface_exports_commands_queries_and_exception():
         "get_financial_report",
         "list_expense_payments",
         "list_expenses",
+        "list_financial_report_items",
         "list_room_expenses",
     }
 

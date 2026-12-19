@@ -1,6 +1,6 @@
 # ADR 003 — Reusable temporal query bounds without changing booking semantics
 
-- Status: **Proposed — not owner approved**
+- Status: **Proposed — not owner approved**, except the procurement and expense adoption below, which the repository owner approved on 2026-12-19
 - Date: 2026-11-03
 - Decision owner: repository owner (approval pending)
 - Risk: T2 (public query contract and shared API boundary)
@@ -59,6 +59,20 @@ flowchart LR
 | CMP-1–CMP-4, VER-1–VER-3, DOC-1 | **Conditional**, not certified | Parser extraction with identical accepted inputs, result sets, errors and OpenAPI is contract-neutral. The existing working-tree optional booking parameters are additive under VER-2/CMP-1 **relative to a release lacking them**, but released baseline is not verified; if already shipped, any tightening/rename/reinterpretation is breaking. Compare generated schema and observed behavior to deployed baseline before claiming non-breaking. |
 
 No schema changes are intended: regenerate OpenAPI **only in the implementation change**, never edit generated pages manually. A schema-only description change is reviewed against actual parameter acceptances and error behavior. ADR 001's documented API-key risk remains unchanged; this decision does not grant new access.
+
+### 4. Approved adoption: procurement and expense (2026-12-19)
+
+The repository owner approved these surfaces following this convention, as part of the procurement and expense API audit (findings E-23, E-25, E-33):
+
+| Surface | Parameters | Match |
+| --- | --- | --- |
+| Requisition list | `request_date_after` / `request_date_before`, `needed_by_date_after` / `needed_by_date_before` (date-only) | `date >= L` and `date < U` |
+| Outstanding lines | `needed_by_date_after` / `needed_by_date_before` (date-only) | as the list |
+| Goods receipt register | `received_at_after` / `received_at_before` (date or aware datetime) | `received_at >= L` and `received_at < U` |
+| Requisition register summary | the four date bounds of the requisition list | as the list |
+| Expense financial report and its rows | `start_date_after` / `start_date_before` (date-only) on `valid_from` | `valid_from >= L` and `valid_from < U` |
+
+For the expense report this is the legacy migration that section 1 and step 4 below call breaking. It is released together with its one client (beauty). The old inclusive `from_date` and `to_date` are still read for one release and become `start_date_after = from_date` and `start_date_before = to_date + 1 day`; sending an old and a new name for the same bound is a 400.
 
 ## Options considered
 
