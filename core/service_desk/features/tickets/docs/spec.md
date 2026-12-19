@@ -15,7 +15,7 @@ typed tickets, impact/urgency-driven priority, SLA clocks, team queues, watchers
 | Identity | `key` (`SUP-000123`, immutable, unique), `number` (PG sequence `ticket_number_seq`), `idempotency_key` |
 | Content | `subject` (200), `description`, `external_reference` (vendor RMA / legacy Jira key), `page_path` (optional relative SPA route, query/fragment stripped, PG check constraint), `client_context` (optional allowlisted diagnostics map: `browser`, `os`, `viewport`, `theme`, `app_version`, `language`) |
 | Classification | `ticket_type` (`incident`, `service_request`, `problem`, `change`, `question`, `bug`, `feature_request`, `feedback`), `source` (`web`, `email`, `phone`, `walk_in`, `api`, `system`), `impact` / `urgency` (`1` high … `3` low, optional), `category` FK (optional on create: defaults to matching active code, `general`, or first active), `priority` FK, `labels` M2M |
-| Ownership | `requester`, `created_by`, `assignee`, `team` FK (defaults from `category.default_team`), `parent` FK (one level of sub-tickets) |
+| Ownership | `requester`, `created_by`, `assignee` (optionally picked automatically on create, see 3.8), `team` FK (defaults from `category.default_team`), `parent` FK (one level of sub-tickets) |
 | Workflow | `status` FK, `version` (optimistic lock), `due_date`, `reopen_count` |
 | Resolution | `resolution_code` (`fixed`, `workaround`, `cannot_reproduce`, `duplicate`, `wont_fix`, `user_error`, `vendor`), `resolution_summary`, `root_cause`, `resolved_by`, `resolved_at`, `closed_at` |
 | SLA | `response_due_at`, `resolution_due_at`, `sla_paused_at`, `sla_paused_seconds`, `response_breached_at`, `resolution_breached_at`, `first_response_at` (`feature_request` and `feedback` tickets bypass SLA clocks) |
@@ -25,10 +25,10 @@ typed tickets, impact/urgency-driven priority, SLA clocks, team queues, watchers
 Constraints: a ticket cannot be its own parent; sub-tickets are at most one level deep.
 
 ### 2.2 Configuration entities
-- `TicketCategory` (`name`, `code` → options `sku`, `default_team`), `TicketPriority` (`rank`, `code`, `color_hex`, `response_target_minutes`, `resolution_target_minutes`, `is_default`).
+- `TicketCategory` (`name`, `code` → options `sku`, `default_team`, `default_assignee` = category delegate), `TicketPriority` (`rank`, `code`, `color_hex`, `response_target_minutes`, `resolution_target_minutes`, `is_default`).
 - `TicketStatus` (`system_state` ∈ `open|active|waiting|done`, `color_hex`, `is_initial`, **`is_final`** = closed terminal status, **`pauses_sla`**). Validation: final ⇒ `done`; initial ⇒ `open`; `done` cannot pause SLA.
 - `TicketStatusTransition` (`allowed_roles`, `requires_reason`, `requires_resolution`) - the only way status may change.
-- `ServiceDeskTeam` (`code`, `lead`, `members`), `TicketLabel` (case-insensitively unique), `CannedResponse` (optional team scope; placeholders `{{requester_name}}`, `{{ticket_key}}`, `{{agent_name}}`).
+- `ServiceDeskTeam` (`code`, `lead`, `members`, `assignment_strategy` ∈ `manual|round_robin|load_balanced` (DB check), `max_open_tickets_per_member` (null or ≥ 1, DB check), `last_auto_assignee` = round-robin cursor, not exposed), `TicketLabel` (case-insensitively unique), `CannedResponse` (optional team scope; placeholders `{{requester_name}}`, `{{ticket_key}}`, `{{agent_name}}`).
 - `ServiceDeskSettings` singleton: reopen/auto-close windows, attachment limits, comment edit window, `requesters_can_set_priority`, `sla_enabled`, `sla_at_risk_percent`, `csat_enabled`, `csat_window_days`, `default_ticket_type`.
 - **Baseline configuration** (`defaults.py`): every `migrate` (or `provision_reference_data`) creates, for each group whose table is empty, the workflow Open → In Progress ⇄ Waiting for Customer (pauses SLA) → Resolved → Closed (final) with its transitions, priorities Critical/High/Medium (default)/Low with SLA targets, and a `General` category. Groups that already hold any row are never touched, so admin edits are kept. Statuses are also editable in the Django admin.
 
@@ -90,6 +90,17 @@ provided, change implemented, declined, and withdrawn.
 - Create requires a UUID `Idempotency-Key`. The actor can replay the original result for 24 hours with the same key, ticket, and input. Edits and deletes require the current entry `ETag` in `If-Match`. A stale edit or delete returns 412. A no-op edit retains its ETag.
 - Reports share the same scope and filters across entries, totals, and contributor rollups. Personal reports cover the caller's entries on tickets they can still view. Ticket reports require visibility of that ticket. Cross-ticket team reports require service desk staff permissions. The team filter follows a ticket's current team. Start-time bounds are inclusive at the start and exclusive at the end.
 - Work-log writes lock the parent ticket before reading or modifying the entry. Changes and their activity record commit together. Activity records include the duration, and edit events capture changed fields. An activity record survives removal of the entry.
+
+### 3.8 Automatic assignment on create
+`application/auto_assign.py::pick_auto_assignee` runs inside `create_ticket`'s transaction when the ticket has no explicit assignee. Precedence:
+1. Explicit `assignee_id` from an agent (unchanged).
+2. The category delegate (`TicketCategory.default_assignee`), if active, still a service desk agent (`service_desk.handle`) and not the requester.
+3. The team's `assignment_strategy`: `manual` (default; nobody is picked), `round_robin` (next eligible member after `last_auto_assignee`, ordered by user id, wrapping), `load_balanced` (fewest open tickets, i.e. status not `done`; ties follow the round-robin order). Eligible members are active, hold `service_desk.handle`, are not the requester, and are below `max_open_tickets_per_member` when set.
+4. Nobody eligible: unassigned, and the team (or every agent) is notified as before.
+
+The chosen rule is stored in the `created` activity payload as `auto_assignment_rule` (`category_delegate`, `round_robin`, `load_balanced`). The assignee gets the usual "Ticket assigned" e-mail + in-app message. Race guard: the team row is locked (`SELECT … FOR UPDATE`) before reading the cursor and load counts, so concurrent creations for one team are serialized (lock order: team row, then the new ticket). Automatic assignment applies on create only; re-routing an existing ticket to another team does not reassign it.
+
+Admin API: `POST/PATCH /api/service-desk/teams` accept `assignment_strategy` and `max_open_tickets_per_member` (`null` removes the cap); `POST/PATCH /api/service-desk/categories` accept `default_assignee_id` (`null` removes the delegate; must be an active agent, else `422`). Responses add `assignment_strategy` (`{value, label}`), `max_open_tickets_per_member` and `default_assignee` (`{id, name}` user reference).
 
 ## 4. API
 Base `/api/service-desk/`. All responses use the [standard envelope](../../../../../docs/api/response-standard.md). `{key}` is the ticket key. "any" means `HasAPIKey | IsAuthenticated`; "visible" applies §3.1. Generated contract: `openapi/service-desk-tickets.yml`.

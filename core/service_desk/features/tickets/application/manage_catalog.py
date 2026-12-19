@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils.text import slugify
 
+from core.service_desk.contracts import AssignmentStrategy
 from core.service_desk.exceptions import (
     ConfigurationInUseError,
     PermissionDeniedError,
@@ -40,6 +41,12 @@ class CreateTeamInput:
     lead_id: int | None = None
     member_ids: tuple[int, ...] = ()
     is_active: bool = True
+    assignment_strategy: str = AssignmentStrategy.MANUAL.value
+    max_open_tickets_per_member: int | None = None
+
+
+#: Marks an optional update field that the request left out (``None`` means "clear it", WRT-3).
+UNSET: Any = object()
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +59,8 @@ class UpdateTeamInput:
     clear_lead: bool = False
     member_ids: tuple[int, ...] | None = None
     is_active: bool | None = None
+    assignment_strategy: str | None = None
+    max_open_tickets_per_member: int | None = UNSET
 
 
 def _active_users(ids: tuple[int, ...]) -> list[Any]:
@@ -75,6 +84,8 @@ def create_team(command: CreateTeamInput, *, actor: Any) -> ServiceDeskTeam:
             description=command.description,
             lead=lead,
             is_active=command.is_active,
+            assignment_strategy=command.assignment_strategy,
+            max_open_tickets_per_member=command.max_open_tickets_per_member,
         )
         team.members.set(members)
     return team
@@ -94,6 +105,10 @@ def update_team(command: UpdateTeamInput, *, actor: Any) -> ServiceDeskTeam:
             team.description = command.description
         if command.is_active is not None:
             team.is_active = command.is_active
+        if command.assignment_strategy is not None:
+            team.assignment_strategy = command.assignment_strategy
+        if command.max_open_tickets_per_member is not UNSET:
+            team.max_open_tickets_per_member = command.max_open_tickets_per_member
         if command.clear_lead:
             team.lead = None
         elif command.lead_id is not None:

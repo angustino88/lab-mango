@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 677,
-  "generated_at": "2026-12-19",
+  "generated_at": "2026-12-20",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -190603,6 +190603,17 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "default_assignee": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "Delegate who receives new unassigned tickets in this category before the team's strategy applies."
+                    },
                     "sort_order": {
                       "type": "integer",
                       "maximum": 2147483647,
@@ -190619,6 +190630,7 @@
                   },
                   "required": [
                     "created_at",
+                    "default_assignee",
                     "default_team",
                     "id",
                     "name"
@@ -190638,6 +190650,7 @@
                 "code": {},
                 "description": "string",
                 "default_team": {},
+                "default_assignee": {},
                 "sort_order": 1,
                 "is_active": true,
                 "created_at": "2026-10-20T12:00:00Z"
@@ -190850,6 +190863,11 @@
               "type": "integer",
               "nullable": true
             },
+            "default_assignee_id": {
+              "type": "integer",
+              "nullable": true,
+              "description": "Delegate (an active service desk agent) who receives new unassigned tickets in this category."
+            },
             "description": {
               "type": "string",
               "default": ""
@@ -190871,6 +190889,7 @@
           "name": "string",
           "code": "",
           "default_team_id": 1,
+          "default_assignee_id": 1,
           "description": "",
           "sort_order": 0,
           "is_active": true
@@ -190922,6 +190941,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "default_assignee": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Delegate who receives new unassigned tickets in this category before the team's strategy applies."
+                  },
                   "sort_order": {
                     "type": "integer",
                     "maximum": 2147483647,
@@ -190938,6 +190968,7 @@
                 },
                 "required": [
                   "created_at",
+                  "default_assignee",
                   "default_team",
                   "id",
                   "name"
@@ -190955,6 +190986,7 @@
               "code": "string",
               "description": "string",
               "default_team": {},
+              "default_assignee": {},
               "sort_order": 1,
               "is_active": true,
               "created_at": "2026-10-20T12:00:00Z"
@@ -191486,6 +191518,11 @@
             "clear_default_team": {
               "type": "boolean"
             },
+            "default_assignee_id": {
+              "type": "integer",
+              "nullable": true,
+              "description": "Delegate (an active service desk agent) for new unassigned tickets; null removes the delegate."
+            },
             "description": {
               "type": "string"
             },
@@ -191502,6 +191539,7 @@
           "code": "string",
           "default_team_id": 1,
           "clear_default_team": true,
+          "default_assignee_id": 1,
           "description": "string",
           "sort_order": 1,
           "is_active": true
@@ -191553,6 +191591,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "default_assignee": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Delegate who receives new unassigned tickets in this category before the team's strategy applies."
+                  },
                   "sort_order": {
                     "type": "integer",
                     "maximum": 2147483647,
@@ -191569,6 +191618,7 @@
                 },
                 "required": [
                   "created_at",
+                  "default_assignee",
                   "default_team",
                   "id",
                   "name"
@@ -191586,6 +191636,7 @@
               "code": "string",
               "description": "string",
               "default_team": {},
+              "default_assignee": {},
               "sort_order": 1,
               "is_active": true,
               "created_at": "2026-10-20T12:00:00Z"
@@ -196838,6 +196889,22 @@
                       },
                       "readOnly": true
                     },
+                    "assignment_strategy": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "max_open_tickets_per_member": {
+                      "type": "integer",
+                      "maximum": 2147483647,
+                      "minimum": 0,
+                      "nullable": true,
+                      "description": "Automatic assignment skips members who already hold this many open tickets (empty: no cap)."
+                    },
                     "is_active": {
                       "type": "boolean"
                     },
@@ -196848,6 +196915,7 @@
                     }
                   },
                   "required": [
+                    "assignment_strategy",
                     "code",
                     "created_at",
                     "id",
@@ -196873,6 +196941,8 @@
                 "members": [
                   {}
                 ],
+                "assignment_strategy": {},
+                "max_open_tickets_per_member": 1,
                 "is_active": true,
                 "created_at": "2026-10-20T12:00:00Z"
               }
@@ -197097,6 +197167,27 @@
             "is_active": {
               "type": "boolean",
               "default": true
+            },
+            "assignment_strategy": {
+              "allOf": [
+                {
+                  "enum": [
+                    "manual",
+                    "round_robin",
+                    "load_balanced"
+                  ],
+                  "type": "string",
+                  "description": "* `manual` - Manual\n* `round_robin` - Round Robin\n* `load_balanced` - Load Balanced"
+                }
+              ],
+              "default": "manual",
+              "description": "How new unassigned tickets routed to the team are given to its members.\n\n* `manual` - Manual\n* `round_robin` - Round Robin\n* `load_balanced` - Load Balanced"
+            },
+            "max_open_tickets_per_member": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "Automatic assignment skips members holding this many open tickets; null means no cap."
             }
           },
           "required": [
@@ -197111,7 +197202,9 @@
           "member_ids": [
             1
           ],
-          "is_active": true
+          "is_active": true,
+          "assignment_strategy": {},
+          "max_open_tickets_per_member": 1
         }
       },
       "responses": {
@@ -197160,6 +197253,22 @@
                     },
                     "readOnly": true
                   },
+                  "assignment_strategy": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "max_open_tickets_per_member": {
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 0,
+                    "nullable": true,
+                    "description": "Automatic assignment skips members who already hold this many open tickets (empty: no cap)."
+                  },
                   "is_active": {
                     "type": "boolean"
                   },
@@ -197170,6 +197279,7 @@
                   }
                 },
                 "required": [
+                  "assignment_strategy",
                   "code",
                   "created_at",
                   "id",
@@ -197193,6 +197303,8 @@
               "members": [
                 {}
               ],
+              "assignment_strategy": {},
+              "max_open_tickets_per_member": 1,
               "is_active": true,
               "created_at": "2026-10-20T12:00:00Z"
             }
@@ -197726,6 +197838,21 @@
             },
             "is_active": {
               "type": "boolean"
+            },
+            "assignment_strategy": {
+              "enum": [
+                "manual",
+                "round_robin",
+                "load_balanced"
+              ],
+              "type": "string",
+              "description": "* `manual` - Manual\n* `round_robin` - Round Robin\n* `load_balanced` - Load Balanced"
+            },
+            "max_open_tickets_per_member": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "Automatic assignment skips members holding this many open tickets; null removes the cap."
             }
           }
         },
@@ -197738,7 +197865,9 @@
           "member_ids": [
             1
           ],
-          "is_active": true
+          "is_active": true,
+          "assignment_strategy": "manual",
+          "max_open_tickets_per_member": 1
         }
       },
       "responses": {
@@ -197787,6 +197916,22 @@
                     },
                     "readOnly": true
                   },
+                  "assignment_strategy": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "max_open_tickets_per_member": {
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 0,
+                    "nullable": true,
+                    "description": "Automatic assignment skips members who already hold this many open tickets (empty: no cap)."
+                  },
                   "is_active": {
                     "type": "boolean"
                   },
@@ -197797,6 +197942,7 @@
                   }
                 },
                 "required": [
+                  "assignment_strategy",
                   "code",
                   "created_at",
                   "id",
@@ -197820,6 +197966,8 @@
               "members": [
                 {}
               ],
+              "assignment_strategy": {},
+              "max_open_tickets_per_member": 1,
               "is_active": true,
               "created_at": "2026-10-20T12:00:00Z"
             }

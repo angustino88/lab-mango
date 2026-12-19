@@ -13,6 +13,7 @@ from core.common.api.summary_serializers import (
     embedded_resource,
 )
 from core.service_desk.contracts import (
+    ASSIGNMENT_STRATEGY_CHOICES,
     IMPACT_CHOICES,
     LINK_INVERSE_LABELS,
     LINK_TYPE_CHOICES,
@@ -70,10 +71,22 @@ class TeamSummarySerializer(serializers.ModelSerializer):
 class TeamSerializer(serializers.ModelSerializer):
     lead = UserReferenceSerializer(read_only=True, allow_null=True)
     members = UserReferenceSerializer(many=True, read_only=True)
+    assignment_strategy = choice_field(ASSIGNMENT_STRATEGY_CHOICES)
 
     class Meta:
         model = ServiceDeskTeam
-        fields = ("id", "name", "code", "description", "lead", "members", "is_active", "created_at")
+        fields = (
+            "id",
+            "name",
+            "code",
+            "description",
+            "lead",
+            "members",
+            "assignment_strategy",
+            "max_open_tickets_per_member",
+            "is_active",
+            "created_at",
+        )
 
 
 class LabelSerializer(serializers.ModelSerializer):
@@ -92,10 +105,25 @@ class CannedResponseSerializer(serializers.ModelSerializer):
 
 class CategorySerializer(serializers.ModelSerializer):
     default_team = TeamSummarySerializer(read_only=True, allow_null=True)
+    default_assignee = UserReferenceSerializer(
+        read_only=True,
+        allow_null=True,
+        help_text="Delegate who receives new unassigned tickets in this category before the team's strategy applies.",
+    )
 
     class Meta:
         model = TicketCategory
-        fields = ("id", "name", "code", "description", "default_team", "sort_order", "is_active", "created_at")
+        fields = (
+            "id",
+            "name",
+            "code",
+            "description",
+            "default_team",
+            "default_assignee",
+            "sort_order",
+            "is_active",
+            "created_at",
+        )
 
 
 class PrioritySerializer(serializers.ModelSerializer):
@@ -836,6 +864,11 @@ class AdminCategoryCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100)
     code = _OptionalCodeField(required=False, allow_blank=True, max_length=50, default="")
     default_team_id = serializers.IntegerField(required=False, allow_null=True)
+    default_assignee_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        help_text="Delegate (an active service desk agent) who receives new unassigned tickets in this category.",
+    )
     description = serializers.CharField(required=False, allow_blank=True, default="")
     sort_order = serializers.IntegerField(required=False, default=0)
     is_active = serializers.BooleanField(required=False, default=True)
@@ -846,6 +879,11 @@ class AdminCategoryUpdateSerializer(serializers.Serializer):
     code = serializers.SlugField(required=False, allow_blank=True, max_length=50)
     default_team_id = serializers.IntegerField(required=False)
     clear_default_team = serializers.BooleanField(required=False)
+    default_assignee_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        help_text="Delegate (an active service desk agent) for new unassigned tickets; null removes the delegate.",
+    )
     description = serializers.CharField(required=False, allow_blank=True)
     sort_order = serializers.IntegerField(required=False)
     is_active = serializers.BooleanField(required=False)
@@ -936,6 +974,19 @@ class AdminTeamCreateSerializer(serializers.Serializer):
     lead_id = serializers.IntegerField(required=False, allow_null=True)
     member_ids = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
     is_active = serializers.BooleanField(required=False, default=True)
+    assignment_strategy = serializers.ChoiceField(
+        choices=ASSIGNMENT_STRATEGY_CHOICES,
+        required=False,
+        default="manual",
+        help_text="How new unassigned tickets routed to the team are given to its members.",
+    )
+    max_open_tickets_per_member = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        default=None,
+        help_text="Automatic assignment skips members holding this many open tickets; null means no cap.",
+    )
 
 
 class AdminTeamUpdateSerializer(serializers.Serializer):
@@ -946,6 +997,13 @@ class AdminTeamUpdateSerializer(serializers.Serializer):
     clear_lead = serializers.BooleanField(required=False)
     member_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
     is_active = serializers.BooleanField(required=False)
+    assignment_strategy = serializers.ChoiceField(choices=ASSIGNMENT_STRATEGY_CHOICES, required=False)
+    max_open_tickets_per_member = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        help_text="Automatic assignment skips members holding this many open tickets; null removes the cap.",
+    )
 
 
 class AdminLabelCreateSerializer(serializers.Serializer):

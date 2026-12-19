@@ -785,7 +785,11 @@ class AdminCategoryListCreateAPIView(AdminServiceDeskAPIView):
     )
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self.respond(list(TicketCategory.objects.all().order_by("sort_order", "id")))
+        return self.respond(
+            list(
+                TicketCategory.objects.select_related("default_team", "default_assignee").order_by("sort_order", "id")
+            )
+        )
 
     def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()

@@ -159,12 +159,29 @@ class SlaState(_ChoiceEnum):
     MET = "met"
 
 
+class AssignmentStrategy(_ChoiceEnum):
+    """How a team hands out new tickets that arrive without an assignee."""
+
+    MANUAL = "manual"  # nobody is picked: the team is notified and an agent takes the ticket
+    ROUND_ROBIN = "round_robin"  # next eligible member after the last one picked, in a fixed order
+    LOAD_BALANCED = "load_balanced"  # eligible member with the fewest open tickets; ties go round robin
+
+
+class AutoAssignmentRule(StrEnum):
+    """Which rule picked the assignee of a new ticket (recorded in the ``created`` activity payload)."""
+
+    CATEGORY_DELEGATE = "category_delegate"
+    ROUND_ROBIN = "round_robin"
+    LOAD_BALANCED = "load_balanced"
+
+
 TICKET_TYPE_CHOICES = TicketType.choices()
 IMPACT_CHOICES = Impact.choices()
 URGENCY_CHOICES = Urgency.choices()
 TICKET_SOURCE_CHOICES = TicketSource.choices()
 RESOLUTION_CODE_CHOICES = ResolutionCode.choices()
 LINK_TYPE_CHOICES = LinkType.choices()
+ASSIGNMENT_STRATEGY_CHOICES = AssignmentStrategy.choices()
 
 
 SYSTEM_STATE_CHOICES: list[tuple[str, str]] = SystemState.choices()
